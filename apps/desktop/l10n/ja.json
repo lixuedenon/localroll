@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "PC に入った日時",
   "pcfiles.by_changed": "更新日時",
   "pcfiles.not_library_note": "Keepnear ライブラリ内のファイル（写真・動画・文書・ツール結果）はここに出ません。ライブラリで見てください。",
-  "pcfiles.pick_folder": "フォルダーを選ぶ…"
+  "pcfiles.pick_folder": "フォルダーを選ぶ…",
+  "pcfiles.inside_short": "ファイル内の文字：2 文字以上入力してください（漢字・かなは 1 文字で可）",
+  "pcfiles.inside_windows": "Windows Search でファイル内の文字を検索中…",
+  "pcfiles.inside_reading": "Windows Search が応答しないため、Keepnear が自分でファイルを読んでいます：{done} / {total}",
+  "pcfiles.inside_read": "ファイル内の文字は Keepnear が読みました（{total} 件を確認）",
+  "pcfiles.inside_stopped": "ファイル内の文字の読み取りを停止しました（{done} / {total}）",
+  "pcfiles.stop": "停止",
+  "pcfiles.hit_name": "名前",
+  "pcfiles.hit_text": "本文"
 }

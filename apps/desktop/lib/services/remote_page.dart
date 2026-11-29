@@ -18,7 +18,7 @@ const List<String> remoteWords = [
   'remote.need_two_pdfs', 'remote.rec_start', 'remote.rec_stop', 'remote.selected', 'remote.no_convert', 'remote.small',
   'remote.send', 'remote.send_to', 'remote.no_devices', 'remote.waits', 'remote.split',
   'remote.screen_btn', 'remote.typing', 'remote.keys', 'remote.pad', 'remote.sharp', 'remote.smooth', 'remote.screen_n',
-  'remote.mode_direct', 'remote.mode_pad', 'remote.no_picture', 'remote.close', 'pcfiles.inside_broken',
+  'remote.mode_direct', 'remote.mode_pad', 'remote.no_picture', 'remote.close',
 ];
 
 /// The page a phone shows for "Other files on this PC" (the phone only
@@ -96,6 +96,7 @@ textarea{width:100%;min-height:70px;border:1px solid #D8E0EE;border-radius:10px;
 #kb{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:none}
 #rmsg{position:absolute;left:0;right:0;top:40%;text-align:center;color:#9FB0D0;font-size:14px}
 .big{width:100%;border:none;background:#16213E;color:#fff;border-radius:14px;padding:16px;font-size:16px;margin-bottom:14px}
+.inote{margin-top:4px;padding:6px 8px;border-radius:6px;background:#FFF4E0;color:#8A5A00;font-size:12px}
 .ld{display:inline-flex;gap:4px;vertical-align:middle;margin-right:6px}
 .ld i{width:6px;height:6px;border-radius:50%;background:#2F6BFF;animation:ld 1.2s infinite ease-in-out}
 .ld i:nth-child(2){animation-delay:.2s}.ld i:nth-child(3){animation-delay:.4s}
@@ -179,9 +180,10 @@ async function load(more){
     places=j.places;
     if(!more){fill($('place'),[['',t('pcfiles.where')+': '+t('pcfiles.everywhere')],...j.places.map(x=>[x.path,t('pcfiles.where')+': '+x.name])]);$('place').value=st.place;
       $('inl').style.display='flex';}
-    if(j.insideFailed)toast(t('pcfiles.inside_broken'));
     for(const f of j.files)$('list').appendChild(row(f));
     $('count').textContent=t('remote.count').replace('{count}',j.total);
+    if(j.insideNote){const n=document.createElement('div');n.className='inote';n.innerHTML=j.insideBusy?DOTS:'';n.appendChild(document.createTextNode(j.insideNote));$('count').appendChild(n);}
+    if(j.insideBusy&&!more){const q=st.q;setTimeout(()=>{if(st.q===q&&st.inside&&!st.busy&&window.scrollY<300)load(false);},2500);}
     if(j.total===0)$('list').innerHTML='<div class="empty">'+t('pcfiles.empty')+'</div>';
   }catch(e){$('count').textContent=t('remote.failed');}
   finally{st.busy=false;$('more').style.display='none';}

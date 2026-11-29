@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Когда попал на ПК",
   "pcfiles.by_changed": "Изменён",
   "pcfiles.not_library_note": "Файлы медиатеки Keepnear (фото, видео, документы, результаты) здесь не показаны — смотрите в медиатеке.",
-  "pcfiles.pick_folder": "Выбрать папку…"
+  "pcfiles.pick_folder": "Выбрать папку…",
+  "pcfiles.inside_short": "Текст в файлах: введите не меньше 2 букв или цифр (1 иероглифа достаточно)",
+  "pcfiles.inside_windows": "Поиск текста в файлах через поиск Windows…",
+  "pcfiles.inside_reading": "Поиск Windows не отвечает; Keepnear сам читает файлы: {done} / {total}",
+  "pcfiles.inside_read": "Текст прочитан Keepnear (проверено файлов: {total})",
+  "pcfiles.inside_stopped": "Чтение остановлено (прочитано {done} / {total})",
+  "pcfiles.stop": "Стоп",
+  "pcfiles.hit_name": "Имя",
+  "pcfiles.hit_text": "Текст"
 }

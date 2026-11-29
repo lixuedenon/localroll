@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Bilgisayara geliş",
   "pcfiles.by_changed": "Son değişiklik",
   "pcfiles.not_library_note": "Keepnear kitaplığındaki dosyalar (fotoğraf, video, belge, araç sonuçları) burada değil: kitaplığa bakın.",
-  "pcfiles.pick_folder": "Klasör seç…"
+  "pcfiles.pick_folder": "Klasör seç…",
+  "pcfiles.inside_short": "Dosya içindeki metin: en az 2 harf veya rakam yazın (1 CJK karakteri yeterli)",
+  "pcfiles.inside_windows": "Windows Arama ile dosya içi metin aranıyor…",
+  "pcfiles.inside_reading": "Windows Arama yanıt vermedi; Keepnear dosyaları kendisi okuyor: {done} / {total}",
+  "pcfiles.inside_read": "Metin Keepnear tarafından okundu ({total} dosya)",
+  "pcfiles.inside_stopped": "Okuma durduruldu ({done} / {total} okundu)",
+  "pcfiles.stop": "Durdur",
+  "pcfiles.hit_name": "Ad",
+  "pcfiles.hit_text": "Metin"
 }

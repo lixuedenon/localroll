@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "放进电脑的时间",
   "pcfiles.by_changed": "修改时间",
   "pcfiles.not_library_note": "Keepnear 媒体库里的文件（照片、视频、文档、工具结果）不在这里，在媒体库里看。",
-  "pcfiles.pick_folder": "选择文件夹…"
+  "pcfiles.pick_folder": "选择文件夹…",
+  "pcfiles.inside_short": "文件里的文字：至少输入 2 个字母或数字（中文 1 个字就行）",
+  "pcfiles.inside_windows": "正在用 Windows 搜索找文件里的文字…",
+  "pcfiles.inside_reading": "Windows 搜索没有回应，Keepnear 正在自己读文件里的文字：{done} / {total}",
+  "pcfiles.inside_read": "文件里的文字由 Keepnear 读取（查了 {total} 个文件）",
+  "pcfiles.inside_stopped": "已停止读取文件里的文字（读了 {done} / {total}）",
+  "pcfiles.stop": "停止",
+  "pcfiles.hit_name": "名字",
+  "pcfiles.hit_text": "文字"
 }

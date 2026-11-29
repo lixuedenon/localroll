@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "وقت وصوله إلى الحاسوب",
   "pcfiles.by_changed": "آخر تعديل",
   "pcfiles.not_library_note": "ملفات مكتبة Keepnear (صور وفيديو ومستندات ونتائج الأدوات) ليست هنا: راجع المكتبة.",
-  "pcfiles.pick_folder": "اختر مجلدًا…"
+  "pcfiles.pick_folder": "اختر مجلدًا…",
+  "pcfiles.inside_short": "النص داخل الملفات: اكتب حرفين أو رقمين على الأقل (يكفي حرف صيني/ياباني/كوري واحد)",
+  "pcfiles.inside_windows": "جارٍ البحث في نص الملفات عبر بحث Windows…",
+  "pcfiles.inside_reading": "بحث Windows لا يستجيب؛ يقرأ Keepnear الملفات بنفسه: {done} / {total}",
+  "pcfiles.inside_read": "قرأ Keepnear النص ({total} ملفًا تم فحصه)",
+  "pcfiles.inside_stopped": "تم إيقاف القراءة (قُرئ {done} / {total})",
+  "pcfiles.stop": "إيقاف",
+  "pcfiles.hit_name": "الاسم",
+  "pcfiles.hit_text": "النص"
 }

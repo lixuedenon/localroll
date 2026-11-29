@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Chegada ao PC",
   "pcfiles.by_changed": "Última alteração",
   "pcfiles.not_library_note": "Os arquivos da biblioteca do Keepnear (fotos, vídeos, documentos, resultados) não aparecem aqui: veja a biblioteca.",
-  "pcfiles.pick_folder": "Escolher pasta…"
+  "pcfiles.pick_folder": "Escolher pasta…",
+  "pcfiles.inside_short": "Texto dos arquivos: digite pelo menos 2 letras ou dígitos (1 caractere CJK basta)",
+  "pcfiles.inside_windows": "Procurando o texto dos arquivos com o Windows…",
+  "pcfiles.inside_reading": "O Windows não respondeu; o Keepnear está lendo os arquivos: {done} / {total}",
+  "pcfiles.inside_read": "Texto lido pelo Keepnear ({total} arquivos verificados)",
+  "pcfiles.inside_stopped": "Leitura parada ({done} / {total} lidos)",
+  "pcfiles.stop": "Parar",
+  "pcfiles.hit_name": "Nome",
+  "pcfiles.hit_text": "Texto"
 }

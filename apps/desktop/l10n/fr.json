@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Arrivée sur le PC",
   "pcfiles.by_changed": "Dernière modification",
   "pcfiles.not_library_note": "Les fichiers de la médiathèque Keepnear (photos, vidéos, documents, résultats d’outils) ne sont pas ici : voyez la médiathèque.",
-  "pcfiles.pick_folder": "Choisir un dossier…"
+  "pcfiles.pick_folder": "Choisir un dossier…",
+  "pcfiles.inside_short": "Texte des fichiers : saisissez au moins 2 lettres ou chiffres (1 caractère CJC suffit)",
+  "pcfiles.inside_windows": "Recherche du texte des fichiers avec Windows…",
+  "pcfiles.inside_reading": "Windows ne répond pas ; Keepnear lit lui-même les fichiers : {done} / {total}",
+  "pcfiles.inside_read": "Texte lu par Keepnear ({total} fichiers vérifiés)",
+  "pcfiles.inside_stopped": "Lecture arrêtée ({done} / {total} lus)",
+  "pcfiles.stop": "Arrêter",
+  "pcfiles.hit_name": "Nom",
+  "pcfiles.hit_text": "Texte"
 }

@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "When it came onto the PC",
   "pcfiles.by_changed": "Last changed",
   "pcfiles.not_library_note": "Files in the Keepnear library (photos, videos, documents, tool results) aren't here: see the library.",
-  "pcfiles.pick_folder": "Choose a folder…"
+  "pcfiles.pick_folder": "Choose a folder…",
+  "pcfiles.inside_short": "Words inside: type at least 2 letters or digits (1 CJK character is enough)",
+  "pcfiles.inside_windows": "Searching the words inside with Windows Search…",
+  "pcfiles.inside_reading": "Windows Search didn't answer; Keepnear is reading the files itself: {done} / {total}",
+  "pcfiles.inside_read": "Words inside read by Keepnear ({total} files checked)",
+  "pcfiles.inside_stopped": "Stopped reading the words inside ({done} / {total} read)",
+  "pcfiles.stop": "Stop",
+  "pcfiles.hit_name": "Name",
+  "pcfiles.hit_text": "Text"
 }

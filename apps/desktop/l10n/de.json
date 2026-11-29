@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Wann auf den PC gekommen",
   "pcfiles.by_changed": "Zuletzt geändert",
   "pcfiles.not_library_note": "Dateien der Keepnear-Mediathek (Fotos, Videos, Dokumente, Tool-Ergebnisse) stehen nicht hier, sondern in der Mediathek.",
-  "pcfiles.pick_folder": "Ordner wählen …"
+  "pcfiles.pick_folder": "Ordner wählen …",
+  "pcfiles.inside_short": "Text in Dateien: mindestens 2 Buchstaben oder Ziffern eingeben (1 CJK-Zeichen genügt)",
+  "pcfiles.inside_windows": "Windows-Suche durchsucht den Text in Dateien …",
+  "pcfiles.inside_reading": "Windows-Suche antwortet nicht; Keepnear liest die Dateien selbst: {done} / {total}",
+  "pcfiles.inside_read": "Text von Keepnear gelesen ({total} Dateien geprüft)",
+  "pcfiles.inside_stopped": "Lesen gestoppt ({done} / {total} gelesen)",
+  "pcfiles.stop": "Stopp",
+  "pcfiles.hit_name": "Name",
+  "pcfiles.hit_text": "Text"
 }

@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Waktu masuk ke PC",
   "pcfiles.by_changed": "Terakhir diubah",
   "pcfiles.not_library_note": "File di pustaka Keepnear (foto, video, dokumen, hasil alat) tidak ada di sini: lihat di pustaka.",
-  "pcfiles.pick_folder": "Pilih folder…"
+  "pcfiles.pick_folder": "Pilih folder…",
+  "pcfiles.inside_short": "Teks di dalam file: ketik minimal 2 huruf atau angka (1 karakter CJK cukup)",
+  "pcfiles.inside_windows": "Mencari teks di dalam file dengan Pencarian Windows…",
+  "pcfiles.inside_reading": "Pencarian Windows tidak menjawab; Keepnear membaca file sendiri: {done} / {total}",
+  "pcfiles.inside_read": "Teks dibaca oleh Keepnear ({total} file diperiksa)",
+  "pcfiles.inside_stopped": "Pembacaan dihentikan ({done} / {total} dibaca)",
+  "pcfiles.stop": "Hentikan",
+  "pcfiles.hit_name": "Nama",
+  "pcfiles.hit_text": "Teks"
 }

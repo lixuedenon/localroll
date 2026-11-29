@@ -8,6 +8,7 @@ import 'package:localroll_core/localroll_core.dart' show DiagLog;
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/pc_files.dart';
+import '../services/pc_text.dart';
 import '../services/network.dart';
 import '../services/win_dialogs.dart';
 import 'copy_in_ui.dart';
@@ -51,7 +52,6 @@ class _PcFilesPageState extends State<PcFilesPage> {
   final TextEditingController _name = TextEditingController();
   Timer? _typing;
   bool _inside = false;
-  List<PcFile>? _found; // words inside (Windows Search)
   final Set<String> _selected = {};
   bool _byChange = false; // time: last changed (else: when it came onto this PC)
 
@@ -59,6 +59,7 @@ class _PcFilesPageState extends State<PcFilesPage> {
   void initState() {
     super.initState();
     pc.addListener(_changed);
+    s.pcText.addListener(_changed);
     unawaited(_load());
   }
 
@@ -69,6 +70,9 @@ class _PcFilesPageState extends State<PcFilesPage> {
   @override
   void dispose() {
     pc.removeListener(_changed);
+    s.pcText
+      ..removeListener(_changed)
+      ..leave();
     _name.dispose();
     _typing?.cancel();
     super.dispose();
@@ -79,22 +83,6 @@ class _PcFilesPageState extends State<PcFilesPage> {
     await pc.list(fresh: fresh);
     if (!mounted) return;
     setState(() => _loading = false);
-    if (_inside) await _searchInside();
-  }
-
-  Future<void> _searchInside() async {
-    final w = _name.text.trim();
-    if (!_inside || w.isEmpty) {
-      setState(() => _found = null);
-      return;
-    }
-    setState(() => _loading = true);
-    final got = await pc.searchInside(w);
-    if (!mounted) return;
-    setState(() {
-      _found = got;
-      _loading = false;
-    });
   }
 
   // --- the filters ---
@@ -124,17 +112,29 @@ class _PcFilesPageState extends State<PcFilesPage> {
   }
 
   List<PcFile> _shown() {
-    final words = _name.text.trim().toLowerCase();
-    final base = _inside && _found != null ? _found! : pc.files;
+    final typed = _name.text.trim();
+    final words = typed.toLowerCase();
+    final text = s.pcText;
+    final inside = _inside && PcTextSearch.enough(typed);
+    final base = inside ? [...pc.files, ...text.more] : pc.files;
     final place = _place.isEmpty ? null : _place.toLowerCase();
-    final out = [
+    // Every choice but the words: the files whose words are searched.
+    final among = [
       for (final f in base)
         if ((_kinds.isEmpty || _kinds.contains(f.kind)) &&
             _whenOk(f) &&
             _sizeOk(f) &&
-            (place == null || f.path.toLowerCase().startsWith('$place\\')) &&
-            (_inside || words.isEmpty || f.name.toLowerCase().contains(words)))
+            (place == null || f.path.toLowerCase().startsWith('$place\\')))
           f,
+    ];
+    if (_inside) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _inside) text.start(typed, among);
+      });
+    }
+    final out = [
+      for (final f in among)
+        if (words.isEmpty || f.name.toLowerCase().contains(words) || (inside && text.hits.contains(f.path))) f,
     ];
     switch (_sort) {
       case _Sort.newest:
@@ -327,13 +327,7 @@ class _PcFilesPageState extends State<PcFilesPage> {
                 ),
                 onChanged: (_) {
                   _typing?.cancel();
-                  _typing = Timer(const Duration(milliseconds: 450), () {
-                    if (_inside) {
-                      unawaited(_searchInside());
-                    } else {
-                      setState(() {});
-                    }
-                  });
+                  _typing = Timer(const Duration(milliseconds: 450), () => setState(() {}));
                 },
               ),
             ),
@@ -343,7 +337,7 @@ class _PcFilesPageState extends State<PcFilesPage> {
                   value: _inside,
                   onChanged: (v) {
                     setState(() => _inside = v ?? false);
-                    unawaited(_searchInside());
+                    if (!_inside) s.pcText.leave();
                   },
                 ),
                 Text(tr('pcfiles.inside')),
@@ -425,8 +419,7 @@ class _PcFilesPageState extends State<PcFilesPage> {
                     ? tr('pcfiles.loading')
                     : pc.scanning != null
                       ? tr('pcfiles.scanning', {'where': pc.scanning!, 'count': pc.found})
-                      : '${tr('pcfiles.count_all', {'count': list.length})}${pc.listedAt == null ? '' : '  ·  ${tr('pcfiles.last_scan', {'time': formatDate(pc.listedAt!)})}'}'
-                          '${_inside && pc.insideBroken ? '  ·  ${tr('pcfiles.inside_broken')}' : ''}',
+                      : '${tr('pcfiles.count_all', {'count': list.length})}${pc.listedAt == null ? '' : '  ·  ${tr('pcfiles.last_scan', {'time': formatDate(pc.listedAt!)})}'}',
                 style: const TextStyle(fontSize: 12, color: LrColors.muted),
               ),
             ),
@@ -437,6 +430,19 @@ class _PcFilesPageState extends State<PcFilesPage> {
               ),
           ]),
         ),
+        if (_inside && s.pcText.note() != null)
+          Container(
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0xFFFFF4E0), borderRadius: BorderRadius.circular(6)),
+            child: Row(children: [
+              if (s.pcText.running)
+                const Padding(padding: EdgeInsets.only(right: 8), child: SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))),
+              Expanded(child: Text(s.pcText.note()!, style: const TextStyle(fontSize: 12, color: Color(0xFF8A5A00)))),
+              if (s.pcText.running && s.pcText.via == 'own')
+                TextButton(onPressed: s.pcText.stop, child: Text(tr('pcfiles.stop'))),
+            ]),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
           child: Text(tr('pcfiles.not_library_note'), style: const TextStyle(fontSize: 11, color: LrColors.muted)),
@@ -478,6 +484,19 @@ class _PcFilesPageState extends State<PcFilesPage> {
                               Text(f.folder, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: LrColors.muted)),
                             ]),
                           ),
+                          if (_inside && _name.text.trim().isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Builder(builder: (_) {
+                              final byName = f.name.toLowerCase().contains(_name.text.trim().toLowerCase());
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                    color: byName ? const Color(0xFFE6F4EA) : const Color(0xFFFFF4E0), borderRadius: BorderRadius.circular(4)),
+                                child: Text(tr(byName ? 'pcfiles.hit_name' : 'pcfiles.hit_text'),
+                                    style: TextStyle(fontSize: 10, color: byName ? const Color(0xFF1E7B3A) : const Color(0xFF8A5A00))),
+                              );
+                            }),
+                          ],
                           const SizedBox(width: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

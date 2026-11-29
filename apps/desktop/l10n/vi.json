@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "Thời điểm vào máy",
   "pcfiles.by_changed": "Lần sửa cuối",
   "pcfiles.not_library_note": "Tệp trong thư viện Keepnear (ảnh, video, tài liệu, kết quả công cụ) không ở đây: xem trong thư viện.",
-  "pcfiles.pick_folder": "Chọn thư mục…"
+  "pcfiles.pick_folder": "Chọn thư mục…",
+  "pcfiles.inside_short": "Chữ trong tệp: nhập ít nhất 2 chữ cái hoặc số (1 ký tự CJK là đủ)",
+  "pcfiles.inside_windows": "Đang tìm chữ trong tệp bằng Windows Search…",
+  "pcfiles.inside_reading": "Windows Search không phản hồi; Keepnear đang tự đọc tệp: {done} / {total}",
+  "pcfiles.inside_read": "Keepnear đã đọc chữ trong tệp (kiểm tra {total} tệp)",
+  "pcfiles.inside_stopped": "Đã dừng đọc ({done} / {total} đã đọc)",
+  "pcfiles.stop": "Dừng",
+  "pcfiles.hit_name": "Tên",
+  "pcfiles.hit_text": "Nội dung"
 }

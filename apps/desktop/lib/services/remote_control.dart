@@ -24,6 +24,7 @@ import 'pdf_open.dart';
 import 'tool_outputs.dart';
 import 'file_actions.dart';
 import 'pc_files.dart';
+import 'pc_text.dart';
 import 'remote_page.dart';
 import 'remote_screen.dart';
 import 'win_screen.dart';
@@ -633,13 +634,9 @@ class RemoteControl extends ChangeNotifier {
     await pc.list(fresh: q['fresh'] == '1');
     final byChange = q['by'] == 'changed';
     final words = (q['q'] ?? '').trim();
-    List<PcFile> base = pc.files;
-    var insideFailed = false;
-    if (q['inside'] == '1' && words.isNotEmpty) {
-      final got = await pc.searchInside(words);
-      insideFailed = got == null;
-      base = got ?? pc.files;
-    }
+    final text = s.pcText;
+    final inside = q['inside'] == '1' && PcTextSearch.enough(words);
+    final base = inside ? [...pc.files, ...text.more] : pc.files;
     final kinds = (q['kinds'] ?? '').split(',').where((e) => e.isNotEmpty).toSet();
     final now = DateTime.now();
     bool when(PcFile f) {
@@ -663,14 +660,19 @@ class RemoteControl extends ChangeNotifier {
         };
     final place = (q['place'] ?? '').toLowerCase();
     final w = words.toLowerCase();
-    final list = [
+    final among = [
       for (final f in base)
         if ((kinds.isEmpty || kinds.contains(f.kind?.name)) &&
             when(f) &&
             size(f) &&
-            (place.isEmpty || f.path.toLowerCase().startsWith('$place\\')) &&
-            (q['inside'] == '1' || w.isEmpty || f.name.toLowerCase().contains(w)))
+            (place.isEmpty || f.path.toLowerCase().startsWith('$place\\')))
           f,
+    ];
+    // Words inside: searched in the background; the page asks again.
+    if (q['inside'] == '1' && words.isNotEmpty) text.start(words, among);
+    final list = [
+      for (final f in among)
+        if (w.isEmpty || f.name.toLowerCase().contains(w) || (inside && text.hits.contains(f.path))) f,
     ];
     switch (q['sort']) {
       case 'oldest':
@@ -687,7 +689,8 @@ class RemoteControl extends ChangeNotifier {
     return {
       'total': list.length,
       'source': pc.source.name,
-      'insideFailed': insideFailed,
+      if (q['inside'] == '1' && words.isNotEmpty) 'insideNote': text.note(),
+      'insideBusy': q['inside'] == '1' && words.isNotEmpty && text.running,
       'scanning': pc.scanning != null,
       'files': [for (final f in list.skip(offset).take(limit)) f.toJson()],
       'places': [

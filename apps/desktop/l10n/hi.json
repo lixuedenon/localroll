@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "PC पर आने का समय",
   "pcfiles.by_changed": "अंतिम बदलाव",
   "pcfiles.not_library_note": "Keepnear लाइब्रेरी की फ़ाइलें (फ़ोटो, वीडियो, दस्तावेज़, टूल परिणाम) यहाँ नहीं, लाइब्रेरी में देखें।",
-  "pcfiles.pick_folder": "फ़ोल्डर चुनें…"
+  "pcfiles.pick_folder": "फ़ोल्डर चुनें…",
+  "pcfiles.inside_short": "फ़ाइलों के अंदर का टेक्स्ट: कम से कम 2 अक्षर या अंक लिखें (1 CJK अक्षर काफ़ी है)",
+  "pcfiles.inside_windows": "Windows खोज से फ़ाइलों के अंदर ढूँढ रहे हैं…",
+  "pcfiles.inside_reading": "Windows खोज जवाब नहीं दे रही; Keepnear खुद फ़ाइलें पढ़ रहा है: {done} / {total}",
+  "pcfiles.inside_read": "Keepnear ने टेक्स्ट पढ़ा ({total} फ़ाइलें जाँचीं)",
+  "pcfiles.inside_stopped": "पढ़ना रोका गया ({done} / {total} पढ़ी)",
+  "pcfiles.stop": "रोकें",
+  "pcfiles.hit_name": "नाम",
+  "pcfiles.hit_text": "टेक्स्ट"
 }

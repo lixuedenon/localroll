@@ -20,6 +20,7 @@ import 'services/library_index.dart';
 import 'services/network.dart';
 import 'services/pdf_text.dart';
 import 'services/pc_files.dart';
+import 'services/pc_text.dart';
 import 'services/remote_control.dart';
 import 'services/peers.dart';
 import 'services/transfer_log.dart';
@@ -118,6 +119,7 @@ class AppServices {
     Tool.snipKeyLabel = ok && key != SnipKey.off ? key.label.replaceAll(' ', '') : '';
     return ok;
   }
+  late final PcTextSearch pcText = PcTextSearch(pcFiles, () => Directory('${settings.dataDir.path}${Platform.pathSeparator}pctext'));
   late final PlayerMemory player = PlayerMemory(File('${settings.dataDir.path}${Platform.pathSeparator}player.json'));
   /// Screen recordings, explanations, clips, screenshots.
   late final Recordings recordings = Recordings(library: library, dataDir: settings.dataDir, memory: player);

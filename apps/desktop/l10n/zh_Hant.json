@@ -2500,5 +2500,13 @@
   "pcfiles.by_came": "放進電腦的時間",
   "pcfiles.by_changed": "修改時間",
   "pcfiles.not_library_note": "Keepnear 媒體庫裡的檔案（相片、影片、文件、工具結果）不在這裡，在媒體庫裡看。",
-  "pcfiles.pick_folder": "選擇資料夾…"
+  "pcfiles.pick_folder": "選擇資料夾…",
+  "pcfiles.inside_short": "檔案裡的文字：至少輸入 2 個字母或數字（中文 1 個字就行）",
+  "pcfiles.inside_windows": "正在用 Windows 搜尋找檔案裡的文字…",
+  "pcfiles.inside_reading": "Windows 搜尋沒有回應，Keepnear 正在自己讀檔案裡的文字：{done} / {total}",
+  "pcfiles.inside_read": "檔案裡的文字由 Keepnear 讀取（查了 {total} 個檔案）",
+  "pcfiles.inside_stopped": "已停止讀取檔案裡的文字（讀了 {done} / {total}）",
+  "pcfiles.stop": "停止",
+  "pcfiles.hit_name": "名稱",
+  "pcfiles.hit_text": "文字"
 }

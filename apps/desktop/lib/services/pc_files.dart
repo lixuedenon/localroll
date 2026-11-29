@@ -82,10 +82,6 @@ class PcFiles extends ChangeNotifier {
   String? scanning;
   int found = 0;
 
-  /// The words-inside search can't be used on this PC (Windows Search
-  /// didn't answer).
-  bool insideBroken = false;
-
   static const Map<PcKind, Set<String>> _ext = {
     PcKind.pdf: {'pdf'},
     PcKind.word: {'doc', 'docx', 'odt', 'rtf', 'wps'},
@@ -275,7 +271,8 @@ class PcFiles extends ChangeNotifier {
     final where = [
       "SCOPE='file:'",
       'System.FileExtension IN ($exts)',
-      if (w != null && w.isNotEmpty) "CONTAINS(*,'\"$w*\"')",
+      // The words inside only (not folder names, authors, tags).
+      if (w != null && w.isNotEmpty) "CONTAINS(System.Search.Contents,'\"$w*\"')",
     ].join(' AND ');
     final sql = 'SELECT TOP 100000 System.ItemPathDisplay, System.Size, System.DateModified, System.Photo.DateTaken, System.Media.DateEncoded '
         'FROM SystemIndex WHERE $where';
@@ -313,15 +310,13 @@ $r.Close(); $c.Close()
 
   /// Files whose words contain [words] (Windows Search reads inside PDF and
   /// Office files where it indexes). Null: Windows Search can't be used.
-  Future<List<PcFile>?> searchInside(String words) async {
+  Future<List<PcFile>?> searchContents(String words) async {
     if (words.trim().isEmpty) return null;
     try {
       final got = await _fromWindowsSearch(words: words.trim());
-      insideBroken = false;
-      return got.where((f) => File(f.path).existsSync() && _keep(f)).toList()..sort((a, b) => b.when.compareTo(a.when));
+      return got.where((f) => File(f.path).existsSync() && _keep(f)).toList();
     } catch (e) {
-      insideBroken = true;
-      DiagLog.log('library', 'pc files: search inside failed: $e');
+      DiagLog.log('library', 'pc files: Windows Search (words inside) failed: $e');
       return null;
     }
   }
