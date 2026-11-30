@@ -9,6 +9,7 @@ import 'converter.dart';
 import 'ffmpeg.dart';
 import 'peers.dart';
 import 'video_encoders.dart';
+import 'child_procs.dart';
 
 /// What to do with one file before it goes to a phone.
 enum PhoneAction {
@@ -265,7 +266,7 @@ class PhoneFormatter {
 
   Future<bool> _ffmpeg(List<String> args, {double? durationSec, void Function(double)? onProgress}) async {
     try {
-      final proc = await Process.start(ffmpeg.ffmpeg!, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-nostats', '-progress', 'pipe:1', ...args]);
+      final proc = await ChildProcs.start(ffmpeg.ffmpeg!, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-nostats', '-progress', 'pipe:1', ...args]);
       final err = proc.stderr.drain<void>();
       final total = (durationSec ?? 0) * 1e6;
       await for (final line in proc.stdout.transform(utf8.decoder).transform(const LineSplitter())) {

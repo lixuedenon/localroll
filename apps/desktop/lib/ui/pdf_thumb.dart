@@ -11,6 +11,7 @@ import 'package:localroll_core/localroll_core.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'theme.dart';
+import '../services/child_procs.dart';
 
 /// The first page of a PDF as a small picture, made once and kept in the
 /// library's picture cache (PNG). One PDF at a time, so a folder full of
@@ -138,7 +139,7 @@ class PdfThumbs {
     final exe = _exe;
     if (!File(exe).existsSync()) return _render(path, File('${out.path.substring(0, out.path.length - 4)}.png'));
     await out.parent.create(recursive: true);
-    final p = await Process.start(exe, ['--thumb', path, out.path, '$width']);
+    final p = await ChildProcs.start(exe, ['--thumb', path, out.path, '$width']);
     final said = p.stdout.transform(utf8.decoder).join();
     unawaited(p.stderr.drain<void>());
     final code = await p.exitCode.timeout(const Duration(seconds: 20), onTimeout: () {

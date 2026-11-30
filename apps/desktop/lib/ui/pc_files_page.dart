@@ -544,10 +544,10 @@ class _PcThumbs {
         File? f;
         var gaveUp = false;
         try {
-          f = await (j.make?.call(j.path) ?? Future<File?>.value()).timeout(const Duration(seconds: 30));
+          f = await (j.make?.call(j.path) ?? Future<File?>.value()).timeout(const Duration(seconds: 75)); // ffmpeg / lr_pdf end themselves sooner
         } on TimeoutException {
           gaveUp = true;
-          DiagLog.log('library', 'pc files: picture took over 30 s, tried again next time: ${j.path.split(Platform.pathSeparator).last}');
+          DiagLog.log('library', 'pc files: picture took over 75 s, tried again next time: ${j.path.split(Platform.pathSeparator).last}');
         } catch (e) {
           DiagLog.log('library', 'pc files: picture failed: $e');
         }

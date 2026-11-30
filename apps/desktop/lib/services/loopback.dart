@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:localroll_core/localroll_core.dart';
+import 'child_procs.dart';
 
 /// Records the sound the PC plays (lr_loopback.exe next to LocalRoll's
 /// exe: Windows' own loopback of the speakers) into a WAV.
@@ -30,7 +31,7 @@ class LoopbackRecorder {
     firstSound = null;
     _level = 0;
     try {
-      final p = _p = await Process.start(exe, [out.path]);
+      final p = _p = await ChildProcs.start(exe, [out.path]);
       final ready = Completer<bool>();
       p.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()).listen((line) {
         if (line.startsWith('ready')) {

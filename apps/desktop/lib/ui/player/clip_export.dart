@@ -17,6 +17,7 @@ import '../../services/video_encoders.dart';
 import 'ink_paint.dart';
 import 'player_entry.dart';
 import 'snapshot.dart';
+import '../../services/child_procs.dart';
 
 /// HDR frames brought to ordinary colours (as the converter does).
 const String _toneMap = 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,'
@@ -130,7 +131,7 @@ class ClipExporter {
       out,
     ];
     onProgress(0.3);
-    final p = _proc = await Process.start(exe, args);
+    final p = _proc = await ChildProcs.start(exe, args);
     final err = StringBuffer();
     p.stderr.transform(utf8.decoder).listen(err.write);
     unawaited(p.stdout.drain<void>());
@@ -211,7 +212,7 @@ class ClipExporter {
       '-movflags', '+faststart',
       out,
     ];
-    final p = _proc = await Process.start(exe, args);
+    final p = _proc = await ChildProcs.start(exe, args);
     final err = StringBuffer();
     p.stderr.transform(utf8.decoder).listen(err.write);
     unawaited(p.stdout.drain<void>());

@@ -10,6 +10,7 @@ import 'package:localroll_ink/localroll_ink.dart' show CandleKind, StampShape;
 
 import 'pen_controls.dart';
 import 'win_screen.dart';
+import 'child_procs.dart';
 
 /// The screen pen: LocalRoll's small helper (lr_overlay.exe, next to
 /// LocalRoll.exe) puts a transparent layer over every screen. Marks show
@@ -69,7 +70,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
     if (_p != null) return true;
     if (!available) return false;
     try {
-      final p = _p = await Process.start(exe, const []);
+      final p = _p = await ChildProcs.start(exe, const []);
       final ready = _ready = Completer<bool>();
       _pong = DateTime.now();
       p.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()).listen(_line);

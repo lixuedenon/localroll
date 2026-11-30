@@ -11,6 +11,7 @@ import 'ffmpeg.dart';
 import 'library_index.dart';
 import 'video_encoders.dart';
 import '../l10n/l10n.dart';
+import 'child_procs.dart';
 
 /// What the converted copy is for. Originals are never modified.
 enum ConvertPreset {
@@ -244,7 +245,7 @@ class ConverterService extends ChangeNotifier {
           ? ((await ffmpeg.probe(src)).durationSec ?? 0) * 1e6
           : 0.0;
 
-      final proc = await Process.start(ffmpeg.ffmpeg!, [
+      final proc = await ChildProcs.start(ffmpeg.ffmpeg!, [
         '-hide_banner', '-y', '-nostats', '-progress', 'pipe:1', ...args,
       ]);
       final errTail = <String>[];

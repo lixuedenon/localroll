@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:localroll_core/localroll_core.dart';
+import 'child_procs.dart';
 
 /// Recording from a microphone with the bundled ffmpeg (Windows' own
 /// DirectShow input): a 48 kHz mono WAV file. Nothing leaves this PC.
@@ -60,7 +61,7 @@ class MicRecorder {
     _err.clear();
     firstSound = null;
     try {
-      final p = _proc = await Process.start(exe, [
+      final p = _proc = await ChildProcs.start(exe, [
         '-hide_banner', '-loglevel', 'error', '-y',
         '-f', 'dshow', '-audio_buffer_size', '50', '-i', 'audio=$device',
         '-ac', '1', '-ar', '48000', '-c:a', 'pcm_s16le', out.path,

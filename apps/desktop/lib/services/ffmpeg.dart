@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
+import 'child_procs.dart';
+
 import 'face_math.dart';
 import 'library_index.dart';
 import 'phone_formats.dart';
@@ -277,9 +279,10 @@ class FfmpegService extends ChangeNotifier {
   /// ffmpeg's output bytes (null on failure), at most [_maxParallel] at once.
   Future<Uint8List?> _raw(List<String> args) => _limited(() async {
         try {
-          final r = await Process.run(ffmpeg!, ['-hide_banner', '-loglevel', 'error', ...args], stdoutEncoding: null);
-          final out = r.stdout;
-          if (r.exitCode != 0 || out is! List<int> || out.isEmpty) return null;
+          final r = await ChildProcs.run(ffmpeg!, ['-hide_banner', '-nostdin', '-loglevel', 'error', ...args],
+              limit: _pictureLimit, bytes: true, what: _srcOf(args));
+          final out = r?.stdout;
+          if (r == null || r.exitCode != 0 || out is! List<int> || out.isEmpty) return null;
           return Uint8List.fromList(out);
         } catch (_) {
           return null;
@@ -405,9 +408,21 @@ class FfmpegService extends ChangeNotifier {
     });
   }
 
+  /// One picture (thumbnail, preview, still) takes seconds; a damaged or
+  /// unreadable file can keep ffmpeg waiting for ever, holding one of the
+  /// two places: ended after this.
+  static const Duration _pictureLimit = Duration(seconds: 60);
+
+  static String _srcOf(List<String> args) {
+    final i = args.indexOf('-i');
+    return i >= 0 && i + 1 < args.length ? args[i + 1].split(Platform.pathSeparator).last : '';
+  }
+
   Future<bool> _run(List<String> args) async {
     try {
-      final r = await Process.run(ffmpeg!, ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
+      final r = await ChildProcs.run(ffmpeg!, ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args],
+          limit: args.contains('-frames:v') ? _pictureLimit : null, what: _srcOf(args));
+      if (r == null) return false;
       if (r.exitCode != 0) debugPrint('ffmpeg failed: ${r.stderr}');
       return r.exitCode == 0;
     } catch (e) {
@@ -423,8 +438,9 @@ class FfmpegService extends ChangeNotifier {
     var audio = false;
     if (ffprobe == null) return (fps: fps, audio: audio);
     try {
-      final r = await Process.run(ffprobe!, ['-v', 'error', '-show_entries', 'stream=codec_type,avg_frame_rate,r_frame_rate', '-of', 'json', path]);
-      if (r.exitCode == 0) {
+      final r = await ChildProcs.run(ffprobe!, ['-v', 'error', '-show_entries', 'stream=codec_type,avg_frame_rate,r_frame_rate', '-of', 'json', path],
+          limit: const Duration(seconds: 30), what: path.split(Platform.pathSeparator).last);
+      if (r != null && r.exitCode == 0) {
         final j = jsonDecode(r.stdout as String) as Map<String, dynamic>;
         double? rate(Object? v) {
           final p = '$v'.split('/');
@@ -450,14 +466,18 @@ class FfmpegService extends ChangeNotifier {
   Future<ProbeInfo> probe(String path) async {
     if (ffprobe == null) return const ProbeInfo();
     try {
-      final r = await Process.run(ffprobe!, [
-        '-v', 'error',
-        '-select_streams', 'v:0',
-        '-show_entries', 'stream=codec_name,width,height,color_transfer:format=duration',
-        '-of', 'json',
-        path,
-      ]);
-      if (r.exitCode != 0) return const ProbeInfo();
+      final r = await ChildProcs.run(
+          ffprobe!,
+          [
+            '-v', 'error',
+            '-select_streams', 'v:0',
+            '-show_entries', 'stream=codec_name,width,height,color_transfer:format=duration',
+            '-of', 'json',
+            path,
+          ],
+          limit: const Duration(seconds: 30),
+          what: path.split(Platform.pathSeparator).last);
+      if (r == null || r.exitCode != 0) return const ProbeInfo();
       final j = jsonDecode(r.stdout as String) as Map<String, dynamic>;
       final streams = (j['streams'] as List?) ?? const [];
       final s = streams.isEmpty ? const <String, dynamic>{} : streams.first as Map<String, dynamic>;

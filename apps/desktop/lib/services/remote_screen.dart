@@ -8,6 +8,7 @@ import 'package:ffi/ffi.dart';
 import 'package:localroll_core/localroll_core.dart' show DiagLog;
 
 import 'win_screen.dart';
+import 'child_procs.dart';
 
 /// This PC's screen for a phone controlling it: pictures (JPEG, made by the
 /// ffmpeg already here: nothing added) and the phone's touches done as
@@ -59,7 +60,7 @@ class RemoteScreen {
     final w = r.width.round(), h = r.height.round();
     // Sharp: up to 1600 wide, 6 a second; smooth: up to 960 wide, 12 a second.
     final width = sharp ? 1600 : 960;
-    final p = await Process.start(exe, [
+    final p = await ChildProcs.start(exe, [
       '-hide_banner', '-loglevel', 'error',
       '-f', 'gdigrab', '-framerate', sharp ? '6' : '12', '-draw_mouse', '1',
       '-offset_x', '${r.left.round()}', '-offset_y', '${r.top.round()}', '-video_size', '${w}x$h',

@@ -19,6 +19,7 @@ import '../../services/win_screen.dart';
 import '../theme.dart';
 import 'pen_bar.dart';
 import 'screen_record.dart';
+import '../../services/child_procs.dart';
 
 // The floating pen panel: the pen's tools in a small window of their own
 // (LocalRoll started once more with --pen-panel), so LocalRoll itself stays
@@ -105,7 +106,7 @@ class FloatPanel {
         }, onError: (_) {});
       });
       final at = s.player.barAt;
-      final p = _p = await Process.start(Platform.resolvedExecutable, [
+      final p = _p = await ChildProcs.start(Platform.resolvedExecutable, [
         panelFlag,
         '--port=${server.port}',
         '--key=$key',

@@ -17,6 +17,7 @@ import '../../services/recordings.dart';
 import '../../services/video_encoders.dart';
 import 'ink_paint.dart';
 import 'snapshot.dart';
+import '../../services/child_procs.dart';
 
 /// How the original's own sound goes into an explanation.
 enum OriginalSound {
@@ -363,7 +364,7 @@ class NarrationComposer {
 
   Future<bool> _run(String exe, List<String> args, {Future<void> Function(IOSink stdin)? feed}) async {
     if (_cancelled) return false;
-    final p = _proc = await Process.start(exe, args);
+    final p = _proc = await ChildProcs.start(exe, args);
     final err = StringBuffer();
     p.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen(err.write);
     unawaited(p.stdout.drain<void>());

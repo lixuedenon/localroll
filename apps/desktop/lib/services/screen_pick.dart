@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' show Rect;
 
 import 'package:localroll_core/localroll_core.dart';
+import 'child_procs.dart';
 
 /// "Point at what to record" (lr_pick.exe next to LocalRoll's exe): the
 /// part under the mouse is outlined, a click takes it, the wheel goes to
@@ -37,7 +38,7 @@ class ScreenPick {
   static Future<({Rect? rect, bool back})> run(String tip) async {
     if (!available) return (rect: null, back: true);
     try {
-      final p = await Process.start(exe, [tip]);
+      final p = await ChildProcs.start(exe, [tip]);
       final done = Completer<({Rect? rect, bool back})>();
       p.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()).listen((l) {
         if (done.isCompleted) return;

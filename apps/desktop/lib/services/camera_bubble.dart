@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import 'player_memory.dart';
+import 'child_procs.dart';
 
 /// Where the bubble was from a moment of a recording on (normalised to
 /// the area it sits on: x, y of its top-left, side to that area's height).
@@ -69,7 +70,7 @@ class CameraBubble extends ChangeNotifier {
     if (_p != null) return true;
     if (!available) return false;
     try {
-      final p = _p = await Process.start(exe, const []);
+      final p = _p = await ChildProcs.start(exe, const []);
       p.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()).listen(_line);
       p.stderr.drain<void>().ignore();
       unawaited(p.exitCode.then((code) {

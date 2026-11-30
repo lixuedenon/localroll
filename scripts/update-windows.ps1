@@ -56,10 +56,14 @@ if ($running) {
   }
 }
 Get-Process -Name LocalRoll, localroll_desktop -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-# Its helpers too (screen pen, PDF, picker), if any are left.
-Get-Process -Name lr_overlay, lr_pdf, lr_pick -ErrorAction SilentlyContinue | Where-Object {
-  try { (Split-Path $_.Path -Parent).TrimEnd('\') -eq $full } catch { $false }
-} | Stop-Process -Force -ErrorAction SilentlyContinue
+# Every program started from the app folder too (ffmpeg, ffprobe, screen
+# pen, PDF, picker…): one left running keeps the folder from being replaced.
+function Get-InFolder {
+  Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    try { $_.Path -and $_.Path.StartsWith($full + '\', [StringComparison]::OrdinalIgnoreCase) } catch { $false }
+  }
+}
+Get-InFolder | Stop-Process -Force -ErrorAction SilentlyContinue
 # Wait until they are really gone (files stay locked until then).
 for ($i = 0; $i -lt 20; $i++) {
   if (-not (Get-Process -Name LocalRoll, localroll_desktop -ErrorAction SilentlyContinue)) { break }
@@ -76,19 +80,33 @@ Write-Host "Downloading build $runId..."
 gh run download $runId -R $repo -n LocalRoll-Windows -D $tmp
 if (-not (Test-Path (Join-Path $tmp 'LocalRoll.exe'))) { throw 'Download incomplete (LocalRoll.exe missing). Nothing was changed.' }
 
-# Old folder out completely, new folder in — never files mixed from two versions.
+# Old folder moved aside first (all or nothing: if anything in it is in use,
+# nothing changes and the old version opens again), new folder in, then the
+# old one deleted. Never half a version.
+$exe = Join-Path $InstallDir 'LocalRoll.exe'
+$old = $full + '.old'
+if (Test-Path $old) { Remove-Item -Recurse -Force $old -ErrorAction SilentlyContinue }
 if (Test-Path $InstallDir) {
-  Write-Host "Removing the old version in $InstallDir"
-  Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue
-  if (Test-Path $InstallDir) {
-    throw "Could not remove $InstallDir completely (a file is still in use). Close LocalRoll and any window showing that folder, then run the update again."
+  Write-Host "Replacing the old version in $InstallDir"
+  Start-Sleep -Milliseconds 500
+  try {
+    Rename-Item -LiteralPath $full -NewName (Split-Path $old -Leaf) -ErrorAction Stop
+  } catch {
+    $who = (Get-InFolder | ForEach-Object { "$($_.Name) (PID $($_.Id))" }) -join ', '
+    if (-not $who) { $who = 'another program, or a window showing that folder' }
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    if (Test-Path $exe) { Start-Process explorer.exe -ArgumentList ('"' + $exe + '"') }
+    throw "Nothing was changed: a file in $InstallDir is in use by $who. The old version was opened again. Close that, then run the update again."
   }
 }
 Move-Item $tmp $InstallDir
+if (Test-Path $old) {
+  Remove-Item -Recurse -Force $old -ErrorAction SilentlyContinue
+  if (Test-Path $old) { Write-Host "(The old copy $old could not be deleted yet; it goes next time.)" }
+}
 
 # Desktop shortcut: always points at this folder (an old shortcut may point
 # at a copy somewhere else).
-$exe = Join-Path $InstallDir 'LocalRoll.exe'
 $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'LocalRoll.lnk'
 # "Always open as administrator" switched on in Keepnear: the shortcut runs
 # its scheduled task (administrator, no Windows prompt).

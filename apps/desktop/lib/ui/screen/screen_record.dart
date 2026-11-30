@@ -39,6 +39,7 @@ import 'pen_bar.dart';
 import 'recordings_view.dart';
 import 'screen_editor.dart';
 import '../lr_dialog.dart';
+import '../../services/child_procs.dart';
 
 /// What is recorded.
 enum ScreenMode { screen, window, area }
@@ -196,7 +197,7 @@ class _Capture {
   Future<bool> start(String exe, Rect area, int fps, String enc, File out) async {
     final k = await _Gdi.scale(exe);
     final w = area.width.round() ~/ 2 * 2, h = area.height.round() ~/ 2 * 2;
-    final p = _p = await Process.start(exe, [
+    final p = _p = await ChildProcs.start(exe, [
       '-hide_banner', '-loglevel', 'error', '-y',
       ..._Gdi.input(area, k, fps: fps),
       // Back to real pixels when gdigrab saw others.
@@ -1234,7 +1235,7 @@ class _ScreenComposer {
 
   Future<bool> _run(String exe, List<String> args, {Future<void> Function(IOSink)? feed}) async {
     if (_cancelled) return false;
-    final p = _proc = await Process.start(exe, args);
+    final p = _proc = await ChildProcs.start(exe, args);
     final err = StringBuffer();
     p.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen(err.write);
     unawaited(p.stdout.drain<void>());

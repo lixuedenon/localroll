@@ -17,6 +17,7 @@ import 'app_nav.dart';
 import 'theme.dart';
 import 'transfers_panel.dart';
 import 'lr_dialog.dart';
+import '../services/child_procs.dart';
 
 /// Our own title bar (the native one is hidden): Back, app name, drag area,
 /// minimise / maximise / close. Close asks first, so a stray click on the
@@ -323,6 +324,7 @@ Future<void> _quit(AppServices services) async {
   // The hotspot was Keepnear's doing: off with it.
   if (Hotspot.instance.on) await Hotspot.instance.stop().timeout(const Duration(seconds: 5), onTimeout: () => false);
   await services.shutdown();
+  ChildProcs.killAll(); // no ffmpeg / lr_pdf left behind holding the app folder
   RunFlag.clear();
   try {
     await windowManager.destroy().timeout(const Duration(seconds: 2));
