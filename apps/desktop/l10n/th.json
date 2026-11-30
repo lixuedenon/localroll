@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "หยุดอ่านแล้ว (อ่าน {done} / {total})",
   "pcfiles.stop": "หยุด",
   "pcfiles.hit_name": "ชื่อ",
-  "pcfiles.hit_text": "ข้อความ"
+  "pcfiles.hit_text": "ข้อความ",
+  "pdfedit.wrapped": "ยาวเกินหนึ่งบรรทัด: ต่อบรรทัดถัดไป",
+  "pdfedit.overlap": "ทับตัวอักษรอื่น (บันทึกแล้วจะซ้อนกัน)",
+  "pdfedit.keys": "Enter ขึ้นบรรทัดใหม่ · Ctrl+Enter เสร็จ · Esc ยกเลิก"
 }

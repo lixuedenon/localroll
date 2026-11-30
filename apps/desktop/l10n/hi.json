@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "पढ़ना रोका गया ({done} / {total} पढ़ी)",
   "pcfiles.stop": "रोकें",
   "pcfiles.hit_name": "नाम",
-  "pcfiles.hit_text": "टेक्स्ट"
+  "pcfiles.hit_text": "टेक्स्ट",
+  "pdfedit.wrapped": "एक पंक्ति में नहीं आया: अगली पंक्ति में गया",
+  "pdfedit.overlap": "दूसरे शब्दों पर चढ़ रहा है (सहेजने पर भी)",
+  "pdfedit.keys": "Enter: नई पंक्ति · Ctrl+Enter: हो गया · Esc: रद्द"
 }

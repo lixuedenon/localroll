@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Đã dừng đọc ({done} / {total} đã đọc)",
   "pcfiles.stop": "Dừng",
   "pcfiles.hit_name": "Tên",
-  "pcfiles.hit_text": "Nội dung"
+  "pcfiles.hit_text": "Nội dung",
+  "pdfedit.wrapped": "Quá dài: tiếp sang dòng sau",
+  "pdfedit.overlap": "Đè lên chữ khác (lưu xong sẽ chồng nhau)",
+  "pdfedit.keys": "Enter: xuống dòng · Ctrl+Enter: xong · Esc: hủy"
 }

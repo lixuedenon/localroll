@@ -2514,6 +2514,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Stop',
     'pcfiles.hit_name': 'Name',
     'pcfiles.hit_text': 'Text',
+    'pdfedit.wrapped': 'Too long for one line: goes on to the next',
+    'pdfedit.overlap': 'Lies on other words (they\'ll overlap when saved)',
+    'pdfedit.keys': 'Enter: new line · Ctrl+Enter: done · Esc: cancel',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5026,6 +5029,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': '停止',
     'pcfiles.hit_name': '名字',
     'pcfiles.hit_text': '文字',
+    'pdfedit.wrapped': '一行放不下，接到下一行了',
+    'pdfedit.overlap': '压到别的字了（保存后会叠在一起）',
+    'pdfedit.keys': '回车换行 · Ctrl+回车 改完 · Esc 取消',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -7538,6 +7544,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': '停止',
     'pcfiles.hit_name': '名稱',
     'pcfiles.hit_text': '文字',
+    'pdfedit.wrapped': '一行放不下，接到下一行了',
+    'pdfedit.overlap': '壓到別的字了（儲存後會疊在一起）',
+    'pdfedit.keys': 'Enter 換行 · Ctrl+Enter 改完 · Esc 取消',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -10050,6 +10059,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': '停止',
     'pcfiles.hit_name': '名前',
     'pcfiles.hit_text': '本文',
+    'pdfedit.wrapped': '1 行に収まらないため次の行へ続けました',
+    'pdfedit.overlap': 'ほかの文字と重なっています（保存後も重なります）',
+    'pdfedit.keys': 'Enter で改行 · Ctrl+Enter で完了 · Esc で取消',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -12562,6 +12574,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': '중지',
     'pcfiles.hit_name': '이름',
     'pcfiles.hit_text': '내용',
+    'pdfedit.wrapped': '한 줄에 안 들어가 다음 줄로 이어졌습니다',
+    'pdfedit.overlap': '다른 글자와 겹칩니다(저장해도 겹칩니다)',
+    'pdfedit.keys': 'Enter 줄바꿈 · Ctrl+Enter 완료 · Esc 취소',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -15074,6 +15089,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Detener',
     'pcfiles.hit_name': 'Nombre',
     'pcfiles.hit_text': 'Texto',
+    'pdfedit.wrapped': 'Demasiado largo: sigue en la línea siguiente',
+    'pdfedit.overlap': 'Queda encima de otro texto (se superpondrá)',
+    'pdfedit.keys': 'Intro: nueva línea · Ctrl+Intro: listo · Esc: cancelar',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -17586,6 +17604,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Arrêter',
     'pcfiles.hit_name': 'Nom',
     'pcfiles.hit_text': 'Texte',
+    'pdfedit.wrapped': 'Trop long pour une ligne : continue à la suivante',
+    'pdfedit.overlap': 'Recouvre d\'autres mots (ils se chevaucheront)',
+    'pdfedit.keys': 'Entrée : nouvelle ligne · Ctrl+Entrée : terminé · Échap : annuler',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -20098,6 +20119,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Stopp',
     'pcfiles.hit_name': 'Name',
     'pcfiles.hit_text': 'Text',
+    'pdfedit.wrapped': 'Zu lang für eine Zeile: geht in der nächsten weiter',
+    'pdfedit.overlap': 'Liegt auf anderem Text (überlappt nach dem Speichern)',
+    'pdfedit.keys': 'Enter: neue Zeile · Strg+Enter: fertig · Esc: abbrechen',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -22610,6 +22634,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Parar',
     'pcfiles.hit_name': 'Nome',
     'pcfiles.hit_text': 'Texto',
+    'pdfedit.wrapped': 'Longo demais: continua na linha seguinte',
+    'pdfedit.overlap': 'Fica sobre outro texto (vai sobrepor)',
+    'pdfedit.keys': 'Enter: nova linha · Ctrl+Enter: pronto · Esc: cancelar',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -25122,6 +25149,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Стоп',
     'pcfiles.hit_name': 'Имя',
     'pcfiles.hit_text': 'Текст',
+    'pdfedit.wrapped': 'Не помещается в строку: продолжено на следующей',
+    'pdfedit.overlap': 'Наезжает на другой текст (так и сохранится)',
+    'pdfedit.keys': 'Enter — новая строка · Ctrl+Enter — готово · Esc — отмена',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -27634,6 +27664,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Ferma',
     'pcfiles.hit_name': 'Nome',
     'pcfiles.hit_text': 'Testo',
+    'pdfedit.wrapped': 'Troppo lungo: continua nella riga successiva',
+    'pdfedit.overlap': 'Si sovrappone ad altro testo',
+    'pdfedit.keys': 'Invio: a capo · Ctrl+Invio: fatto · Esc: annulla',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -30146,6 +30179,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'إيقاف',
     'pcfiles.hit_name': 'الاسم',
     'pcfiles.hit_text': 'النص',
+    'pdfedit.wrapped': 'أطول من سطر واحد: يكمل في السطر التالي',
+    'pdfedit.overlap': 'يتداخل مع كلمات أخرى (سيبقى كذلك بعد الحفظ)',
+    'pdfedit.keys': 'Enter: سطر جديد · Ctrl+Enter: تم · Esc: إلغاء',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -32658,6 +32694,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'रोकें',
     'pcfiles.hit_name': 'नाम',
     'pcfiles.hit_text': 'टेक्स्ट',
+    'pdfedit.wrapped': 'एक पंक्ति में नहीं आया: अगली पंक्ति में गया',
+    'pdfedit.overlap': 'दूसरे शब्दों पर चढ़ रहा है (सहेजने पर भी)',
+    'pdfedit.keys': 'Enter: नई पंक्ति · Ctrl+Enter: हो गया · Esc: रद्द',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -35170,6 +35209,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Hentikan',
     'pcfiles.hit_name': 'Nama',
     'pcfiles.hit_text': 'Teks',
+    'pdfedit.wrapped': 'Terlalu panjang: lanjut ke baris berikutnya',
+    'pdfedit.overlap': 'Menimpa teks lain (akan tetap bertumpuk)',
+    'pdfedit.keys': 'Enter: baris baru · Ctrl+Enter: selesai · Esc: batal',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -37682,6 +37724,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Dừng',
     'pcfiles.hit_name': 'Tên',
     'pcfiles.hit_text': 'Nội dung',
+    'pdfedit.wrapped': 'Quá dài: tiếp sang dòng sau',
+    'pdfedit.overlap': 'Đè lên chữ khác (lưu xong sẽ chồng nhau)',
+    'pdfedit.keys': 'Enter: xuống dòng · Ctrl+Enter: xong · Esc: hủy',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -40194,6 +40239,9 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'หยุด',
     'pcfiles.hit_name': 'ชื่อ',
     'pcfiles.hit_text': 'ข้อความ',
+    'pdfedit.wrapped': 'ยาวเกินหนึ่งบรรทัด: ต่อบรรทัดถัดไป',
+    'pdfedit.overlap': 'ทับตัวอักษรอื่น (บันทึกแล้วจะซ้อนกัน)',
+    'pdfedit.keys': 'Enter ขึ้นบรรทัดใหม่ · Ctrl+Enter เสร็จ · Esc ยกเลิก',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -42706,5 +42754,8 @@ const Map<String, Map<String, String>> translations = {
     'pcfiles.stop': 'Durdur',
     'pcfiles.hit_name': 'Ad',
     'pcfiles.hit_text': 'Metin',
+    'pdfedit.wrapped': 'Bir satıra sığmadı: sonraki satırda sürüyor',
+    'pdfedit.overlap': 'Başka yazının üstüne geliyor (kaydedince üst üste olur)',
+    'pdfedit.keys': 'Enter: yeni satır · Ctrl+Enter: tamam · Esc: iptal',
   },
 };

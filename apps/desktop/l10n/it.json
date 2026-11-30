@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Lettura interrotta ({done} / {total} letti)",
   "pcfiles.stop": "Ferma",
   "pcfiles.hit_name": "Nome",
-  "pcfiles.hit_text": "Testo"
+  "pcfiles.hit_text": "Testo",
+  "pdfedit.wrapped": "Troppo lungo: continua nella riga successiva",
+  "pdfedit.overlap": "Si sovrappone ad altro testo",
+  "pdfedit.keys": "Invio: a capo · Ctrl+Invio: fatto · Esc: annulla"
 }

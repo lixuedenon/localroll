@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Pembacaan dihentikan ({done} / {total} dibaca)",
   "pcfiles.stop": "Hentikan",
   "pcfiles.hit_name": "Nama",
-  "pcfiles.hit_text": "Teks"
+  "pcfiles.hit_text": "Teks",
+  "pdfedit.wrapped": "Terlalu panjang: lanjut ke baris berikutnya",
+  "pdfedit.overlap": "Menimpa teks lain (akan tetap bertumpuk)",
+  "pdfedit.keys": "Enter: baris baru · Ctrl+Enter: selesai · Esc: batal"
 }

@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "ファイル内の文字の読み取りを停止しました（{done} / {total}）",
   "pcfiles.stop": "停止",
   "pcfiles.hit_name": "名前",
-  "pcfiles.hit_text": "本文"
+  "pcfiles.hit_text": "本文",
+  "pdfedit.wrapped": "1 行に収まらないため次の行へ続けました",
+  "pdfedit.overlap": "ほかの文字と重なっています（保存後も重なります）",
+  "pdfedit.keys": "Enter で改行 · Ctrl+Enter で完了 · Esc で取消"
 }

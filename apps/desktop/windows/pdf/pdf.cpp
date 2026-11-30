@@ -158,6 +158,14 @@ struct Api {
   int (*TextObjSetRenderMode)(OBJ, int);
   int (*ObjSetStrokeColor)(OBJ, unsigned int, unsigned int, unsigned int, unsigned int);
   int (*ObjSetStrokeWidth)(OBJ, float);
+  // Splitting a text object that holds other lines too (EDIT): optional.
+  int (*TextCountChars)(TEXTPAGE);
+  unsigned int (*TextGetUnicode)(TEXTPAGE, int);
+  int (*TextGetCharBox)(TEXTPAGE, int, double*, double*, double*, double*);
+  int (*TextGetCharOrigin)(TEXTPAGE, int, double*, double*);
+  OBJ (*TextGetTextObject)(TEXTPAGE, int);
+  int (*TextObjGetRenderMode)(OBJ);
+  int (*ObjGetStrokeColor)(OBJ, unsigned int*, unsigned int*, unsigned int*, unsigned int*);
   // Notes (NOTE).
   void* (*CreateAnnot)(PAGE, int);
   int (*AnnotSetRect)(void*, const float*);
@@ -326,6 +334,13 @@ bool load() {
   find(m, "FPDFTextObj_SetTextRenderMode", api.TextObjSetRenderMode);
   find(m, "FPDFPageObj_SetStrokeColor", api.ObjSetStrokeColor);
   find(m, "FPDFPageObj_SetStrokeWidth", api.ObjSetStrokeWidth);
+  find(m, "FPDFText_CountChars", api.TextCountChars);
+  find(m, "FPDFText_GetUnicode", api.TextGetUnicode);
+  find(m, "FPDFText_GetCharBox", api.TextGetCharBox);
+  find(m, "FPDFText_GetCharOrigin", api.TextGetCharOrigin);
+  find(m, "FPDFText_GetTextObject", api.TextGetTextObject);
+  find(m, "FPDFTextObj_GetTextRenderMode", api.TextObjGetRenderMode);
+  find(m, "FPDFPageObj_GetStrokeColor", api.ObjGetStrokeColor);
   // Optional: forms.
   find(m, "FPDFDOC_InitFormFillEnvironment", api.InitFormFill);
   find(m, "FPDFDOC_ExitFormFillEnvironment", api.ExitFormFill);
@@ -1132,6 +1147,118 @@ int listNotes(const std::string& pdf) {
 
 }  // namespace
 
+// EDIT: a text object that holds the line being changed and other text too
+// (some programs keep several lines in one): the other text is written
+// again as it was (word by word, each where it was, same font, size,
+// matrix, colour and render mode), so the object can go and the old words
+// of the line really leave the file. [made]: the new objects (inserted by
+// the caller after the old ones go); [gone]: the objects to remove. False:
+// can't be done here (the line is then skipped, as before).
+static bool splitMixed(PAGE pg, DOC doc, const std::vector<OBJ>& mixed, double L, double B, double R, double T,
+                       std::vector<OBJ>& made, std::vector<OBJ>& gone) {
+  if (!api.TextLoadPage || !api.TextClosePage || !api.TextCountChars || !api.TextGetUnicode || !api.TextGetCharBox ||
+      !api.TextGetCharOrigin || !api.TextGetTextObject || !api.TextObjGetFont || !api.TextObjGetFontSize || !api.ObjGetMatrix ||
+      !api.CreateTextObj || !api.TextSetText || !api.ObjSetFillColor || !api.ObjTransform || !api.ObjGetFillColor)
+    return false;
+  TEXTPAGE tp = api.TextLoadPage(pg);
+  if (!tp) return false;
+  struct Piece {
+    OBJ from;
+    std::vector<unsigned short> text;
+    double x, y;
+  };
+  std::vector<Piece> pieces;
+  std::vector<OBJ> touched;
+  int n = api.TextCountChars(tp);
+  double tol = (T - B) * 0.2 + 1;
+  for (OBJ m : mixed) {
+    size_t start = pieces.size();
+    int inside = 0;
+    Piece cur{m, {}, 0, 0};
+    bool open = false;
+    auto flush = [&]() {
+      if (open && !cur.text.empty()) pieces.push_back(cur);
+      open = false;
+      cur.text.clear();
+    };
+    for (int i = 0; i < n; i++) {
+      if (api.TextGetTextObject(tp, i) != m) {
+        flush();
+        continue;
+      }
+      unsigned int u = api.TextGetUnicode(tp, i);
+      double l = 0, r = 0, b = 0, t = 0;
+      api.TextGetCharBox(tp, i, &l, &r, &b, &t);
+      double cx = (l + r) / 2, cy = (b + t) / 2;
+      if (cx > L - tol && cx < R + tol && cy > B - tol && cy < T + tol) {
+        inside++;
+        flush();
+        continue;
+      }
+      if (u == 0 || u == ' ' || u == '\t' || u == '\r' || u == '\n' || u == 0xA0) {
+        flush();
+        continue;
+      }
+      double ox = 0, oy = 0;
+      if (!api.TextGetCharOrigin(tp, i, &ox, &oy)) {
+        flush();
+        continue;
+      }
+      if (open && fabs(oy - cur.y) > 0.5) flush();
+      if (!open) {
+        cur = Piece{m, {}, ox, oy};
+        open = true;
+      }
+      if (u > 0xFFFF) {
+        u -= 0x10000;
+        cur.text.push_back((unsigned short)(0xD800 + (u >> 10)));
+        cur.text.push_back((unsigned short)(0xDC00 + (u & 0x3FF)));
+      } else {
+        cur.text.push_back((unsigned short)u);
+      }
+    }
+    flush();
+    if (inside == 0) {
+      pieces.resize(start);  // none of the line in it: left alone
+      continue;
+    }
+    touched.push_back(m);
+  }
+  api.TextClosePage(tp);
+  if (touched.empty()) return true;
+  std::vector<OBJ> mine;
+  for (auto& pc : pieces) {
+    FONT f = api.TextObjGetFont(pc.from);
+    float fs = 0;
+    Matrix mm{1, 0, 0, 1, 0, 0};
+    if (!f || !api.TextObjGetFontSize(pc.from, &fs) || fs <= 0 || !api.ObjGetMatrix(pc.from, &mm)) {
+      for (OBJ o : mine) api.ObjDestroy(o);
+      return false;
+    }
+    OBJ o = api.CreateTextObj(doc, f, fs);
+    if (!o) {
+      for (OBJ x : mine) api.ObjDestroy(x);
+      return false;
+    }
+    std::vector<unsigned short> u = pc.text;
+    u.push_back(0);
+    api.TextSetText(o, u.data());
+    unsigned int r = 0, g = 0, b = 0, a = 255;
+    if (api.ObjGetFillColor(pc.from, &r, &g, &b, &a)) api.ObjSetFillColor(o, r, g, b, a);
+    if (api.TextObjGetRenderMode && api.TextObjSetRenderMode) {
+      int mode = api.TextObjGetRenderMode(pc.from);
+      if (mode >= 0) api.TextObjSetRenderMode(o, mode);  // invisible OCR text stays invisible
+    }
+    if (api.ObjGetStrokeColor && api.ObjSetStrokeColor && api.ObjGetStrokeColor(pc.from, &r, &g, &b, &a))
+      api.ObjSetStrokeColor(o, r, g, b, a);
+    api.ObjTransform(o, mm.a, mm.b, mm.c, mm.d, pc.x, pc.y);
+    mine.push_back(o);
+  }
+  made.insert(made.end(), mine.begin(), mine.end());
+  gone.insert(gone.end(), touched.begin(), touched.end());
+  return true;
+}
+
 int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
   int argc = 0;
   LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -1377,29 +1504,36 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
       }
       double L = atof(p[0].c_str()), B = atof(p[1].c_str()), R = atof(p[2].c_str()), T = atof(p[3].c_str());
       double X = atof(p[4].c_str()), base = atof(p[5].c_str()), size = atof(p[6].c_str());
+      // "add": new words where there were none (a paragraph that grew).
+      bool adding = p.size() > 12 && p[12] == "add";
       // The old text: objects whose middle is in the box. One that runs on
-      // well outside it holds other text too: then leave the line alone.
+      // well outside it (or reaches into the line from outside) holds other
+      // text too: split (the rest written again as it was), or, if that
+      // can't be done here, the line is left alone.
       double tol = (T - B) * 0.35 + 1.5;
-      std::vector<OBJ> old;
-      bool mixed = false;
-      int n = api.CountObjects(last);
+      std::vector<OBJ> old, mixedObjs, remade;
+      int n = adding ? 0 : api.CountObjects(last);
       for (int i = 0; i < n; i++) {
         OBJ o = api.GetObject(last, i);
         if (!o || api.ObjGetType(o) != 1 /* text */) continue;
         float l = 0, b = 0, r = 0, t = 0;
         if (!api.ObjGetBounds(o, &l, &b, &r, &t)) continue;
         double cx = (l + r) / 2, cy = (b + t) / 2;
-        if (cx < L - tol || cx > R + tol || cy < B - tol || cy > T + tol) continue;
-        if (l < L - tol * 2 || r > R + tol * 2 || b < B - tol * 2 || t > T + tol * 2) {
-          mixed = true;
-          break;
+        bool centerIn = !(cx < L - tol || cx > R + tol || cy < B - tol || cy > T + tol);
+        bool within = !(l < L - tol * 2 || r > R + tol * 2 || b < B - tol * 2 || t > T + tol * 2);
+        if (centerIn && within) {
+          old.push_back(o);
+          continue;
         }
-        old.push_back(o);
+        double ov = (t < T ? t : T) - (b > B ? b : B);
+        if (centerIn || (ov > (T - B) * 0.5 && r > L && l < R)) mixedObjs.push_back(o);
       }
-      // "add": new words where there were none (a paragraph that grew).
-      bool adding = p.size() > 12 && p[12] == "add";
-      if (adding) old.clear();
-      if (!adding && (mixed || old.empty())) {
+      if (!mixedObjs.empty() && !splitMixed(last, out, mixedObjs, L, B, R, T, remade, old)) {
+        skipped++;
+        continue;
+      }
+      if (!adding && old.empty()) {
+        for (OBJ o : remade) api.ObjDestroy(o);
         skipped++;
         continue;
       }
@@ -1512,6 +1646,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
       for (OBJ o : old) {
         if (api.RemoveObject(last, o)) api.ObjDestroy(o);
       }
+      for (OBJ o : remade) api.InsertObject(last, o);
       if (to) api.InsertObject(last, to);
     } else if (cmd == "IMAGE") {
       closeLast();

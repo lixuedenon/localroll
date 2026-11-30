@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Lectura detenida ({done} / {total} leídos)",
   "pcfiles.stop": "Detener",
   "pcfiles.hit_name": "Nombre",
-  "pcfiles.hit_text": "Texto"
+  "pcfiles.hit_text": "Texto",
+  "pdfedit.wrapped": "Demasiado largo: sigue en la línea siguiente",
+  "pdfedit.overlap": "Queda encima de otro texto (se superpondrá)",
+  "pdfedit.keys": "Intro: nueva línea · Ctrl+Intro: listo · Esc: cancelar"
 }

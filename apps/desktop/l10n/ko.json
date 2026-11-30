@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "파일 내용 읽기를 멈췄습니다({done} / {total})",
   "pcfiles.stop": "중지",
   "pcfiles.hit_name": "이름",
-  "pcfiles.hit_text": "내용"
+  "pcfiles.hit_text": "내용",
+  "pdfedit.wrapped": "한 줄에 안 들어가 다음 줄로 이어졌습니다",
+  "pdfedit.overlap": "다른 글자와 겹칩니다(저장해도 겹칩니다)",
+  "pdfedit.keys": "Enter 줄바꿈 · Ctrl+Enter 완료 · Esc 취소"
 }

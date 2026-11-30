@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "已停止读取文件里的文字（读了 {done} / {total}）",
   "pcfiles.stop": "停止",
   "pcfiles.hit_name": "名字",
-  "pcfiles.hit_text": "文字"
+  "pcfiles.hit_text": "文字",
+  "pdfedit.wrapped": "一行放不下，接到下一行了",
+  "pdfedit.overlap": "压到别的字了（保存后会叠在一起）",
+  "pdfedit.keys": "回车换行 · Ctrl+回车 改完 · Esc 取消"
 }

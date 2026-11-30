@@ -76,18 +76,30 @@ class _Edit {
 /// One line as it will be written: page points, [hscale] its width
 /// squeezed (1: as is).
 class _Out {
-  const _Out(this.text, this.x, this.base, this.size, this.hscale);
+  const _Out(this.text, this.x, this.base, this.size, this.hscale, this.w);
   final String text;
-  final double x, base, size, hscale;
+
+  /// [w]: its width as written (page points).
+  final double x, base, size, hscale, w;
+
+  /// Where its letters are (page points, y up).
+  Rect get band => Rect.fromLTRB(x, base - size * 0.22, x + w, base + size * 0.8);
 }
 
 /// How an edit's words are laid out; [squeezed] 0–1 how much it had to
 /// give (1: not at all), [tooLong] it still doesn't fit.
 class _Layout {
-  const _Layout(this.out, this.squeezed, this.tooLong);
+  const _Layout(this.out, this.squeezed, this.tooLong, this.k, {this.wrapped = false});
   final List<_Out> out;
   final double squeezed;
   final bool tooLong;
+
+  /// Screen font widths × [k] = the PDF's (drawn so, what is seen is what
+  /// is saved).
+  final double k;
+
+  /// A line too long even squeezed went on to the next line.
+  final bool wrapped;
 }
 
 /// A signature or picture laid on a page: its box 0–1 of the page as
@@ -747,6 +759,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   /// 改字: a box drawn where there are no words to click (a scan).
   Widget _boxLayer(Size size) => GestureDetector(
         behavior: HitTestBehavior.translucent,
+        // A click on the page beside the line being changed: done.
+        onTapUp: (_) {
+          if (_editing != null) _done();
+        },
         onPanStart: (e) {
           if (_reading) return;
           _finishPatch();
@@ -1115,41 +1131,64 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     }
     final k = shown > 0 && real > 0 ? (real / shown).clamp(0.5, 2.0) : 1.0;
     double width(String s, double z) => _measure(s, z, fam, b, it) * k;
+    // One line of text broken to [w] wide (CJK between any two letters;
+    // other text at spaces).
+    List<String> wrapTo(String hard, double z, double w) {
+      final out = <String>[];
+      var cur = '';
+      final parts = _cjkText(hard) ? hard.split('') : hard.split(RegExp(r'(?<= )'));
+      for (final piece in parts) {
+        final next = cur + piece;
+        if (cur.isNotEmpty && width(next.trimRight(), z) > w) {
+          out.add(cur.trimRight());
+          cur = piece.trimLeft();
+        } else {
+          cur = next;
+        }
+      }
+      out.add(cur.trimRight());
+      return out;
+    }
+
     if (lines.length == 1) {
+      // One line (Enter: more lines under it, at its size's distance).
       final l = lines.first;
       final x = l.box.left + mx, base = l.base - my;
       final room = _roomRight(l, x, pw, moved: mx != 0 || my != 0);
-      final need = width(t, sz);
-      if (need <= room || t.isEmpty) return _Layout([_Out(t, x, base, sz, 1)], 1, false);
-      final f = room / need;
-      if (f >= 0.85) return _Layout([_Out(t, x, base, sz, f)], f, false);
-      final g = math.max(f, 0.75);
-      return _Layout([_Out(t, x, base, sz * g / 0.85, 0.85)], g, f < 0.75);
+      final pitch = sz * 1.2;
+      final out = <_Out>[];
+      var squeezed = 1.0;
+      var wrapped = false;
+      for (final hard in t.split('\n')) {
+        final need = width(hard, sz);
+        final y = base - out.length * pitch;
+        if (need <= room || hard.isEmpty) {
+          out.add(_Out(hard, x, y, sz, 1, need));
+          continue;
+        }
+        final f = room / need;
+        if (f >= 0.85) {
+          out.add(_Out(hard, x, y, sz, f, room));
+          squeezed = math.min(squeezed, f);
+        } else if (f >= 0.75) {
+          out.add(_Out(hard, x, y, sz * f / 0.85, 0.85, room));
+          squeezed = math.min(squeezed, f);
+        } else {
+          // Too long even at 75%: on to the next line(s), never past the page.
+          wrapped = true;
+          for (final piece in wrapTo(hard, sz, room)) {
+            out.add(_Out(piece, x, base - out.length * pitch, sz, 1, math.min(width(piece, sz), room)));
+          }
+        }
+      }
+      return _Layout(out, squeezed, false, k, wrapped: wrapped);
     }
     // A paragraph: its area, its line distance.
     final x0 = lines.map((l) => l.box.left).reduce(math.min) + mx;
     final w = lines.map((l) => l.box.right).reduce(math.max) - lines.map((l) => l.box.left).reduce(math.min);
     final top = lines.first.base - my;
     final pitch = (lines.first.base - lines.last.base) / (lines.length - 1);
-    List<String> wrap(double z) {
-      final out = <String>[];
-      for (final hard in t.split('\n')) {
-        var cur = '';
-        // CJK breaks between any two letters; other text at spaces.
-        final parts = _cjkText(hard) ? hard.split('') : hard.split(RegExp(r'(?<= )'));
-        for (final piece in parts) {
-          final next = cur + piece;
-          if (cur.isNotEmpty && width(next.trimRight(), z) > w) {
-            out.add(cur.trimRight());
-            cur = piece.trimLeft();
-          } else {
-            cur = next;
-          }
-        }
-        out.add(cur.trimRight());
-      }
-      return out;
-    }
+    List<String> wrap(double z) => [for (final hard in t.split('\n')) ...wrapTo(hard, z, w)];
 
     var scale = 1.0;
     var rows = wrap(sz);
@@ -1158,8 +1197,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       rows = wrap(sz * scale);
     }
     return _Layout([
-      for (var i = 0; i < rows.length; i++) _Out(rows[i], x0, top - i * pitch * scale, sz * scale, 1),
-    ], scale, rows.length > lines.length);
+      for (var i = 0; i < rows.length; i++) _Out(rows[i], x0, top - i * pitch * scale, sz * scale, 1, math.min(width(rows[i], sz * scale), w)),
+    ], scale, rows.length > lines.length, k);
   }
 
   static Color? _rgbColor(String? hex) {
@@ -1186,7 +1225,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   bool get _typing {
     final l = _editing;
     if (l == null) return false;
-    final text = _paraLines == null ? _ctl.text.replaceAll('\n', ' ').trimRight() : _ctl.text.trimRight();
+    final text = _ctl.text.trimRight();
     final e = _editOf(l);
     if (e != null) {
       return text != e.text ||
@@ -1232,6 +1271,13 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     });
     _bar.show();
     _focus.requestFocus();
+  }
+
+  /// Another line clicked while one is being changed: that one is done
+  /// first (a click elsewhere finishes it), then this one opens.
+  void _switchTo(_Line l) {
+    if (_editing != null) _done();
+    _start(l);
   }
 
   /// The brush: [src]'s look for the line being changed.
@@ -1304,7 +1350,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     final l = _editing;
     if (l == null) return;
     final para = _paraLines;
-    final text = para == null ? _ctl.text.replaceAll('\n', ' ').trimRight() : _ctl.text.trimRight();
+    final text = _ctl.text.trimRight();
     final (size, bold, italic, _) = _lookOf(l);
     final e0 = _editOf(l);
     final still = _dx == 0 && _dy == 0 && para == null;
@@ -1844,7 +1890,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                 // Changing words: every line can be clicked.
                 if (_mode == _Mode.text)
                   for (final l in lines)
-                    if (!identical(l, _editing))
+                    if (!identical(l, _editing) && _editOf(l) == null)
                       Positioned.fromRect(
                         rect: at(l.box).inflate(2),
                         child: MouseRegion(
@@ -1855,7 +1901,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                           },
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => _brush && _editing != null ? _copyLook(l) : _start(l),
+                            onTap: () => _brush && _editing != null ? _copyLook(l) : _switchTo(l),
                             child: Container(
                               decoration: identical(_hover, l)
                                   ? BoxDecoration(
@@ -1868,12 +1914,26 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                           ),
                         ),
                       ),
+                // Changed lines: clicked where they are now (moved too).
+                if (_mode == _Mode.text)
+                  for (final e in _edits)
+                    if (e.line.page == _page && !e.lines.any((x) => identical(x, _editing)))
+                      Positioned.fromRect(
+                        rect: _layout(e).out.map((o) => _outRect(o, scale, page.height)).reduce((a, b) => a.expandToInclude(b)).inflate(2),
+                        child: MouseRegion(
+                          cursor: _brush ? SystemMouseCursors.precise : SystemMouseCursors.text,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _brush && _editing != null ? _copyLook(e.line) : _switchTo(e.line),
+                          ),
+                        ),
+                      ),
                 // Signatures and pictures: choose, move, size, turn.
                 if (putting) Positioned.fill(child: _putLayer(size)),
                 // Filling in the form: its own boxes, where they are.
                 if (_mode == _Mode.form) ..._formLayer(at, scale),
                 if (_mode == _Mode.text)
-                  if (_editing case final l? when l.page == _page) ..._editor(l, _editRect(l, at), scale, size),
+                  if (_editing case final l? when l.page == _page) ..._editor(l, _editRect(l, at), scale, size, at),
               ]),
       );
       return Listener(
@@ -2012,17 +2072,50 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   /// they go (squeezed, laid out, moved).
   List<Widget> _preview(_Edit e, Rect Function(PdfRect) at, double scale, double pageHeight) {
     final lay = _layout(e);
+    final warn = _overlaps(e.line.page, e.lines, lay);
     return [
       for (final l in e.lines)
-        Positioned.fromRect(rect: at(l.box).inflate(1), child: const ColoredBox(color: Colors.white)),
+        Positioned.fromRect(rect: _band(l, at, scale, pageHeight), child: const ColoredBox(color: Colors.white)),
       for (final o in lay.out)
-        _words(o.text, o, scale, pageHeight, bold: e.bold, italic: e.italic, family: _screenFamily(e.text, e.from), color: e.color, mark: true),
+        _words(o.text, o, scale, pageHeight,
+            bold: e.bold, italic: e.italic, family: _screenFamily(e.text, e.from), color: e.color, mark: true, k: lay.k, warn: warn),
     ];
+  }
+
+  /// Where a line's letters are on screen: not its whole box (a tall box
+  /// would cover half the lines above and below).
+  Rect _band(_Line l, Rect Function(PdfRect) at, double scale, double pageHeight) {
+    final r = at(l.box);
+    final top = math.max(r.top, (pageHeight - l.base - l.size * 0.85) * scale);
+    final bottom = math.min(r.bottom, (pageHeight - l.base + l.size * 0.25) * scale);
+    if (l.size <= 0 || bottom <= top) return r.inflate(1);
+    return Rect.fromLTRB(r.left - 1, top - 1, r.right + 1, bottom + 1);
+  }
+
+  /// Where [o] is on screen (page height [ph] points).
+  static Rect _outRect(_Out o, double scale, double ph) =>
+      Rect.fromLTRB(o.x * scale, (ph - o.base - o.size * 0.88) * scale, (o.x + o.w) * scale, (ph - o.base + o.size * 0.25) * scale);
+
+  /// The new words lie on other words of the page (moved there, or lines
+  /// added under): shown, not stopped.
+  bool _overlaps(int page, List<_Line> own, _Layout lay) {
+    final changed = <_Line>{for (final e in _edits) ...e.lines, ...own};
+    for (final o in lay.out) {
+      if (o.text.trim().isEmpty) continue;
+      final a = o.band;
+      for (final l in _lines[page] ?? const <_Line>[]) {
+        if (changed.any((c) => identical(c, l))) continue;
+        final b = Rect.fromLTRB(l.box.left, l.base - l.size * 0.22, l.box.right, l.base + l.size * 0.8);
+        final i = a.intersect(b);
+        if (i.width > 2 && i.height > math.min(o.size, l.size) * 0.3) return true;
+      }
+    }
+    return false;
   }
 
   /// [text] drawn as [o] lays it (baseline at [o].base, page points).
   Widget _words(String text, _Out o, double scale, double pageHeight,
-          {required bool bold, required bool italic, required String family, Color? color, bool mark = false}) =>
+          {required bool bold, required bool italic, required String family, Color? color, bool mark = false, double k = 1, bool warn = false}) =>
       Positioned(
         left: o.x * scale,
         // The box's top: about one size above the baseline.
@@ -2030,7 +2123,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
         child: IgnorePointer(
           child: Transform(
             alignment: Alignment.centerLeft,
-            transform: Matrix4.diagonal3Values(o.hscale, 1, 1),
+            transform: Matrix4.diagonal3Values(o.hscale * k, 1, 1),
             child: Text(
               text,
               softWrap: false,
@@ -2042,7 +2135,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                 fontFamily: family,
                 color: color ?? const Color(0xFF1A1A1A),
                 decoration: mark ? TextDecoration.underline : null,
-                decorationColor: const Color(0x8012A35F),
+                decorationColor: warn ? const Color(0xCCE5484D) : const Color(0x8012A35F),
                 decorationThickness: 2,
               ),
             ),
@@ -2063,8 +2156,14 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     return r.shift(Offset(_dx * s, _dy * s));
   }
 
-  List<Widget> _editor(_Line l, Rect r, double scale, Size page) {
+  List<Widget> _editor(_Line l, Rect r, double scale, Size page, Rect Function(PdfRect) at) {
     final para = _paraLines != null;
+    final ph = page.height / scale;
+    final own = _paraLines ?? [l];
+    var blank = _band(own.first, at, scale, ph);
+    for (final x in own.skip(1)) {
+      blank = blank.expandToInclude(_band(x, at, scale, ph));
+    }
     // Room to type more; not past the page's right edge if it can help it.
     var width = para ? r.width + 8 : r.width + 80;
     if (width < 220) width = 220;
@@ -2072,9 +2171,9 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     if (width > room && room >= 220) width = room;
     final moved = _dx != 0 || _dy != 0;
     // One line: how it fits (squeezed, smaller) as it is typed.
-    final fit = para
-        ? _Out(_ctl.text, 0, 0, _size, 1)
-        : _layout(_Edit(l, _ctl.text.trimRight(), _size, _bold, _italic, _color, _from ?? l, dx: _dx, dy: _dy)).out.first;
+    final lay = _layout(_Edit(l, _ctl.text.trimRight(), _size, _bold, _italic, _color, _from ?? l, para: _paraLines, dx: _dx, dy: _dy));
+    final fit = para ? _Out(_ctl.text, 0, 0, _size, 1, 0) : lay.out.first;
+    final warn = (_dx != 0 || _dy != 0 || lay.out.length > own.length) && _overlaps(l.page, own, lay);
     // The bar goes under the line, or over it near the page's foot; lined
     // up on the right for a line on the right half (so it stays in view).
     final up = page.height - r.bottom < 120;
@@ -2085,7 +2184,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       // keep their places, so typing and the bar go on after a drag.
       Positioned.fromRect(
         key: const ValueKey('lr-edit-blank'),
-        rect: moved ? r.shift(Offset(-_dx * scale, -_dy * scale)).inflate(1) : Rect.zero,
+        rect: moved ? blank : Rect.zero,
         child: const IgnorePointer(child: ColoredBox(color: Colors.white)),
       ),
       // Drag to move the line (or paragraph); the old place stays blank.
@@ -2126,25 +2225,28 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
           color: Colors.white,
           child: Container(
             decoration: BoxDecoration(
-              border: Border.all(color: LightLook.blue, width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x262F6BFF), blurRadius: 0, spreadRadius: 4)],
+              border: Border.all(color: warn ? const Color(0xFFE5484D) : LightLook.blue, width: 2),
+              boxShadow: [BoxShadow(color: warn ? const Color(0x26E5484D) : const Color(0x262F6BFF), blurRadius: 0, spreadRadius: 4)],
             ),
             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
             child: CallbackShortcuts(
               bindings: {
-                const SingleActivator(LogicalKeyboardKey.enter): _done,
+                // Enter: a new line; Ctrl+Enter: done.
+                const SingleActivator(LogicalKeyboardKey.enter, control: true): _done,
+                const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true): _done,
                 const SingleActivator(LogicalKeyboardKey.escape): _cancel,
               },
               child: Transform(
                 // Squeezed while typing, as it will be written.
                 alignment: Alignment.centerLeft,
-                transform: Matrix4.diagonal3Values(fit.hscale, 1, 1),
+                transform: Matrix4.diagonal3Values(fit.hscale * lay.k, 1, 1),
                 child: TextField(
                 controller: _ctl,
                 focusNode: _focus,
-                // A paragraph: lines wrap (Shift+Enter: a new line).
-                maxLines: para ? null : 1,
+                // Enter: a new line (a paragraph: lines also wrap).
+                maxLines: null,
                 minLines: para ? (_paraLines!.length) : 1,
+                keyboardType: TextInputType.multiline,
                 style: TextStyle(
                   fontSize: fit.size * scale,
                   height: 1.15,
@@ -2154,7 +2256,6 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                   color: _color ?? const Color(0xFF1A1A1A),
                 ),
                 decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
-                onSubmitted: (_) => _done(),
                 // The font note follows what is typed.
                 onChanged: (_) => setState(() {}),
               ),
@@ -2192,9 +2293,18 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   String _fitNote(_Line l) {
     final probe = _Edit(l, _ctl.text.trimRight(), _size, _bold, _italic, _color, _from ?? l, para: _paraLines, dx: _dx, dy: _dy);
     final lay = _layout(probe);
-    if (lay.tooLong) return '  ·  ${tr(_paraLines == null ? 'pdfedit.too_long' : 'pdfedit.para_too_long')}';
-    if (lay.squeezed < 0.995) return '  ·  ${tr('pdfedit.squeezed', {'pct': (lay.squeezed * 100).round()})}';
-    return '';
+    final own = _paraLines ?? [l];
+    final b = StringBuffer();
+    if (lay.tooLong) {
+      b.write('  ·  ${tr(_paraLines == null ? 'pdfedit.too_long' : 'pdfedit.para_too_long')}');
+    } else if (lay.wrapped) {
+      b.write('  ·  ${tr('pdfedit.wrapped')}');
+    } else if (lay.squeezed < 0.995) {
+      b.write('  ·  ${tr('pdfedit.squeezed', {'pct': (lay.squeezed * 100).round()})}');
+    }
+    if ((_dx != 0 || _dy != 0 || lay.out.length > own.length) && _overlaps(l.page, own, lay)) b.write('  ·  ${tr('pdfedit.overlap')}');
+    b.write('  ·  ${tr('pdfedit.keys')}');
+    return b.toString();
   }
 
   /// Size, bold, italic, colour, brush, cancel / done.

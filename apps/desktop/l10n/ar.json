@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "تم إيقاف القراءة (قُرئ {done} / {total})",
   "pcfiles.stop": "إيقاف",
   "pcfiles.hit_name": "الاسم",
-  "pcfiles.hit_text": "النص"
+  "pcfiles.hit_text": "النص",
+  "pdfedit.wrapped": "أطول من سطر واحد: يكمل في السطر التالي",
+  "pdfedit.overlap": "يتداخل مع كلمات أخرى (سيبقى كذلك بعد الحفظ)",
+  "pdfedit.keys": "Enter: سطر جديد · Ctrl+Enter: تم · Esc: إلغاء"
 }

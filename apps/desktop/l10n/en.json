@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Stopped reading the words inside ({done} / {total} read)",
   "pcfiles.stop": "Stop",
   "pcfiles.hit_name": "Name",
-  "pcfiles.hit_text": "Text"
+  "pcfiles.hit_text": "Text",
+  "pdfedit.wrapped": "Too long for one line: goes on to the next",
+  "pdfedit.overlap": "Lies on other words (they'll overlap when saved)",
+  "pdfedit.keys": "Enter: new line · Ctrl+Enter: done · Esc: cancel"
 }

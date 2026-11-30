@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Okuma durduruldu ({done} / {total} okundu)",
   "pcfiles.stop": "Durdur",
   "pcfiles.hit_name": "Ad",
-  "pcfiles.hit_text": "Metin"
+  "pcfiles.hit_text": "Metin",
+  "pdfedit.wrapped": "Bir satıra sığmadı: sonraki satırda sürüyor",
+  "pdfedit.overlap": "Başka yazının üstüne geliyor (kaydedince üst üste olur)",
+  "pdfedit.keys": "Enter: yeni satır · Ctrl+Enter: tamam · Esc: iptal"
 }

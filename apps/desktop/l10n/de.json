@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Lesen gestoppt ({done} / {total} gelesen)",
   "pcfiles.stop": "Stopp",
   "pcfiles.hit_name": "Name",
-  "pcfiles.hit_text": "Text"
+  "pcfiles.hit_text": "Text",
+  "pdfedit.wrapped": "Zu lang für eine Zeile: geht in der nächsten weiter",
+  "pdfedit.overlap": "Liegt auf anderem Text (überlappt nach dem Speichern)",
+  "pdfedit.keys": "Enter: neue Zeile · Strg+Enter: fertig · Esc: abbrechen"
 }

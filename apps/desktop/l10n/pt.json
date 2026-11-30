@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Leitura parada ({done} / {total} lidos)",
   "pcfiles.stop": "Parar",
   "pcfiles.hit_name": "Nome",
-  "pcfiles.hit_text": "Texto"
+  "pcfiles.hit_text": "Texto",
+  "pdfedit.wrapped": "Longo demais: continua na linha seguinte",
+  "pdfedit.overlap": "Fica sobre outro texto (vai sobrepor)",
+  "pdfedit.keys": "Enter: nova linha · Ctrl+Enter: pronto · Esc: cancelar"
 }

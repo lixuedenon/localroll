@@ -2508,5 +2508,8 @@
   "pcfiles.inside_stopped": "Чтение остановлено (прочитано {done} / {total})",
   "pcfiles.stop": "Стоп",
   "pcfiles.hit_name": "Имя",
-  "pcfiles.hit_text": "Текст"
+  "pcfiles.hit_text": "Текст",
+  "pdfedit.wrapped": "Не помещается в строку: продолжено на следующей",
+  "pdfedit.overlap": "Наезжает на другой текст (так и сохранится)",
+  "pdfedit.keys": "Enter — новая строка · Ctrl+Enter — готово · Esc — отмена"
 }
