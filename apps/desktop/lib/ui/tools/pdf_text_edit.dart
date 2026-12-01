@@ -1416,6 +1416,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
             _dy == e0.dy &&
             identical(para, e0.para);
     if (!unchanged) _mark();
+    int extra(_Edit? x) => x == null ? 0 : math.max(0, _layout(x).out.length - x.lines.length);
+    final before = extra(e0);
     setState(() {
       final e = _editOf(l);
       // A paragraph changed now replaces changes made in its lines alone.
@@ -1438,6 +1440,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       } else {
         _edits.add(_Edit(l, text, _size, _bold, _italic, _color, _from ?? l, para: para, dx: _dx, dy: _dy));
       }
+      // Enter: the lines under it make room.
+      // (A line moved elsewhere: nothing made room at its old place.)
+      final now = _editOf(l);
+      if ((now?.dx ?? 0) == 0 && (now?.dy ?? 0) == 0) _makeRoom(para ?? [l], now?.size ?? _size, extra(now) - before);
       _editing = null;
       _from = null;
       _paraLines = null;
@@ -2228,18 +2234,60 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   /// The new words lie on other words of the page (moved there, or lines
   /// added under): shown, not stopped.
   bool _overlaps(int page, List<_Line> own, _Layout lay) {
-    final changed = <_Line>{for (final e in _edits) ...e.lines, ...own};
+    bool isOwn(_Line l) => own.any((c) => identical(c, l));
+    // Every word to be seen: lines not changed where they are, every other
+    // change where its new words go.
+    final taken = <(Rect, double)>[
+      for (final l in _lines[page] ?? const <_Line>[])
+        if (!isOwn(l) && _editOf(l) == null) (Rect.fromLTRB(l.box.left, l.base - l.size * 0.22, l.box.right, l.base + l.size * 0.8), l.size),
+      for (final e in _edits)
+        if (e.line.page == page && !e.lines.any(isOwn))
+          for (final o in _layout(e).out)
+            if (o.text.trim().isNotEmpty) (o.band, o.size),
+    ];
     for (final o in lay.out) {
       if (o.text.trim().isEmpty) continue;
       final a = o.band;
-      for (final l in _lines[page] ?? const <_Line>[]) {
-        if (changed.any((c) => identical(c, l))) continue;
-        final b = Rect.fromLTRB(l.box.left, l.base - l.size * 0.22, l.box.right, l.base + l.size * 0.8);
+      if (a.bottom < 6) return true; // off the page's foot
+      for (final (b, size) in taken) {
         final i = a.intersect(b);
-        if (i.width > 2 && i.height > math.min(o.size, l.size) * 0.3) return true;
+        // Touching counts too.
+        if (i.width > 1 && i.height > math.min(o.size, size) * 0.12) return true;
       }
     }
     return false;
+  }
+
+  /// Enter made [delta] more lines under a change: the lines under it in
+  /// the same paragraph move down as many lines (fewer: back up), to a
+  /// wide gap (the next paragraph stays). Their words don't change.
+  void _makeRoom(List<_Line> own, double size, int delta) {
+    if (delta == 0 || own.isEmpty) return;
+    final last = own.reduce((a, b) => a.base < b.base ? a : b);
+    final left = own.map((l) => l.box.left).reduce(math.min), right = own.map((l) => l.box.right).reduce(math.max);
+    final pitch = size * 1.2;
+    final below = [
+      for (final l in _lines[last.page] ?? const <_Line>[])
+        if (!own.any((c) => identical(c, l)) && l.base < last.base - 0.5 && l.box.right > left && l.box.left < right) l,
+    ]..sort((a, b) => b.base.compareTo(a.base));
+    var prev = last.base;
+    final moved = <_Edit>{};
+    for (final l in below) {
+      if (prev - l.base > pitch * 1.8) break;
+      prev = l.base;
+      final e = _editOf(l);
+      if (e != null) {
+        if (moved.add(e)) e.dy += delta * pitch;
+        continue;
+      }
+      final (sz, b, it, _) = _lookOf(l);
+      final n = _Edit(l, l.text, sz, b, it, null, l, dy: delta * pitch);
+      _edits.add(n);
+      moved.add(n);
+    }
+    // Moved back where it was, words as they were: no change left.
+    _edits.removeWhere((e) =>
+        moved.contains(e) && e.dx == 0 && e.dy.abs() < 0.01 && e.para == null && e.text == e.line.text && identical(e.from, e.line) && e.color == null);
   }
 
   /// [text] drawn as [o] lays it (baseline at [o].base, page points).
