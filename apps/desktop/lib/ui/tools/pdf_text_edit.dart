@@ -900,7 +900,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     var cur = <(int, PdfRect)>[];
 
     // The look of the text object a letter belongs to (null: can't tell).
-    String? lookOf((int, PdfRect) c) {
+    PdfTextStyle? lookOf((int, PdfRect) c) {
       final r = c.$2;
       if (r.width <= 0.1 || r.height <= 0.1 || c.$1 <= 32) return null;
       final cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
@@ -911,9 +911,19 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
           if (hit == null || (st.r - st.l) < (hit.r - hit.l)) hit = st;
         }
       }
-      if (hit == null) return null;
-      return '${hit.font}|${hit.rgb}|${hit.weight >= 600}|${hit.italic}|${hit.size.round()}';
+      return hit;
     }
+
+    // Looks that can be told apart by eye: colour, bold, italic, another
+    // font (by name: one font is often listed several times, with other
+    // numbers or a "ABCDEF+" prefix); sizes within 15% count as one.
+    String fontName(PdfTextStyle s) => PdfFonts.familyOf(s.name) ?? (s.name.isEmpty ? '#${s.font}' : _plainName(s.name)).toLowerCase();
+    bool same(PdfTextStyle a, PdfTextStyle b) =>
+        a.rgb == b.rgb &&
+        (a.weight >= 600) == (b.weight >= 600) &&
+        a.italic == b.italic &&
+        fontName(a) == fontName(b) &&
+        (a.size - b.size).abs() <= math.max(a.size, b.size) * 0.15;
 
     void emit(List<(int, PdfRect)> part) {
       final seen = [for (final c in part) if (c.$2.width > 0.1 && c.$2.height > 0.1 && c.$1 > 32) c];
@@ -946,18 +956,36 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       cur = [];
       if (all.isEmpty) return;
       // Cut where the look changes (spaces go with the letters before).
+      final parts = <(List<(int, PdfRect)>, PdfTextStyle?)>[];
       var part = <(int, PdfRect)>[];
-      String? look;
+      PdfTextStyle? look;
       for (final c in all) {
         final k = lookOf(c);
-        if (k != null && look != null && k != look && part.isNotEmpty) {
-          emit(part);
+        if (k != null && look != null && !same(k, look) && part.isNotEmpty) {
+          parts.add((part, look));
           part = [];
         }
         if (k != null) look = k;
         part.add(c);
       }
-      emit(part);
+      parts.add((part, look));
+      // A piece of one or two letters in the same colour as the piece
+      // before (or after, at the start) goes with it.
+      int letters(List<(int, PdfRect)> p) => p.where((c) => c.$1 > 32).length;
+      for (var i = 0; i < parts.length && parts.length > 1; i++) {
+        final (p, st) = parts[i];
+        if (letters(p) > 2) continue;
+        final j = i > 0 ? i - 1 : i + 1;
+        final other = parts[j].$2;
+        if (st != null && other != null && st.rgb != other.rgb) continue;
+        final merged = i > 0 ? [...parts[j].$1, ...p] : [...p, ...parts[j].$1];
+        parts[j] = (merged, other ?? st);
+        parts.removeAt(i);
+        i = -1; // look again from the start
+      }
+      for (final (p, _) in parts) {
+        emit(p);
+      }
     }
 
     for (final c in chars) {
@@ -1102,10 +1130,14 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   double _roomRight(_Line l, double x, double pageWidth, {bool moved = false}) {
     var limit = pageWidth - 18;
     if (!moved) {
+      final h = (l.box.top - l.box.bottom).abs();
       for (final o in _lines[l.page] ?? const <_Line>[]) {
-        if (identical(o, l) || o.box.left < l.box.right - 1) continue;
+        // To its right on the same row: touching, or a little over it, too.
+        if (identical(o, l) || o.box.left < l.box.right - h || o.box.left <= l.box.left + 1) continue;
+        final oe = _editOf(o);
+        if (oe != null && (oe.dx != 0 || oe.dy != 0)) continue; // moved away
         final overlap = math.min(o.box.top, l.box.top) - math.max(o.box.bottom, l.box.bottom);
-        if (overlap > (l.box.top - l.box.bottom) * 0.5 && o.box.left - 2 < limit) limit = o.box.left - 2;
+        if (overlap > h * 0.5 && o.box.left - 2 < limit) limit = o.box.left - 2;
       }
     }
     return math.max(limit - x, 10);
@@ -2037,9 +2069,22 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                         rect: _layout(e).out.map((o) => _outRect(o, scale, page.height)).reduce((a, b) => a.expandToInclude(b)).inflate(2),
                         child: MouseRegion(
                           cursor: _brush ? SystemMouseCursors.precise : SystemMouseCursors.text,
+                          onEnter: (_) => setState(() => _hover = e.line),
+                          onExit: (_) {
+                            if (identical(_hover, e.line)) setState(() => _hover = null);
+                          },
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () => _brush && _editing != null ? _copyLook(e.line) : _switchTo(e.line),
+                            child: Container(
+                              decoration: identical(_hover, e.line)
+                                  ? BoxDecoration(
+                                      color: const Color(0x0F2F6BFF),
+                                      border: Border.all(color: LightLook.blue.withValues(alpha: 0.7)),
+                                      borderRadius: BorderRadius.circular(2),
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
@@ -2341,6 +2386,12 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     if (width < 220) width = 220;
     final room = page.width - r.left + 40;
     if (width > room && room >= 220) width = room;
+    if (!para && _dx == 0 && _dy == 0) {
+      // Not over the words to its right (they stay; the new ones fit in).
+      final pw = page.width / scale;
+      final free = _roomRight(l, l.box.left, pw) * scale + 8;
+      if (width > free) width = math.max(free, r.width + 8);
+    }
     // One line: how it fits (squeezed, smaller) as it is typed.
     final lay = _layout(_Edit(l, _ctl.text.trimRight(), _size, _bold, _italic, _color, _from ?? l, para: _paraLines, dx: _dx, dy: _dy));
     final fit = para ? _Out(_ctl.text, 0, 0, _size, 1, 0) : lay.out.first;
