@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "本文",
   "pdfedit.wrapped": "1 行に収まらないため次の行へ続けました",
   "pdfedit.overlap": "ほかの文字と重なっています（保存後も重なります）",
-  "pdfedit.keys": "Enter で改行 · Ctrl+Enter で完了 · Esc で取消"
+  "pdfedit.keys": "Enter で改行 · Ctrl+Enter で完了 · Esc で取消",
+  "video.again": "もう一度編集",
+  "video.exported": "書き出しました",
+  "video.set_start": "ここを開始に",
+  "video.set_end": "ここを終了に",
+  "tool.again_edit": "編集を続ける",
+  "tool.again_convert": "続けて変換",
+  "tool.stay": "ここに残る",
+  "pdfedit.patch_remove": "この枠を削除して元に戻す"
 }

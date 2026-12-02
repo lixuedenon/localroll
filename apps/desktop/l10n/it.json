@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Testo",
   "pdfedit.wrapped": "Troppo lungo: continua nella riga successiva",
   "pdfedit.overlap": "Si sovrappone ad altro testo",
-  "pdfedit.keys": "Invio: a capo · Ctrl+Invio: fatto · Esc: annulla"
+  "pdfedit.keys": "Invio: a capo · Ctrl+Invio: fatto · Esc: annulla",
+  "video.again": "Taglia di nuovo",
+  "video.exported": "Esportato",
+  "video.set_start": "Imposta inizio",
+  "video.set_end": "Imposta fine",
+  "tool.again_edit": "Continua a modificare",
+  "tool.again_convert": "Converti altro",
+  "tool.stay": "Resta qui",
+  "pdfedit.patch_remove": "Rimuovi questo blocco (com'era)"
 }

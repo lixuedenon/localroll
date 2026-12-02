@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Texte",
   "pdfedit.wrapped": "Trop long pour une ligne : continue à la suivante",
   "pdfedit.overlap": "Recouvre d'autres mots (ils se chevaucheront)",
-  "pdfedit.keys": "Entrée : nouvelle ligne · Ctrl+Entrée : terminé · Échap : annuler"
+  "pdfedit.keys": "Entrée : nouvelle ligne · Ctrl+Entrée : terminé · Échap : annuler",
+  "video.again": "Couper à nouveau",
+  "video.exported": "Exporté",
+  "video.set_start": "Définir le début",
+  "video.set_end": "Définir la fin",
+  "tool.again_edit": "Continuer",
+  "tool.again_convert": "Convertir d'autres",
+  "tool.stay": "Rester ici",
+  "pdfedit.patch_remove": "Supprimer ce bloc (comme avant)"
 }

@@ -157,7 +157,7 @@ class _OcrBoxPageState extends State<OcrBoxPage> {
     if (t.trim().isEmpty) return;
     final out = toolOutPath(s, widget.path, tr('ocrbox.suffix'), 'txt');
     await File(out).writeAsString(t, flush: true);
-    if (mounted) await showToolResult(context, s, [out]);
+    if (mounted) await showToolResult(context, s, [out], again: tr('tool.stay'));
   }
 
   @override

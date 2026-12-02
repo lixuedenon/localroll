@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Teks",
   "pdfedit.wrapped": "Terlalu panjang: lanjut ke baris berikutnya",
   "pdfedit.overlap": "Menimpa teks lain (akan tetap bertumpuk)",
-  "pdfedit.keys": "Enter: baris baru · Ctrl+Enter: selesai · Esc: batal"
+  "pdfedit.keys": "Enter: baris baru · Ctrl+Enter: selesai · Esc: batal",
+  "video.again": "Potong lagi",
+  "video.exported": "Berhasil diekspor",
+  "video.set_start": "Jadikan awal",
+  "video.set_end": "Jadikan akhir",
+  "tool.again_edit": "Lanjut edit",
+  "tool.again_convert": "Konversi lagi",
+  "tool.stay": "Tetap di sini",
+  "pdfedit.patch_remove": "Hapus blok ini (seperti semula)"
 }

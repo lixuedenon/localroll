@@ -132,7 +132,10 @@ class _Patch {
   int bg, color;
   double size;
 
-  _Patch copy() => _Patch(page, rect, text, bg, color, size);
+  /// Just read, never finished: cancelling drops it.
+  bool fresh = false;
+
+  _Patch copy() => _Patch(page, rect, text, bg, color, size)..fresh = fresh;
 }
 
 /// Everything as it was (one undo for all kinds of change).
@@ -619,7 +622,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     final size = (box.height * pg.height / lines * 0.72).clamp(5.0, 96.0);
     DiagLog.log('tools', 'scan edit: ${words.length} chars, ${size.toStringAsFixed(1)} pt');
     _mark();
-    final p = _Patch(_page, box, words, bg, ink, size);
+    final p = _Patch(_page, box, words, bg, ink, size)..fresh = true;
+    _patchWasSize = size;
     setState(() {
       _reading = false;
       _patches.add(p);
@@ -628,9 +632,13 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     });
   }
 
+  /// The size the patch being written had when opened (for 取消).
+  double _patchWasSize = 0;
+
   void _startPatch(_Patch p) {
     _done();
     _finishPatch();
+    _patchWasSize = p.size;
     setState(() {
       _patching = p;
       _patchCtl.text = p.text;
@@ -646,7 +654,24 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       _mark();
       p.text = t;
     }
+    p.fresh = false;
     setState(() => _patching = null);
+  }
+
+  /// 取消: a box just read goes (the page as it was); one opened again
+  /// keeps what it had before.
+  void _cancelPatch() {
+    final p = _patching;
+    if (p == null) return;
+    setState(() {
+      if (p.fresh) {
+        _patches.remove(p);
+      } else {
+        p.size = _patchWasSize;
+        _patchCtl.text = p.text;
+      }
+      _patching = null;
+    });
   }
 
   void _patchSize(double by) {
@@ -704,7 +729,13 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
               child: identical(p, _patching)
                   ? Container(
                       color: Color(0xFF000000 | p.bg),
-                      child: TextField(
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(LogicalKeyboardKey.escape): _cancelPatch,
+                          const SingleActivator(LogicalKeyboardKey.enter, control: true): _finishPatch,
+                          const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true): _finishPatch,
+                        },
+                        child: TextField(
                         controller: _patchCtl,
                         autofocus: true,
                         maxLines: null,
@@ -716,6 +747,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                           border: OutlineInputBorder(borderSide: BorderSide(color: LightLook.blue)),
                           focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: LightLook.blue, width: 2)),
                         ),
+                      ),
                       ),
                     )
                   : MouseRegion(
@@ -751,11 +783,23 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                   Text('${p.size.toStringAsFixed(0)} pt', style: const TextStyle(fontSize: 12, color: LightLook.muted)),
                   IconButton(tooltip: 'A+', onPressed: () => _patchSize(1), icon: const Icon(Icons.text_increase_rounded, size: 18)),
                   IconButton(
-                    tooltip: tr('pdf.sign_remove'),
+                    tooltip: tr('pdfedit.patch_remove'),
                     onPressed: _dropPatch,
                     icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFE5484D)),
                   ),
-                  TextButton(onPressed: _finishPatch, child: Text(tr('pdfedit.done'))),
+                  const SizedBox(width: 4),
+                  OutlinedButton(
+                    onPressed: _cancelPatch,
+                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                    child: Text(tr('common.cancel')),
+                  ),
+                  const SizedBox(width: 6),
+                  FilledButton.tonal(
+                    onPressed: _finishPatch,
+                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                    child: Text(tr('pdfedit.done')),
+                  ),
+                  const SizedBox(width: 6),
                 ]),
               ),
             ),
@@ -1765,7 +1809,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       setState(_clearAll);
       widget.onSaved?.call(kept);
       final name = kept.split(RegExp(r'[\\/]')).last;
-      await showToolResult(context, s, [kept], note: tr('pdfedit.replace_busy', {'name': name}));
+      await showToolResult(context, s, [kept], note: tr('pdfedit.replace_busy', {'name': name}), again: tr('tool.again_edit'));
       return true;
     }
     if (replace) {
@@ -1788,7 +1832,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     // Saved as a new file: the changes are in it, nothing left to keep.
     setState(_clearAll);
     widget.onSaved?.call(out);
-    await showToolResult(context, s, [out], note: note);
+    await showToolResult(context, s, [out], note: note, again: tr('tool.again_edit'));
     return true;
   }
 

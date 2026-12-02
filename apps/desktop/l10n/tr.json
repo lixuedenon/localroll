@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Metin",
   "pdfedit.wrapped": "Bir satıra sığmadı: sonraki satırda sürüyor",
   "pdfedit.overlap": "Başka yazının üstüne geliyor (kaydedince üst üste olur)",
-  "pdfedit.keys": "Enter: yeni satır · Ctrl+Enter: tamam · Esc: iptal"
+  "pdfedit.keys": "Enter: yeni satır · Ctrl+Enter: tamam · Esc: iptal",
+  "video.again": "Yeniden kes",
+  "video.exported": "Dışa aktarıldı",
+  "video.set_start": "Başlangıç yap",
+  "video.set_end": "Bitiş yap",
+  "tool.again_edit": "Düzenlemeye devam",
+  "tool.again_convert": "Daha dönüştür",
+  "tool.stay": "Burada kal",
+  "pdfedit.patch_remove": "Bu bloğu kaldır (eski haline)"
 }

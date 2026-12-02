@@ -211,7 +211,7 @@ class _PdfToolPageState extends State<PdfToolPage> {
       return;
     }
     if (err != null) return _failed(err);
-    await showToolResult(context, s, [out]);
+    await showToolResult(context, s, [out], again: tr('tool.again_edit'));
   }
 
   String _suffix() {
@@ -307,7 +307,7 @@ class _PdfToolPageState extends State<PdfToolPage> {
       return;
     }
     if (err != null) return _failed(err!);
-    await showToolResult(context, s, outs);
+    await showToolResult(context, s, outs, again: tr('tool.again_edit'));
   }
 
   /// The page as a picture: its own turning, our turning, signatures.
@@ -372,7 +372,7 @@ class _PdfToolPageState extends State<PdfToolPage> {
       return;
     }
     if (err != null) return _failed(err!);
-    await showToolResult(context, s, outs);
+    await showToolResult(context, s, outs, again: tr('tool.again_edit'));
   }
 
   /// Smaller: every page made a JPEG picture at 150 dpi (the text can no
@@ -427,7 +427,7 @@ class _PdfToolPageState extends State<PdfToolPage> {
     final before = _docs.fold<int>(0, (n, d) => n + File(d.path).lengthSync());
     final after = File(out).lengthSync();
     DiagLog.log('tools', 'pdf compressed: ${before ~/ 1024} KB → ${after ~/ 1024} KB');
-    await showToolResult(context, s, [out], note: tr('pdf.compressed', {'before': _mb(before), 'after': _mb(after)}));
+    await showToolResult(context, s, [out], note: tr('pdf.compressed', {'before': _mb(before), 'after': _mb(after)}), again: tr('tool.again_edit'));
   }
 
   static String _mb(int b) => b < 1024 * 1024 ? '${(b / 1024).round()} KB' : '${(b / 1024 / 1024).toStringAsFixed(1)} MB';

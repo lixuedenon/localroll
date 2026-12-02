@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Nội dung",
   "pdfedit.wrapped": "Quá dài: tiếp sang dòng sau",
   "pdfedit.overlap": "Đè lên chữ khác (lưu xong sẽ chồng nhau)",
-  "pdfedit.keys": "Enter: xuống dòng · Ctrl+Enter: xong · Esc: hủy"
+  "pdfedit.keys": "Enter: xuống dòng · Ctrl+Enter: xong · Esc: hủy",
+  "video.again": "Cắt lại",
+  "video.exported": "Đã xuất",
+  "video.set_start": "Đặt làm đầu",
+  "video.set_end": "Đặt làm cuối",
+  "tool.again_edit": "Sửa tiếp",
+  "tool.again_convert": "Chuyển tiếp",
+  "tool.stay": "Ở lại đây",
+  "pdfedit.patch_remove": "Bỏ khối này (như cũ)"
 }

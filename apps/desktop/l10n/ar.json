@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "النص",
   "pdfedit.wrapped": "أطول من سطر واحد: يكمل في السطر التالي",
   "pdfedit.overlap": "يتداخل مع كلمات أخرى (سيبقى كذلك بعد الحفظ)",
-  "pdfedit.keys": "Enter: سطر جديد · Ctrl+Enter: تم · Esc: إلغاء"
+  "pdfedit.keys": "Enter: سطر جديد · Ctrl+Enter: تم · Esc: إلغاء",
+  "video.again": "قص مرة أخرى",
+  "video.exported": "تم التصدير",
+  "video.set_start": "اجعله البداية",
+  "video.set_end": "اجعله النهاية",
+  "tool.again_edit": "متابعة التحرير",
+  "tool.again_convert": "تحويل المزيد",
+  "tool.stay": "البقاء هنا",
+  "pdfedit.patch_remove": "إزالة هذا الجزء (كما كان)"
 }

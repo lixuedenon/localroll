@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "टेक्स्ट",
   "pdfedit.wrapped": "एक पंक्ति में नहीं आया: अगली पंक्ति में गया",
   "pdfedit.overlap": "दूसरे शब्दों पर चढ़ रहा है (सहेजने पर भी)",
-  "pdfedit.keys": "Enter: नई पंक्ति · Ctrl+Enter: हो गया · Esc: रद्द"
+  "pdfedit.keys": "Enter: नई पंक्ति · Ctrl+Enter: हो गया · Esc: रद्द",
+  "video.again": "फिर से काटें",
+  "video.exported": "निर्यात हो गया",
+  "video.set_start": "शुरुआत बनाएँ",
+  "video.set_end": "अंत बनाएँ",
+  "tool.again_edit": "संपादन जारी रखें",
+  "tool.again_convert": "और बदलें",
+  "tool.stay": "यहीं रहें",
+  "pdfedit.patch_remove": "यह हिस्सा हटाएँ (पहले जैसा)"
 }

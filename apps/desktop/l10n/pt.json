@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Texto",
   "pdfedit.wrapped": "Longo demais: continua na linha seguinte",
   "pdfedit.overlap": "Fica sobre outro texto (vai sobrepor)",
-  "pdfedit.keys": "Enter: nova linha · Ctrl+Enter: pronto · Esc: cancelar"
+  "pdfedit.keys": "Enter: nova linha · Ctrl+Enter: pronto · Esc: cancelar",
+  "video.again": "Cortar de novo",
+  "video.exported": "Exportado",
+  "video.set_start": "Definir início",
+  "video.set_end": "Definir fim",
+  "tool.again_edit": "Continuar editando",
+  "tool.again_convert": "Converter mais",
+  "tool.stay": "Ficar aqui",
+  "pdfedit.patch_remove": "Remover este bloco (como antes)"
 }

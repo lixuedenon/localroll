@@ -268,7 +268,7 @@ class _PrintPageState extends State<PrintPage> {
     if (pdf == null) return;
     final out = toolOutPath(s, widget.paths.first, tr('print.suffix'), 'pdf');
     await File(pdf).copy(out);
-    if (mounted) await showToolResult(context, s, [out]);
+    if (mounted) await showToolResult(context, s, [out], again: tr('tool.stay'));
   }
 
   Widget _row(String label, Widget child) => Padding(

@@ -78,7 +78,7 @@ class _ImageToolPageState extends State<ImageToolPage> {
               texts: (k) => tr('pe.$k'),
               onSave: (jpeg, _) async {
                 final out = await _write(jpeg);
-                if (mounted) await showToolResult(context, s, [out]);
+                if (mounted) await showToolResult(context, s, [out], again: tr('tool.again_edit'));
               },
               extraActions: [
                 (

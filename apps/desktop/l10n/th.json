@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "ข้อความ",
   "pdfedit.wrapped": "ยาวเกินหนึ่งบรรทัด: ต่อบรรทัดถัดไป",
   "pdfedit.overlap": "ทับตัวอักษรอื่น (บันทึกแล้วจะซ้อนกัน)",
-  "pdfedit.keys": "Enter ขึ้นบรรทัดใหม่ · Ctrl+Enter เสร็จ · Esc ยกเลิก"
+  "pdfedit.keys": "Enter ขึ้นบรรทัดใหม่ · Ctrl+Enter เสร็จ · Esc ยกเลิก",
+  "video.again": "ตัดอีกครั้ง",
+  "video.exported": "ส่งออกแล้ว",
+  "video.set_start": "ตั้งเป็นจุดเริ่ม",
+  "video.set_end": "ตั้งเป็นจุดจบ",
+  "tool.again_edit": "แก้ไขต่อ",
+  "tool.again_convert": "แปลงต่อ",
+  "tool.stay": "อยู่ที่นี่",
+  "pdfedit.patch_remove": "ลบส่วนนี้ (กลับเป็นเดิม)"
 }

@@ -213,7 +213,7 @@ class _AnnotatePageState extends State<AnnotatePage> {
         e.clear();
       }
       widget.onSaved?.call(out);
-      await showToolResult(context, s, [out]);
+      await showToolResult(context, s, [out], again: tr('tool.again_edit'));
     } catch (e) {
       DiagLog.log('tools', 'annotate save failed: $e');
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('tool.failed', {'why': '$e'}))));

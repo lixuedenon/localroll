@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "文字",
   "pdfedit.wrapped": "一行放不下，接到下一行了",
   "pdfedit.overlap": "壓到別的字了（儲存後會疊在一起）",
-  "pdfedit.keys": "Enter 換行 · Ctrl+Enter 改完 · Esc 取消"
+  "pdfedit.keys": "Enter 換行 · Ctrl+Enter 改完 · Esc 取消",
+  "video.again": "重新剪輯",
+  "video.exported": "匯出成功",
+  "video.set_start": "設為開始位置",
+  "video.set_end": "設為結束位置",
+  "tool.again_edit": "繼續編輯",
+  "tool.again_convert": "繼續轉換",
+  "tool.stay": "留在這裡",
+  "pdfedit.patch_remove": "刪掉這一塊，恢復原樣"
 }

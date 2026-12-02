@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "文字",
   "pdfedit.wrapped": "一行放不下，接到下一行了",
   "pdfedit.overlap": "压到别的字了（保存后会叠在一起）",
-  "pdfedit.keys": "回车换行 · Ctrl+回车 改完 · Esc 取消"
+  "pdfedit.keys": "回车换行 · Ctrl+回车 改完 · Esc 取消",
+  "video.again": "重新剪辑",
+  "video.exported": "导出成功",
+  "video.set_start": "设为开始位置",
+  "video.set_end": "设为结束位置",
+  "tool.again_edit": "继续编辑",
+  "tool.again_convert": "继续转换",
+  "tool.stay": "留在这里",
+  "pdfedit.patch_remove": "删掉这一块，恢复原样"
 }

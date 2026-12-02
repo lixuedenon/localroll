@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Text",
   "pdfedit.wrapped": "Zu lang für eine Zeile: geht in der nächsten weiter",
   "pdfedit.overlap": "Liegt auf anderem Text (überlappt nach dem Speichern)",
-  "pdfedit.keys": "Enter: neue Zeile · Strg+Enter: fertig · Esc: abbrechen"
+  "pdfedit.keys": "Enter: neue Zeile · Strg+Enter: fertig · Esc: abbrechen",
+  "video.again": "Erneut schneiden",
+  "video.exported": "Exportiert",
+  "video.set_start": "Als Anfang",
+  "video.set_end": "Als Ende",
+  "tool.again_edit": "Weiter bearbeiten",
+  "tool.again_convert": "Weiter umwandeln",
+  "tool.stay": "Hier bleiben",
+  "pdfedit.patch_remove": "Diesen Bereich entfernen (wie vorher)"
 }

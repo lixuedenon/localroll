@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Text",
   "pdfedit.wrapped": "Too long for one line: goes on to the next",
   "pdfedit.overlap": "Lies on other words (they'll overlap when saved)",
-  "pdfedit.keys": "Enter: new line · Ctrl+Enter: done · Esc: cancel"
+  "pdfedit.keys": "Enter: new line · Ctrl+Enter: done · Esc: cancel",
+  "video.again": "Cut again",
+  "video.exported": "Exported",
+  "video.set_start": "Set as start",
+  "video.set_end": "Set as end",
+  "tool.again_edit": "Keep editing",
+  "tool.again_convert": "Convert more",
+  "tool.stay": "Stay here",
+  "pdfedit.patch_remove": "Remove this box (as it was)"
 }

@@ -350,7 +350,10 @@ Future<void> _officePdf(BuildContext context, AppServices s, List<String> docs) 
 
 /// Done: the new files, and what to do with them — open, show in the
 /// folder, send to devices, give to a guest.
-Future<void> showToolResult(BuildContext context, AppServices s, List<String> outs, {String? note}) async {
+/// [again]: made on a tool's own page — a button with this label stays
+/// there (to go on), and 完成 leaves it for the home screen. [title]: in
+/// place of "Done".
+Future<void> showToolResult(BuildContext context, AppServices s, List<String> outs, {String? note, String? again, String? title}) async {
   // Into the library / files list, a copy beside the original if wanted,
   // and into the tools' record.
   await s.tools.saved(outs);
@@ -365,7 +368,7 @@ Future<void> showToolResult(BuildContext context, AppServices s, List<String> ou
       final printable = [for (final o in paths) if (DocPages.handles(o)) o];
       return LightDialog(
         icon: Icons.check_circle_rounded,
-        title: tr('tool.done_title'),
+        title: title ?? tr('tool.done_title'),
         subtitle: '${note ?? tr('tool.done_sub', {'count': paths.length})}\n$where',
         actions: [
           OutlinedButton.icon(
@@ -396,7 +399,18 @@ Future<void> showToolResult(BuildContext context, AppServices s, List<String> ou
             icon: const Icon(Icons.send_rounded, size: 18),
             label: Text(tr('tool.send')),
           ),
-          FilledButton.tonal(onPressed: () => Navigator.pop(c), child: Text(tr('common.done'))),
+          if (again != null) OutlinedButton(onPressed: () => Navigator.pop(c), child: Text(again)),
+          FilledButton.tonal(
+            onPressed: () {
+              Navigator.pop(c);
+              if (again != null) {
+                // Off the tool's page, to the home screen (unsaved work
+                // asks first).
+                unawaited(AppNav.instance.toMain().then((_) => AppNav.instance.selectTab(AppNav.home)));
+              }
+            },
+            child: Text(tr('common.done')),
+          ),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var i = 0; i < paths.length && i < 8; i++)

@@ -282,7 +282,7 @@ class _ConvertPageState extends State<ConvertPage> {
       await offerEdit(context, s, outs.first, pdf: words.first);
       return;
     }
-    await showToolResult(context, s, outs, note: failed.isEmpty ? null : tr('conv.some_failed', {'names': failed.join('、')}));
+    await showToolResult(context, s, outs, note: failed.isEmpty ? null : tr('conv.some_failed', {'names': failed.join('、')}), again: tr('tool.again_convert'));
   }
 
   /// One group's documents (PDF, text, Office work).

@@ -175,7 +175,7 @@ class _VideoToolPageState extends State<VideoToolPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('tool.failed', {'why': 'ffmpeg'}))));
       return;
     }
-    await showToolResult(context, s, [out]);
+    await showToolResult(context, s, [out], again: tr('video.again'), title: tr('video.exported'));
   }
 
   Future<void> _join() async {
@@ -192,7 +192,7 @@ class _VideoToolPageState extends State<VideoToolPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('video.join_failed'))));
       return;
     }
-    await showToolResult(context, s, [out]);
+    await showToolResult(context, s, [out], again: tr('video.again'), title: tr('video.exported'));
   }
 
   static const _gold = Color(0xFFFFB547);
@@ -348,7 +348,7 @@ class _VideoToolPageState extends State<VideoToolPage> {
             Wrap(spacing: 6, runSpacing: 4, children: [
               small(tr('video.nudge_back'), () => _setPoint(which, ms - 100)),
               small(tr('video.nudge_fwd'), () => _setPoint(which, ms + 100)),
-              small(tr('video.set_here'), () => _setPoint(which, _now.inMilliseconds.toDouble()), gold: true),
+              small(tr(which == 0 ? 'video.set_start' : 'video.set_end'), () => _setPoint(which, _now.inMilliseconds.toDouble()), gold: true),
             ]),
           ]),
         ),

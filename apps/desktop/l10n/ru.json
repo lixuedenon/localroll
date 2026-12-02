@@ -2511,5 +2511,13 @@
   "pcfiles.hit_text": "Текст",
   "pdfedit.wrapped": "Не помещается в строку: продолжено на следующей",
   "pdfedit.overlap": "Наезжает на другой текст (так и сохранится)",
-  "pdfedit.keys": "Enter — новая строка · Ctrl+Enter — готово · Esc — отмена"
+  "pdfedit.keys": "Enter — новая строка · Ctrl+Enter — готово · Esc — отмена",
+  "video.again": "Обрезать ещё",
+  "video.exported": "Экспорт выполнен",
+  "video.set_start": "Сделать началом",
+  "video.set_end": "Сделать концом",
+  "tool.again_edit": "Продолжить",
+  "tool.again_convert": "Конвертировать ещё",
+  "tool.stay": "Остаться",
+  "pdfedit.patch_remove": "Убрать этот блок (как было)"
 }
