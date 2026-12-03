@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Продолжить",
   "tool.again_convert": "Конвертировать ещё",
   "tool.stay": "Остаться",
-  "pdfedit.patch_remove": "Убрать этот блок (как было)"
+  "pdfedit.patch_remove": "Убрать этот блок (как было)",
+  "update.got_title": "Получено обновление Keepnear",
+  "update.got_body": "Установщик от «{name}» ({size}). Установить сейчас? Keepnear закроется и откроется снова; настройки, медиатека и пары сохранятся.",
+  "update.later": "Позже",
+  "update.install": "Установить"
 }

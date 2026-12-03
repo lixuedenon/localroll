@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Weiter bearbeiten",
   "tool.again_convert": "Weiter umwandeln",
   "tool.stay": "Hier bleiben",
-  "pdfedit.patch_remove": "Diesen Bereich entfernen (wie vorher)"
+  "pdfedit.patch_remove": "Diesen Bereich entfernen (wie vorher)",
+  "update.got_title": "Keepnear-Update erhalten",
+  "update.got_body": "Ein Installer von „{name}“ ({size}). Jetzt installieren? Keepnear wird geschlossen und danach wieder geöffnet; Einstellungen, Mediathek und Kopplungen bleiben.",
+  "update.later": "Später",
+  "update.install": "Jetzt installieren"
 }

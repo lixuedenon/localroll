@@ -2519,5 +2519,9 @@
   "tool.again_edit": "แก้ไขต่อ",
   "tool.again_convert": "แปลงต่อ",
   "tool.stay": "อยู่ที่นี่",
-  "pdfedit.patch_remove": "ลบส่วนนี้ (กลับเป็นเดิม)"
+  "pdfedit.patch_remove": "ลบส่วนนี้ (กลับเป็นเดิม)",
+  "update.got_title": "ได้รับอัปเดต Keepnear",
+  "update.got_body": "ตัวติดตั้งจาก \"{name}\" ({size}) ติดตั้งเลยไหม? Keepnear จะปิดก่อนแล้วเปิดใหม่ การตั้งค่า คลัง และการจับคู่ยังอยู่",
+  "update.later": "ไว้ทีหลัง",
+  "update.install": "ติดตั้งเลย"
 }

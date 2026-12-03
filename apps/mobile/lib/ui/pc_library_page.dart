@@ -20,6 +20,9 @@ import 'open_file.dart';
 import 'lr_video.dart';
 import 'remote_pc_page.dart';
 import 'theme.dart';
+import 'package:share_plus/share_plus.dart';
+import '../services/remote_pc.dart';
+import 'select_actions.dart';
 
 /// The PC's library on this phone: browse by day, open, play, save to this
 /// phone; delete (to the PC's Recycle Bin) when the PC allows it; change
@@ -210,6 +213,123 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
     unawaited(lib.refresh());
   }
 
+  /// Shared from here: the PC's files fetched first (a moment).
+  Future<void> _shareFromPc(List<RemoteItem> items) => _run(() async {
+        final paths = <String>[];
+        for (final i in items) {
+          paths.add(await lib.fetch(i));
+        }
+        if (paths.isEmpty || !mounted) return;
+        await SharePlus.instance.share(ShareParams(files: [for (final p in paths) XFile(p)]));
+      });
+
+  /// What the PC can do with [items] (it does the work; the results are in
+  /// 控制电脑 → 任务).
+  List<MoreItem> _pcTools(List<RemoteItem> items) {
+    final kinds = [for (final i in items) pickKindOf(i.name)];
+    final media = kinds.any((k) => k == PickKind.photo || k == PickKind.video);
+    final pdfs = kinds.where((k) => k == PickKind.pdf).length;
+    final printable = kinds.any((k) => k != PickKind.video && k != PickKind.other);
+    return [
+      MoreItem(Icons.transform_rounded, tr('sel.convert'), () => _pcConvert(items)),
+      if (media) MoreItem(Icons.compress_rounded, tr('sel.compress'), () => _pcDo('compress', items)),
+      if (pdfs >= 2) MoreItem(Icons.merge_rounded, tr('sel.merge'), () => _pcDo('merge', items)),
+      if (printable) MoreItem(Icons.print_rounded, tr('sel.print'), () => _pcPrint(items)),
+      MoreItem(Icons.smart_toy_outlined, tr('sel.aipack'), () => _pcDo('aipack', items)),
+    ];
+  }
+
+  /// The PC, ready to be told what to do (the owner checked today; the PC
+  /// allowed this phone — asked now if not yet). Null: not now.
+  Future<RemotePc?> _pcReady() async {
+    if (!await remoteOwnerCheck()) return null;
+    final pc = RemotePc(settings: widget.settings, discovery: widget.discovery, desktop: widget.desktop);
+    var st = await pc.hello();
+    if (st == RemoteState.asking) {
+      _toast(tr('sel.pc_asking', {'pc': widget.desktop.name}));
+      for (var i = 0; i < 45 && st == RemoteState.asking && mounted; i++) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        st = await pc.hello();
+      }
+    }
+    if (st != RemoteState.ok) {
+      _toast(tr('sel.pc_failed'));
+      return null;
+    }
+    return pc;
+  }
+
+  Future<void> _pcDo(String what, List<RemoteItem> items, [Map<String, String> more = const {}]) async {
+    final pc = await _pcReady();
+    if (pc == null) return;
+    final ok = await pc.act(what, [for (final i in items) i.path], more);
+    DiagLog.log('pclib', 'pc $what (${items.length}): ${ok ? 'started' : 'refused'}');
+    _toast(tr(ok ? 'sel.pc_started' : 'sel.pc_failed'));
+    if (ok && mounted) setState(_selected.clear);
+  }
+
+  Future<void> _pcConvert(List<RemoteItem> items) async {
+    final pc = await _pcReady();
+    if (pc == null || !mounted) return;
+    final paths = [for (final i in items) i.path];
+    final t = await pc.tools(paths);
+    final choices = [for (final c in (t['convert'] as List? ?? const [])) if (c is Map) c];
+    if (!mounted) return;
+    if (choices.isEmpty) {
+      _toast(tr('sel.nothing'));
+      return;
+    }
+    final to = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(tr('sel.convert_to')),
+        children: [
+          for (final x in choices)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, '${x['to']}'),
+              child: Text('${x['label']}${x['best'] == true ? ' ★' : ''}  ·  ${x['use'] ?? ''}'),
+            ),
+        ],
+      ),
+    );
+    if (to == null) return;
+    final ok = await pc.act('convert', paths, {'to': to});
+    _toast(tr(ok ? 'sel.pc_started' : 'sel.pc_failed'));
+    if (ok && mounted) setState(_selected.clear);
+  }
+
+  Future<void> _pcPrint(List<RemoteItem> items) async {
+    final pc = await _pcReady();
+    if (pc == null || !mounted) return;
+    final paths = [for (final i in items) i.path];
+    final t = await pc.tools(paths);
+    final printers = [for (final p in (t['printers'] as List? ?? const [])) if (p is Map) p];
+    if (!mounted) return;
+    if (printers.isEmpty) {
+      _toast(tr('sel.no_printer'));
+      return;
+    }
+    final name = printers.length == 1
+        ? '${printers.first['name']}'
+        : await showDialog<String>(
+            context: context,
+            builder: (c) => SimpleDialog(
+              title: Text(tr('sel.print')),
+              children: [
+                for (final p in printers)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(c, '${p['name']}'),
+                    child: Text('${p['name']}${p['default'] == true ? ' ★' : ''}'),
+                  ),
+              ],
+            ),
+          );
+    if (name == null) return;
+    final ok = await pc.act('print', paths, {'printer': name});
+    _toast(tr(ok ? 'sel.pc_started' : 'sel.pc_failed'));
+    if (ok && mounted) setState(_selected.clear);
+  }
+
   List<RemoteItem> get _chosen => [for (final i in lib.items) if (_selected.contains(i.path)) i];
 
   @override
@@ -255,29 +375,6 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
                   ],
                 ),
               if (_busy) const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
-              if (selecting) ...[
-                IconButton(
-                  tooltip: tr('pclib.save'),
-                  onPressed: _busy ? null : () => _save(_selected.toList()),
-                  icon: const Icon(Icons.download_rounded),
-                ),
-                if (allMine)
-                  PopupMenuButton<bool>(
-                    tooltip: tr('pclib.visibility'),
-                    icon: const Icon(Icons.visibility_outlined),
-                    onSelected: (p) => _visibility(_selected.toList(), p),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: true, child: Text(tr('pclib.make_private'))),
-                      PopupMenuItem(value: false, child: Text(tr('pclib.make_shared'))),
-                    ],
-                  ),
-                if (lib.canDelete)
-                  IconButton(
-                    tooltip: tr('pclib.delete'),
-                    onPressed: _busy ? null : () => _delete(_selected.toList()),
-                    icon: const Icon(Icons.delete_outline_rounded),
-                  ),
-              ],
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(104),
@@ -332,6 +429,26 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
             ),
           ),
           body: RefreshIndicator(onRefresh: lib.refresh, child: _body(context)),
+          // The same bar as everywhere, with what each button means here
+          // (these files are on the PC).
+          bottomNavigationBar: !selecting
+              ? null
+              : SelectionBar(
+                  busy: _busy,
+                  note: tr('sel.pc_note', {'pc': widget.desktop.name}),
+                  sendLabel: tr('sel.fetch'),
+                  onSend: () => _save(_selected.toList()),
+                  onShare: () => _shareFromPc(chosen),
+                  deleteLabel: tr('sel.delete_pc'),
+                  onDelete: lib.canDelete ? () => _delete(_selected.toList()) : null,
+                  onMore: () => showMoreSheet(context, tr('sel.chosen', {'count': chosen.length}), [
+                    (tr('sel.on_pc', {'pc': widget.desktop.name}), _pcTools(chosen)),
+                    (tr('pclib.visibility'), [
+                      if (allMine) MoreItem(Icons.lock_rounded, tr('pclib.make_private'), () => _visibility(_selected.toList(), true)),
+                      if (allMine) MoreItem(Icons.groups_rounded, tr('pclib.make_shared'), () => _visibility(_selected.toList(), false)),
+                    ]),
+                  ]),
+                ),
         );
       },
     );

@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Continuar editando",
   "tool.again_convert": "Converter mais",
   "tool.stay": "Ficar aqui",
-  "pdfedit.patch_remove": "Remover este bloco (como antes)"
+  "pdfedit.patch_remove": "Remover este bloco (como antes)",
+  "update.got_title": "Atualização do Keepnear recebida",
+  "update.got_body": "Um instalador de \"{name}\" ({size}). Instalar agora? O Keepnear fecha e abre de novo; suas configurações, biblioteca e pareamentos ficam.",
+  "update.later": "Depois",
+  "update.install": "Instalar agora"
 }

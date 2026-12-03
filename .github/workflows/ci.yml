@@ -354,6 +354,20 @@ jobs:
         with:
           name: LocalRoll-Windows
           path: apps/desktop/build/windows/x64/runner/Release
+      - name: Build the installer (Keepnear-Setup.exe)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { Write-Output "::error::Inno Setup not found"; exit 1 }
+          & $iscc /Q apps/desktop/windows/installer/keepnear.iss
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::installer build failed"; exit 1 }
+          $f = Get-Item apps/desktop/build/installer/Keepnear-Setup.exe
+          Write-Output "::notice::Keepnear-Setup.exe $([math]::Round($f.Length / 1MB, 1)) MB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Keepnear-Setup
+          path: apps/desktop/build/installer/Keepnear-Setup.exe
 
   build-android:
     needs: [bootstrap, analyze]
@@ -468,6 +482,7 @@ jobs:
           (cd LocalRoll-Windows && zip -qr ../LocalRoll-Windows.zip .)
           mv LocalRoll-Android/app-release.apk LocalRoll-Android.apk
           mv LocalRoll-iOS-unsigned/LocalRoll-unsigned.ipa LocalRoll-iOS-unsigned.ipa
+          mv Keepnear-Setup/Keepnear-Setup.exe Keepnear-Setup.exe
           ls -la
       - name: Publish
         env:
@@ -477,7 +492,7 @@ jobs:
           cat > notes.md <<'NOTES'
           ## 下载 / Downloads
 
-          - **Windows**：下载 `LocalRoll-Windows.zip`，解压到一个文件夹，运行 `LocalRoll.exe`。
+          - **Windows**：下载 `Keepnear-Setup.exe` 双击安装（会先关闭正在运行的 Keepnear，装完自动打开）；或下载 `LocalRoll-Windows.zip` 解压后运行 `LocalRoll.exe`。
             Windows 若提示"已保护你的电脑"，点「更多信息」→「仍要运行」（测试版尚未签名）。
           - **Android**：在手机上下载 `LocalRoll-Android.apk` 并安装（需要允许"安装未知应用"）。
           - **iPhone**：`LocalRoll-iOS-unsigned.ipa` 需要用 Sideloadly 和自己的 Apple ID 安装（7 天有效）。
@@ -487,4 +502,4 @@ jobs:
           NOTES
           gh release create "${TAG}" -R "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
             --title "LocalRoll ${TAG}" --notes-file notes.md --latest \
-            dist/LocalRoll-Windows.zip dist/LocalRoll-Android.apk dist/LocalRoll-iOS-unsigned.ipa
+            dist/LocalRoll-Windows.zip dist/Keepnear-Setup.exe dist/LocalRoll-Android.apk dist/LocalRoll-iOS-unsigned.ipa

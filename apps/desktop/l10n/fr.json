@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Continuer",
   "tool.again_convert": "Convertir d'autres",
   "tool.stay": "Rester ici",
-  "pdfedit.patch_remove": "Supprimer ce bloc (comme avant)"
+  "pdfedit.patch_remove": "Supprimer ce bloc (comme avant)",
+  "update.got_title": "Mise à jour Keepnear reçue",
+  "update.got_body": "Un installateur de « {name} » ({size}). Installer maintenant ? Keepnear se ferme puis se rouvre ; vos réglages, bibliothèque et appairages restent.",
+  "update.later": "Plus tard",
+  "update.install": "Installer"
 }

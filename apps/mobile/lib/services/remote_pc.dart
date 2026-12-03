@@ -79,6 +79,28 @@ class RemotePc {
     }
   }
 
+  /// What the PC can do with [paths] (formats to convert to, printers).
+  Future<Map<String, dynamic>> tools(List<String> paths) async {
+    final c = await _connect();
+    final res = await c.open(_remote('tools', {'ps': jsonEncode(paths)}));
+    final text = await utf8.decoder.bind(res).join();
+    if (res.statusCode >= 400) throw LrHttpError(res.statusCode, const {'error': 'tools'});
+    return jsonDecode(text) as Map<String, dynamic>;
+  }
+
+  /// Has the PC do [what] with [paths] (its results show under the remote
+  /// page's tasks). True: started.
+  Future<bool> act(String what, List<String> paths, [Map<String, String> more = const {}]) async {
+    final c = await _connect();
+    final res = await c.open(_remote('act', {'do': what, 'ps': jsonEncode(paths), ...more}));
+    final text = await utf8.decoder.bind(res).join();
+    try {
+      return res.statusCode < 400 && (jsonDecode(text) as Map)['ok'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// The page to show (through the relay).
   Future<Uri> page() async {
     final r = _relay ??= await _startRelay();

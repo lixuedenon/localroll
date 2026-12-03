@@ -2519,5 +2519,9 @@
   "tool.again_edit": "متابعة التحرير",
   "tool.again_convert": "تحويل المزيد",
   "tool.stay": "البقاء هنا",
-  "pdfedit.patch_remove": "إزالة هذا الجزء (كما كان)"
+  "pdfedit.patch_remove": "إزالة هذا الجزء (كما كان)",
+  "update.got_title": "تم استلام تحديث Keepnear",
+  "update.got_body": "مثبّت من \"{name}\" ({size}). التثبيت الآن؟ سيُغلق Keepnear ثم يُفتح مجددًا؛ تبقى إعداداتك ومكتبتك والاقترانات.",
+  "update.later": "لاحقًا",
+  "update.install": "التثبيت الآن"
 }

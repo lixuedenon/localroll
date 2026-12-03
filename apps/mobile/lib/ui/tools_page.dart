@@ -131,13 +131,16 @@ class PhoneToolsGrid extends StatelessWidget {
       );
 }
 
-Future<void> openPhoneTool(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, PhoneTool t) async {
-  DiagLog.log('tools', t.name);
+/// [given]: files chosen already (a selection anywhere in the app); null:
+/// the tool asks for them.
+Future<void> openPhoneTool(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, PhoneTool t, {List<String>? given}) async {
+  DiagLog.log('tools', '${t.name}${given == null ? '' : ' (${given.length} chosen)'}');
+  List<XFile> chosen() => [for (final p in given!) XFile(p, name: p.split('/').last)];
   try {
     switch (t) {
       case PhoneTool.heicJpg:
       case PhoneTool.compressPhoto:
-        final picked = await ImagePicker().pickMultiImage(requestFullMetadata: false);
+        final picked = given != null ? chosen() : await ImagePicker().pickMultiImage(requestFullMetadata: false);
         if (picked.isEmpty || !context.mounted) return;
         final small = t == PhoneTool.compressPhoto;
         final outs = await _busy(context, () async {
@@ -155,7 +158,7 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
         });
         if (context.mounted && outs != null) await showPhoneResult(context, settings, discovery, outs, note: tr('ptool.in_album'));
       case PhoneTool.photosPdf:
-        final picked = await ImagePicker().pickMultiImage(requestFullMetadata: false);
+        final picked = given != null ? chosen() : await ImagePicker().pickMultiImage(requestFullMetadata: false);
         if (picked.isEmpty || !context.mounted) return;
         final out = await _busy(context, () async {
           final dir = await _outDir();
@@ -173,27 +176,31 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
         });
         if (context.mounted && out != null) await showPhoneResult(context, settings, discovery, [out], note: tr('ptool.in_myfiles'));
       case PhoneTool.editImage:
-        final x = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+        final x = given != null ? chosen().firstOrNull : await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
         if (x == null || !context.mounted) return;
         final bytes = await phoneJpeg(x.path, maxSide: 4096);
         if (bytes == null || !context.mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PhotoEditPage(settings: settings, discovery: discovery, bytes: bytes, name: x.name)));
       case PhoneTool.compressVideo:
       case PhoneTool.cutVideo:
-        final v = await ImagePicker().pickVideo(source: ImageSource.gallery);
+        final v = given != null ? chosen().firstOrNull : await ImagePicker().pickVideo(source: ImageSource.gallery);
         if (v == null || !context.mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => _VideoToolPage(settings: settings, discovery: discovery, path: v.path, name: v.name, compress: t == PhoneTool.compressVideo),
         ));
       case PhoneTool.pdfTools:
-        final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf'], allowMultiple: true);
-        final paths = [for (final f in r?.files ?? const <PlatformFile>[]) if (f.path != null) f.path!];
+        final paths = given ??
+            [
+              for (final f in (await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf'], allowMultiple: true))?.files ??
+                  const <PlatformFile>[])
+                if (f.path != null) f.path!,
+            ];
         if (paths.isEmpty || !context.mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PdfToolPage(settings: settings, discovery: discovery, files: paths)));
       case PhoneTool.qr:
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _QrPage()));
       case PhoneTool.officePdf:
-        await _officePdf(context, settings, discovery);
+        await _officePdf(context, settings, discovery, given: given?.firstOrNull);
     }
   } catch (e) {
     DiagLog.error('tools', e);
@@ -348,19 +355,21 @@ Future<void> showPhoneResult(BuildContext context, MobileSettings settings, Desk
 
 // ------------------------------------------------------------- Office → PDF
 
-Future<void> _officePdf(BuildContext context, MobileSettings settings, DesktopDiscovery discovery) async {
+Future<void> _officePdf(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, {String? given}) async {
   final d = settings.current;
   if (d == null) {
     _toast(context, tr('ptool.office_no_pc'));
     return;
   }
-  final r = await FilePicker.platform.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: const ['doc', 'docx', 'rtf', 'xls', 'xlsx', 'csv', 'ppt', 'pptx'],
-  );
-  final path = r?.files.single.path;
+  final r = given != null
+      ? null
+      : await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const ['doc', 'docx', 'rtf', 'xls', 'xlsx', 'csv', 'ppt', 'pptx'],
+        );
+  final path = given ?? r?.files.single.path;
   if (path == null || !context.mounted) return;
-  final name = r!.files.single.name;
+  final name = given != null ? given.split('/').last : r!.files.single.name;
   String? why;
   final out = await _busy(context, () async {
     try {

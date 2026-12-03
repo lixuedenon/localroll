@@ -2519,5 +2519,9 @@
   "tool.again_edit": "계속 편집",
   "tool.again_convert": "계속 변환",
   "tool.stay": "여기 있기",
-  "pdfedit.patch_remove": "이 영역을 지우고 원래대로"
+  "pdfedit.patch_remove": "이 영역을 지우고 원래대로",
+  "update.got_title": "Keepnear 업데이트를 받았습니다",
+  "update.got_body": "\"{name}\"에서 온 설치 파일({size}). 지금 설치할까요? Keepnear를 닫고 설치한 뒤 다시 엽니다. 설정, 라이브러리, 페어링은 그대로입니다.",
+  "update.later": "나중에",
+  "update.install": "지금 설치"
 }

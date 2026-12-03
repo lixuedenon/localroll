@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Düzenlemeye devam",
   "tool.again_convert": "Daha dönüştür",
   "tool.stay": "Burada kal",
-  "pdfedit.patch_remove": "Bu bloğu kaldır (eski haline)"
+  "pdfedit.patch_remove": "Bu bloğu kaldır (eski haline)",
+  "update.got_title": "Keepnear güncellemesi alındı",
+  "update.got_body": "\"{name}\"den yükleyici ({size}). Şimdi kurulsun mu? Keepnear kapanır, sonra yeniden açılır; ayarlar, kitaplık ve eşleştirmeler kalır.",
+  "update.later": "Sonra",
+  "update.install": "Şimdi kur"
 }

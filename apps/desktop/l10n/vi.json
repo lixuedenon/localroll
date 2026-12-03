@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Sửa tiếp",
   "tool.again_convert": "Chuyển tiếp",
   "tool.stay": "Ở lại đây",
-  "pdfedit.patch_remove": "Bỏ khối này (như cũ)"
+  "pdfedit.patch_remove": "Bỏ khối này (như cũ)",
+  "update.got_title": "Đã nhận bản cập nhật Keepnear",
+  "update.got_body": "Bộ cài từ \"{name}\" ({size}). Cài ngay? Keepnear sẽ đóng rồi mở lại; cài đặt, thư viện và ghép nối vẫn giữ nguyên.",
+  "update.later": "Để sau",
+  "update.install": "Cài ngay"
 }

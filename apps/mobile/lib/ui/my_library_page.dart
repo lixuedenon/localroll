@@ -20,6 +20,7 @@ import 'open_file.dart';
 import 'send_files_page.dart';
 import 'lr_video.dart';
 import 'theme.dart';
+import 'select_actions.dart';
 
 /// "My files": everything that arrived on this phone and its own scans,
 /// like the PC's library — by day, filtered by kind and by who sent it,
@@ -365,29 +366,19 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
   Widget _actions() {
     final sel = _selection;
     final canRename = sel.length == 1 && !sel.first.isAsset;
-    Widget b(IconData icon, String label, VoidCallback? onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: onTap == null ? LrColors.line : null),
-                const SizedBox(height: 4),
-                Text(label, style: TextStyle(fontSize: 12, color: onTap == null ? LrColors.line : null)),
-              ]),
-            ),
-          ),
-        );
-    return SafeArea(
-      child: Material(
-        color: LrColors.raised,
-        child: Row(children: [
-          b(Icons.ios_share_rounded, tr('mylib.share'), _share),
-          b(Icons.send_rounded, tr('mylib.send'), _send),
-          b(Icons.drive_file_rename_outline_rounded, tr('mylib.rename'), canRename ? _rename : null),
-          b(Icons.delete_outline_rounded, tr('mylib.delete'), _delete),
+    // The same bar as everywhere a selection is made; renaming is in 更多.
+    return SelectionBar(
+      sendLabel: tr('sel.send'),
+      onSend: _send,
+      onShare: _share,
+      onDelete: _delete,
+      onMore: () => showMoreSheet(context, tr('sel.chosen', {'count': sel.length}), [
+        ...phoneToolSections(context, widget.settings, widget.discovery, [for (final i in sel) i.name],
+            () async => [for (final f in await _filesOf(sel)) f.path]),
+        (tr('sel.this_file'), [
+          if (canRename) MoreItem(Icons.drive_file_rename_outline_rounded, tr('mylib.rename'), _rename),
         ]),
-      ),
+      ]),
     );
   }
 

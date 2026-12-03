@@ -57,21 +57,7 @@ class _RemotePcPageState extends State<RemotePcPage> {
   }
 
   /// Face / fingerprint / passcode, at most once a day.
-  Future<bool> _owner() async {
-    final prefs = await SharedPreferences.getInstance();
-    final today = DateTime.now().toIso8601String().substring(0, 10);
-    if (prefs.getString('remoteAuthDay') == today) return true;
-    final auth = LocalAuthentication();
-    try {
-      if (!await auth.isDeviceSupported()) return true; // no lock set up on this phone
-      final ok = await auth.authenticate(localizedReason: tr('rpc.auth_reason'), options: const AuthenticationOptions(stickyAuth: true));
-      if (ok) await prefs.setString('remoteAuthDay', today);
-      return ok;
-    } catch (e) {
-      DiagLog.log('remote', 'owner check failed: $e');
-      return false;
-    }
-  }
+  Future<bool> _owner() => remoteOwnerCheck();
 
   Future<void> _start() async {
     setState(() => _phase = _Phase.checking);
@@ -324,4 +310,22 @@ class _VideoPageState extends State<_VideoPage> {
                     ),
         ),
       );
+}
+
+/// The phone's owner, once a day (face / fingerprint / code), before the
+/// PC is controlled from it.
+Future<bool> remoteOwnerCheck() async {
+  final prefs = await SharedPreferences.getInstance();
+  final today = DateTime.now().toIso8601String().substring(0, 10);
+  if (prefs.getString('remoteAuthDay') == today) return true;
+  final auth = LocalAuthentication();
+  try {
+    if (!await auth.isDeviceSupported()) return true; // no lock set up on this phone
+    final ok = await auth.authenticate(localizedReason: tr('rpc.auth_reason'), options: const AuthenticationOptions(stickyAuth: true));
+    if (ok) await prefs.setString('remoteAuthDay', today);
+    return ok;
+  } catch (e) {
+    DiagLog.log('remote', 'owner check failed: $e');
+    return false;
+  }
 }

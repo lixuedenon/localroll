@@ -2519,5 +2519,9 @@
   "tool.again_edit": "繼續編輯",
   "tool.again_convert": "繼續轉換",
   "tool.stay": "留在這裡",
-  "pdfedit.patch_remove": "刪掉這一塊，恢復原樣"
+  "pdfedit.patch_remove": "刪掉這一塊，恢復原樣",
+  "update.got_title": "收到 Keepnear 更新",
+  "update.got_body": "來自「{name}」的安裝檔（{size}）。現在安裝嗎？會先關閉 Keepnear，裝好後自動開啟；你的設定、媒體庫、配對都不受影響。",
+  "update.later": "以後再說",
+  "update.install": "現在安裝"
 }

@@ -2519,5 +2519,9 @@
   "tool.again_edit": "संपादन जारी रखें",
   "tool.again_convert": "और बदलें",
   "tool.stay": "यहीं रहें",
-  "pdfedit.patch_remove": "यह हिस्सा हटाएँ (पहले जैसा)"
+  "pdfedit.patch_remove": "यह हिस्सा हटाएँ (पहले जैसा)",
+  "update.got_title": "Keepnear अपडेट मिला",
+  "update.got_body": "\"{name}\" से इंस्टॉलर ({size})। अभी इंस्टॉल करें? Keepnear बंद होकर फिर खुलेगा; सेटिंग्स, लाइब्रेरी और पेयरिंग वैसी ही रहेंगी।",
+  "update.later": "बाद में",
+  "update.install": "अभी इंस्टॉल करें"
 }

@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Keep editing",
   "tool.again_convert": "Convert more",
   "tool.stay": "Stay here",
-  "pdfedit.patch_remove": "Remove this box (as it was)"
+  "pdfedit.patch_remove": "Remove this box (as it was)",
+  "update.got_title": "Keepnear update received",
+  "update.got_body": "An installer from \"{name}\" ({size}). Install now? Keepnear closes first and opens again when done; your settings, library and pairings stay.",
+  "update.later": "Later",
+  "update.install": "Install now"
 }

@@ -2519,5 +2519,9 @@
   "tool.again_edit": "編集を続ける",
   "tool.again_convert": "続けて変換",
   "tool.stay": "ここに残る",
-  "pdfedit.patch_remove": "この枠を削除して元に戻す"
+  "pdfedit.patch_remove": "この枠を削除して元に戻す",
+  "update.got_title": "Keepnear の更新を受け取りました",
+  "update.got_body": "「{name}」からのインストーラー（{size}）。今すぐインストールしますか？Keepnear を閉じてから入れ、終わると開きます。設定・ライブラリ・ペアリングはそのままです。",
+  "update.later": "後で",
+  "update.install": "今すぐインストール"
 }

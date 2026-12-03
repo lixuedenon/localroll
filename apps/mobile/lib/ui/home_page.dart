@@ -43,6 +43,9 @@ import 'simple_home.dart';
 import 'theme.dart';
 import 'tools_page.dart';
 import 'transfer_page.dart';
+import 'select_actions.dart';
+import 'package:share_plus/share_plus.dart';
+import 'remote_pc_page.dart';
 
 /// Photo library grid: pick photos/videos and send them to the PC.
 class HomePage extends StatefulWidget {
@@ -890,7 +893,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (pc == null) {
       return ConnectPage(settings: widget.settings, discovery: widget.discovery, onDone: () => _selectTab(0));
     }
-    return PcLibraryPage(
+    final album = PcLibraryPage(
       key: ValueKey('pclib-${pc.id}'),
       settings: widget.settings,
       discovery: widget.discovery,
@@ -923,7 +926,44 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               if (id != null && mounted) setState(() => _pcTab = id);
             },
     );
+    // Two parts: the PC's album, and controlling the PC (its files, tasks,
+    // screen…), both a tap away.
+    return Column(children: [
+      Material(
+        color: Colors.white,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, icon: const Icon(Icons.photo_library_outlined), label: Text(tr('pctab.album'))),
+                  ButtonSegment(value: true, icon: const Icon(Icons.desktop_windows_outlined), label: Text(tr('pctab.control'))),
+                ],
+                selected: {_pcControl},
+                onSelectionChanged: (v) => setState(() => _pcControl = v.first),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Expanded(
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: _pcControl
+              ? RemotePcPage(key: ValueKey('rpc-${pc.id}'), settings: widget.settings, discovery: widget.discovery, desktop: pc)
+              : album,
+        ),
+      ),
+    ]);
   }
+
+  /// The PC tab shows controlling the PC (not its album).
+  bool _pcControl = false;
 
   Widget _photos(BuildContext context, PairedDesktop? desktop, Set<String> sent, List<AssetEntity> visible) {
     return Scaffold(
@@ -1630,6 +1670,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _bottomBar(BuildContext context, List<AssetEntity> visible, Set<String> sent) {
+    if (!widget.settings.simpleMode) {
+      // The same bar as everywhere a selection is made.
+      final none = _selected.isEmpty;
+      return SelectionBar(
+        header: tr('sel.chosen', {'count': _selected.length}),
+        onClear: () => setState(() {
+          _selected.clear();
+          _choosing = false;
+        }),
+        sendLabel: _targetName() == null ? tr('sel.send') : tr('sel.send_to', {'name': _targetName()!}),
+        onSend: none ? null : _send,
+        onShare: none ? null : _sharePhotos,
+        onDelete: none ? null : () => _deletePhotos(_selected.toList()),
+        onMore: none ? null : () => _morePhotos(sent),
+      );
+    }
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -1679,6 +1735,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  List<AssetEntity> get _chosenAssets => _assets.where((a) => _selected.contains(a.id)).toList();
+
+  /// The chosen photos / videos as files (copied out of the album).
+  Future<List<String>> _chosenFiles() async {
+    final out = <String>[];
+    for (final a in _chosenAssets) {
+      final f = await a.originFile;
+      if (f != null) out.add(f.path);
+    }
+    return out;
+  }
+
+  Future<void> _sharePhotos() async {
+    final paths = await _chosenFiles();
+    if (paths.isEmpty || !mounted) return;
+    await SharePlus.instance.share(ShareParams(files: [for (final p in paths) XFile(p)]));
+  }
+
+  Future<void> _morePhotos(Set<String> sent) async {
+    final chosen = _chosenAssets;
+    final names = [for (final a in chosen) a.title ?? (a.type == AssetType.video ? 'video.mov' : 'photo.jpg')];
+    final shared = _selected.where(sent.contains).toList();
+    await showMoreSheet(context, tr('sel.chosen', {'count': chosen.length}), [
+      ...phoneToolSections(context, widget.settings, widget.discovery, names, _chosenFiles),
+      (tr('family.who_can_see'), [
+        if (shared.isNotEmpty) MoreItem(Icons.groups_rounded, tr('family.shared'), () => _setVisibility(shared, private: false)),
+        if (shared.isNotEmpty) MoreItem(Icons.lock_rounded, tr('family.only_me'), () => _setVisibility(shared, private: true)),
+      ]),
+    ]);
   }
 
   /// Where "Send" goes now (the PC, or the phone chosen for this visit).

@@ -1,5 +1,6 @@
 // apps/desktop/lib/ui/notices.dart
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -19,6 +20,7 @@ import 'reasons.dart';
 import 'send_page.dart' show peerErrorText;
 import 'theme.dart';
 import 'lr_dialog.dart';
+import 'title_bar.dart';
 
 /// The dialogs that tell the user something finished or needs an answer:
 ///  * "X wants to send files" (auto-receive off) — Accept / Decline;
@@ -225,10 +227,51 @@ class Notices {
   bool _allFamily(Iterable<String> names) => names.every((n) =>
       s.settings.trusted.values.any((t) => t.name == n && t.familyMember));
 
+  /// A Keepnear installer sent from a paired PC: install now? (never by
+  /// itself: an .exe from the network always asks.)
+  Future<void> _offerInstall(TransferProgress t) async {
+    final ctx = AppNav.instance.navigatorKey.currentContext;
+    final path = t.savedPath!;
+    if (ctx == null || !File(path).existsSync()) return;
+    DiagLog.log('ui', 'installer from ${t.deviceName}: ${t.fileName} (${t.total} bytes)');
+    final go = await showLrDialog<bool>(
+      context: ctx,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.system_update_alt_rounded, size: 30),
+        title: Text(tr('update.got_title')),
+        content: SizedBox(width: 460, child: Text(tr('update.got_body', {'name': t.deviceName, 'size': formatBytes(t.total)}))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('update.later'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('update.install'))),
+        ],
+      ),
+    );
+    if (go != true) return;
+    final dir = File(Platform.resolvedExecutable).parent.path;
+    try {
+      // Installs into this very folder once Keepnear has closed (it closes
+      // what still runs from the folder), then opens it again.
+      await Process.start(path, ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/DIR=$dir'], mode: ProcessStartMode.detached);
+      DiagLog.log('ui', 'installer started for $dir; quitting');
+      await quitNow(s);
+    } catch (e) {
+      DiagLog.log('ui', 'installer did not start: $e');
+    }
+  }
+
   OverlayEntry? _doneNote;
   Timer? _doneTimer;
 
   Future<void> _received(List<TransferProgress> batch) async {
+    // An update from one of this person's PCs: offered to install.
+    final setup = batch
+        .where((t) =>
+            t.state == TransferState.saved &&
+            t.savedPath != null &&
+            RegExp(r'^Keepnear-Setup.*\.exe$', caseSensitive: false).hasMatch(t.fileName) &&
+            s.settings.peers.values.any((p) => p.name == t.deviceName))
+        .lastOrNull;
+    if (setup != null) unawaited(_offerInstall(setup));
     final byDevice = <String, List<TransferProgress>>{};
     for (final t in batch) {
       (byDevice[t.deviceName] ??= []).add(t);

@@ -2519,5 +2519,9 @@
   "tool.again_edit": "Lanjut edit",
   "tool.again_convert": "Konversi lagi",
   "tool.stay": "Tetap di sini",
-  "pdfedit.patch_remove": "Hapus blok ini (seperti semula)"
+  "pdfedit.patch_remove": "Hapus blok ini (seperti semula)",
+  "update.got_title": "Pembaruan Keepnear diterima",
+  "update.got_body": "Penginstal dari \"{name}\" ({size}). Pasang sekarang? Keepnear ditutup lalu dibuka lagi; pengaturan, pustaka, dan pasangan tetap.",
+  "update.later": "Nanti",
+  "update.install": "Pasang sekarang"
 }

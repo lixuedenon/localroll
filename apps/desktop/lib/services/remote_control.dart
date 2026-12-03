@@ -247,13 +247,29 @@ class RemoteControl extends ChangeNotifier {
   /// Converter jobs started from a phone.
   final Set<ConvertJob> _jobs = {};
 
-  List<String> _paths(Map<String, String> q) {
+  List<String> _paths(Map<String, String> q, [TrustedDevice? d]) {
     try {
       final l = jsonDecode(q['ps'] ?? '[]');
-      return [for (final p in (l is List ? l : const [])) if (p is String && s.pcFiles.allowed(p)) p];
+      return [
+        for (final p in (l is List ? l : const []))
+          if (p is String)
+            if (s.pcFiles.allowed(p)) p else if (_inLibrary(p, d) case final full?) full,
+      ];
     } catch (_) {
       return const [];
     }
+  }
+
+  /// A file of the library, as the phone's PC album names it (relative,
+  /// with /): its full path, if it is there and the phone may see it.
+  String? _inLibrary(String rel, TrustedDevice? d) {
+    if (d == null || rel.isEmpty || rel.contains('..') || rel.contains(':') || rel.startsWith('/')) return null;
+    final sep = Platform.pathSeparator;
+    final full = '${s.library.rootPath}$sep${rel.replaceAll('/', sep)}';
+    if (!File(full).existsSync()) return null;
+    final m = s.library.findByRel(rel);
+    if (m != null && m.private && !m.ownedBy(d.id)) return null; // someone else's, only theirs
+    return full;
   }
 
   void _madeAdd(Iterable<String> paths) {
@@ -270,7 +286,7 @@ class RemoteControl extends ChangeNotifier {
   /// What the chosen files can become (from the first), the printers and
   /// the other devices (to send to).
   Future<Map<String, Object?>> _tools(Map<String, String> q, TrustedDevice d) async {
-    final ps = _paths(q);
+    final ps = _paths(q, d);
     final choices = ps.isEmpty ? const <ConvChoice>[] : FormatTable.choicesFor(ps.first, FormatTable.find(ps.first, ConvCat.image)?.$1 ?? ConvCat.image);
     final printers = <Map<String, Object?>>[];
     try {
@@ -316,7 +332,7 @@ class RemoteControl extends ChangeNotifier {
 
   /// A tool run on the chosen files (in the background here).
   Future<Map<String, Object?>> _tool(TrustedDevice d, String what, Map<String, String> q) async {
-    final ps = _paths(q);
+    final ps = _paths(q, d);
     if (ps.isEmpty) return {'ok': false, 'error': 'nothing'};
     DiagLog.log('remote', '${d.name}: $what (${ps.length} files)');
     switch (what) {
