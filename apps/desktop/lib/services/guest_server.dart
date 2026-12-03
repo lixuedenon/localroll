@@ -509,11 +509,27 @@ String guestPage({required bool zh}) {
           'all': '全部下载',
           'zip': '打包下载（一个 zip）',
           'saved': '已下载',
+          'got': '已收到（还没存到手机）',
+          'stored': '已存到「下载」',
+          'handed': '已交给浏览器保存 →',
+          'where': '保存的文件在：',
+          'w_safari': '「文件」App →「下载」（在 iCloud 云盘或「我的 iPhone」里，看 Safari 设置）',
+          'w_chrome': '「文件」App →「我的 iPhone」→「Chrome」',
+          'w_firefox': '「文件」App →「我的 iPhone」→「Firefox」',
+          'w_edge': '「文件」App →「我的 iPhone」→「Edge」',
+          'w_other': '「文件」App →「我的 iPhone」里以这个浏览器命名的文件夹',
+          'w_android': '手机的「Download / 下载」文件夹',
+          'w_pc': '这台电脑的「下载」文件夹',
+          'chrome_tip': 'Chrome 保存时请选「保存到「文件」」，不要选 Google 云端硬盘；照片长按选「存储到照片」，不要选「存到 Google 相册」。',
+          'use_safari': '用 Safari 打开这个网页，存照片和文件更方便。网址：',
+          'all_done': '✓ 已全部下载',
+          'zip_done': '✓ 已下载 zip →',
+          'zip_again': '再下载一次',
           'failed': '没下载成功，再点一次',
           'open': '打开',
           'save': '保存到手机',
           'press': '长按上面的照片 →「存储到照片」/「保存图片」',
-          'ios': '<b>存进相册：</b>一张照片——下载后长按照片 →「存储到照片」。<br><b>很多照片 / 视频：</b>点「打包下载」→ 打开「文件」App →「下载」→ 点一下 zip 解开 → 打开解出的文件夹 → 右上角「选择」→ 全选 → 分享 →「存储 N 个项目」，一次全部进相册。<br>PDF / Office：下载后点「打开」查看，或「保存到手机」存进「文件」App。',
+          'ios': '<b>存进相册：</b>一张照片——下载后长按照片 →「存储到照片」。<br><b>很多照片 / 视频：</b>点「打包下载」→ 在「文件」App 里找到 zip（位置见下）→ 点一下解开 → 打开解出的文件夹 → 右上角「选择」→ 全选 → 分享 →「存储 N 个项目」，一次全部进相册。<br>PDF / Office：下载后点「打开」查看，或「保存到手机」存进「文件」App。',
           'android': '下载的照片和视频会出现在相册的「Download / 下载」相册里，不用再一张张保存；其他文件在「文件管理 → Download」。下载后也可以点「打开」查看。',
           'pc': '文件会存到这台电脑的「下载」文件夹。',
           'app': '常传的话，装 Keepnear App，照片会直接存进相册。',
@@ -543,11 +559,27 @@ String guestPage({required bool zh}) {
           'all': 'Download all',
           'zip': 'Download as one zip',
           'saved': 'Downloaded',
+          'got': 'Received (not saved to the phone yet)',
+          'stored': 'Saved to Downloads',
+          'handed': 'Handed to the browser to save →',
+          'where': 'Saved files are in: ',
+          'w_safari': 'Files app → Downloads (in iCloud Drive or On My iPhone, see Safari settings)',
+          'w_chrome': 'Files app → On My iPhone → Chrome',
+          'w_firefox': 'Files app → On My iPhone → Firefox',
+          'w_edge': 'Files app → On My iPhone → Edge',
+          'w_other': 'Files app → On My iPhone → the folder named after this browser',
+          'w_android': 'the phone\'s Download folder',
+          'w_pc': 'this computer\'s Downloads folder',
+          'chrome_tip': 'When Chrome saves, choose "Save to Files", not Google Drive; for photos long-press and choose "Save to Photos", not "Save in Google Photos".',
+          'use_safari': 'Open this page in Safari: saving photos and files is easier there. Address: ',
+          'all_done': '✓ All downloaded',
+          'zip_done': '✓ Zip downloaded →',
+          'zip_again': 'Download again',
           'failed': 'Failed — tap again',
           'open': 'Open',
           'save': 'Save to phone',
           'press': 'Long-press the photo above → "Save to Photos" / "Download image"',
-          'ios': '<b>Into Photos:</b> one photo — after downloading, long-press it → "Save to Photos".<br><b>Many photos / videos:</b> tap "Download as one zip" → Files app → Downloads → tap the zip to unpack → open the folder → Select → Select All → Share → "Save N Items".<br>PDF / Office: tap "Open" to view, or "Save to phone" to keep it in Files.',
+          'ios': '<b>Into Photos:</b> one photo — after downloading, long-press it → "Save to Photos".<br><b>Many photos / videos:</b> tap "Download as one zip" → find the zip in the Files app (where: below) → tap it to unpack → open the folder → Select → Select All → Share → "Save N Items".<br>PDF / Office: tap "Open" to view, or "Save to phone" to keep it in Files.',
           'android': 'Downloaded photos and videos show up in your gallery (album "Download"); other files are in Files → Download. You can also tap "Open".',
           'pc': 'Files are saved to this computer\'s Downloads folder.',
           'app': 'Sending often? With the Keepnear app, photos go straight into your photo library.',
@@ -572,7 +604,8 @@ button,.btn{display:block;width:100%;font-size:18px;padding:14px;border:0;border
 .sb{width:auto;display:inline-block;font-size:15px;padding:8px 14px;border-radius:10px;white-space:nowrap}.sb.light{background:#e8efff;color:#2f6bff}
 .item{border-bottom:1px solid #eef1f7;padding:8px 0}.item .row{border:0;padding:2px 0}.prev{max-width:100%;border-radius:10px;margin-top:6px;display:block}
 .tip{background:#f3f7ff;border-radius:12px;padding:12px;font-size:14px;line-height:1.6;color:#33415e;margin-top:12px}.ok{color:#2fb344;font-weight:600;white-space:nowrap}
-.btns{display:flex;gap:8px;margin-top:10px}.btns .sb{flex:1;text-align:center}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.btns .sb{flex:1;text-align:center}
+button:disabled,.off{background:#e3e9f5!important;color:#6b7a99!important;cursor:default;pointer-events:none}.small{flex:0 0 auto!important;font-size:13px!important}
 #banner{position:sticky;top:0;z-index:9;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600;display:flex;align-items:center;gap:10px}
 #banner.busy{background:#fff4d6;color:#8a5a00;border:1px solid #f5c451}#banner.done{background:#e3f7ec;color:#1d7a43}#banner.cut{background:#ffe3e3;color:#b42318}
 #banner .sb{margin-left:auto}#ns{position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none}
@@ -582,7 +615,7 @@ button,.btn{display:block;width:100%;font-size:18px;padding:14px;border:0;border
 <input id="name" type="text" maxlength="30"><button id="go"></button><div id="err" class="err"></div></div>
 <div id="main" class="hide"><div class="card"><div class="muted" id="pc"></div><h3 id="ls"></h3>
 <label class="btn" for="files" id="lp"></label><input id="files" type="file" multiple class="hide"><div class="muted" id="lk" style="margin-top:10px"></div><div id="up"></div></div>
-<div class="card"><h3 id="lg"></h3><div id="list" class="muted"></div><div class="btns"><button class="sb" id="ball"></button><a class="sb btn light hide" id="bzip"></a></div>
+<div class="card"><h3 id="lg"></h3><div id="list" class="muted"></div><div class="btns"><button class="sb" id="ball"></button><a class="sb btn light hide" id="bzip"></a><a class="sb btn light small hide" id="zagain"></a></div>
 <div class="tip" id="tip"></div></div></div></div>
 <script>
 const T=$js;let tok='';const q=new URLSearchParams(location.search);
@@ -607,28 +640,41 @@ async function goOn(){cut=false;banner();for(const f of files){const s=st[f.i];i
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){list();banner()}});
 \$('go').onclick=join;
 const ua=navigator.userAgent,IOS=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/i.test(ua);
-\$('tip').innerHTML=(IOS?T.ios:AND?T.android:T.pc)+(IOS||AND?'<br><span class="muted">'+T.app+'</span>':'');\$('ball').textContent=T.all;\$('bzip').textContent=T.zip;
+// Which browser: each keeps what it saves in its own place.
+const BR=IOS?(/CriOS/.test(ua)?'chrome':/FxiOS/.test(ua)?'firefox':/EdgiOS/.test(ua)?'edge':(/Safari/.test(ua)&&!/(OPiOS|DuckDuckGo|GSA|FBAN|FBAV|Instagram|MicroMessenger|QQBrowser| Line)/.test(ua))?'safari':'other'):AND?'android':'pc';
+const WHERE=T['w_'+BR];
+\$('tip').innerHTML=(IOS?T.ios:AND?T.android:T.pc)+'<br><b>'+T.where+'</b>'+WHERE+(BR=='chrome'?'<br>'+T.chrome_tip:'')+(IOS||AND?'<br><span class="muted">'+T.app+'</span>':'');
+if(IOS&&BR!='safari'){const d=document.createElement('div');d.className='err';d.style.marginTop='8px';d.textContent=T.use_safari+location.href;\$('tip').prepend(d)}
+\$('ball').textContent=T.all;\$('bzip').textContent=T.zip;\$('zagain').textContent=T.zip_again;
+let zipDone=false;
+function drawZip(){const z=\$('bzip');z.classList.toggle('off',zipDone);z.textContent=zipDone?T.zip_done+' '+WHERE:T.zip;\$('zagain').classList.toggle('hide',!zipDone||z.classList.contains('hide'))}
+\$('bzip').addEventListener('click',()=>{setTimeout(()=>{zipDone=true;drawZip()},300)});
 let files=[],sig='';const st={};const BIG=300*1048576;
 const isImg=n=>/\\.(jpe?g|png|gif|webp|heic|heif|bmp)\$/i.test(n);
 const u=f=>'/api/get/'+f.i+'?t='+encodeURIComponent(tok);
 async function list(){if(!tok)return;const r=await fetch('/api/list?t='+encodeURIComponent(tok)+'&busy='+(act>0?1:0)).catch(()=>null);if(!r)return;
 if(r.status==403){await lost();return}const j=await r.json().catch(()=>({}));if(!j.ok)return;
-files=j.files;\$('bzip').href='/api/zip?t='+encodeURIComponent(tok);\$('bzip').classList.toggle('hide',!j.zip);\$('ball').classList.toggle('hide',files.length<2||IOS);
-const ns=JSON.stringify(files);if(ns!==sig){sig=ns;draw()}}
+files=j.files;\$('bzip').href='/api/zip?t='+encodeURIComponent(tok);\$('zagain').href=\$('bzip').href;\$('bzip').classList.toggle('hide',!j.zip);\$('ball').classList.toggle('hide',files.length<2||IOS);
+const ns=JSON.stringify(files);if(ns!==sig){sig=ns;zipDone=false;draw()}drawZip()}
 function save(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function draw(){const l=\$('list');l.innerHTML='';if(!files.length){l.textContent=T.none;return}
 for(const f of files){const s=st[f.i]||{};const d=document.createElement('div');d.className='item';
 d.innerHTML='<div class="row"><span class="name"></span><span class="act"></span></div>';d.querySelector('.name').textContent=f.name+' · '+size(f.size);
 const act=d.querySelector('.act');
 if(s.s=='run'){act.innerHTML='<span class="muted" id="t'+f.i+'">0%</span>';d.insertAdjacentHTML('beforeend','<div class="bar"><i id="p'+f.i+'"></i></div>')}
-else if(s.s=='done'){act.innerHTML='<span class="ok">✓ '+T.saved+'</span>';
+else if(s.s=='done'){
+ // iPhone: in the page only until saved; elsewhere it is in Downloads.
+ const lab=document.createElement('span');lab.className='ok';lab.textContent='✓ '+(IOS?(s.saved?T.handed+' '+WHERE:T.got):T.stored);
+ if(IOS&&!s.saved){lab.style.color='#8a5a00'}lab.style.whiteSpace='normal';act.appendChild(lab);
  if(s.url&&!isImg(f.name)){const o=document.createElement('a');o.className='sb btn light';o.style.marginLeft='6px';o.textContent=T.open;o.href=s.url;o.target='_blank';act.appendChild(o);
-  if(IOS){const b=document.createElement('button');b.className='sb light';b.style.marginLeft='6px';b.textContent=T.save;b.onclick=()=>save(s.url,f.name);act.appendChild(b)}}
+  if(IOS){const b=document.createElement('button');b.className='sb';b.style.marginLeft='6px';b.textContent=T.save;b.onclick=()=>{save(s.url,f.name);s.saved=true;draw()};act.appendChild(b)}}
  if(s.url&&isImg(f.name)){const im=document.createElement('img');im.className='prev';im.src=s.url;d.appendChild(im);if(IOS||AND)d.insertAdjacentHTML('beforeend','<div class="muted">'+T.press+'</div>')}}
 else{const b=document.createElement('button');b.className='sb';b.textContent=s.s=='err'?T.failed:T.dl;b.onclick=()=>dl(f);act.appendChild(b)}
-l.appendChild(d)}}
+l.appendChild(d)}
+// All got: nothing left for 全部下载.
+const all=files.length>0&&files.every(f=>st[f.i]&&st[f.i].s=='done');\$('ball').disabled=all;\$('ball').textContent=all?T.all_done:T.all}
 async function dl(f){const s=st[f.i];if(s&&s.s=='run')return;
-if(f.size>BIG){save(u(f),f.name);st[f.i]={s:'done'};draw();return}
+if(f.size>BIG){save(u(f),f.name);st[f.i]={s:'done',saved:true};draw();return}
 st[f.i]={s:'run'};draw();busy(1);
 try{const r=await fetch(u(f));if(!r.ok)throw 0;const rd=r.body.getReader(),parts=[];let got=0;
 for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);got+=x.value.length;const p=Math.min(100,Math.round(got*100/Math.max(1,f.size)));
