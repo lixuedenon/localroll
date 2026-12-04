@@ -239,12 +239,94 @@ class PcFiles extends ChangeNotifier {
     final f = File(path);
     if (!f.existsSync()) return false;
     final st = f.statSync();
-    return _keep(PcFile(f.absolute.path, st.size, st.modified, null));
+    final pf = PcFile(f.absolute.path, st.size, st.modified, null);
+    if (_keep(pf)) return true;
+    // Found by its name (any kind: mp3, wav, zip …).
+    final low = pf.path.toLowerCase();
+    return _keep(pf, anyKind: true) && named.any((n) => n.path.toLowerCase() == low);
+  }
+
+  // --- by name, any kind ---
+
+  /// Files of any kind whose names contain [namedFor] (mp3, wav, zip, exe…:
+  /// not only the kinds listed): Windows Search first (quick), then a look
+  /// through the same drives and folders.
+  List<PcFile> named = const [];
+  String namedFor = '';
+  bool naming = false;
+  String? _nameWant;
+  bool _namedDone = false;
+
+  /// At least 2 letters / 1 Chinese, Japanese or Korean character.
+  static bool nameEnough(String words) {
+    final w = words.trim();
+    return w.length >= 2 || (w.isNotEmpty && w.runes.any((r) => r >= 0x2E80));
+  }
+
+  /// Looks for [words] in every file name (the last one asked wins).
+  void findNamed(String words) {
+    final w = words.trim().toLowerCase();
+    if (!nameEnough(w)) {
+      _nameWant = null;
+      if (namedFor.isNotEmpty || named.isNotEmpty) {
+        namedFor = '';
+        named = const [];
+        _namedDone = false;
+        notifyListeners();
+      }
+      return;
+    }
+    if (w == namedFor && (naming || _namedDone)) return;
+    _nameWant = w;
+    if (!naming) unawaited(_runNamed());
+  }
+
+  Future<void> _runNamed() async {
+    naming = true;
+    notifyListeners();
+    try {
+      while (_nameWant != null) {
+        final w = _nameWant!;
+        _nameWant = null;
+        namedFor = w;
+        _namedDone = false;
+        named = const [];
+        final got = <String, PcFile>{};
+        try {
+          for (final f in await _fromWindowsSearch(name: w)) {
+            if (_keep(f, anyKind: true) && f.name.toLowerCase().contains(w) && File(f.path).existsSync()) got[f.path.toLowerCase()] = f;
+          }
+        } catch (e) {
+          DiagLog.log('library', 'pc files: Windows Search (names) failed: $e');
+        }
+        if (_nameWant != null) continue;
+        named = got.values.toList();
+        notifyListeners();
+        final roots = [...fixedDrives(), ...extra().where((d) => Directory(d).existsSync())];
+        final skips = <String>{
+          libraryRoot().toLowerCase(),
+          for (final x in skip()) x.toLowerCase().replaceAll(RegExp(r'[\\/]+$'), ''),
+        }.where((e) => e.isNotEmpty).toList();
+        final rows = await Isolate.run(() => _walk(roots, const <String>{}, skips, name: w));
+        if (_nameWant != null) continue;
+        for (final r in rows) {
+          final f = PcFile(r.$1, r.$2, DateTime.fromMillisecondsSinceEpoch(r.$3), null, created: DateTime.fromMillisecondsSinceEpoch(r.$4));
+          if (_keep(f, anyKind: true)) got.putIfAbsent(f.path.toLowerCase(), () => f);
+        }
+        named = got.values.toList();
+        _namedDone = true;
+        DiagLog.log('library', 'pc files: ${named.length} named like the words');
+        notifyListeners();
+      }
+    } finally {
+      naming = false;
+      notifyListeners();
+    }
   }
 
   /// Not in the library, not in system / program / app-data folders, not
   /// in a folder left out, not a temporary Office file.
-  bool _keep(PcFile f) {
+  bool _keep(PcFile f, {bool anyKind = false}) {
     final p = f.path.toLowerCase();
     final lib = libraryRoot().toLowerCase();
     if (lib.isNotEmpty && (p.startsWith('$lib\\') || p == lib)) return false;
@@ -260,18 +342,19 @@ class PcFiles extends ChangeNotifier {
     }
     if (p.contains('\\appdata\\') || p.contains('\\\$recycle.bin\\') || p.contains('\\node_modules\\') || p.contains('\\.git\\')) return false;
     final n = f.name;
-    if (n.startsWith('~\$') || n.startsWith('.')) return false;
-    return f.kind != null;
+    if (n.startsWith('~\$') || n.startsWith('.') || isTempFileName(n)) return false;
+    return anyKind || f.kind != null;
   }
 
   /// Windows Search (the index behind the taskbar's search box). Throws
   /// when it can't be used (switched off).
-  Future<List<PcFile>> _fromWindowsSearch({String? words}) async {
+  Future<List<PcFile>> _fromWindowsSearch({String? words, String? name}) async {
     final exts = allExtensions.map((e) => "'.$e'").join(',');
     final w = words?.replaceAll("'", "''").replaceAll('"', '');
+    final nm = name?.replaceAll("'", "''").replaceAll('%', '[%]').replaceAll('_', '[_]');
     final where = [
       "SCOPE='file:'",
-      'System.FileExtension IN ($exts)',
+      if (nm == null) 'System.FileExtension IN ($exts)' else "System.FileName LIKE '%$nm%'",
       // The words inside only (not folder names, authors, tags).
       if (w != null && w.isNotEmpty) "CONTAINS(System.Search.Contents,'\"$w*\"')",
     ].join(' AND ');
@@ -351,7 +434,9 @@ $r.Close(); $c.Close()
     }
   }
 
-  static List<(String, int, int, int)> _walk(List<String> dirs, Set<String> exts, List<String> skips) {
+  /// [name]: instead of the kinds in [exts], every file whose name
+  /// contains it (lower case).
+  static List<(String, int, int, int)> _walk(List<String> dirs, Set<String> exts, List<String> skips, {String? name}) {
     final out = <(String, int, int, int)>[];
     final seen = <String>{};
     final stack = [...dirs];
@@ -373,10 +458,15 @@ $r.Close(); $c.Close()
         } else if (e is File) {
           final dot = n.lastIndexOf('.');
           final ext = dot < 0 ? '' : n.substring(dot + 1).toLowerCase();
-          if (!exts.contains(ext) || isTempFileName(n)) continue;
+          if (name != null) {
+            if (!n.toLowerCase().contains(name) || isTempFileName(n)) continue;
+            if (out.length >= 20000) break;
+          } else if (!exts.contains(ext) || isTempFileName(n)) {
+            continue;
+          }
           // .ts is also TypeScript code: only real MPEG-TS video (0x47 every
           // 188 bytes; .m2ts / .mts: 192, after a 4-byte prefix).
-          if ((ext == 'ts' || ext == 'mts' || ext == 'm2ts') && !_isTs(e)) continue;
+          if (name == null && (ext == 'ts' || ext == 'mts' || ext == 'm2ts') && !_isTs(e)) continue;
           try {
             final st = e.statSync();
             // On Windows "changed" is the creation time.

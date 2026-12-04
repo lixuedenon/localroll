@@ -183,7 +183,7 @@ async function load(more){
     for(const f of j.files)$('list').appendChild(row(f));
     $('count').textContent=t('remote.count').replace('{count}',j.total);
     if(j.insideNote){const n=document.createElement('div');n.className='inote';n.innerHTML=j.insideBusy?DOTS:'';n.appendChild(document.createTextNode(j.insideNote));$('count').appendChild(n);}
-    if(j.insideBusy&&!more){const q=st.q;setTimeout(()=>{if(st.q===q&&st.inside&&!st.busy&&window.scrollY<300)load(false);},2500);}
+    if(j.insideBusy&&!more){const q=st.q;setTimeout(()=>{if(st.q===q&&(st.inside||st.q)&&!st.busy&&window.scrollY<300)load(false);},2500);}
     if(j.total===0)$('list').innerHTML='<div class="empty">'+t('pcfiles.empty')+'</div>';
   }catch(e){$('count').textContent=t('remote.failed');}
   finally{st.busy=false;$('more').style.display='none';}

@@ -9,9 +9,9 @@ import 'package:localroll_core/localroll_core.dart';
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/library_index.dart';
-import '../services/network.dart' show revealInExplorer;
 import '../services/text_index.dart';
 import '../services/win_dialogs.dart';
+import 'ai_packs_page.dart' show showAiPackDone;
 import 'format.dart';
 import 'light_dialog.dart';
 import 'light_look.dart';
@@ -283,12 +283,8 @@ Future<void> packForAi(BuildContext context, AppServices s, List<MediaItem> medi
   if (go != true) return;
   final name = typed.isEmpty ? 'Keepnear-AI-${stamp.year}${two(stamp.month)}${two(stamp.day)}-${two(stamp.hour)}${two(stamp.minute)}-${count}files' : typed;
   final made = await makeAiPack(s, media, files, where, name);
-  if (made != null && context.mounted) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      content: Text(tr('aipack.done', {'count': made.$2})),
-      action: SnackBarAction(label: tr('common.show_in_folder'), onPressed: () => revealInExplorer(made.$1)),
-    ));
-  }
+  // A box that stays (copy for an AI's page, show, done); into the history.
+  if (made != null && context.mounted) await showAiPackDone(context, s, made.$1, made.$2);
 }
 
 /// The package itself: [where]\[name]\ (files + index.md) and [name].zip.

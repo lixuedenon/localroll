@@ -42,6 +42,8 @@ import 'tools/ocr_box_page.dart';
 import 'tools/print_page.dart';
 import 'tools/tools.dart';
 import 'pc_files_page.dart';
+import 'ai_packs_page.dart';
+import 'slideshow.dart';
 import 'trash_page.dart';
 import 'player/player_page.dart';
 import 'file_details.dart';
@@ -594,6 +596,11 @@ class _LibraryPageState extends State<LibraryPage> {
                   onPressed: () => unawaited(packForAi(context, s, chosenMedia, _chosenFiles())),
                 ),
                 IconButton(
+                  tooltip: tr('slide.title'),
+                  icon: const Icon(Icons.slideshow_rounded),
+                  onPressed: () => unawaited(_slideshow(all, family, chosenMedia)),
+                ),
+                IconButton(
                   tooltip: tr('lib.export'),
                   icon: const Icon(Icons.drive_file_move_rounded),
                   onPressed: () => _export(chosenMedia, _chosenFiles()),
@@ -637,6 +644,21 @@ class _LibraryPageState extends State<LibraryPage> {
                   onSelected: _openCategory,
                   itemBuilder: (_) => [for (final c in _categories) PopupMenuItem(value: c, child: Row(children: [Icon(c.icon, size: 18), const SizedBox(width: 10), Text(tr(c.label))]))],
                   icon: const Icon(Icons.auto_awesome_rounded, color: ToolColors.people),
+                ),
+                HoverTip(
+                  text: tr('slide.tip'),
+                  child: IconButton(
+                    onPressed: () => unawaited(_slideshow(all, family, const [])),
+                    icon: const Icon(Icons.slideshow_rounded, color: Color(0xFF2F6BFF)),
+                  ),
+                ),
+                // Nothing chosen: the AI packages made before.
+                HoverTip(
+                  text: tr('aipack.page_tip'),
+                  child: IconButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AiPacksPage(services: s))),
+                    icon: const Icon(Icons.smart_toy_outlined, color: ToolColors.people),
+                  ),
                 ),
                 if (!_filesTab)
                   HoverTip(
@@ -1337,6 +1359,26 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// Send originals (with their Live Photo videos) to another PC's library.
   /// Selected received files and converted copies (full paths).
+  /// 幻灯播放: the library's photos, videos and the documents that can be
+  /// shown; what is selected now can be picked as "the selected ones".
+  Future<void> _slideshow(List<MediaItem> all, FamilyDirectory family, List<MediaItem> chosenMedia) async {
+    final s = widget.services;
+    final items = [
+      ...slideItemsOf(s.library, all, (i) => senderLabel(_memberOf(family, i))),
+      for (final f in _files)
+        if (f.document && SlideItem.showable(f.path))
+          SlideItem(
+            path: f.path,
+            kind: SlideKind.doc,
+            when: f.arrived,
+            size: f.size,
+            from: f.owner == null ? null : (family.memberOf(f.owner!.deviceId) ?? f.owner!.deviceName),
+          ),
+    ];
+    final chosen = {for (final i in chosenMedia) s.library.absPath(i), ..._chosenFiles()};
+    await showSlideshow(context, s, all: items, chosen: chosen);
+  }
+
   List<String> _chosenFiles() => [
         for (final f in _files)
           if (_selected.contains(fileKey(f.path))) f.path,

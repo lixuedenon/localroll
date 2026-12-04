@@ -174,6 +174,29 @@ class ToolRecords extends ChangeNotifier {
     unawaited(_save());
   }
 
+  /// Something made outside the library (an AI package): only into the
+  /// record.
+  Future<void> note(String out, String tool) async {
+    items.insert(0, ToolRecord(ms: DateTime.now().millisecondsSinceEpoch, tool: tool, out: out));
+    if (items.length > 500) items.removeRange(500, items.length);
+    notifyListeners();
+    await _save();
+  }
+
+  /// [from] was renamed / moved to [to] elsewhere (the AI packages page).
+  Future<void> retarget(String from, String to) async {
+    var changed = false;
+    for (var i = 0; i < items.length; i++) {
+      final r = items[i];
+      if (r.out.toLowerCase() != from.toLowerCase()) continue;
+      items[i] = ToolRecord(ms: r.ms, tool: r.tool, out: to, src: r.src, copy: r.copy);
+      changed = true;
+    }
+    if (!changed) return;
+    notifyListeners();
+    await _save();
+  }
+
   /// Results are ready: into the library / files list, a copy beside the
   /// original if wanted, and into the record.
   Future<void> saved(List<String> outs, {String? tool, Map<String, String> sources = const {}}) async {

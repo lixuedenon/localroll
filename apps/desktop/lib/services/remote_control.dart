@@ -9,6 +9,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import '../app_services.dart';
 import '../l10n/l10n.dart';
+import '../ui/ai_packs_page.dart' show aiPackTool;
 import '../ui/library_tools.dart' show aiPackBase, makeAiPack;
 import '../ui/screen/screen_record.dart' show ScreenRecorder;
 import '../ui/send_paths.dart' show sendFilesOf, sendTargetFor;
@@ -487,7 +488,11 @@ class RemoteControl extends ChangeNotifier {
             String two(int v) => v.toString().padLeft(2, '0');
             final name = 'Keepnear-AI-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}-${ps.length}files';
             final made = await makeAiPack(s, const [], ps, aiPackBase(s), name);
-            if (made != null) _madeAdd([made.$1]);
+            if (made != null) {
+              _madeAdd([made.$1]);
+              // In the tools' history and the AI packages page, as from here.
+              await s.tools.note(made.$1, aiPackTool);
+            }
           },
         ));
         return {'ok': true};
@@ -652,7 +657,15 @@ class RemoteControl extends ChangeNotifier {
     final words = (q['q'] ?? '').trim();
     final text = s.pcText;
     final inside = q['inside'] == '1' && PcTextSearch.enough(words);
-    final base = inside ? [...pc.files, ...text.more] : pc.files;
+    // A name: files of every kind named like it too (mp3, wav, zip…).
+    final byName = q['inside'] != '1' && PcFiles.nameEnough(words);
+    pc.findNamed(byName ? words : '');
+    final known = byName ? {for (final f in pc.files) f.path.toLowerCase()} : const <String>{};
+    final base = inside
+        ? [...pc.files, ...text.more]
+        : byName
+            ? [...pc.files, for (final f in pc.named) if (!known.contains(f.path.toLowerCase())) f]
+            : pc.files;
     final kinds = (q['kinds'] ?? '').split(',').where((e) => e.isNotEmpty).toSet();
     final now = DateTime.now();
     bool when(PcFile f) {
@@ -705,8 +718,8 @@ class RemoteControl extends ChangeNotifier {
     return {
       'total': list.length,
       'source': pc.source.name,
-      if (q['inside'] == '1' && words.isNotEmpty) 'insideNote': text.note(),
-      'insideBusy': q['inside'] == '1' && words.isNotEmpty && text.running,
+      if (q['inside'] == '1' && words.isNotEmpty) 'insideNote': text.note() else if (byName && pc.naming) 'insideNote': tr('pcfiles.naming'),
+      'insideBusy': (q['inside'] == '1' && words.isNotEmpty && text.running) || (byName && pc.naming),
       'scanning': pc.scanning != null,
       'files': [for (final f in list.skip(offset).take(limit)) f.toJson()],
       'places': [

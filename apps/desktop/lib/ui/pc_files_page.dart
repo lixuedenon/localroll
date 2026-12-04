@@ -116,7 +116,18 @@ class _PcFilesPageState extends State<PcFilesPage> {
     final words = typed.toLowerCase();
     final text = s.pcText;
     final inside = _inside && PcTextSearch.enough(typed);
-    final base = inside ? [...pc.files, ...text.more] : pc.files;
+    // A name typed: files of every kind with it in their names too
+    // (mp3, wav, zip…), not only the kinds listed.
+    final byName = !_inside && PcFiles.nameEnough(typed);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) pc.findNamed(byName ? typed : '');
+    });
+    final known = byName ? {for (final f in pc.files) f.path.toLowerCase()} : const <String>{};
+    final base = inside
+        ? [...pc.files, ...text.more]
+        : byName
+            ? [...pc.files, for (final f in pc.named) if (!known.contains(f.path.toLowerCase())) f]
+            : pc.files;
     final place = _place.isEmpty ? null : _place.toLowerCase();
     // Every choice but the words: the files whose words are searched.
     final among = [
@@ -272,7 +283,8 @@ class _PcFilesPageState extends State<PcFilesPage> {
         PcKind.word => Icons.description_outlined,
         PcKind.excel => Icons.table_chart_outlined,
         PcKind.ppt => Icons.slideshow_outlined,
-        _ => Icons.article_outlined,
+        PcKind.text => Icons.article_outlined,
+        null => Icons.insert_drive_file_outlined,
       };
 
   Widget _thumb(PcFile f) {
@@ -430,6 +442,16 @@ class _PcFilesPageState extends State<PcFilesPage> {
               ),
           ]),
         ),
+        if (!_inside && pc.naming && PcFiles.nameEnough(_name.text))
+          Container(
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0xFFEAF1FF), borderRadius: BorderRadius.circular(6)),
+            child: Row(children: [
+              const Padding(padding: EdgeInsets.only(right: 8), child: SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))),
+              Expanded(child: Text(tr('pcfiles.naming'), style: const TextStyle(fontSize: 12, color: Color(0xFF2F4F8F)))),
+            ]),
+          ),
         if (_inside && s.pcText.note() != null)
           Container(
             margin: const EdgeInsets.fromLTRB(20, 0, 20, 6),

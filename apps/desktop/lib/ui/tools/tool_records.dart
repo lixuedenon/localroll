@@ -8,6 +8,7 @@ import '../../app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../services/network.dart' show revealInExplorer;
 import '../../services/tool_outputs.dart';
+import '../ai_packs_page.dart';
 import '../files_view.dart' show openReceivedFile;
 import '../light_look.dart';
 import '../send_paths.dart';
@@ -41,10 +42,25 @@ class _ToolRecordsViewState extends State<ToolRecordsView> {
 
   static String _toolName(String name) {
     if (name == 'convert') return tr('tool.convert_name');
+    if (name == aiPackTool) return tr('aipack.title');
     for (final t in Tool.values) {
       if (t.name == name) return t.title;
     }
     return name;
+  }
+
+  /// An AI package (its .zip, and the folder of the same name).
+  Future<void> _deletePack(ToolRecord r) async {
+    final zip = r.out;
+    final dir = zip.toLowerCase().endsWith('.zip') ? zip.substring(0, zip.length - 4) : null;
+    final e = AiPackEntry(
+      path: dir != null && Directory(dir).existsSync() ? dir : zip,
+      dir: dir != null && Directory(dir).existsSync(),
+      zip: dir != null && Directory(dir).existsSync() ? zip : null,
+      size: 0,
+      when: DateTime.now(),
+    );
+    if (await deleteAiPacks(context, s, [e])) s.tools.remove(r);
   }
 
   void _gone() =>
@@ -110,6 +126,7 @@ class _ToolRecordsViewState extends State<ToolRecordsView> {
   Widget _row(ToolRecord r) {
     final have = File(r.out).existsSync();
     final src = r.src;
+    final pack = r.tool == aiPackTool;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(children: [
@@ -139,6 +156,14 @@ class _ToolRecordsViewState extends State<ToolRecordsView> {
             ),
           ),
         ),
+        if (pack)
+          IconButton(
+            tooltip: tr('aipack.page_title'),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => AiPacksPage(services: s)))),
+            icon: const Icon(Icons.smart_toy_outlined, size: 18),
+          )
+        else
         IconButton(
           tooltip: tr('common.open'),
           visualDensity: VisualDensity.compact,
@@ -152,6 +177,14 @@ class _ToolRecordsViewState extends State<ToolRecordsView> {
           onPressed: () => have ? unawaited(revealInExplorer(r.out)) : _gone(),
           icon: const Icon(Icons.folder_open_rounded, size: 18),
         ),
+        if (pack)
+          IconButton(
+            tooltip: tr('aipack.copy_for_ai'),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => have ? unawaited(copyAiPack(context, s, r.out)) : _gone(),
+            icon: const Icon(Icons.copy_rounded, size: 18),
+          )
+        else
         IconButton(
           tooltip: src == null ? null : tr('tool.open_source', {'name': baseNameOf(src)}),
           visualDensity: VisualDensity.compact,
@@ -169,6 +202,13 @@ class _ToolRecordsViewState extends State<ToolRecordsView> {
                 },
           icon: const Icon(Icons.send_rounded, size: 18),
         ),
+        if (pack)
+          IconButton(
+            tooltip: tr('aipack.delete'),
+            visualDensity: VisualDensity.compact,
+            onPressed: !have ? () => s.tools.remove(r) : () => unawaited(_deletePack(r)),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+          ),
       ]),
     );
   }
