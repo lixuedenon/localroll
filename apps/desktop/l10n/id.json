@@ -2546,5 +2546,9 @@
   "details.in_library": "Ditambahkan ke pustaka",
   "details.from": "Dari",
   "details.where": "Lokasi",
-  "details.copy": "Salin"
+  "details.copy": "Salin",
+  "settings.fw_ok": "Firewall: diizinkan ✓ (perangkat lain bisa menjangkau PC ini)",
+  "settings.fw_blocked": "Firewall: mungkin memblokir",
+  "settings.fw_fix": "Perbaiki",
+  "settings.vault_where": "Nama cadangan ada di folder tersembunyi {dir} (tanpa ruang tambahan). Jangan dihapus; file pustaka tidak hilang, hanya perlindungan mati sampai Keepnear membangunnya lagi."
 }

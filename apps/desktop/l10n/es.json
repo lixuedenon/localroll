@@ -2546,5 +2546,9 @@
   "details.in_library": "Añadido a la biblioteca",
   "details.from": "Desde",
   "details.where": "Ubicación",
-  "details.copy": "Copiar"
+  "details.copy": "Copiar",
+  "settings.fw_ok": "Firewall: permitido ✓ (otros dispositivos llegan a este PC)",
+  "settings.fw_blocked": "Firewall: puede estar bloqueando",
+  "settings.fw_fix": "Reparar",
+  "settings.vault_where": "Los nombres de copia están en la carpeta oculta {dir} (sin espacio extra). No la borres; no se pierde nada de la biblioteca, solo se apaga la protección hasta que Keepnear la rehaga."
 }

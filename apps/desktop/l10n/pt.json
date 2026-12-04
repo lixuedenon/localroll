@@ -2546,5 +2546,9 @@
   "details.in_library": "Adicionado à biblioteca",
   "details.from": "De",
   "details.where": "Local",
-  "details.copy": "Copiar"
+  "details.copy": "Copiar",
+  "settings.fw_ok": "Firewall: permitido ✓ (outros dispositivos alcançam este PC)",
+  "settings.fw_blocked": "Firewall: pode estar bloqueando",
+  "settings.fw_fix": "Corrigir",
+  "settings.vault_where": "Os nomes de backup ficam na pasta oculta {dir} (sem espaço extra). Não a exclua; nenhum arquivo é perdido, só a proteção para até o Keepnear refazê-la."
 }

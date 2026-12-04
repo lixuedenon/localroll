@@ -2546,5 +2546,9 @@
   "details.in_library": "ライブラリに追加",
   "details.from": "送信元",
   "details.where": "場所",
-  "details.copy": "コピー"
+  "details.copy": "コピー",
+  "settings.fw_ok": "ファイアウォール：許可済み ✓（ほかの機器から接続できます）",
+  "settings.fw_blocked": "ファイアウォール：ブロックされている可能性があります",
+  "settings.fw_fix": "修復",
+  "settings.vault_where": "バックアップ名は隠しフォルダー {dir} にあります（容量は増えません）。削除しないでください。削除してもライブラリのファイルは消えませんが、保護が一時的に無効になり、Keepnear が作り直します。"
 }

@@ -2546,5 +2546,9 @@
   "details.in_library": "Zur Mediathek hinzugefügt",
   "details.from": "Von",
   "details.where": "Ort",
-  "details.copy": "Kopieren"
+  "details.copy": "Kopieren",
+  "settings.fw_ok": "Firewall: erlaubt ✓ (andere Geräte erreichen diesen PC)",
+  "settings.fw_blocked": "Firewall: blockiert möglicherweise",
+  "settings.fw_fix": "Beheben",
+  "settings.vault_where": "Die Sicherungsnamen liegen im versteckten Ordner {dir} (kein zusätzlicher Platz). Bitte nicht löschen; es gehen keine Dateien verloren, nur der Schutz ist aus, bis Keepnear ihn neu aufbaut."
 }

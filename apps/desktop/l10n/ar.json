@@ -2546,5 +2546,9 @@
   "details.in_library": "أُضيف إلى المكتبة",
   "details.from": "من",
   "details.where": "الموقع",
-  "details.copy": "نسخ"
+  "details.copy": "نسخ",
+  "settings.fw_ok": "جدار الحماية: مسموح ✓ (يمكن للأجهزة الأخرى الوصول)",
+  "settings.fw_blocked": "جدار الحماية: قد يحجب الاتصال",
+  "settings.fw_fix": "إصلاح",
+  "settings.vault_where": "أسماء النسخ الاحتياطية في المجلد المخفي {dir} (بلا مساحة إضافية). لا تحذفه؛ لن تُفقد ملفات المكتبة، لكن الحماية تتوقف حتى يعيد Keepnear بناءها."
 }

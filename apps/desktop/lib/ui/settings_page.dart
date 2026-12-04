@@ -21,6 +21,8 @@ import '../services/global_keys.dart';
 import 'tools/tools.dart' show ToolSaveChip;
 import 'lr_dialog.dart';
 import 'send_update.dart';
+import '../services/firewall_guard.dart';
+import 'firewall_prompt.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.services});
@@ -204,7 +206,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         if (s.library.vault == null && off == null) return const SizedBox.shrink();
                         final on = s.library.vault != null;
                         final text = on
-                            ? tr('settings.vault_on')
+                            ? '${tr('settings.vault_on')}\n${tr('settings.vault_where', {'dir': s.library.vault!.dir})}'
                             : off!.startsWith('fs:')
                                 ? tr('settings.vault_fs', {'fs': off.substring(3)})
                                 : tr('settings.vault_err');
@@ -273,16 +275,25 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ]),
                   _group(theme, tr('settings.network'), [
-                    _row(
-                      Icons.lan_outlined,
-                      tr('settings.port', {'port': s.server.port}),
-                      trailing: OutlinedButton.icon(
-                        onPressed: () async => _toast(await addFirewallRules(s.server.port)
-                            ? tr('receive.firewall_ok')
-                            : tr('settings.firewall_not_added')),
-                        icon: const Icon(Icons.shield_outlined, size: 18),
-                        label: Text(tr('settings.firewall')),
-                      ),
+                    // The firewall: its state; "修复" only when Keepnear is
+                    // not let in (the same fix as on the home page).
+                    ListenableBuilder(
+                      listenable: FirewallGuard.instance,
+                      builder: (_, _) {
+                        final blocked = FirewallGuard.instance.blocked;
+                        return _row(
+                          blocked ? Icons.gpp_maybe_outlined : Icons.verified_user_outlined,
+                          tr('settings.port', {'port': s.server.port}),
+                          sub: tr(blocked ? 'settings.fw_blocked' : 'settings.fw_ok'),
+                          trailing: blocked
+                              ? FilledButton.tonalIcon(
+                                  onPressed: () => unawaited(fixFirewall()),
+                                  icon: const Icon(Icons.shield_outlined, size: 18),
+                                  label: Text(tr('settings.fw_fix')),
+                                )
+                              : null,
+                        );
+                      },
                     ),
                   ]),
                   _group(theme, tr('settings.g_about'), [

@@ -2546,5 +2546,9 @@
   "details.in_library": "存進媒體庫",
   "details.from": "來自",
   "details.where": "位置",
-  "details.copy": "複製這些資訊"
+  "details.copy": "複製這些資訊",
+  "settings.fw_ok": "防火牆：已允許 ✓（別的裝置能連到這台電腦）",
+  "settings.fw_blocked": "防火牆：可能被擋住了，別的裝置連不進來",
+  "settings.fw_fix": "修復",
+  "settings.vault_where": "備份名稱放在隱藏資料夾 {dir}（不佔額外空間）。請不要刪除它；刪了也不會丟媒體庫裡的檔案，只是防誤刪暫時失效，Keepnear 會自動重建。"
 }

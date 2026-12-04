@@ -2546,5 +2546,9 @@
   "details.in_library": "Kitaplığa eklendi",
   "details.from": "Nereden",
   "details.where": "Konum",
-  "details.copy": "Kopyala"
+  "details.copy": "Kopyala",
+  "settings.fw_ok": "Güvenlik duvarı: izinli ✓ (diğer cihazlar bu PC'ye ulaşabilir)",
+  "settings.fw_blocked": "Güvenlik duvarı: engelliyor olabilir",
+  "settings.fw_fix": "Düzelt",
+  "settings.vault_where": "Yedek adlar gizli {dir} klasöründe (ek yer kaplamaz). Lütfen silmeyin; kitaplık dosyaları kaybolmaz, yalnızca koruma Keepnear yeniden kurana kadar kapanır."
 }

@@ -2546,5 +2546,9 @@
   "details.in_library": "存进媒体库",
   "details.from": "来自",
   "details.where": "位置",
-  "details.copy": "复制这些信息"
+  "details.copy": "复制这些信息",
+  "settings.fw_ok": "防火墙：已允许 ✓（别的设备能连到这台电脑）",
+  "settings.fw_blocked": "防火墙：可能被挡住了，别的设备连不进来",
+  "settings.fw_fix": "修复",
+  "settings.vault_where": "备份名字放在隐藏文件夹 {dir}（不占额外空间）。请不要删除它；删了也不会丢媒体库里的文件，只是防误删暂时失效，Keepnear 会自动重建。"
 }

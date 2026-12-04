@@ -2546,5 +2546,9 @@
   "details.in_library": "Ajouté à la bibliothèque",
   "details.from": "De",
   "details.where": "Emplacement",
-  "details.copy": "Copier"
+  "details.copy": "Copier",
+  "settings.fw_ok": "Pare-feu : autorisé ✓ (les autres appareils peuvent joindre ce PC)",
+  "settings.fw_blocked": "Pare-feu : peut-être bloqué",
+  "settings.fw_fix": "Réparer",
+  "settings.vault_where": "Les noms de sauvegarde sont dans le dossier caché {dir} (sans espace en plus). Ne le supprimez pas ; aucun fichier n'est perdu, seule la protection s'arrête jusqu'à ce que Keepnear la refasse."
 }

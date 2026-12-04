@@ -2546,5 +2546,9 @@
   "details.in_library": "Thêm vào thư viện",
   "details.from": "Từ",
   "details.where": "Vị trí",
-  "details.copy": "Sao chép"
+  "details.copy": "Sao chép",
+  "settings.fw_ok": "Tường lửa: đã cho phép ✓ (thiết bị khác kết nối được)",
+  "settings.fw_blocked": "Tường lửa: có thể đang chặn",
+  "settings.fw_fix": "Sửa",
+  "settings.vault_where": "Tên dự phòng nằm trong thư mục ẩn {dir} (không tốn thêm dung lượng). Đừng xóa; tệp trong thư viện không mất, chỉ là bảo vệ tạm tắt đến khi Keepnear tạo lại."
 }

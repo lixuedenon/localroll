@@ -2546,5 +2546,9 @@
   "details.in_library": "Aggiunto alla libreria",
   "details.from": "Da",
   "details.where": "Posizione",
-  "details.copy": "Copia"
+  "details.copy": "Copia",
+  "settings.fw_ok": "Firewall: consentito ✓ (gli altri dispositivi raggiungono questo PC)",
+  "settings.fw_blocked": "Firewall: potrebbe bloccare",
+  "settings.fw_fix": "Ripara",
+  "settings.vault_where": "I nomi di backup sono nella cartella nascosta {dir} (nessuno spazio in più). Non eliminarla; non si perdono file, si spegne solo la protezione finché Keepnear non la ricrea."
 }

@@ -2546,5 +2546,9 @@
   "details.in_library": "Added to library",
   "details.from": "From",
   "details.where": "Location",
-  "details.copy": "Copy"
+  "details.copy": "Copy",
+  "settings.fw_ok": "Firewall: allowed ✓ (other devices can reach this PC)",
+  "settings.fw_blocked": "Firewall: may be blocking — other devices can't get in",
+  "settings.fw_fix": "Fix",
+  "settings.vault_where": "The backup names are in the hidden folder {dir} (no extra space). Please don't delete it; doing so loses no library files, it only turns protection off until Keepnear rebuilds it."
 }
