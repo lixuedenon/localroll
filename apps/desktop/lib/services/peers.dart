@@ -38,6 +38,9 @@ class PeerDirectory extends ChangeNotifier {
   /// Paired PCs that answered recently: id -> where.
   final Map<String, FoundPc> _reachable = {};
   bool scanning = false;
+
+  /// How many looks round have finished (0: none yet this run).
+  int scans = 0;
   Timer? _timer;
   int _users = 0;
 
@@ -301,6 +304,7 @@ class PeerDirectory extends ChangeNotifier {
     } catch (_) {
     } finally {
       scanning = false;
+      scans++;
       notifyListeners();
     }
   }

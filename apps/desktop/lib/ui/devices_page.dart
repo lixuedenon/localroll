@@ -200,7 +200,14 @@ class _DevicesPageState extends State<DevicesPage> {
                         child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                       )
                     else
-                      _glassButton(Icons.radar_rounded, tr('send.search'), s.peers.scan),
+                      _glassButton(Icons.radar_rounded, tr('send.search'), () async {
+                        await s.peers.scan();
+                        if (!context.mounted) return;
+                        final left = s.peers.found.where((f) => !s.settings.peers.containsKey(f.id)).length;
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+                          content: Text(left == 0 ? tr('send.none_found') : tr('send.found_n', {'count': left})),
+                        ));
+                      }),
                     const SizedBox(width: 10),
                     _glassButton(Icons.health_and_safety_outlined, tr('net.title'), () => unawaited(showNetCheck(context, s))),
                     const SizedBox(width: 10),
@@ -240,7 +247,7 @@ class _DevicesPageState extends State<DevicesPage> {
                   Text(tr('send.nearby'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
                   const SizedBox(height: 8),
                   if (nearby.isEmpty)
-                    Text(s.peers.scanning ? tr('send.searching') : tr('send.none_nearby'),
+                    Text(s.peers.scanning ? tr('send.searching') : tr(s.peers.scans > 0 ? 'send.none_found' : 'send.none_nearby'),
                         style: const TextStyle(color: LrColors.muted, fontSize: 13)),
                   for (final f in nearby) _nearbyRow(f),
                   if (hidden.isNotEmpty)

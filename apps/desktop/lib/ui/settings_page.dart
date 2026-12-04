@@ -20,6 +20,7 @@ import 'theme.dart';
 import '../services/global_keys.dart';
 import 'tools/tools.dart' show ToolSaveChip;
 import 'lr_dialog.dart';
+import 'send_update.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.services});
@@ -298,6 +299,11 @@ class _SettingsPageState extends State<SettingsPage> {
                           onPressed: () => showPrivacy(context),
                           icon: const Icon(Icons.privacy_tip_outlined),
                           label: Text(tr('privacy.title')),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => sendUpdateToPcs(context, widget.services),
+                          icon: const Icon(Icons.system_update_alt_rounded),
+                          label: Text(tr('update.send_button')),
                         ),
                         OutlinedButton.icon(
                           onPressed: () => showOpenLicenses(context),
