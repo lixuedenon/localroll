@@ -2535,5 +2535,16 @@
   "update.fetching": "กำลังดาวน์โหลดตัวติดตั้ง Keepnear",
   "update.fetch_failed": "ดาวน์โหลดตัวติดตั้งไม่ได้ (พีซีนี้ต้องต่ออินเทอร์เน็ต)",
   "update.sent": "กำลังส่งไป {count} เครื่อง เครื่องที่ออฟไลน์จะได้รับเมื่อกลับมา",
-  "update.no_pcs": "ยังไม่มีพีซีที่จับคู่"
+  "update.no_pcs": "ยังไม่มีพีซีที่จับคู่",
+  "details.title": "รายละเอียด",
+  "details.name": "ชื่อ",
+  "details.kind": "ประเภท",
+  "details.size": "ขนาด",
+  "details.taken": "ถ่ายเมื่อ",
+  "details.made": "สร้างเมื่อ",
+  "details.modified": "แก้ไขเมื่อ",
+  "details.in_library": "เพิ่มลงคลัง",
+  "details.from": "จาก",
+  "details.where": "ตำแหน่ง",
+  "details.copy": "คัดลอก"
 }

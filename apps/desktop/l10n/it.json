@@ -2535,5 +2535,16 @@
   "update.fetching": "Download del programma di installazione Keepnear",
   "update.fetch_failed": "Impossibile scaricare il programma di installazione (serve internet)",
   "update.sent": "Inviato a {count} PC. Quelli offline lo riceveranno al ritorno",
-  "update.no_pcs": "Nessun PC associato"
+  "update.no_pcs": "Nessun PC associato",
+  "details.title": "Dettagli",
+  "details.name": "Nome",
+  "details.kind": "Tipo",
+  "details.size": "Dimensione",
+  "details.taken": "Scattata",
+  "details.made": "Creato",
+  "details.modified": "Modificato",
+  "details.in_library": "Aggiunto alla libreria",
+  "details.from": "Da",
+  "details.where": "Posizione",
+  "details.copy": "Copia"
 }

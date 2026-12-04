@@ -38,6 +38,7 @@ import 'services/guest_server.dart';
 import 'services/text_indexer.dart';
 import 'services/tls_identity.dart';
 import 'ui/pdf_thumb.dart';
+import 'services/temp_files.dart';
 
 /// A paired device came online / went offline.
 class PresenceEvent {
@@ -201,6 +202,9 @@ class AppServices {
     }
 
     await openFor(library.rootPath);
+    // Office / WPS lock files left in the library (e.g. one put back by
+    // 恢复 before beta.186): away, once nothing that edits runs.
+    unawaited(Future<void>.delayed(const Duration(seconds: 20), () => cleanLeftoverLocks([library.rootPath])));
     void soon() {
       _vaultTimer?.cancel();
       _vaultTimer = Timer(const Duration(seconds: 5), () async {

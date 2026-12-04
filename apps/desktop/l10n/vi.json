@@ -2535,5 +2535,16 @@
   "update.fetching": "Đang tải bộ cài Keepnear",
   "update.fetch_failed": "Không tải được bộ cài (PC này cần có Internet)",
   "update.sent": "Đang gửi tới {count} PC. PC ngoại tuyến sẽ nhận khi trở lại",
-  "update.no_pcs": "Chưa có PC nào được ghép nối"
+  "update.no_pcs": "Chưa có PC nào được ghép nối",
+  "details.title": "Chi tiết",
+  "details.name": "Tên",
+  "details.kind": "Loại",
+  "details.size": "Kích thước",
+  "details.taken": "Chụp lúc",
+  "details.made": "Tạo lúc",
+  "details.modified": "Sửa lúc",
+  "details.in_library": "Thêm vào thư viện",
+  "details.from": "Từ",
+  "details.where": "Vị trí",
+  "details.copy": "Sao chép"
 }

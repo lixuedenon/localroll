@@ -13,6 +13,7 @@ import 'library_index.dart';
 import 'network.dart';
 import 'phone_formats.dart';
 import 'settings.dart';
+import 'temp_files.dart';
 
 /// Another LocalRoll PC seen on the network right now.
 class FoundPc {
@@ -646,9 +647,8 @@ Future<List<SendFile>> filesInFolder(String dir) async {
   await for (final e in root.list(recursive: true, followLinks: false)) {
     if (e is! File) continue;
     final name = e.path.split(sep).last;
-    final lower = name.toLowerCase();
-    // Windows housekeeping files and Office lock files.
-    if (lower == 'desktop.ini' || lower == 'thumbs.db' || name.startsWith(r'~$')) continue;
+    // Windows housekeeping files, Office locks, temporary files.
+    if (isTempFileName(name)) continue;
     final rel = e.absolute.path.substring(top.length + 1).replaceAll(sep, '/');
     final f = SendFile.plain(e, '$base/$rel');
     if (f != null) out.add(f);

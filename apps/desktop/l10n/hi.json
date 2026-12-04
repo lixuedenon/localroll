@@ -2535,5 +2535,16 @@
   "update.fetching": "Keepnear इंस्टॉलर डाउनलोड हो रहा है",
   "update.fetch_failed": "इंस्टॉलर डाउनलोड नहीं हो सका (इस PC पर इंटरनेट चाहिए)",
   "update.sent": "{count} PC को भेजा जा रहा है। ऑफ़लाइन PC वापस आने पर पाएँगे",
-  "update.no_pcs": "अभी कोई पेयर किया PC नहीं"
+  "update.no_pcs": "अभी कोई पेयर किया PC नहीं",
+  "details.title": "विवरण",
+  "details.name": "नाम",
+  "details.kind": "प्रकार",
+  "details.size": "आकार",
+  "details.taken": "लिया गया",
+  "details.made": "बनाया गया",
+  "details.modified": "बदला गया",
+  "details.in_library": "लाइब्रेरी में जोड़ा",
+  "details.from": "कहाँ से",
+  "details.where": "स्थान",
+  "details.copy": "कॉपी"
 }

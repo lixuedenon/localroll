@@ -9,6 +9,7 @@ import '../ui/player/player_entry.dart';
 import 'library_index.dart';
 import 'open_with.dart';
 import 'received_files.dart';
+import 'temp_files.dart';
 
 /// What [CopyIn.copy] did.
 class CopyInResult {
@@ -37,7 +38,7 @@ class CopyIn {
     final lib = s.server.library;
     final list = [
       for (final p in paths)
-        if (FileSystemEntity.isFileSync(p) && outside(s, p)) p,
+        if (FileSystemEntity.isFileSync(p) && outside(s, p) && !isTempFileName(p.split(Platform.pathSeparator).last)) p,
     ];
     for (var i = 0; i < list.length; i++) {
       progress?.call(i, list.length);

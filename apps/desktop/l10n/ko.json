@@ -2535,5 +2535,16 @@
   "update.fetching": "Keepnear 설치 파일 받는 중",
   "update.fetch_failed": "설치 파일을 받지 못했습니다(이 PC가 인터넷에 연결되어야 합니다)",
   "update.sent": "{count}대 PC로 보내기 시작. 오프라인 PC는 돌아오면 보냅니다",
-  "update.no_pcs": "아직 페어링된 PC가 없습니다"
+  "update.no_pcs": "아직 페어링된 PC가 없습니다",
+  "details.title": "자세한 정보",
+  "details.name": "이름",
+  "details.kind": "종류",
+  "details.size": "크기",
+  "details.taken": "촬영 시간",
+  "details.made": "만든 시간",
+  "details.modified": "수정한 시간",
+  "details.in_library": "라이브러리에 추가",
+  "details.from": "보낸 기기",
+  "details.where": "위치",
+  "details.copy": "복사"
 }

@@ -2535,5 +2535,16 @@
   "update.fetching": "Загрузка установщика Keepnear",
   "update.fetch_failed": "Не удалось загрузить установщик (нужен интернет)",
   "update.sent": "Отправка на ПК: {count}. Офлайн-ПК получат позже",
-  "update.no_pcs": "Пока нет связанных ПК"
+  "update.no_pcs": "Пока нет связанных ПК",
+  "details.title": "Сведения",
+  "details.name": "Имя",
+  "details.kind": "Тип",
+  "details.size": "Размер",
+  "details.taken": "Снято",
+  "details.made": "Создан",
+  "details.modified": "Изменён",
+  "details.in_library": "Добавлен в медиатеку",
+  "details.from": "Откуда",
+  "details.where": "Расположение",
+  "details.copy": "Копировать"
 }

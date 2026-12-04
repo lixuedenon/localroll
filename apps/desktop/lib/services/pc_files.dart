@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../ui/player/player_entry.dart';
+import 'temp_files.dart';
 
 /// The kinds of file listed.
 enum PcKind { photo, video, pdf, word, excel, ppt, text }
@@ -372,7 +373,7 @@ $r.Close(); $c.Close()
         } else if (e is File) {
           final dot = n.lastIndexOf('.');
           final ext = dot < 0 ? '' : n.substring(dot + 1).toLowerCase();
-          if (!exts.contains(ext)) continue;
+          if (!exts.contains(ext) || isTempFileName(n)) continue;
           // .ts is also TypeScript code: only real MPEG-TS video (0x47 every
           // 188 bytes; .m2ts / .mts: 192, after a 4-byte prefix).
           if ((ext == 'ts' || ext == 'mts' || ext == 'm2ts') && !_isTs(e)) continue;

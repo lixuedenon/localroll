@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import 'library_index.dart';
+import 'temp_files.dart';
 
 /// A received file (Documents / Other, at any depth): a document, a scan,
 /// anything that is not a library photo or video.
@@ -245,7 +246,7 @@ class ReceivedFiles {
           if (e is! File) continue;
           final inside = e.path.substring(dir.length);
           final name = inside.split(_sep).last;
-          if (inside.split(_sep).any((p) => p.startsWith('.')) || name.toLowerCase() == 'desktop.ini') continue;
+          if (inside.split(_sep).any((p) => p.startsWith('.')) || isTempFileName(name)) continue;
           if (where == null && MediaKind.fromName(name) != MediaKind.other) continue;
           try {
             final st = await e.stat();

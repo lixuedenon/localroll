@@ -2535,5 +2535,16 @@
   "update.fetching": "Keepnear yükleyicisi indiriliyor",
   "update.fetch_failed": "Yükleyici indirilemedi (bu PC'nin internete ihtiyacı var)",
   "update.sent": "{count} PC'ye gönderiliyor. Çevrimdışı olanlar gelince alır",
-  "update.no_pcs": "Henüz eşleşmiş PC yok"
+  "update.no_pcs": "Henüz eşleşmiş PC yok",
+  "details.title": "Ayrıntılar",
+  "details.name": "Ad",
+  "details.kind": "Tür",
+  "details.size": "Boyut",
+  "details.taken": "Çekildiği",
+  "details.made": "Oluşturuldu",
+  "details.modified": "Değiştirildi",
+  "details.in_library": "Kitaplığa eklendi",
+  "details.from": "Nereden",
+  "details.where": "Konum",
+  "details.copy": "Kopyala"
 }

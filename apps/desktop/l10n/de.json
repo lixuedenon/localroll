@@ -2535,5 +2535,16 @@
   "update.fetching": "Keepnear-Installer wird geladen",
   "update.fetch_failed": "Installer konnte nicht geladen werden (dieser PC braucht Internet)",
   "update.sent": "An {count} PC(s) übergeben. Offline-PCs erhalten es, wenn sie zurück sind",
-  "update.no_pcs": "Noch keine gekoppelten PCs"
+  "update.no_pcs": "Noch keine gekoppelten PCs",
+  "details.title": "Details",
+  "details.name": "Name",
+  "details.kind": "Typ",
+  "details.size": "Größe",
+  "details.taken": "Aufgenommen",
+  "details.made": "Erstellt",
+  "details.modified": "Geändert",
+  "details.in_library": "Zur Mediathek hinzugefügt",
+  "details.from": "Von",
+  "details.where": "Ort",
+  "details.copy": "Kopieren"
 }

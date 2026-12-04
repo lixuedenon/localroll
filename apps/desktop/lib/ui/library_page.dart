@@ -44,6 +44,7 @@ import 'tools/tools.dart';
 import 'pc_files_page.dart';
 import 'trash_page.dart';
 import 'player/player_page.dart';
+import 'file_details.dart';
 
 enum _Filter { all, photos, videos, made, docs, other }
 
@@ -1413,6 +1414,7 @@ class _LibraryPageState extends State<LibraryPage> {
         PopupMenuItem(value: 'send', child: _menuRow(Icons.send_rounded, tr('send.to_pc'))),
         if (targets.length == 1)
           PopupMenuItem(value: 'reveal', child: _menuRow(Icons.folder_open_rounded, tr('common.show_in_folder'))),
+        if (targets.length == 1) PopupMenuItem(value: 'details', child: _menuRow(Icons.info_outline_rounded, tr('details.title'))),
         if (source != null)
           PopupMenuItem(
             value: 'source',
@@ -1447,6 +1449,8 @@ class _LibraryPageState extends State<LibraryPage> {
         await _sendToPc(targets);
       case 'reveal':
         revealInExplorer(s.library.absPath(item));
+      case 'details':
+        await showFileDetails(this.context, s, s.library.absPath(item), media: item);
       case 'source':
         if (source != null && File(source).existsSync()) {
           revealInExplorer(source);
@@ -2219,6 +2223,7 @@ class _LibraryPageState extends State<LibraryPage> {
         PopupMenuItem(value: 'send', child: _menuRow(Icons.send_rounded, tr('send.to_pc'))),
         PopupMenuItem(value: 'rename', child: _menuRow(Icons.drive_file_rename_outline_rounded, tr('files.rename'))),
         PopupMenuItem(value: 'reveal', child: _menuRow(Icons.folder_open_rounded, tr('common.show_in_folder'))),
+        PopupMenuItem(value: 'details', child: _menuRow(Icons.info_outline_rounded, tr('details.title'))),
         const PopupMenuDivider(),
         PopupMenuItem(value: 'delete', child: _menuRow(Icons.delete_outline_rounded, tr('lib.delete'), danger: true)),
       ],
@@ -2253,6 +2258,8 @@ class _LibraryPageState extends State<LibraryPage> {
         _toggle(key);
       case 'reveal':
         revealInExplorer(f.path);
+      case 'details':
+        await showFileDetails(this.context, widget.services, f.path, file: f);
       case 'delete':
         final n = await deleteToTrash(this.context, widget.services, files: [f.path]);
         if (n > 0 && mounted) {

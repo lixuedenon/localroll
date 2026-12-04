@@ -2535,5 +2535,16 @@
   "update.fetching": "Baixando o instalador do Keepnear",
   "update.fetch_failed": "Não foi possível baixar o instalador (este PC precisa de internet)",
   "update.sent": "Enviando para {count} PC(s). Os offline recebem quando voltarem",
-  "update.no_pcs": "Ainda não há PCs pareados"
+  "update.no_pcs": "Ainda não há PCs pareados",
+  "details.title": "Detalhes",
+  "details.name": "Nome",
+  "details.kind": "Tipo",
+  "details.size": "Tamanho",
+  "details.taken": "Tirada em",
+  "details.made": "Criado",
+  "details.modified": "Modificado",
+  "details.in_library": "Adicionado à biblioteca",
+  "details.from": "De",
+  "details.where": "Local",
+  "details.copy": "Copiar"
 }

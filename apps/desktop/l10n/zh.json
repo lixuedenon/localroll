@@ -2535,5 +2535,16 @@
   "update.fetching": "下载 Keepnear 安装包",
   "update.fetch_failed": "没能下载安装包（这台电脑要能上网）",
   "update.sent": "已交给传输：{count} 台电脑。不在线的，上线后自动发过去",
-  "update.no_pcs": "还没有配对的电脑"
+  "update.no_pcs": "还没有配对的电脑",
+  "details.title": "详细信息",
+  "details.name": "名称",
+  "details.kind": "类型",
+  "details.size": "大小",
+  "details.taken": "拍摄时间",
+  "details.made": "建立时间",
+  "details.modified": "修改时间",
+  "details.in_library": "存进媒体库",
+  "details.from": "来自",
+  "details.where": "位置",
+  "details.copy": "复制这些信息"
 }

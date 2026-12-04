@@ -2535,5 +2535,16 @@
   "update.fetching": "جارٍ تنزيل مثبّت Keepnear",
   "update.fetch_failed": "تعذر تنزيل المثبّت (يحتاج هذا الكمبيوتر إلى الإنترنت)",
   "update.sent": "يتم الإرسال إلى {count}. غير المتصلة تتلقاه عند عودتها",
-  "update.no_pcs": "لا توجد أجهزة مقترنة بعد"
+  "update.no_pcs": "لا توجد أجهزة مقترنة بعد",
+  "details.title": "التفاصيل",
+  "details.name": "الاسم",
+  "details.kind": "النوع",
+  "details.size": "الحجم",
+  "details.taken": "تاريخ الالتقاط",
+  "details.made": "تاريخ الإنشاء",
+  "details.modified": "تاريخ التعديل",
+  "details.in_library": "أُضيف إلى المكتبة",
+  "details.from": "من",
+  "details.where": "الموقع",
+  "details.copy": "نسخ"
 }

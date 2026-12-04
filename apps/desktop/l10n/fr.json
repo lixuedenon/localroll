@@ -2535,5 +2535,16 @@
   "update.fetching": "Téléchargement de l'installateur Keepnear",
   "update.fetch_failed": "Impossible de télécharger l'installateur (ce PC doit être connecté à Internet)",
   "update.sent": "Transmis à {count} PC. Ceux hors ligne le recevront à leur retour",
-  "update.no_pcs": "Aucun PC associé pour l'instant"
+  "update.no_pcs": "Aucun PC associé pour l'instant",
+  "details.title": "Détails",
+  "details.name": "Nom",
+  "details.kind": "Type",
+  "details.size": "Taille",
+  "details.taken": "Pris le",
+  "details.made": "Créé",
+  "details.modified": "Modifié",
+  "details.in_library": "Ajouté à la bibliothèque",
+  "details.from": "De",
+  "details.where": "Emplacement",
+  "details.copy": "Copier"
 }

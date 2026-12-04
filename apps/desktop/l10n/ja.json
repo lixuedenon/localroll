@@ -2535,5 +2535,16 @@
   "update.fetching": "Keepnear インストーラーを取得中",
   "update.fetch_failed": "インストーラーを取得できませんでした（この PC はインターネット接続が必要です）",
   "update.sent": "{count} 台の PC へ送信を開始。オフラインの PC には戻ったら送ります",
-  "update.no_pcs": "ペアリング済みの PC はまだありません"
+  "update.no_pcs": "ペアリング済みの PC はまだありません",
+  "details.title": "詳細情報",
+  "details.name": "名前",
+  "details.kind": "種類",
+  "details.size": "サイズ",
+  "details.taken": "撮影日時",
+  "details.made": "作成日時",
+  "details.modified": "更新日時",
+  "details.in_library": "ライブラリに追加",
+  "details.from": "送信元",
+  "details.where": "場所",
+  "details.copy": "コピー"
 }

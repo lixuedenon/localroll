@@ -2535,5 +2535,16 @@
   "update.fetching": "Downloading the Keepnear installer",
   "update.fetch_failed": "Couldn't download the installer (this PC needs internet)",
   "update.sent": "Handed to sending: {count} PC(s). Offline ones get it when they're back",
-  "update.no_pcs": "No paired PCs yet"
+  "update.no_pcs": "No paired PCs yet",
+  "details.title": "Details",
+  "details.name": "Name",
+  "details.kind": "Type",
+  "details.size": "Size",
+  "details.taken": "Taken",
+  "details.made": "Created",
+  "details.modified": "Modified",
+  "details.in_library": "Added to library",
+  "details.from": "From",
+  "details.where": "Location",
+  "details.copy": "Copy"
 }

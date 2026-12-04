@@ -2535,5 +2535,16 @@
   "update.fetching": "Mengunduh penginstal Keepnear",
   "update.fetch_failed": "Gagal mengunduh penginstal (PC ini perlu internet)",
   "update.sent": "Dikirim ke {count} PC. Yang offline menerima saat kembali",
-  "update.no_pcs": "Belum ada PC yang dipasangkan"
+  "update.no_pcs": "Belum ada PC yang dipasangkan",
+  "details.title": "Detail",
+  "details.name": "Nama",
+  "details.kind": "Jenis",
+  "details.size": "Ukuran",
+  "details.taken": "Diambil",
+  "details.made": "Dibuat",
+  "details.modified": "Diubah",
+  "details.in_library": "Ditambahkan ke pustaka",
+  "details.from": "Dari",
+  "details.where": "Lokasi",
+  "details.copy": "Salin"
 }

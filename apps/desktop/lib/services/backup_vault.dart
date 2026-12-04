@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:ffi/ffi.dart';
 import 'package:localroll_core/localroll_core.dart' show DiagLog;
+import 'temp_files.dart';
 
 typedef _HardLinkC = Int32 Function(Pointer<Utf16> newName, Pointer<Utf16> existing, Pointer<Void> security);
 typedef _HardLinkD = int Function(Pointer<Utf16> newName, Pointer<Utf16> existing, Pointer<Void> security);
@@ -480,7 +481,9 @@ class BackupVault {
       for (final rel in missing) {
         final k = _files[rel];
         if (k == null) continue;
-        if (_leaving.containsKey(rel) || !File(_kept(k.name)).existsSync()) {
+        // A program's lock / temporary file (kept before beta.186): goes
+        // quietly, never asked about.
+        if (_leaving.containsKey(rel) || !File(_kept(k.name)).existsSync() || isTempFileName(rel.split('/').last)) {
           drop.add(k.name);
           _files.remove(rel);
           _gone.remove(rel);

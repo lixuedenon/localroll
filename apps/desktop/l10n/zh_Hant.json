@@ -2535,5 +2535,16 @@
   "update.fetching": "下載 Keepnear 安裝檔",
   "update.fetch_failed": "沒能下載安裝檔（這台電腦要能上網）",
   "update.sent": "已交給傳輸：{count} 台電腦。不在線的，上線後自動傳過去",
-  "update.no_pcs": "還沒有配對的電腦"
+  "update.no_pcs": "還沒有配對的電腦",
+  "details.title": "詳細資訊",
+  "details.name": "名稱",
+  "details.kind": "類型",
+  "details.size": "大小",
+  "details.taken": "拍攝時間",
+  "details.made": "建立時間",
+  "details.modified": "修改時間",
+  "details.in_library": "存進媒體庫",
+  "details.from": "來自",
+  "details.where": "位置",
+  "details.copy": "複製這些資訊"
 }
