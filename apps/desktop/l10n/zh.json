@@ -2687,5 +2687,16 @@
   "ink.quick_look": "粗细 · 填充",
   "ink.quick_tools": "工具",
   "ink.to_front": "放到最上面",
-  "pen.quick_operate": "回到操作电脑"
+  "pen.quick_operate": "回到操作电脑",
+  "pen.slot_off": "从工具栏拿掉",
+  "pen.slot_swap": "换成…",
+  "pen.more_stamps": "更多图章…",
+  "pen.star_hint": "点 ☆ 放到工具栏上（满了换下用得最少的）；点图标直接用",
+  "pen.library": "图标库（全部工具和图章）",
+  "pen.more": "更多设置",
+  "pen.end_short": "结束",
+  "pen.fold": "收起 / 展开工具栏",
+  "pen.add_slot": "放一个常用的上来",
+  "pen.type_hint": "Ctrl+回车或点别处：完成 · Esc：取消",
+  "pen.slot_replaced": "已把「{name}」换下去"
 }

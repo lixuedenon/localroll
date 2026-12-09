@@ -2687,5 +2687,16 @@
   "ink.quick_look": "太さ · 塗り",
   "ink.quick_tools": "ツール",
   "ink.to_front": "最前面へ",
-  "pen.quick_operate": "パソコン操作に戻る"
+  "pen.quick_operate": "パソコン操作に戻る",
+  "pen.slot_off": "ツールバーから外す",
+  "pen.slot_swap": "別のものに替える…",
+  "pen.more_stamps": "その他のスタンプ…",
+  "pen.star_hint": "☆ でツールバーへ（満杯なら一番使わないものと入れ替え）。アイコンでそのまま使用",
+  "pen.library": "アイコン一覧（すべてのツールとスタンプ）",
+  "pen.more": "その他の設定",
+  "pen.end_short": "終了",
+  "pen.fold": "ツールバーを畳む / 開く",
+  "pen.add_slot": "よく使うものを追加",
+  "pen.type_hint": "Ctrl+Enter か他をクリック：完了 · Esc：取消",
+  "pen.slot_replaced": "「{name}」を外しました"
 }

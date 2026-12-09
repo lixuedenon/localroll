@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Kalınlık · dolgu",
   "ink.quick_tools": "Araçlar",
   "ink.to_front": "Öne getir",
-  "pen.quick_operate": "Bilgisayarı kullanmaya dön"
+  "pen.quick_operate": "Bilgisayarı kullanmaya dön",
+  "pen.slot_off": "Araç çubuğundan kaldır",
+  "pen.slot_swap": "Şununla değiştir…",
+  "pen.more_stamps": "Daha fazla damga…",
+  "pen.star_hint": "☆: araç çubuğuna (doluysa en az kullanılan çıkar); simge: hemen kullan",
+  "pen.library": "Simge kitaplığı (tüm araçlar ve damgalar)",
+  "pen.more": "Diğer ayarlar",
+  "pen.end_short": "Bitir",
+  "pen.fold": "Araç çubuğunu katla / aç",
+  "pen.add_slot": "Sık kullanılanı ekle",
+  "pen.type_hint": "Ctrl+Enter veya başka yere tıkla: bitti · Esc: iptal",
+  "pen.slot_replaced": "“{name}” araç çubuğundan çıkarıldı"
 }

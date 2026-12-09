@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../../services/annotations.dart' show Bubbles, CandleKind;
 import '../../services/pen_controls.dart';
 import '../../services/pen_overlay.dart';
+import '../../services/pen_slots.dart';
 import '../../services/stamp_library.dart';
 import '../../services/win_screen.dart';
 import '../app_nav.dart';
@@ -570,6 +571,8 @@ class PenSession {
       if (ctx != null) ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(tr('pen.missing'))));
       return false;
     }
+    // The helper's own toolbar: up at once, Keepnear's window untouched.
+    if (await _startNative()) return true;
     // The floating panel: LocalRoll stays as it is (and can be drawn on).
     if (FloatPanel.wanted && await _startFloating()) return true;
     _saved = WinScreen.ownPlaceRect();
@@ -595,6 +598,139 @@ class PenSession {
 
   /// The tools are in the floating panel (LocalRoll's window untouched).
   bool floating = false;
+
+  /// The tools are the pen helper's own toolbar.
+  bool native = false;
+
+  Future<bool> _startNative() async {
+    final s = services;
+    if (s == null) return false;
+    final o = PenOverlay.instance;
+    if (!o.running) o.perWindow = false;
+    if (!await o.start()) return false;
+    final slots = PenSlots.instance;
+    await slots.load(s.settings.dataDir, StampLibrary.instance.recent);
+    _icons.clear();
+    o.onEnded = () {
+      if (active && native) unawaited(stop());
+    };
+    o.onBar = (w) => unawaited(_onBar(w));
+    o.onUse = slots.used;
+    await _sendSlots();
+    await _sendLibrary();
+    o.showBar(slots.place);
+    active = true;
+    native = true;
+    o.setDraw(true);
+    DiagLog.log('pen', 'drawing on the screen (own toolbar)');
+    return true;
+  }
+
+  final Set<String> _icons = {};
+
+  /// What a slot is called (stamps: their names; the rest the helper
+  /// names itself).
+  static String slotName(String id) {
+    if (id.startsWith('stamp:')) return stampName(id.substring(6));
+    if (id.startsWith('bubble') && id.length == 7) return bubbleName(int.tryParse(id.substring(6)) ?? 1);
+    if (id == 'candle') return tr('ink.tool_candle');
+    final t = EditTool.values.where((e) => e.name == id).firstOrNull;
+    return t == null ? id : InkToolbar.label(t);
+  }
+
+  /// Small pictures of the stamps among [ids], once each.
+  Future<void> _sendIcons(Iterable<String> ids) async {
+    final o = PenOverlay.instance;
+    for (final id in ids) {
+      if (!id.startsWith('stamp:') || _icons.contains(id)) continue;
+      final p = quickStamp(id.substring(6));
+      if (p == null) continue;
+      final png = await p.shape.toPng(0xFF33415C, px: 64);
+      if (png == null) continue;
+      _icons.add(id);
+      o.sendIcon(id, p.shape.aspect, png);
+    }
+  }
+
+  Future<void> _sendSlots() async {
+    final slots = PenSlots.instance.slots;
+    await _sendIcons(slots);
+    PenOverlay.instance.sendSlots([for (final id in slots) (id, id.startsWith('stamp:') ? slotName(id) : '')]);
+  }
+
+  /// Stamps for the icon library: favourites, recent, the user's own.
+  Future<void> _sendLibrary() async {
+    final lib = StampLibrary.instance;
+    final ids = <String>{
+      ...lib.favorites,
+      ...lib.recent,
+      for (final m in lib.mine) m.id,
+    }.where((id) => id != StampLibrary.candleDraw).take(30).map((id) => 'stamp:$id').toList();
+    await _sendIcons(ids);
+    PenOverlay.instance.sendLibrary([for (final id in ids) (id, slotName(id))]);
+  }
+
+  Future<void> _useStamp(PickedStamp p) async {
+    await PenOverlay.instance.setStamp(p.shape);
+    StampLibrary.instance.used(p.id);
+    PenSlots.instance.used('stamp:${p.id}');
+  }
+
+  /// The helper's toolbar asks for something.
+  Future<void> _onBar(List<String> w) async {
+    if (w.isEmpty || !native) return;
+    final o = PenOverlay.instance;
+    final slots = PenSlots.instance;
+    final arg = w.length > 1 ? w[1] : '';
+    switch (w.first) {
+      case 'end':
+        await stop();
+      case 'place':
+        if (w.length >= 5) slots.setPlace(int.parse(w[1]), int.parse(w[2]), w[3] == '1', w[4] == '1');
+      case 'stamp':
+        final p = quickStamp(arg);
+        if (p != null) await _useStamp(p);
+      case 'stamps':
+        // The whole stamp library: in Keepnear's window, then back.
+        final ctx = AppNav.instance.navigatorKey.currentContext;
+        if (ctx == null) return;
+        try {
+          await windowManager.show();
+          await windowManager.focus();
+        } catch (_) {}
+        if (!ctx.mounted) return;
+        final r = await showStampPicker(ctx);
+        if (r == null || !ctx.mounted) return;
+        if (r.id == StampLibrary.candleDraw) {
+          final c = await showCandlePanel(ctx);
+          if (c == null) return;
+          final lib = StampLibrary.instance;
+          if (c.stamp != null) {
+            await o.setStamp(c.stamp!.shape);
+          } else {
+            o.setCandle(lib.upColor, lib.downColor, c.kind ?? CandleKind.normal);
+          }
+        } else {
+          await _useStamp(r);
+        }
+        await _sendLibrary();
+      case 'pin':
+        final gone = slots.pin(arg);
+        await _sendSlots();
+        if (gone != null) o.toast(tr('pen.slot_replaced', {'name': slotName(gone)}), tr('ink.undo'));
+      case 'unpin':
+        slots.unpin(arg);
+        await _sendSlots();
+      case 'move':
+        if (w.length >= 3) slots.move(int.parse(w[1]), int.parse(w[2]));
+        await _sendSlots();
+      case 'put':
+        if (w.length >= 3) slots.put(int.parse(w[1]), w[2]);
+        await _sendSlots();
+      case 'toastact':
+        if (slots.undoPin()) await _sendSlots();
+    }
+  }
 
   Future<bool> _startFloating() async {
     final o = PenOverlay.instance;
@@ -622,6 +758,12 @@ class PenSession {
     if (!active) return;
     active = false;
     DiagLog.log('pen', 'drawing ended');
+    if (native) {
+      native = false;
+      PenOverlay.instance.onBar = null;
+      await PenOverlay.instance.stop();
+      return;
+    }
     if (floating) {
       floating = false;
       await FloatPanel.instance.stop();
@@ -635,6 +777,11 @@ class PenSession {
   /// A recording takes over (the marks and the pen stay).
   void handOver() {
     active = false;
+    if (native) {
+      // The recording has its own bar.
+      native = false;
+      PenOverlay.instance.hideBar();
+    }
     // The floating panel stays: the recording uses it.
     floating = false;
     AppNav.instance.navigatorKey.currentState?.popUntil((r) => r.settings.name != 'pen-bar');

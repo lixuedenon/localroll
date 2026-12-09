@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Espessura · preenchimento",
   "ink.quick_tools": "Ferramentas",
   "ink.to_front": "Trazer para frente",
-  "pen.quick_operate": "Voltar a usar o computador"
+  "pen.quick_operate": "Voltar a usar o computador",
+  "pen.slot_off": "Tirar da barra",
+  "pen.slot_swap": "Trocar por…",
+  "pen.more_stamps": "Mais carimbos…",
+  "pen.star_hint": "☆: na barra (cheia: sai o menos usado); ícone: usar",
+  "pen.library": "Biblioteca de ícones (ferramentas e carimbos)",
+  "pen.more": "Mais ajustes",
+  "pen.end_short": "Encerrar",
+  "pen.fold": "Recolher / abrir a barra",
+  "pen.add_slot": "Adicionar um muito usado",
+  "pen.type_hint": "Ctrl+Enter ou clique fora: pronto · Esc: cancelar",
+  "pen.slot_replaced": "“{name}” saiu da barra"
 }

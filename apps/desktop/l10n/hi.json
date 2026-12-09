@@ -2687,5 +2687,16 @@
   "ink.quick_look": "मोटाई · भराव",
   "ink.quick_tools": "टूल",
   "ink.to_front": "सबसे ऊपर लाएँ",
-  "pen.quick_operate": "कंप्यूटर चलाने पर लौटें"
+  "pen.quick_operate": "कंप्यूटर चलाने पर लौटें",
+  "pen.slot_off": "टूलबार से हटाएँ",
+  "pen.slot_swap": "इससे बदलें…",
+  "pen.more_stamps": "और स्टैम्प…",
+  "pen.star_hint": "☆ से टूलबार पर (भरा हो तो सबसे कम इस्तेमाल वाला हटेगा); आइकन से सीधे इस्तेमाल",
+  "pen.library": "आइकन लाइब्रेरी (सभी टूल और स्टैम्प)",
+  "pen.more": "और सेटिंग",
+  "pen.end_short": "समाप्त",
+  "pen.fold": "टूलबार छोटा / बड़ा करें",
+  "pen.add_slot": "अक्सर इस्तेमाल होने वाला जोड़ें",
+  "pen.type_hint": "Ctrl+Enter या कहीं और क्लिक: पूरा · Esc: रद्द",
+  "pen.slot_replaced": "“{name}” टूलबार से हटाया"
 }

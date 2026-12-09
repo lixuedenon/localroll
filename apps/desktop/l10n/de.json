@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Stärke · Füllung",
   "ink.quick_tools": "Werkzeuge",
   "ink.to_front": "Nach vorn",
-  "pen.quick_operate": "Zurück zur Computerbedienung"
+  "pen.quick_operate": "Zurück zur Computerbedienung",
+  "pen.slot_off": "Aus der Leiste nehmen",
+  "pen.slot_swap": "Ersetzen durch …",
+  "pen.more_stamps": "Weitere Stempel …",
+  "pen.star_hint": "☆: in die Leiste (voll: das seltenste fliegt raus); Symbol: gleich benutzen",
+  "pen.library": "Symbolbibliothek (alle Werkzeuge und Stempel)",
+  "pen.more": "Weitere Einstellungen",
+  "pen.end_short": "Beenden",
+  "pen.fold": "Leiste ein- / ausklappen",
+  "pen.add_slot": "Häufig benutztes hinzufügen",
+  "pen.type_hint": "Strg+Eingabe oder woanders klicken: fertig · Esc: abbrechen",
+  "pen.slot_replaced": "„{name}“ aus der Leiste genommen"
 }

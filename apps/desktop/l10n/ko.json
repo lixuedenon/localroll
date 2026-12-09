@@ -2687,5 +2687,16 @@
   "ink.quick_look": "굵기 · 채우기",
   "ink.quick_tools": "도구",
   "ink.to_front": "맨 앞으로",
-  "pen.quick_operate": "컴퓨터 조작으로 돌아가기"
+  "pen.quick_operate": "컴퓨터 조작으로 돌아가기",
+  "pen.slot_off": "도구 모음에서 빼기",
+  "pen.slot_swap": "다른 것으로 바꾸기…",
+  "pen.more_stamps": "스탬프 더 보기…",
+  "pen.star_hint": "☆을 누르면 도구 모음에 추가(가득 차면 가장 덜 쓴 것과 교체). 아이콘을 누르면 바로 사용",
+  "pen.library": "아이콘 모음(모든 도구와 스탬프)",
+  "pen.more": "설정 더 보기",
+  "pen.end_short": "끝내기",
+  "pen.fold": "도구 모음 접기 / 펼치기",
+  "pen.add_slot": "자주 쓰는 것 추가",
+  "pen.type_hint": "Ctrl+Enter 또는 다른 곳 클릭: 완료 · Esc: 취소",
+  "pen.slot_replaced": "'{name}'을(를) 뺐습니다"
 }

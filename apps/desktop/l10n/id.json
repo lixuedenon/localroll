@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Ketebalan · isian",
   "ink.quick_tools": "Alat",
   "ink.to_front": "Ke depan",
-  "pen.quick_operate": "Kembali memakai komputer"
+  "pen.quick_operate": "Kembali memakai komputer",
+  "pen.slot_off": "Lepas dari bilah",
+  "pen.slot_swap": "Ganti dengan…",
+  "pen.more_stamps": "Stempel lain…",
+  "pen.star_hint": "☆ untuk ke bilah (penuh: yang paling jarang dipakai diganti); ikon untuk langsung pakai",
+  "pen.library": "Pustaka ikon (semua alat dan stempel)",
+  "pen.more": "Pengaturan lain",
+  "pen.end_short": "Selesai",
+  "pen.fold": "Lipat / buka bilah",
+  "pen.add_slot": "Tambah yang sering dipakai",
+  "pen.type_hint": "Ctrl+Enter atau klik di tempat lain: selesai · Esc: batal",
+  "pen.slot_replaced": "“{name}” dilepas dari bilah"
 }

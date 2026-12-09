@@ -68,6 +68,41 @@ class PenOverlay extends ChangeNotifier implements PenControls {
   /// "Save as screenshot" from the right-click panel.
   void Function()? onShot;
 
+  /// The helper's own toolbar: what it asks Keepnear for ("bar …").
+  void Function(List<String> words)? onBar;
+
+  /// A tool / bubble / stamp chosen (counted for the common slots).
+  void Function(String id)? onUse;
+
+  /// The helper's own toolbar is up (drawing without recording).
+  bool barShown = false;
+
+  /// Shows the helper's own toolbar (its corner; null: by the left edge).
+  void showBar(({int x, int y, bool upright, bool small})? at) {
+    barShown = true;
+    _send(at == null ? 'bar show -99999 -99999 1 0' : 'bar show ${at.x} ${at.y} ${at.upright ? 1 : 0} ${at.small ? 1 : 0}');
+  }
+
+  static String _clean(String s) => s.replaceAll('\t', ' ').replaceAll('\n', ' ').replaceAll('|', '/');
+
+  void hideBar() {
+    barShown = false;
+    onBar = null;
+    _send('bar hide');
+  }
+
+  /// The toolbar's common slots ([names]: what each is called).
+  void sendSlots(List<(String, String)> slots) => _send('slots ${[for (final (id, name) in slots) '$id|${_clean(name)}'].join('\t')}');
+
+  /// The stamps offered in the toolbar's icon library.
+  void sendLibrary(List<(String, String)> stamps) => _send('library ${[for (final (id, name) in stamps) '$id|${_clean(name)}'].join('\t')}');
+
+  /// A stamp's small picture for the toolbar.
+  void sendIcon(String id, double aspect, List<int> png) => _send('icon $id ${aspect.toStringAsFixed(4)} ${base64Encode(png)}');
+
+  /// A short note by the toolbar ([action]: clickable, "bar toastact").
+  void toast(String text, [String action = '']) => _send('toast ${_clean(text)}\t${_clean(action)}');
+
   /// The right-click panel's names, in the helper's order (L_ numbers).
   static List<String> _labels() => [
         tr('ink.tool_pen'), tr('ink.tool_marker'), tr('ink.tool_line'), tr('ink.tool_arrow'), tr('ink.tool_arrow2'), tr('ink.tool_text'),
@@ -79,6 +114,10 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('ink.undo'), tr('ink.redo'), tr('pen.clear_page'), tr('pen.board_white'), tr('recs.pen_shot'), tr('pen.quick_operate'),
         tr('ink.edit_words'), tr('ink.duplicate'), tr('ink.to_front'), tr('ink.delete'),
         tr('ink.quick_hint'), tr('ink.quick_tools'), tr('ink.tool_bubble'), tr('ink.quick_look'),
+        tr('pen.slot_off'), tr('pen.slot_swap'), tr('pen.more_stamps'), tr('pen.star_hint'),
+        tr('screen.fade'), tr('pen.auto_return'), tr('pen.per_window'), tr('pen.board_black'), tr('pen.highlight'),
+        tr('pen.library'), tr('pen.more'), tr('pen.mode_draw'), tr('pen.end_short'), tr('pen.fold'), tr('pen.add_slot'),
+        tr('pen.type_hint'), tr('ink.tool_stamp'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
@@ -174,6 +213,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
     final p = _p;
     _p = null;
     draw = false;
+    barShown = false;
     textAt = null;
     if (p == null) return;
     try {
@@ -249,6 +289,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
           case 'tool':
             tool = v;
             draw = true;
+            onUse?.call(v);
           case 'color':
             final c = int.tryParse(v, radix: 16);
             if (c != null) color = Color(c);
@@ -261,6 +302,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
             if (parts.length < 4) {
               tool = 'bubble';
               draw = true;
+              onUse?.call('bubble$bubble');
             }
           case 'board':
             setBoard(board == 0 ? 1 : 0);
@@ -269,10 +311,26 @@ class PenOverlay extends ChangeNotifier implements PenControls {
           case 'shot':
             onShot?.call();
           case 'stamp':
-            ask = 'stamp';
-            askNo++;
+            if (barShown) {
+              onBar?.call(['stamps']);
+            } else {
+              ask = 'stamp';
+              askNo++;
+            }
+          case 'spot':
+            setHighlight(!highlight);
+          case 'fade':
+            setFade(!fade);
+          case 'autoreturn':
+            setAutoReturn(!autoReturn);
+          case 'perwindow':
+            setPerWindow(!perWindow);
+          case 'blackboard':
+            setBoard(board == 2 ? 0 : 2);
         }
         notifyListeners();
+      case 'bar':
+        onBar?.call(parts.sublist(1));
       case 'error':
         DiagLog.log('pen', line.trim());
       case 'hung':

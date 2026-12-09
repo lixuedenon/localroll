@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Độ dày · tô màu",
   "ink.quick_tools": "Công cụ",
   "ink.to_front": "Đưa lên trên cùng",
-  "pen.quick_operate": "Quay lại dùng máy tính"
+  "pen.quick_operate": "Quay lại dùng máy tính",
+  "pen.slot_off": "Bỏ khỏi thanh công cụ",
+  "pen.slot_swap": "Thay bằng…",
+  "pen.more_stamps": "Thêm con dấu…",
+  "pen.star_hint": "Bấm ☆ để đưa lên thanh (đầy thì thay cái ít dùng nhất); bấm biểu tượng để dùng ngay",
+  "pen.library": "Thư viện biểu tượng (mọi công cụ và con dấu)",
+  "pen.more": "Cài đặt khác",
+  "pen.end_short": "Kết thúc",
+  "pen.fold": "Thu gọn / mở thanh công cụ",
+  "pen.add_slot": "Thêm cái hay dùng",
+  "pen.type_hint": "Ctrl+Enter hoặc bấm chỗ khác: xong · Esc: hủy",
+  "pen.slot_replaced": "Đã bỏ “{name}” khỏi thanh"
 }

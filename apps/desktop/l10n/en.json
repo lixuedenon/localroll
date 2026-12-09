@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Size · fill",
   "ink.quick_tools": "Tools",
   "ink.to_front": "Bring to front",
-  "pen.quick_operate": "Back to using the computer"
+  "pen.quick_operate": "Back to using the computer",
+  "pen.slot_off": "Remove from toolbar",
+  "pen.slot_swap": "Replace with…",
+  "pen.more_stamps": "More stamps…",
+  "pen.star_hint": "Click ☆ to put it on the toolbar (full: the least used goes); click the icon to use it",
+  "pen.library": "Icon library (all tools and stamps)",
+  "pen.more": "More settings",
+  "pen.end_short": "End",
+  "pen.fold": "Fold / unfold the toolbar",
+  "pen.add_slot": "Add one you use often",
+  "pen.type_hint": "Ctrl+Enter or click elsewhere: done · Esc: cancel",
+  "pen.slot_replaced": "“{name}” taken off the toolbar"
 }

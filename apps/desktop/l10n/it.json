@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Spessore · riempimento",
   "ink.quick_tools": "Strumenti",
   "ink.to_front": "Porta in primo piano",
-  "pen.quick_operate": "Torna a usare il computer"
+  "pen.quick_operate": "Torna a usare il computer",
+  "pen.slot_off": "Togli dalla barra",
+  "pen.slot_swap": "Sostituisci con…",
+  "pen.more_stamps": "Altri timbri…",
+  "pen.star_hint": "☆: sulla barra (piena: esce il meno usato); icona: usalo",
+  "pen.library": "Libreria icone (strumenti e timbri)",
+  "pen.more": "Altre impostazioni",
+  "pen.end_short": "Fine",
+  "pen.fold": "Chiudi / apri la barra",
+  "pen.add_slot": "Aggiungi uno usato spesso",
+  "pen.type_hint": "Ctrl+Invio o clic altrove: fatto · Esc: annulla",
+  "pen.slot_replaced": "«{name}» tolto dalla barra"
 }

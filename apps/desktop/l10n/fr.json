@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Épaisseur · remplissage",
   "ink.quick_tools": "Outils",
   "ink.to_front": "Premier plan",
-  "pen.quick_operate": "Revenir à l'ordinateur"
+  "pen.quick_operate": "Revenir à l'ordinateur",
+  "pen.slot_off": "Retirer de la barre",
+  "pen.slot_swap": "Remplacer par…",
+  "pen.more_stamps": "Plus de tampons…",
+  "pen.star_hint": "☆ : sur la barre (pleine : le moins utilisé part) ; icône : l'utiliser",
+  "pen.library": "Bibliothèque d'icônes (outils et tampons)",
+  "pen.more": "Plus de réglages",
+  "pen.end_short": "Terminer",
+  "pen.fold": "Replier / déplier la barre",
+  "pen.add_slot": "Ajouter un outil fréquent",
+  "pen.type_hint": "Ctrl+Entrée ou clic ailleurs : terminé · Échap : annuler",
+  "pen.slot_replaced": "« {name} » retiré de la barre"
 }

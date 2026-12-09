@@ -2687,5 +2687,16 @@
   "ink.quick_look": "Grosor · relleno",
   "ink.quick_tools": "Herramientas",
   "ink.to_front": "Traer al frente",
-  "pen.quick_operate": "Volver a usar el equipo"
+  "pen.quick_operate": "Volver a usar el equipo",
+  "pen.slot_off": "Quitar de la barra",
+  "pen.slot_swap": "Cambiar por…",
+  "pen.more_stamps": "Más sellos…",
+  "pen.star_hint": "☆: a la barra (llena: sale el menos usado); icono: usarlo",
+  "pen.library": "Biblioteca de iconos (herramientas y sellos)",
+  "pen.more": "Más ajustes",
+  "pen.end_short": "Terminar",
+  "pen.fold": "Plegar / desplegar la barra",
+  "pen.add_slot": "Añadir uno de uso frecuente",
+  "pen.type_hint": "Ctrl+Intro o clic fuera: listo · Esc: cancelar",
+  "pen.slot_replaced": "«{name}» quitado de la barra"
 }
