@@ -3836,12 +3836,12 @@ LRESULT CALLBACK barProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
   }
 }
 
-void showBar(int x, int y, bool vert, bool small) {
+void showBar(int x, int y, bool vert, bool folded) {
   POINT c;
   GetCursorPos(&c);
   g_bk = dpiScaleAt(x >= -30000 ? POINT{x + 10, y + 10} : c);
   g_barVert = vert;
-  g_barSmall = small;
+  g_barSmall = folded;
   if (!g_bar) {
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof wc;
