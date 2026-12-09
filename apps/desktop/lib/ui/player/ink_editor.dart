@@ -13,9 +13,10 @@ import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
 import '../theme.dart';
 import 'ink_paint.dart';
+import 'ink_quick.dart';
 
 /// What the next press on the picture does.
-enum EditTool { pen, marker, line, arrow, rect, ellipse, text, check, cross, number, stamp, candle, select, eraser }
+enum EditTool { pen, marker, line, arrow, arrow2, rect, ellipse, bubble, text, check, cross, number, stamp, candle, select, eraser }
 
 const List<Color> inkColors = [
   Color(0xFFFF3B30), // red
@@ -71,6 +72,62 @@ class InkEditor extends ChangeNotifier {
   EditTool tool = EditTool.pen;
   Color color = inkColors.first;
   int level = 1;
+
+  /// Rectangles, ovals, bubbles: hollow / see-through / solid (Bubbles.fill*).
+  int fill = Bubbles.fillNone;
+
+  /// The next bubble's look (Bubbles.square … thought).
+  int bubbleKind = Bubbles.round;
+
+  static bool fillable(InkMark m) => m.tool == InkTool.rect || m.tool == InkTool.ellipse || m.tool == InkTool.bubble;
+
+  void setFill(int f) {
+    fill = f.clamp(0, 2);
+    final s = selected;
+    if (s != null && fillable(s) && s.fill != fill) {
+      remember();
+      s.fill = fill;
+    }
+    notifyListeners();
+  }
+
+  /// A bubble's look: the next one drawn (and the chosen bubble).
+  void setBubble(int k) {
+    bubbleKind = k.clamp(0, Bubbles.kinds - 1);
+    final s = selected;
+    if (s != null && s.tool == InkTool.bubble && s.bubble != bubbleKind) {
+      remember();
+      s.bubble = bubbleKind;
+      notifyListeners();
+      return;
+    }
+    setTool(EditTool.bubble);
+  }
+
+  /// A copy of the chosen mark, a little to the side (then chosen).
+  void duplicateSelected() {
+    final s = selected;
+    if (s == null) return;
+    remember();
+    final j = s.toJson()..['id'] = InkMark.newId();
+    final c = InkMark.fromJson(j)
+      ..dx = s.dx + 0.02
+      ..dy = s.dy + 0.02;
+    inks.add(c);
+    selectedId = c.id;
+    notifyListeners();
+  }
+
+  /// The chosen mark above all the others.
+  void toFront() {
+    final s = selected;
+    if (s == null || inks.last == s) return;
+    remember();
+    inks
+      ..remove(s)
+      ..add(s);
+    notifyListeners();
+  }
   String? selectedId;
 
   /// A text being typed (its mark).
@@ -253,8 +310,10 @@ class InkEditor extends ChangeNotifier {
         EditTool.marker => InkTool.marker,
         EditTool.line => InkTool.line,
         EditTool.arrow => InkTool.arrow,
+        EditTool.arrow2 => InkTool.arrow2,
         EditTool.rect => InkTool.rect,
         EditTool.ellipse => InkTool.ellipse,
+        EditTool.bubble => InkTool.bubble,
         EditTool.text => InkTool.text,
         EditTool.check => InkTool.check,
         EditTool.cross => InkTool.cross,
@@ -286,6 +345,8 @@ class InkEditor extends ChangeNotifier {
       times: [0],
       live: live,
       wallMs: video && !live ? _wallBase + _wall.elapsedMilliseconds : null,
+      fill: t == InkTool.rect || t == InkTool.ellipse || t == InkTool.bubble ? fill : 0,
+      bubble: t == InkTool.bubble ? bubbleKind : 0,
     );
   }
 
@@ -406,7 +467,7 @@ class InkEditor extends ChangeNotifier {
       if (straight) {
         final a = d.points.first;
         final v = at - a;
-        if (d.tool == InkTool.rect || d.tool == InkTool.ellipse) {
+        if (d.tool == InkTool.rect || d.tool == InkTool.ellipse || d.tool == InkTool.bubble) {
           final m = math.max(v.dx.abs(), v.dy.abs());
           to = a + Offset(m * v.dx.sign, m * v.dy.sign);
         } else {
@@ -457,6 +518,13 @@ class InkEditor extends ChangeNotifier {
         d.tool != InkTool.candle;
     if (!tiny) {
       remember();
+      if (d.tool == InkTool.bubble) {
+        // Its tail, down and to the left; then its words.
+        d.points = [d.points.first, d.points.last, Bubbles.defaultTip(d.points.first, d.points.last)];
+        d.times = [0, d.times.last, d.times.last];
+        typingId = d.id;
+        selectedId = d.id;
+      }
       inks.add(d);
     }
     notifyListeners();
@@ -469,7 +537,11 @@ class InkEditor extends ChangeNotifier {
     i.text = text;
     if (done) {
       typingId = null;
-      if (text.trim().isEmpty) {
+      if (i.tool == InkTool.bubble) {
+        // A bubble stays, words or not.
+        i.text = text.trim().isEmpty ? null : text;
+        selectedId = i.id;
+      } else if (text.trim().isEmpty) {
         inks.remove(i);
       } else {
         // Typed: chosen, like any other mark (move, corners, turn knob).
@@ -532,7 +604,7 @@ class InkEditor extends ChangeNotifier {
 }
 
 /// What a drag on a selected mark does.
-enum _Drag { none, draw, erase, move, scale, rotate, candle }
+enum _Drag { none, draw, erase, move, scale, rotate, candle, tail }
 
 /// The marks over a picture; with an [editor], drawing on it too. Sits
 /// exactly on the picture (same size), so marks stay put when zooming.
@@ -767,7 +839,20 @@ class _InkLayerState extends State<InkLayer> {
 
   void _down(PointerDownEvent e, Size s) {
     final ed = widget.editor;
-    if (ed == null || e.buttons != kPrimaryButton) return;
+    if (ed == null) return;
+    // Right button: the quick panel (on a mark: what to do with it).
+    if (e.buttons == kSecondaryButton && _drag == _Drag.none) {
+      if (ed.notingId != null) _saveNote();
+      if (_textFor != null) {
+        _textFocus.unfocus();
+        _endTyping();
+      }
+      final hit = ed.topAt(e.localPosition, s);
+      if (hit != null) ed.select(hit.id);
+      unawaited(showInkQuick(context, e.position, ed, onMark: hit != null, onEdit: hit == null ? null : () => _editWords(hit)));
+      return;
+    }
+    if (e.buttons != kPrimaryButton) return;
     // The words box is above this layer: clicks on it never come here.
     // Clicked elsewhere with the box open: the words kept, the box closed,
     // and that click does nothing else.
@@ -815,11 +900,27 @@ class _InkLayerState extends State<InkLayer> {
         }
       }
     }
+    // A selected bubble: its tail's tip.
+    final sb = ed.selected;
+    final tip = sb == null ? null : InkGeometry.tailTip(sb, s);
+    if (sb != null && tip != null && (tip - p).distance < 10 && !twice) {
+      ed.remember();
+      _drag = _Drag.tail;
+      return;
+    }
     final picked = _justPicked;
     _justPicked = null;
     if (twice || heldBack) {
       if (made != null) ed.dropMade(made);
       final hit = ed.topAt(p, s);
+      // A double-click on a bubble: its words.
+      if (hit != null && hit.tool == InkTool.bubble) {
+        ed.select(hit.id);
+        _drag = _Drag.none;
+        _lastDown = DateTime(0);
+        _editWords(hit);
+        return;
+      }
       // A double-click on a number: its words.
       if (hit != null && hit.tool == InkTool.number) {
         ed.select(hit.id);
@@ -945,6 +1046,14 @@ class _InkLayerState extends State<InkLayer> {
     ));
   }
 
+  /// Words of a text or bubble changed in place.
+  void _editWords(InkMark m) {
+    final ed = widget.editor;
+    if (ed == null || (m.tool != InkTool.text && m.tool != InkTool.bubble)) return;
+    ed.editText(m);
+    _startTyping();
+  }
+
   void _finishTyping() {
     _textFocus.unfocus();
     _endTyping();
@@ -985,7 +1094,7 @@ class _InkLayerState extends State<InkLayer> {
       case _Drag.scale:
         final sel = ed.selected, st = _start;
         if (sel == null || st == null) return;
-        final c = InkGeometry.box(st, s).center + Offset(st.dx * s.width, st.dy * s.height);
+        final c = InkGeometry.pivot(st, s) + Offset(st.dx * s.width, st.dy * s.height);
         final d0 = (_from - c).distance;
         if (d0 < 1) return;
         sel.scale = (st.scale * (p - c).distance / d0).clamp(0.1, 20.0);
@@ -993,13 +1102,19 @@ class _InkLayerState extends State<InkLayer> {
       case _Drag.rotate:
         final sel = ed.selected, st = _start;
         if (sel == null || st == null) return;
-        final c = InkGeometry.box(st, s).center + Offset(st.dx * s.width, st.dy * s.height);
+        final c = InkGeometry.pivot(st, s) + Offset(st.dx * s.width, st.dy * s.height);
         final a0 = math.atan2(_from.dy - c.dy, _from.dx - c.dx);
         final a1 = math.atan2(p.dy - c.dy, p.dx - c.dx);
         var r = st.rotation + a1 - a0;
         // Shift: in steps of 15°.
         if (HardwareKeyboard.instance.isShiftPressed) r = (r / (math.pi / 12)).round() * (math.pi / 12);
         sel.rotation = r;
+        ed.touched();
+      case _Drag.tail:
+        final sel = ed.selected;
+        if (sel == null || sel.points.length < 3) return;
+        final q = InkGeometry.untransform(sel, s, p);
+        sel.points[2] = Offset(q.dx / s.width, q.dy / s.height);
         ed.touched();
       case _Drag.candle:
         final sel = ed.selected;
@@ -1030,6 +1145,8 @@ class _InkLayerState extends State<InkLayer> {
     if (_drag == _Drag.draw && ed0 != null) {
       final made = ed0.drawing?.id;
       ed0.end();
+      // A new bubble: its words straight away.
+      if (ed0.typingId != null && ed0.typingId == made) _startTyping();
       // A click (no drag) on a mark already there: choose it, no dot.
       final on = _clickOn;
       if (on != null && !_clickMoved && ed0.inks.any((i) => i.id == on.id)) {
@@ -1056,6 +1173,45 @@ class _InkLayerState extends State<InkLayer> {
     if (ed == null || id == null) return const SizedBox.shrink();
     final i = ed.inks.where((x) => x.id == id).firstOrNull;
     if (i == null || i.points.isEmpty) return const SizedBox.shrink();
+    if (i.tool == InkTool.bubble && i.points.length >= 2) {
+      // Over the bubble's box, the words in its middle.
+      final c = InkGeometry.transform(i, s, InkGeometry.pivot(i, s));
+      final r = Bubbles.body([InkGeometry.px(i.points[0], s), InkGeometry.px(i.points[1], s)]);
+      final w = math.max(160.0, r.width * i.scale), h = math.max(44.0, r.height * i.scale);
+      return Positioned(
+        left: c.dx - w / 2,
+        top: c.dy - h / 2,
+        width: w,
+        height: h,
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.enter, control: true): _finishTyping,
+            const SingleActivator(LogicalKeyboardKey.escape): _finishTyping,
+          },
+          child: TextField(
+            controller: _text,
+            focusNode: _textFocus,
+            autofocus: true,
+            maxLines: null,
+            expands: true,
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center,
+            onChanged: (t) => ed.setText(id, t),
+            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, height: 1.2),
+            cursorColor: Colors.white,
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: const Color(0x99000000),
+              contentPadding: const EdgeInsets.all(6),
+              hintText: tr('ink.bubble_words'),
+              hintStyle: const TextStyle(color: Colors.white54, fontSize: 14),
+              border: OutlineInputBorder(borderSide: BorderSide(color: Color(i.color))),
+            ),
+          ),
+        ),
+      );
+    }
     final at = InkGeometry.transform(i, s, InkGeometry.px(i.points.first, s));
     final fs = InkGeometry.stampSize(i, s) * i.scale;
     return Positioned(
@@ -1174,6 +1330,8 @@ class _InkLayerState extends State<InkLayer> {
 MouseCursor? inkCursor(InkEditor ed, Offset p, Size s) {
   final sel = ed.selected;
   if (sel != null) {
+    final tip = InkGeometry.tailTip(sel, s);
+    if (tip != null && (p - tip).distance < 10) return SystemMouseCursors.grab;
     if ((p - InkPainter.rotateKnob(sel, s)).distance < 12 && !Candles.noTurn(sel)) return SystemMouseCursors.move;
     final cs = InkGeometry.corners(sel, s);
     if (cs.length == 4) {
@@ -1284,8 +1442,10 @@ class InkToolbar extends StatelessWidget {
         EditTool.marker => Icons.border_color_rounded,
         EditTool.line => Icons.horizontal_rule_rounded,
         EditTool.arrow => Icons.north_east_rounded,
+        EditTool.arrow2 => Icons.swap_horiz_rounded,
         EditTool.rect => Icons.crop_square_rounded,
         EditTool.ellipse => Icons.circle_outlined,
+        EditTool.bubble => Icons.chat_bubble_outline_rounded,
         EditTool.text => Icons.text_fields_rounded,
         EditTool.check => Icons.check_rounded,
         EditTool.cross => Icons.close_rounded,
@@ -1331,12 +1491,37 @@ class InkToolbar extends StatelessWidget {
     ];
   }
 
+  /// The five bubbles, by the button.
+  Future<void> _pickBubble(BuildContext context) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final at = box == null ? Offset.zero : box.localToGlobal(Offset.zero);
+    final k = await showMenu<int>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy + 44, at.dx + 1, at.dy + 45),
+      items: [
+        for (var k = 0; k < Bubbles.kinds; k++)
+          PopupMenuItem<int>(
+            value: k,
+            height: 40,
+            child: Row(children: [
+              BubbleIcon(kind: k, color: const Color(0xFF33415C)),
+              const SizedBox(width: 10),
+              Text(bubbleName(k)),
+            ]),
+          ),
+      ],
+    );
+    if (k != null) editor.setBubble(k);
+  }
+
   Widget _tool(BuildContext context, EditTool t) {
     final on = editor.tool == t;
     return IconButton(
       tooltip: label(t),
       onPressed: () {
-        if (t == EditTool.stamp) {
+        if (t == EditTool.bubble) {
+          unawaited(_pickBubble(context));
+        } else if (t == EditTool.stamp) {
           unawaited(pickStampInto(context, editor));
         } else if (t == EditTool.candle) {
           unawaited(pickCandleInto(context, editor));
@@ -1402,6 +1587,24 @@ class InkToolbar extends StatelessWidget {
                   decoration: BoxDecoration(color: editor.level == l ? LrColors.safelight : Colors.white70, shape: BoxShape.circle),
                 ),
               ),
+            PopupMenuButton<int>(
+              tooltip: tr('ink.fill'),
+              onSelected: editor.setFill,
+              itemBuilder: (_) => [
+                for (var f = 0; f < 3; f++)
+                  PopupMenuItem<int>(
+                    value: f,
+                    height: 36,
+                    child: Row(children: [
+                      FillIcon(fill: f, color: editor.color),
+                      const SizedBox(width: 10),
+                      Text(fillName(f)),
+                      if (editor.fill == f) ...[const SizedBox(width: 10), const Icon(Icons.check_rounded, size: 18)],
+                    ]),
+                  ),
+              ],
+              child: Padding(padding: const EdgeInsets.all(8), child: FillIcon(fill: editor.fill, color: Colors.white)),
+            ),
             const SizedBox(width: 6),
             IconButton(
               tooltip: tr('ink.undo'),

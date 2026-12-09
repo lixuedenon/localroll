@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'bubble.dart';
 import 'candle.dart';
 import 'ink_mark.dart';
 import 'note.dart';
@@ -54,17 +55,36 @@ class InkGeometry {
         return i.shape?.fit(b) ?? b;
       case InkTool.candle:
         return Candles.box(i, s);
+      case InkTool.bubble:
+        if (i.points.length < 2) return Rect.fromCenter(center: p0, width: 1, height: 1);
+        final pts = [for (final p in i.points) px(p, s)];
+        final r = Bubbles.body(pts);
+        var b = r;
+        if (pts.length >= 3) b = b.expandToInclude(Rect.fromCenter(center: pts[2], width: 1, height: 1));
+        final m = math.min(r.width, r.height);
+        return b.inflate(lineWidth(i, s) / 2 + (i.bubble == Bubbles.cloud ? m * 0.1 : 0) + 2);
       default:
         final b = i.bounds;
         final r = Rect.fromLTRB(b.left * s.width, b.top * s.height, b.right * s.width, b.bottom * s.height);
         final w = lineWidth(i, s) * (i.tool == InkTool.marker ? 3 : 1);
-        return r.inflate(w / 2 + (i.tool == InkTool.arrow ? w * 2 : 0));
+        return r.inflate(w / 2 + (i.tool == InkTool.arrow || i.tool == InkTool.arrow2 ? w * 2 : 0));
     }
   }
 
+  /// What a mark turns and grows around: its box's middle (a bubble: its
+  /// body's, so dragging the tail does not shift it).
+  static Offset pivot(InkMark i, Size s) {
+    if (i.tool == InkTool.bubble && i.points.length >= 2) return Bubbles.body([px(i.points[0], s), px(i.points[1], s)]).center;
+    return box(i, s).center;
+  }
+
+  /// A bubble's tail tip on screen (null: not a bubble).
+  static Offset? tailTip(InkMark i, Size s) =>
+      i.tool == InkTool.bubble && i.points.length >= 3 ? transform(i, s, px(i.points[2], s)) : null;
+
   /// Pixel position of a point of the mark after moving / resizing / turning.
   static Offset transform(InkMark i, Size s, Offset p) {
-    final c = box(i, s).center;
+    final c = pivot(i, s);
     final v = (p - c) * i.scale;
     final cs = math.cos(i.rotation), sn = math.sin(i.rotation);
     return c + Offset(v.dx * cs - v.dy * sn, v.dx * sn + v.dy * cs) + Offset(i.dx * s.width, i.dy * s.height);
@@ -72,7 +92,7 @@ class InkGeometry {
 
   /// The other way: a pixel on screen into the mark's own (unmoved) space.
   static Offset untransform(InkMark i, Size s, Offset p) {
-    final c = box(i, s).center;
+    final c = pivot(i, s);
     final v = p - c - Offset(i.dx * s.width, i.dy * s.height);
     final cs = math.cos(-i.rotation), sn = math.sin(-i.rotation);
     final r = Offset(v.dx * cs - v.dy * sn, v.dx * sn + v.dy * cs);
@@ -113,12 +133,21 @@ class InkGeometry {
       case InkTool.marker:
       case InkTool.line:
       case InkTool.arrow:
-        return _polyDist(q, pts) <= w;
+      case InkTool.arrow2:
+        return _polyDist(q, [pts.first, pts.last]) <= w;
+      case InkTool.bubble:
+        return box(i, s).inflate(slop).contains(q);
       case InkTool.rect:
         final r = Rect.fromPoints(pts.first, pts.last);
+        if (i.fill != Bubbles.fillNone && r.inflate(w).contains(q)) return true;
         return _polyDist(q, [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft, r.topLeft]) <= w;
       case InkTool.ellipse:
         final r = Rect.fromPoints(pts.first, pts.last);
+        if (i.fill != Bubbles.fillNone && r.width > 0 && r.height > 0) {
+          final d = q - r.center;
+          final e = (d.dx / (r.width / 2)) * (d.dx / (r.width / 2)) + (d.dy / (r.height / 2)) * (d.dy / (r.height / 2));
+          if (e <= 1) return true;
+        }
         final ring = [
           for (var k = 0; k <= 48; k++)
             Offset(r.center.dx + r.width / 2 * math.cos(k * math.pi / 24), r.center.dy + r.height / 2 * math.sin(k * math.pi / 24)),
@@ -140,7 +169,7 @@ class InkGeometry {
   static void paint(Canvas c, Size s, InkMark i, {int? upto}) {
     if (i.points.isEmpty) return;
     if (upto != null && upto < 0) return;
-    final center = box(i, s).center;
+    final center = pivot(i, s);
     c.save();
     c.translate(center.dx + i.dx * s.width, center.dy + i.dy * s.height);
     c.rotate(i.rotation);
@@ -164,6 +193,7 @@ class InkGeometry {
         return p.sublist(0, n);
       case InkTool.line:
       case InkTool.arrow:
+      case InkTool.arrow2:
       case InkTool.rect:
       case InkTool.ellipse:
         final f = i.drawMs <= 0 ? 1.0 : (upto / i.drawMs).clamp(0.0, 1.0);
@@ -206,20 +236,57 @@ class InkGeometry {
       case InkTool.line:
         c.drawLine(pts.first, pts.last, _stroke(i, w));
       case InkTool.arrow:
+      case InkTool.arrow2:
         final a = pts.first, b = pts.last;
         c.drawLine(a, b, _stroke(i, w));
-        final ang = math.atan2(b.dy - a.dy, b.dx - a.dx);
         final head = math.max(10.0, w * 4);
-        final path = Path()
-          ..moveTo(b.dx, b.dy)
-          ..lineTo(b.dx - head * math.cos(ang - 0.45), b.dy - head * math.sin(ang - 0.45))
-          ..lineTo(b.dx - head * math.cos(ang + 0.45), b.dy - head * math.sin(ang + 0.45))
-          ..close();
-        c.drawPath(path, Paint()..color = Color(i.color));
+        void tip(Offset from, Offset to) {
+          final ang = math.atan2(to.dy - from.dy, to.dx - from.dx);
+          final path = Path()
+            ..moveTo(to.dx, to.dy)
+            ..lineTo(to.dx - head * math.cos(ang - 0.45), to.dy - head * math.sin(ang - 0.45))
+            ..lineTo(to.dx - head * math.cos(ang + 0.45), to.dy - head * math.sin(ang + 0.45))
+            ..close();
+          c.drawPath(path, Paint()..color = Color(i.color));
+        }
+
+        if ((b - a).distance > 0.5) {
+          tip(a, b);
+          if (i.tool == InkTool.arrow2) tip(b, a);
+        }
       case InkTool.rect:
-        c.drawRect(Rect.fromPoints(pts.first, pts.last), _stroke(i, w));
+        final r = Rect.fromPoints(pts.first, pts.last);
+        final f = Bubbles.fillPaint(i);
+        if (f != null) c.drawRect(r, f);
+        c.drawRect(r, _stroke(i, w));
       case InkTool.ellipse:
-        c.drawOval(Rect.fromPoints(pts.first, pts.last), _stroke(i, w));
+        final r = Rect.fromPoints(pts.first, pts.last);
+        final f = Bubbles.fillPaint(i);
+        if (f != null) c.drawOval(r, f);
+        c.drawOval(r, _stroke(i, w));
+      case InkTool.bubble:
+        if (pts.length < 2) return;
+        final r = Bubbles.body(pts);
+        if (r.width < 1 || r.height < 1) return;
+        final tip = pts.length >= 3 ? pts[2] : r.center;
+        final dots = <Rect>[];
+        final o = Bubbles.outline(r, i.bubble, tip, dots: dots);
+        final f = Bubbles.fillPaint(i);
+        final st = _stroke(i, w);
+        if (f != null) {
+          c.drawPath(o, f);
+          for (final d in dots) {
+            c.drawOval(d, f);
+          }
+        }
+        c.drawPath(o, st);
+        for (final d in dots) {
+          c.drawOval(d, st);
+        }
+        if ((i.text ?? '').trim().isNotEmpty) {
+          final tp = Bubbles.words(i, r);
+          tp.paint(c, r.center - Offset(tp.width / 2, tp.height / 2));
+        }
       case InkTool.text:
         textPainter(i, s).paint(c, pts.first);
       case InkTool.check:
@@ -338,6 +405,14 @@ class InkPainter extends CustomPainter {
             ..drawCircle(p, 5, red)
             ..drawCircle(p, 5, line);
         }
+      }
+      // A bubble: its tail's tip can be dragged.
+      final tip = InkGeometry.tailTip(sel, size);
+      if (tip != null) {
+        final orange = Paint()..color = const Color(0xFFFFB020);
+        canvas
+          ..drawCircle(tip, 7, orange)
+          ..drawCircle(tip, 7, line);
       }
       final top = (c[0] + c[1]) / 2;
       final knob = rotateKnob(sel, size);

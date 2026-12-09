@@ -3,6 +3,7 @@
 /// one format for the desktop player, the screen pen and the phone.
 library;
 
+export 'src/bubble.dart';
 export 'src/candle.dart';
 export 'src/ink_mark.dart';
 export 'src/ink_paint.dart';

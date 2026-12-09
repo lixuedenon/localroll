@@ -25,6 +25,17 @@ abstract class PenControls implements Listenable {
   bool get penDraws;
   int get toggleKey;
   bool get perWindow;
+
+  /// Rectangles, ovals, bubbles: 0 hollow, 1 see-through, 2 solid.
+  int get fill;
+
+  /// The next bubble's look (0 square … 4 thought).
+  int get bubble;
+
+  /// The right-click panel asked the toolbar for something only it can do
+  /// ([ask]: 'stamp'): counted up each time.
+  int get askNo;
+  String get ask;
   ({int x, int y})? get textAt;
 
   /// The words already there when a text is being changed ('' for new).
@@ -50,6 +61,10 @@ abstract class PenControls implements Listenable {
   void setAutoReturn(bool on);
   void setPenDraws(bool on);
   void setPerWindow(bool on);
+  void setFill(int f);
+
+  /// A bubble's look; its tool then.
+  void setBubble(int k);
   void setToggleKey(int vk);
   void putText(String words);
 }

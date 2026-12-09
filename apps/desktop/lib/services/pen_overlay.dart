@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:localroll_ink/localroll_ink.dart' show CandleKind, StampShape;
 
+import '../l10n/l10n.dart';
 import 'pen_controls.dart';
 import 'win_screen.dart';
 import 'child_procs.dart';
@@ -54,6 +55,31 @@ class PenOverlay extends ChangeNotifier implements PenControls {
 
   /// Marks follow program windows (else one layer for the whole screen).
   bool perWindow = false;
+
+  @override
+  int fill = 0;
+  @override
+  int bubble = 1;
+  @override
+  int askNo = 0;
+  @override
+  String ask = '';
+
+  /// "Save as screenshot" from the right-click panel.
+  void Function()? onShot;
+
+  /// The right-click panel's names, in the helper's order (L_ numbers).
+  static List<String> _labels() => [
+        tr('ink.tool_pen'), tr('ink.tool_marker'), tr('ink.tool_line'), tr('ink.tool_arrow'), tr('ink.tool_arrow2'), tr('ink.tool_text'),
+        tr('ink.tool_number'), tr('ink.tool_check'), tr('ink.tool_cross'), tr('ink.tool_rect'), tr('ink.tool_ellipse'),
+        tr('ink.tool_select'), tr('ink.tool_eraser'), tr('ink.tool_stamp'), tr('ink.tool_candle'),
+        tr('ink.bubble_square'), tr('ink.bubble_round'), tr('ink.bubble_cloud'), tr('ink.bubble_oval'), tr('ink.bubble_thought'),
+        tr('ink.color'), tr('ink.size_small'), tr('ink.size_medium'), tr('ink.size_large'),
+        tr('ink.fill_none'), tr('ink.fill_half'), tr('ink.fill_solid'),
+        tr('ink.undo'), tr('ink.redo'), tr('pen.clear_page'), tr('pen.board_white'), tr('recs.pen_shot'), tr('pen.quick_operate'),
+        tr('ink.edit_words'), tr('ink.duplicate'), tr('ink.to_front'), tr('ink.delete'),
+        tr('ink.quick_hint'), tr('ink.quick_tools'), tr('ink.tool_bubble'), tr('ink.quick_look'),
+      ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
   ({int x, int y})? textAt;
@@ -105,6 +131,9 @@ class PenOverlay extends ChangeNotifier implements PenControls {
       _send('pendraw ${penDraws ? 1 : 0}');
       _send('togglekey $toggleKey');
       _send('pages ${perWindow ? 'window' : 'screen'}');
+      _send('fill $fill');
+      _send('bubble $bubble');
+      _send('labels ${[for (final l in _labels()) l.replaceAll('\t', ' ').replaceAll('\n', ' ')].join('\t')}');
       // The helper checks Keepnear answers (else it lets go of the mouse).
       watch([(WinScreen.ownWindow(), 5000)]);
       _beat?.cancel();
@@ -213,6 +242,37 @@ class PenOverlay extends ChangeNotifier implements PenControls {
           textWords = (m.group(4) ?? '').replaceAll('\u2028', '\n');
           notifyListeners();
         }
+      case 'quick':
+        // Chosen on the right-click panel (the helper did it already).
+        final v = parts.length > 2 ? parts[2] : '';
+        switch (parts.length > 1 ? parts[1] : '') {
+          case 'tool':
+            tool = v;
+            draw = true;
+          case 'color':
+            final c = int.tryParse(v, radix: 16);
+            if (c != null) color = Color(c);
+          case 'level':
+            level = int.tryParse(v) ?? level;
+          case 'fill':
+            fill = int.tryParse(v) ?? fill;
+          case 'bubble':
+            bubble = int.tryParse(v) ?? bubble;
+            if (parts.length < 4) {
+              tool = 'bubble';
+              draw = true;
+            }
+          case 'board':
+            setBoard(board == 0 ? 1 : 0);
+          case 'operate':
+            draw = false;
+          case 'shot':
+            onShot?.call();
+          case 'stamp':
+            ask = 'stamp';
+            askNo++;
+        }
+        notifyListeners();
       case 'error':
         DiagLog.log('pen', line.trim());
       case 'hung':
@@ -336,6 +396,20 @@ class PenOverlay extends ChangeNotifier implements PenControls {
     perWindow = on;
     _send('pages ${on ? 'window' : 'screen'}');
     notifyListeners();
+  }
+
+  @override
+  void setFill(int f) {
+    fill = f.clamp(0, 2);
+    _send('fill $fill');
+    notifyListeners();
+  }
+
+  @override
+  void setBubble(int k) {
+    bubble = k.clamp(0, 4);
+    _send('bubble $bubble');
+    setTool('bubble');
   }
 
   void setToggleKey(int vk) {

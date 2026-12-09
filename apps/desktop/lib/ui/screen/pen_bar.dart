@@ -9,13 +9,14 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../app_services.dart';
 import '../../l10n/l10n.dart';
-import '../../services/annotations.dart' show CandleKind;
+import '../../services/annotations.dart' show Bubbles, CandleKind;
 import '../../services/pen_controls.dart';
 import '../../services/pen_overlay.dart';
 import '../../services/stamp_library.dart';
 import '../../services/win_screen.dart';
 import '../app_nav.dart';
 import '../player/ink_editor.dart';
+import '../player/ink_quick.dart';
 import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
 import '../theme.dart';
@@ -54,6 +55,19 @@ class _PenToolbarState extends State<PenToolbar> {
   final FocusNode _wordsFocus = FocusNode();
 
   PenControls get o => widget.controls ?? PenOverlay.instance;
+
+  /// The last ask from the right-click panel acted on.
+  late int _askSeen = o.askNo;
+
+  void _asked() {
+    if (o.askNo == _askSeen) return;
+    _askSeen = o.askNo;
+    if (o.ask == 'stamp') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_pickStamp());
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -149,7 +163,7 @@ class _PenToolbarState extends State<PenToolbar> {
   /// A row of tools in one list entry (tapped: chosen, the list closes).
   PopupMenuEntry<T> _tiles<T>(List<(Widget, String, VoidCallback, bool)> tiles) => _Tiles<T>(tiles: tiles);
 
-  static const _shapes = [EditTool.line, EditTool.arrow, EditTool.rect, EditTool.ellipse];
+  static const _shapes = [EditTool.line, EditTool.arrow, EditTool.arrow2, EditTool.rect, EditTool.ellipse];
   static const _marks = [EditTool.check, EditTool.cross, EditTool.number];
 
   /// The tool shown for a group: the one in use if it is in it, else the
@@ -160,6 +174,19 @@ class _PenToolbarState extends State<PenToolbar> {
         _tiles([
           for (final t in g)
             (Icon(InkToolbar.icon(t), size: 20, color: o.tool == t.name ? Colors.white : _ink), InkToolbar.label(t), () => o.setTool(t.name), o.draw && o.tool == t.name),
+        ]),
+      ]);
+
+  /// The five bubbles.
+  Future<void> _bubbles(Rect at) => _menu<void>(at, [
+        _tiles([
+          for (var k = 0; k < Bubbles.kinds; k++)
+            (
+              BubbleIcon(kind: k, color: o.draw && o.tool == 'bubble' && o.bubble == k ? Colors.white : _ink),
+              bubbleName(k),
+              () => o.setBubble(k),
+              o.draw && o.tool == 'bubble' && o.bubble == k,
+            ),
         ]),
       ]);
 
@@ -206,6 +233,10 @@ class _PenToolbarState extends State<PenToolbar> {
               () => o.setLevel(l),
               o.level == l,
             ),
+        ]),
+        // Rectangles, ovals, bubbles: hollow / see-through / solid.
+        _tiles([
+          for (var f = 0; f < 3; f++) (FillIcon(fill: f, color: o.fill == f ? Colors.white : _ink, size: 18), fillName(f), () => o.setFill(f), o.fill == f),
         ]),
       ]);
 
@@ -357,12 +388,20 @@ class _PenToolbarState extends State<PenToolbar> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([o, StampLibrary.instance]),
         builder: (context, _) {
+          _asked();
           bool on(EditTool t) => o.draw && o.tool == t.name;
           final shape = _shown(_shapes), mark = _shown(_marks);
           final tools = <Widget>[
             _btn(InkToolbar.icon(EditTool.pen), InkToolbar.label(EditTool.pen), () => o.setTool(EditTool.pen.name), on: on(EditTool.pen)),
             _btn(InkToolbar.icon(EditTool.marker), InkToolbar.label(EditTool.marker), () => o.setTool(EditTool.marker.name), on: on(EditTool.marker)),
             _group(InkToolbar.icon(shape), tr('pen.shapes'), _shapes.any(on), (r) => _pickFrom(r, _shapes)),
+            _group(
+              Icons.chat_bubble_outline_rounded,
+              InkToolbar.label(EditTool.bubble),
+              on(EditTool.bubble),
+              _bubbles,
+              child: BubbleIcon(kind: o.bubble, color: on(EditTool.bubble) ? Colors.white : _ink),
+            ),
             _btn(InkToolbar.icon(EditTool.text), InkToolbar.label(EditTool.text), () => o.setTool(EditTool.text.name), on: on(EditTool.text)),
             _group(InkToolbar.icon(mark), tr('pen.marks'), _marks.any(on), (r) => _pickFrom(r, _marks)),
             _group(InkToolbar.icon(EditTool.stamp), InkToolbar.label(EditTool.stamp), on(EditTool.stamp) || on(EditTool.candle), _stamps),
@@ -489,6 +528,20 @@ class PenSession {
   static void prepareHelper({required bool recording}) {
     final o = PenOverlay.instance;
     o.noteText = (tr('pen.hung_text'), tr('pen.hung_reopen'), tr('pen.hung_end'));
+    // "Save as screenshot" from the right-click panel.
+    o.onShot = () {
+      final s = PenSession.instance.services;
+      if (s == null) return;
+      unawaited(savePenShot(s).then((f) {
+        final msg = f == null ? tr('ink.shot_failed') : tr('recs.pen_saved');
+        if (FloatPanel.instance.running) {
+          FloatPanel.instance.toast(msg);
+        } else {
+          final ctx = AppNav.instance.navigatorKey.currentContext;
+          if (ctx != null) ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(msg)));
+        }
+      }));
+    };
     o.onHung = (what) {
       if (recording) {
         final r = ScreenRecorder.instance;

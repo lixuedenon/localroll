@@ -794,6 +794,8 @@ class ScreenRecorder extends ChangeNotifier {
       rotation: (j['r'] as num? ?? 0).toDouble() * math.pi / 180,
       shape: shape,
       color2: tool == InkTool.candle ? (j['c2'] as num?)?.toInt() : null,
+      fill: (j['f'] as num?)?.toInt() ?? 0,
+      bubble: (j['b'] as num?)?.toInt() ?? 0,
     );
   }
 

@@ -5,7 +5,7 @@ import 'dart:ui' show Offset, Rect;
 import 'stamp.dart';
 
 /// What one mark on a picture is.
-enum InkTool { pen, marker, line, arrow, rect, ellipse, text, check, cross, number, stamp, candle }
+enum InkTool { pen, marker, line, arrow, rect, ellipse, text, check, cross, number, stamp, candle, arrow2, bubble }
 
 /// One mark: a stroke, a shape, a word, a tick… Stored as lines and
 /// points, 0–1 of the picture's width / height, so it fits the picture at
@@ -31,7 +31,17 @@ class InkMark {
     this.shape,
     this.color2,
     this.note,
+    this.fill = 0,
+    this.bubble = 0,
   }) : times = times ?? [];
+
+  /// Rectangles, ovals, bubbles: 0 hollow, 1 see-through, 2 solid.
+  int fill;
+
+  /// A bubble's look (see Bubbles): square, round, cloud, oval, thought.
+  /// [points]: two corners of its box, then the tail's tip; [text]: its
+  /// words.
+  int bubble;
 
   /// A number's content: shown when the pointer is on it.
   String? note;
@@ -102,6 +112,8 @@ class InkMark {
         if (shape != null) 'sh': shape!.toJson(),
         'c2': ?color2,
         if (note != null && note!.isNotEmpty) 'note': note,
+        if (fill != 0) 'f': fill,
+        if (bubble != 0) 'b': bubble,
       };
 
   static double _r(double v) => (v * 100000).roundToDouble() / 100000;
@@ -128,6 +140,8 @@ class InkMark {
       shape: j['sh'] is Map ? StampShape.fromJson((j['sh'] as Map).cast<String, dynamic>()) : null,
       color2: (j['c2'] as num?)?.toInt(),
       note: j['note'] as String?,
+      fill: (j['f'] as num?)?.toInt() ?? 0,
+      bubble: (j['b'] as num?)?.toInt() ?? 0,
     );
   }
 

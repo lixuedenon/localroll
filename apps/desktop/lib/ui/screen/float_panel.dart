@@ -208,6 +208,10 @@ class FloatPanel {
       'penDraws': o.penDraws,
       'toggleKey': o.toggleKey,
       'perWindow': o.perWindow,
+      'fill': o.fill,
+      'bubble': o.bubble,
+      'askNo': o.askNo,
+      'ask': o.ask,
       if (o.textAt != null) 'textAt': [o.textAt!.x, o.textAt!.y],
       if (o.textAt != null) 'textWords': o.textWords,
       if (mode == 'record') ...{
@@ -296,6 +300,10 @@ class FloatPanel {
         o.setPenDraws(v == true);
       case 'perwindow':
         o.setPerWindow(v == true);
+      case 'fill':
+        o.setFill((v as num).toInt());
+      case 'bubble':
+        o.setBubble((v as num).toInt());
       case 'togglekey':
         final vk = (v as num).toInt();
         o.setToggleKey(vk);
@@ -514,6 +522,14 @@ class RemotePen extends ChangeNotifier implements PenControls {
   ({int x, int y})? textAt;
   @override
   String textWords = '';
+  @override
+  int fill = 0;
+  @override
+  int bubble = 1;
+  @override
+  int askNo = 0;
+  @override
+  String ask = '';
 
   void _onLine(String line) {
     Map<String, dynamic> m;
@@ -544,6 +560,10 @@ class RemotePen extends ChangeNotifier implements PenControls {
     penDraws = b('penDraws');
     toggleKey = i('toggleKey', 0x77);
     perWindow = b('perWindow');
+    fill = i('fill', 0);
+    bubble = i('bubble', 1);
+    askNo = i('askNo', askNo);
+    ask = m['ask'] as String? ?? '';
     final t = m['textAt'];
     textAt = t is List && t.length == 2 ? (x: (t[0] as num).toInt(), y: (t[1] as num).toInt()) : null;
     textWords = m['textWords'] as String? ?? '';
@@ -611,6 +631,10 @@ class RemotePen extends ChangeNotifier implements PenControls {
   void setPerWindow(bool on) => _do('perwindow', on);
   @override
   void setToggleKey(int vk) => _do('togglekey', vk);
+  @override
+  void setFill(int f) => _do('fill', f);
+  @override
+  void setBubble(int k) => _do('bubble', k);
   @override
   void putText(String words) => _do('text', words);
 }
