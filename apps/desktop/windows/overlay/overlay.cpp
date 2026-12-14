@@ -36,6 +36,8 @@
 //   text <x> <y>                            the text tool was clicked there
 //   textedit <id> <x> <y> <words>           change the words of this text
 //   quick <what> [<value>]                  chosen on the right-click panel
+//   quick bucket                            the paint bucket came on
+// Marks ("mark {json}") carry "note": what a number says.
 // Closing stdin ends it too.
 
 #ifndef UNICODE
@@ -122,7 +124,9 @@ struct StampPic {
   UINT w = 0, h = 0;
   float aspect = 1;
   int no = 0;  // which "stamp" command it came with (reports name it)
-  void* rt = nullptr;
+  // Which render target its bitmap belongs to (a serial number, never an
+  // address: a new target can get an old one's address).
+  unsigned long long gen = 0;
   ID2D1Bitmap* bmp = nullptr;
   ~StampPic() {
     if (bmp) bmp->Release();
@@ -146,6 +150,7 @@ struct Mark {
   bool fades = false;
   int fill = 0;    // rectangles, ovals, bubbles: 0 hollow, 1 see-through, 2 solid
   int bubble = 0;  // a bubble's look; pts: two corners of its box, then the tail's tip
+  std::wstring note;  // a number: what it says (a small label beside it)
 };
 
 struct Sheet {
@@ -187,6 +192,22 @@ bool g_fade = false, g_autoReturn = false, g_penDraw = true, g_highlight = false
 int g_board = 0;  // 0 none, 1 white, 2 black
 RECT g_boardRect{};
 int g_selected = 0;
+
+// Render targets' serial numbers (see StampPic::gen).
+unsigned long long g_rtSerial = 0, g_mainGen = 0, g_qGen = 0, g_barGen = 0, g_drawGen = 0;
+
+// The fill rule (标注操作规则表): a fill picked goes to the chosen shape,
+// else to the one just drawn (with this tool), else the paint bucket
+// comes on: a click on a box, oval or bubble fills it; Esc, a click on
+// nothing or another tool ends it.
+int g_lastMade = 0, g_lastMadeTool = -1;
+bool g_bucket = false;
+int g_bucketTool = -1;
+bool bucketOn() {
+  if (g_bucket && g_bucketTool != g_tool) g_bucket = false;
+  return g_bucket;
+}
+void sayDeleted();
 
 // The right-click panel (see "right-click panel" below).
 HWND g_quick = nullptr;
@@ -303,6 +324,7 @@ std::string markJson(const Mark& m, long long pg) {
        ",\"pic\":" + std::to_string(m.pic ? m.pic->no : 0) + ",\"pg\":" + std::to_string(pg) + ",\"f\":" + std::to_string(m.fill) +
        ",\"b\":" + std::to_string(m.bubble);
   if (!m.text.empty()) j += ",\"text\":\"" + jsonText(utf8(m.text)) + "\"";
+  if (!m.note.empty()) j += ",\"note\":\"" + jsonText(utf8(m.note)) + "\"";
   return j + "}";
 }
 
@@ -383,6 +405,29 @@ Com<IDWriteTextLayout> textLayout(const Mark& m) {
                          DWRITE_FONT_STRETCH_NORMAL, m.size, L"", fmt.put());
   if (fmt) g_dw->CreateTextLayout(m.text.c_str(), static_cast<UINT32>(m.text.size()), fmt.p, 4000, 4000, lay.put());
   return lay;
+}
+
+// A number's words: a small label to its right (mark coordinates, before
+// its move / turn / scale). Empty: none.
+Com<IDWriteTextLayout> noteLayout(const Mark& m) {
+  Com<IDWriteTextFormat> fmt;
+  Com<IDWriteTextLayout> lay;
+  if (m.tool != kNumber || m.note.empty()) return lay;
+  g_dw->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+                         std::max(12.0f, m.size * 0.38f), L"", fmt.put());
+  if (fmt) g_dw->CreateTextLayout(m.note.c_str(), static_cast<UINT32>(m.note.size()), fmt.p, std::max(160.0f, m.size * 8), 4000, lay.put());
+  return lay;
+}
+
+D2D1_RECT_F noteBox(const Mark& m, IDWriteTextLayout* lay) {
+  if (!lay || m.pts.empty()) return D2D1::RectF();
+  DWRITE_TEXT_METRICS tm{};
+  lay->GetMetrics(&tm);
+  const auto p = m.pts[0];
+  const float r = m.size * 0.45f, pad = std::max(4.0f, m.size * 0.12f);
+  const float w = tm.widthIncludingTrailingWhitespace + 2 * pad, h = tm.height + 2 * pad;
+  const float l = p.x + r + pad;
+  return D2D1::RectF(l, p.y - h / 2, l + w, p.y + h / 2);
 }
 
 // A bubble's box (its two corners).
@@ -766,7 +811,13 @@ bool hits(const Mark& m, D2D1_POINT_2F p, float slop) {
   slop /= std::max(0.1f, m.scale);
   if (m.tool == kText || m.tool == kNumber || m.tool == kStamp || m.tool == kCandle || m.tool == kBubble) {
     const auto b = rawBox(m);
-    return q.x >= b.left - slop && q.x <= b.right + slop && q.y >= b.top - slop && q.y <= b.bottom + slop;
+    if (q.x >= b.left - slop && q.x <= b.right + slop && q.y >= b.top - slop && q.y <= b.bottom + slop) return true;
+    if (m.tool == kNumber && !m.note.empty()) {
+      auto lay = noteLayout(m);
+      const auto n = noteBox(m, lay.p);
+      return q.x >= n.left && q.x <= n.right && q.y >= n.top && q.y <= n.bottom;
+    }
+    return false;
   }
   // Filled rectangles and ovals: anywhere inside.
   if ((m.tool == kRect || m.tool == kEllipse) && m.fill != 0 && m.pts.size() >= 2) {
@@ -956,15 +1007,28 @@ void render(const RECT* dirty = nullptr) {
           const std::wstring n = std::to_wstring(m.number);
           g_rt->DrawText(n.c_str(), static_cast<UINT32>(n.size()), fmt.p, D2D1::RectF(p.x - r, p.y - r, p.x + r, p.y + r), white.p);
         }
+        // Its words: a white label beside it, edged in its colour.
+        if (auto lay = noteLayout(m)) {
+          const auto nb = noteBox(m, lay.p);
+          const float pad = std::max(4.0f, m.size * 0.12f), rr = std::min(8.0f, (nb.bottom - nb.top) / 2);
+          Com<ID2D1SolidColorBrush> paper, words;
+          g_rt->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.96f * alpha), paper.put());
+          g_rt->CreateSolidColorBrush(D2D1::ColorF(0x1F2937, alpha), words.put());
+          if (paper && words) {
+            g_rt->FillRoundedRectangle(D2D1::RoundedRect(nb, rr, rr), paper.p);
+            g_rt->DrawRoundedRectangle(D2D1::RoundedRect(nb, rr, rr), br.p, std::max(1.5f, m.size * 0.04f));
+            g_rt->DrawTextLayout(D2D1::Point2F(nb.left + pad, nb.top + pad), lay.p, words.p);
+          }
+        }
       } else if (m.tool == kStamp) {
         StampPic* pic = m.pic.get();
         if (pic && !pic->px.empty()) {
-          if (pic->rt != g_rt.p || !pic->bmp) {
+          if (pic->gen != g_mainGen || !pic->bmp) {
             if (pic->bmp) pic->bmp->Release();
             pic->bmp = nullptr;
             g_rt->CreateBitmap(D2D1::SizeU(pic->w, pic->h), pic->px.data(), pic->w * 4,
                                D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)), &pic->bmp);
-            pic->rt = g_rt.p;
+            pic->gen = g_mainGen;
           }
           if (pic->bmp) {
             const auto b = rawBox(m);
@@ -1065,6 +1129,7 @@ void render(const RECT* dirty = nullptr) {
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
         D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
     g_d2d->CreateDCRenderTarget(&props, g_rt.put());
+    g_mainGen = ++g_rtSerial;
   }
   present(dirty ? &d : nullptr);
   g_reportDirty = true;
@@ -1087,6 +1152,17 @@ RECT areaOf(const Mark& m) {
     t = std::min(t, p.y);
     r = std::max(r, p.x);
     b = std::max(b, p.y);
+  }
+  if (auto lay = noteLayout(m)) {
+    const auto nb = noteBox(m, lay.p);
+    const auto tf = transformOf(m);
+    for (auto q : {D2D1::Point2F(nb.left, nb.top), D2D1::Point2F(nb.right, nb.top), D2D1::Point2F(nb.right, nb.bottom), D2D1::Point2F(nb.left, nb.bottom)}) {
+      const auto p = tf.TransformPoint(q);
+      l = std::min(l, p.x);
+      t = std::min(t, p.y);
+      r = std::max(r, p.x);
+      b = std::max(b, p.y);
+    }
   }
   const float pad = lineWidth(m) * 2 + 16;
   return RECT{static_cast<LONG>(l - pad) - g_virt.left, static_cast<LONG>(t - pad) - g_virt.top,
@@ -1132,6 +1208,10 @@ void remember() {
 }
 
 void select(int id) {
+  if (id) {
+    g_lastMade = 0;
+    g_bucket = false;
+  }
   const Mark* old = findMark(g_selected);
   RECT a{};
   if (old) a = areaOf(*old);
@@ -1153,6 +1233,7 @@ void deleteSelected() {
   g_selected = 0;
   render();
   emitState();
+  sayDeleted();
 }
 
 // Takes back the mark a click just made (the first click of a double-click).
@@ -1223,6 +1304,8 @@ void endDrawing() {
     }
     sheet().marks.push_back(m);
     logLine("mark " + std::to_string(m.tool) + " on " + pageName(g_page));
+    g_lastMade = m.id;
+    g_lastMadeTool = g_tool;
     if (m.tool == kBubble) {
       // Chosen, and its words asked for.
       g_selected = m.id;
@@ -1314,9 +1397,25 @@ void fireHeld() {
   g_lastDown = 0;
 }
 
+Mark* fillableAt(D2D1_POINT_2F p);
+void fillMark(Mark& m);
+void endBucket();
+void startNote(int id);
+
 void onDown(D2D1_POINT_2F p) {
   const ULONGLONG now = GetTickCount64();
   POINT pt{static_cast<LONG>(p.x), static_cast<LONG>(p.y)};
+  // The paint bucket: a box, oval or bubble clicked is filled; a click on
+  // nothing ends it.
+  if (bucketOn()) {
+    if (Mark* f = fillableAt(p)) {
+      fillMark(*f);
+    } else {
+      endBucket();
+    }
+    g_drag = kNone;
+    return;
+  }
   const bool twice = now - g_lastDown < 400 && std::abs(pt.x - g_lastAt.x) < 8 && std::abs(pt.y - g_lastAt.y) < 8;
   bool heldBack = false;
   if (g_heldOn) {
@@ -1370,16 +1469,18 @@ void onDown(D2D1_POINT_2F p) {
       g_drag = kNone;
       return;
     }
+    // A double-click on a number: what it says.
+    if (Mark* hit = topAt(p); hit && hit->tool == kNumber) {
+      select(hit->id);
+      startNote(hit->id);
+      g_lastDown = 0;
+      g_drag = kNone;
+      return;
+    }
+    // Any other mark: chosen (never deleted: Delete, the eraser or the
+    // menu do that).
     if (Mark* hit = topAt(p)) {
-      if (hit->id == g_selected && picked == hit->id) {
-        // The first click of this double-click chose it: keep it chosen.
-        g_drag = kNone;
-        return;
-      }
-      if (hit->id == g_selected) {
-        deleteSelected();
-        g_lastDown = 0;
-      } else {
+      if (hit->id != g_selected || picked != hit->id) {
         select(hit->id);
         render();
       }
@@ -1492,6 +1593,8 @@ void onDown(D2D1_POINT_2F p) {
       sheet().marks.push_back(m);
       logLine("mark " + std::to_string(m.tool) + " on " + pageName(g_page));
       g_made = m.id;
+      g_lastMade = m.id;
+      g_lastMadeTool = g_tool;
       RECT a = areaOf(m);
       render(&a);
       emitState();
@@ -1678,6 +1781,7 @@ void onUp() {
 // arrows (as turned); on its turning knob, four arrows; on the mark (or
 // any mark with the pointer tool), a hand; else the tool's own.
 LPCWSTR cursorAt() {
+  if (bucketOn()) return IDC_HAND;
   LPCWSTR own = g_tool == kSelect ? IDC_ARROW : g_tool == kText ? IDC_IBEAM : IDC_CROSS;
   POINT sp{};
   if (!GetCursorPos(&sp)) return own;
@@ -1774,6 +1878,10 @@ LRESULT CALLBACK keyHook(int code, WPARAM wp, LPARAM lp) {
       closeQuick();
       return 1;
     }
+    if (down && vk == VK_ESCAPE && g_draw && !g_pass && bucketOn()) {
+      endBucket();
+      return 1;
+    }
     if (down && vk == VK_ESCAPE && g_selected == 0) {
       const ULONGLONG now = GetTickCount64();
       const bool second = g_lastEsc != 0 && now - g_lastEsc < 700;
@@ -1799,6 +1907,13 @@ LRESULT CALLBACK keyHook(int code, WPARAM wp, LPARAM lp) {
       if (vk == VK_ESCAPE) {
         select(0);
         return 1;
+      }
+      // A selected number: Enter, what it says.
+      if (vk == VK_RETURN && (GetKeyState(VK_CONTROL) & 0x8000) == 0) {
+        if (const Mark* s = findMark(g_selected); s && s->tool == kNumber) {
+          startNote(s->id);
+          return 1;
+        }
       }
       // A selected number: a digit key changes it (1, 2 quickly: 12).
       const int d = vk >= '0' && vk <= '9' ? vk - '0' : (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9 ? vk - VK_NUMPAD0 : -1);
@@ -2190,6 +2305,7 @@ enum QLabel {
   L_candle, L_b0, L_b1, L_b2, L_b3, L_b4, L_color, L_small, L_medium, L_large, L_f0, L_f1, L_f2, L_undo, L_redo, L_clear, L_board,
   L_shot, L_operate, L_edit, L_copy, L_front, L_delete, L_hint, L_tools, L_bubbles, L_look, L_unpin, L_swap, L_moreStamps, L_starHint,
   L_fade, L_autoReturn, L_perWindow, L_blackboard, L_spot, L_library, L_moreMenu, L_draw, L_end, L_fold, L_addSlot, L_typeHint, L_stamps,
+  L_size, L_fillHead, L_deleted, L_swDraw, L_swOperate, L_noteHint,
   L_count
 };
 
@@ -2314,13 +2430,17 @@ void layoutQuick() {
   };
   g_qDivider = 0;
   const Mark* sel = findMark(g_selected);
-  if (g_qMode == 1) {
-    heading(L_look);
-    row({{qLevel, 0, L_small}, {qLevel, 1, L_medium}, {qLevel, 2, L_large}, {qFill, 0, L_f0}, {qFill, 1, L_f1}, {qFill, 2, L_f2}});
-    for (size_t i = g_qItems.size() - 3; i < g_qItems.size(); ++i) {
-      g_qItems[i].r.left += 10;
-      g_qItems[i].r.right += 10;
+  // Thickness, then fill, each on its own row (fill: boxes, ovals, bubbles).
+  auto looks = [&](bool fill) {
+    heading(L_size);
+    row({{qLevel, 0, L_small}, {qLevel, 1, L_medium}, {qLevel, 2, L_large}});
+    if (fill) {
+      heading(L_fillHead);
+      row({{qFill, 0, L_f0}, {qFill, 1, L_f1}, {qFill, 2, L_f2}});
     }
+  };
+  if (g_qMode == 1) {
+    looks(true);
   } else if (g_qMode == 2) {
     for (int t : {tFade, tAutoReturn, tPerWindow, tBlack}) {
       QItem it;
@@ -2364,18 +2484,7 @@ void layoutQuick() {
   } else if (g_qOnMark && sel) {
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
-    heading(L_look);
-    const bool fillable = sel->tool == kRect || sel->tool == kEllipse || sel->tool == kBubble;
-    if (fillable) {
-      row({{qLevel, 0, L_small}, {qLevel, 1, L_medium}, {qLevel, 2, L_large}, {qFill, 0, L_f0}, {qFill, 1, L_f1}, {qFill, 2, L_f2}});
-      // A little gap between the sizes and the fills.
-      for (size_t i = g_qItems.size() - 3; i < g_qItems.size(); ++i) {
-        g_qItems[i].r.left += 10;
-        g_qItems[i].r.right += 10;
-      }
-    } else {
-      row({{qLevel, 0, L_small}, {qLevel, 1, L_medium}, {qLevel, 2, L_large}});
-    }
+    looks(sel->tool == kRect || sel->tool == kEllipse || sel->tool == kBubble);
     if (sel->tool == kBubble) {
       heading(L_bubbles);
       row({{qBubble, 0, L_b0}, {qBubble, 1, L_b1}, {qBubble, 2, L_b2}, {qBubble, 3, L_b3}, {qBubble, 4, L_b4}});
@@ -2398,12 +2507,7 @@ void layoutQuick() {
     heading(L_color);
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
-    heading(L_look);
-    row({{qLevel, 0, L_small}, {qLevel, 1, L_medium}, {qLevel, 2, L_large}, {qFill, 0, L_f0}, {qFill, 1, L_f1}, {qFill, 2, L_f2}});
-    for (size_t i = g_qItems.size() - 3; i < g_qItems.size(); ++i) {
-      g_qItems[i].r.left += 10;
-      g_qItems[i].r.right += 10;
-    }
+    looks(true);
     g_qDivider = y + 2;
     y += 8;
     row({{qAct, aUndo, L_undo}, {qAct, aRedo, L_redo}, {qAct, aClear, L_clear}, {qAct, aBoard, L_board}, {qAct, aShot, L_shot}});
@@ -2709,12 +2813,12 @@ bool slotLit(const std::string& id) {
 // A picture fitted in [r] (its bitmap made for the target in use).
 void drawPicIn(StampPic* pic, D2D1_RECT_F r) {
   if (!pic || !g_drawRt) return;
-  if (pic->rt != g_drawRt || !pic->bmp) {
+  if (pic->gen != g_drawGen || !pic->bmp) {
     if (pic->bmp) pic->bmp->Release();
     pic->bmp = nullptr;
     g_drawRt->CreateBitmap(D2D1::SizeU(pic->w, pic->h), pic->px.data(), pic->w * 4,
                            D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)), &pic->bmp);
-    pic->rt = g_drawRt;
+    pic->gen = g_drawGen;
   }
   if (!pic->bmp) return;
   const float bw = r.right - r.left, bh = r.bottom - r.top, a = pic->aspect > 0 ? pic->aspect : 1;
@@ -2756,10 +2860,12 @@ void paintQuick() {
   if (!g_qrt) {
     g_d2d->CreateHwndRenderTarget(D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(), 96, 96),
                                   D2D1::HwndRenderTargetProperties(g_quick, size), g_qrt.put());
+    g_qGen = ++g_rtSerial;
   }
   if (!g_qrt) return;
   const float k = g_qk;
   g_drawRt = g_qrt.p;
+  g_drawGen = g_qGen;
   g_qrt->BeginDraw();
   g_qrt->Clear(D2D1::ColorF(1, 1, 1, 1));
   Com<ID2D1SolidColorBrush> ink, white, cellBg, hoverBg, blue, muted, line;
@@ -2856,7 +2962,18 @@ void paintQuick() {
                       muted.p);
     }
   }
-  if (g_qrt->EndDraw() == static_cast<HRESULT>(D2DERR_RECREATE_TARGET)) g_qrt.reset();
+  // Failed (whatever the reason): a new target and one more try, so the
+  // panel is never left as an empty frame.
+  static int retried = 0;
+  if (const HRESULT hr = g_qrt->EndDraw(); FAILED(hr)) {
+    char b[64];
+    std::snprintf(b, sizeof b, "panel paint failed %08lx", static_cast<unsigned long>(hr));
+    logLine(b);
+    g_qrt.reset();
+    if (retried++ < 3 && g_quick) InvalidateRect(g_quick, nullptr, FALSE);
+  } else {
+    retried = 0;
+  }
 }
 
 int qAt(int x, int y) {
@@ -2891,14 +3008,63 @@ void applyLevel() {
   emitState();
 }
 
-void applyFill() {
-  Mark* s = findMark(g_selected);
-  if (!s || (s->tool != kRect && s->tool != kEllipse && s->tool != kBubble) || s->fill == g_fill) return;
+bool fillable(const Mark& m) { return m.tool == kRect || m.tool == kEllipse || m.tool == kBubble; }
+
+void fillMark(Mark& m) {
+  if (!fillable(m) || m.fill == g_fill) return;
   remember();
-  s->fill = g_fill;
-  RECT a = areaOf(*s);
+  m.fill = g_fill;
+  RECT a = areaOf(m);
   render(&a);
   emitState();
+}
+
+void endBucket() {
+  if (!g_bucket) return;
+  g_bucket = false;
+  logLine("paint bucket off");
+  SetCursor(LoadCursorW(nullptr, cursorAt()));
+}
+
+// The box, oval or bubble with [p] inside it (or on its edge), top first.
+Mark* fillableAt(D2D1_POINT_2F p) {
+  auto& ms = sheet().marks;
+  for (auto it = ms.rbegin(); it != ms.rend(); ++it) {
+    if (!fillable(*it) || it->pts.size() < 2) continue;
+    if (hits(*it, p, 6)) return &*it;
+    auto inv = transformOf(*it);
+    if (!inv.Invert()) continue;
+    const auto q = inv.TransformPoint(p);
+    const auto b = it->tool == kBubble ? bodyOf(*it) : rawBox(*it);
+    if (it->tool == kEllipse) {
+      const float rx = (b.right - b.left) / 2, ry = (b.bottom - b.top) / 2;
+      if (rx <= 0 || ry <= 0) continue;
+      const float dx = (q.x - (b.left + b.right) / 2) / rx, dy = (q.y - (b.top + b.bottom) / 2) / ry;
+      if (dx * dx + dy * dy <= 1) return &*it;
+    } else if (q.x >= b.left && q.x <= b.right && q.y >= b.top && q.y <= b.bottom) {
+      return &*it;
+    }
+  }
+  return nullptr;
+}
+
+// A fill picked (toolbar, panel, Keepnear): for what is drawn next, and
+// (标注操作规则表) the chosen shape, else the one just drawn, else the
+// paint bucket.
+void chooseFill(int f) {
+  g_fill = std::clamp(f, 0, 2);
+  Mark* s = findMark(g_selected);
+  Mark* last = s || g_lastMadeTool != g_tool ? nullptr : findMark(g_lastMade);
+  Mark* target = s ? (fillable(*s) ? s : nullptr) : (last && fillable(*last) ? last : nullptr);
+  if (target) {
+    fillMark(*target);
+  } else if (!s && !bucketOn()) {
+    g_bucket = true;
+    g_bucketTool = g_tool;
+    logLine("paint bucket on");
+    emit("quick bucket");
+  }
+  if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
 }
 
 // What a click on the panel does.
@@ -2943,8 +3109,7 @@ void quickDo(const QItem& it) {
       emit("quick level " + std::to_string(it.arg));
       break;
     case qFill:
-      g_fill = it.arg;
-      if (g_qOnMark) applyFill();
+      chooseFill(it.arg);
       emit("quick fill " + std::to_string(it.arg));
       break;
     case qToggle:
@@ -3200,6 +3365,7 @@ POINT g_barFrom{}, g_barGrab{};
 Com<ID2D1HwndRenderTarget> g_brt;
 HWND g_tip = nullptr, g_toast = nullptr;
 std::wstring g_tipText, g_toastText, g_toastAct;
+bool g_toastUndo = false;  // its action is undo here (not Keepnear's)
 constexpr UINT_PTR kTimerTip = 21, kTimerToast = 22;
 
 void useSlot(const std::string& id) {
@@ -3293,7 +3459,7 @@ std::wstring barTip(const BarItem& it) {
     case bSlot: return it.arg < static_cast<int>(g_slots.size()) ? slotName(g_slots[it.arg].id) : L"";
     case bAdd: return qLabel(L_addSlot);
     case bColor: return qLabel(L_color);
-    case bLook: return qLabel(L_look);
+    case bLook: return qLabel(L_size) + L" \u00B7 " + qLabel(L_fillHead);
     case bEnd: return qLabel(L_end);
     case bAct:
       switch (it.arg) {
@@ -3321,12 +3487,14 @@ void paintBar() {
   } else {
     g_d2d->CreateHwndRenderTarget(D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(), 96, 96),
                                   D2D1::HwndRenderTargetProperties(g_bar, size), g_brt.put());
+    g_barGen = ++g_rtSerial;
   }
   if (!g_brt) return;
   const float k = g_bk;
   const float oldK = g_qk;
   g_qk = k;
   g_drawRt = g_brt.p;
+  g_drawGen = g_barGen;
   g_brt->BeginDraw();
   g_brt->Clear(D2D1::ColorF(1, 1, 1, 1));
   Com<ID2D1SolidColorBrush> ink, white, cellBg, hoverBg, blue, line, red, redBg, grip;
@@ -3404,14 +3572,14 @@ void paintBar() {
           QItem q;
           switch (it.kind) {
             case bMode: {
-              if (it.arg) {
-                q.kind = qTool;
-                q.arg = kPen;
-              } else {
-                q.kind = qAct;
-                q.arg = aOperate;
-              }
-              qIcon(q, r, pen, lit);
+              // 「画 | 操作」: words, smaller when they are long.
+              const std::wstring w = qLabel(it.arg ? L_swDraw : L_swOperate);
+              float sz = 12 * k;
+              const float room = (r.right - r.left) - 4 * k;
+              float wide = 0;
+              for (wchar_t ch : w) wide += ch >= 0x2E80 ? 1.0f : 0.56f;
+              if (wide * sz > room && wide > 0) sz = std::max(7 * k, room / wide);
+              qWord(w.c_str(), r, pen, sz);
               break;
             }
             case bSlot:
@@ -3432,11 +3600,17 @@ void paintBar() {
               q.kind = qLevel;
               q.arg = g_level;
               qIcon(q, r, pen, lit);
-              if (g_fill) {
-                const float o = pen->GetOpacity();
-                pen->SetOpacity(o * 0.5f);
-                g_brt->DrawRectangle(D2D1::RectF(r.left + 6 * k, r.top + 6 * k, r.right - 6 * k, r.bottom - 6 * k), pen, 1);
-                pen->SetOpacity(o);
+              {
+                // The fill in use: a small square in the corner (hollow /
+                // see-through / solid).
+                const auto sq = D2D1::RectF(r.right - 12 * k, r.bottom - 12 * k, r.right - 4 * k, r.bottom - 4 * k);
+                if (g_fill) {
+                  const float o = pen->GetOpacity();
+                  pen->SetOpacity(o * (g_fill == 1 ? 0.35f : 1.0f));
+                  g_brt->FillRectangle(sq, pen);
+                  pen->SetOpacity(o);
+                }
+                g_brt->DrawRectangle(sq, pen, 1.2f * k);
               }
               break;
             }
@@ -3478,7 +3652,16 @@ void paintBar() {
       }
     }
   }
-  if (g_brt->EndDraw() == static_cast<HRESULT>(D2DERR_RECREATE_TARGET)) g_brt.reset();
+  static int retried = 0;
+  if (const HRESULT hr = g_brt->EndDraw(); FAILED(hr)) {
+    char b[64];
+    std::snprintf(b, sizeof b, "toolbar paint failed %08lx", static_cast<unsigned long>(hr));
+    logLine(b);
+    g_brt.reset();
+    if (retried++ < 3 && g_bar) InvalidateRect(g_bar, nullptr, FALSE);
+  } else {
+    retried = 0;
+  }
   g_qk = oldK;
 }
 
@@ -3544,7 +3727,11 @@ LRESULT CALLBACK tipProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
   }
   if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
   if (msg == WM_LBUTTONDOWN && h == g_toast) {
-    if (!g_toastAct.empty()) emit("bar toastact");
+    if (g_toastUndo) {
+      command("undo");
+    } else if (!g_toastAct.empty()) {
+      emit("bar toastact");
+    }
     ShowWindow(g_toast, SW_HIDE);
     return 0;
   }
@@ -3601,6 +3788,18 @@ void showBeside(HWND h, const std::wstring& text, const RECT& r, int extra = 0) 
   HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, ht + 1, static_cast<int>(8 * g_bk), static_cast<int>(8 * g_bk));
   SetWindowRgn(h, rgn, TRUE);
   InvalidateRect(h, nullptr, TRUE);
+}
+
+// A mark deleted (any way but the eraser): said by the toolbar, with undo.
+void sayDeleted() {
+  if (!g_bar || !g_toast) return;
+  g_toastText = qLabel(L_deleted);
+  g_toastAct = qLabel(L_undo);
+  g_toastUndo = true;
+  RECT r;
+  GetWindowRect(g_bar, &r);
+  showBeside(g_toast, g_toastText + L"     " + g_toastAct, r, static_cast<int>(10 * g_bk));
+  SetTimer(g_msg, kTimerToast, 5000, nullptr);
 }
 
 RECT barItemScreen(int i) {
@@ -3878,18 +4077,23 @@ void showBar(int x, int y, bool vert, bool folded) {
 
 // ------------------------------------------------- typing in place
 // Words for a text or a bubble: a box where they go (Chinese input and
-// all); Ctrl+Enter or a click elsewhere: done; Esc: dropped.
+// all); Ctrl+Enter, Esc or a click elsewhere: done. A number's words
+// (g_typeNote): Ctrl+Enter or a click elsewhere: kept; Esc: dropped.
 WNDPROC g_typeOld = nullptr;
 int g_typeFor = 0;  // the mark whose words change (0: a new text at g_typeAt)
+bool g_typeNote = false;
 POINT g_typeAt{};
 constexpr UINT kTypeDone = WM_APP + 9;
 HFONT g_typeFont = nullptr;
 
 void addTextMark(long x, long y, const std::wstring& words);
 void setMarkWords(int id, const std::wstring& words);
+void setMarkNote(int id, const std::wstring& words);
 
 void finishTyping(bool keep) {
   if (!g_typeHost) return;
+  const bool note = g_typeNote;
+  g_typeNote = false;
   std::wstring words;
   if (keep && g_typeEdit) {
     const int n = GetWindowTextLengthW(g_typeEdit);
@@ -3908,7 +4112,9 @@ void finishTyping(bool keep) {
     g_typeFont = nullptr;
   }
   if (!keep) return;
-  if (g_typeFor) {
+  if (note) {
+    setMarkNote(g_typeFor, words);
+  } else if (g_typeFor) {
     setMarkWords(g_typeFor, words);
   } else if (!words.empty()) {
     addTextMark(g_typeAt.x, g_typeAt.y, words);
@@ -3923,7 +4129,8 @@ LRESULT CALLBACK typeEditProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     return 0;
   }
   if (msg == WM_KEYDOWN && wp == VK_ESCAPE) {
-    PostMessageW(g_msg, kTypeDone, 0, 0);
+    // Words of a text / bubble: kept; a number's: dropped.
+    PostMessageW(g_msg, kTypeDone, g_typeNote ? 0 : 1, 0);
     return 0;
   }
   if (msg == WM_CHAR && (wp == 10 || wp == 27 || (wp == 13 && ctrl))) return 0;
@@ -3952,7 +4159,7 @@ LRESULT CALLBACK typeHostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     HFONT f = CreateFontW(-static_cast<int>(11.5f * g_bk), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     HGDIOBJ old = SelectObject(dc, f);
     RECT tr{rc.left + static_cast<LONG>(8 * g_bk), rc.bottom - static_cast<LONG>(20 * g_bk), rc.right - static_cast<LONG>(6 * g_bk), rc.bottom - 2};
-    const std::wstring hint = qLabel(L_typeHint);
+    const std::wstring hint = qLabel(g_typeNote ? L_noteHint : L_typeHint);
     DrawTextW(dc, hint.c_str(), static_cast<int>(hint.size()), &tr, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
     SelectObject(dc, old);
     DeleteObject(f);
@@ -3963,7 +4170,10 @@ LRESULT CALLBACK typeHostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 void startTyping(POINT at, int markId, const std::wstring& words) {
+  const bool note = g_typeNote;
+  g_typeNote = false;
   finishTyping(true);
+  g_typeNote = note;
   g_typeFor = markId;
   g_typeAt = at;
   g_bk = dpiScaleAt(at);
@@ -4003,7 +4213,31 @@ void startTyping(POINT at, int markId, const std::wstring& words) {
   ShowWindow(g_typeHost, SW_SHOW);
   SetForegroundWindow(g_typeHost);
   SetFocus(g_typeEdit);
-  logLine(markId ? "typing: change words" : "typing: new text");
+  logLine(g_typeNote ? "typing: a number's words" : markId ? "typing: change words" : "typing: new text");
+}
+
+// A number's words: the box just to its right.
+void startNote(int id) {
+  const Mark* m = findMark(id);
+  if (!m || m->tool != kNumber || m->pts.empty()) return;
+  const auto c = transformOf(*m).TransformPoint(m->pts[0]);
+  const float r = m->size * 0.45f * m->scale;
+  const std::wstring words = m->note;
+  g_typeNote = true;
+  startTyping(POINT{static_cast<LONG>(c.x + r + 10), static_cast<LONG>(c.y - r)}, id, words);
+}
+
+void setMarkNote(int id, const std::wstring& words) {
+  Mark* m = findMark(id);
+  if (!m || m->tool != kNumber || words == m->note) return;
+  remember();
+  RECT before = areaOf(*m);
+  m->note = words;
+  RECT after = areaOf(*m);
+  UnionRect(&before, &before, &after);
+  render(&before);
+  emitState();
+  logLine(words.empty() ? "number words removed" : "number words set");
 }
 
 void addTextMark(long x, long y, const std::wstring& words) {
@@ -4151,8 +4385,7 @@ void command(const std::string& line) {
     g_level = std::clamp(std::atoi(arg.c_str()), 0, 2);
     applyLevel();
   } else if (cmd == "fill") {
-    g_fill = std::clamp(std::atoi(arg.c_str()), 0, 2);
-    applyFill();
+    chooseFill(std::atoi(arg.c_str()));
   } else if (cmd == "bubble") {
     g_bubble = std::clamp(std::atoi(arg.c_str()), 0, 4);
     if (Mark* sel = findMark(g_selected); sel && sel->tool == kBubble && sel->bubble != g_bubble) {
@@ -4182,6 +4415,7 @@ void command(const std::string& line) {
       s.marks = from.back();
       from.pop_back();
       g_selected = 0;
+      g_lastMade = 0;
       render();
     }
     emitState();
@@ -4190,6 +4424,7 @@ void command(const std::string& line) {
       remember();
       sheet().marks.clear();
       g_selected = 0;
+      g_lastMade = 0;
       render();
     }
     emitState();
@@ -4306,6 +4541,7 @@ void command(const std::string& line) {
     const size_t tab = arg.find('\t');
     g_toastText = wide(arg.substr(0, tab));
     g_toastAct = tab == std::string::npos ? L"" : wide(arg.substr(tab + 1));
+    g_toastUndo = false;
     if (g_bar && g_toast) {
       RECT r;
       GetWindowRect(g_bar, &r);
@@ -4531,6 +4767,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     emit("error no render target");
     return 1;
   }
+  g_mainGen = ++g_rtSerial;
   render();
   ShowWindow(g_layer, SW_SHOWNOACTIVATE);
 

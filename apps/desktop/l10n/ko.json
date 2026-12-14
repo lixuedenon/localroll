@@ -2697,6 +2697,10 @@
   "pen.end_short": "끝내기",
   "pen.fold": "도구 모음 접기 / 펼치기",
   "pen.add_slot": "자주 쓰는 것 추가",
-  "pen.type_hint": "Ctrl+Enter 또는 다른 곳 클릭: 완료 · Esc: 취소",
-  "pen.slot_replaced": "'{name}'을(를) 뺐습니다"
+  "pen.type_hint": "Ctrl+Enter, Esc 또는 다른 곳 클릭: 완료",
+  "pen.slot_replaced": "'{name}'을(를) 뺐습니다",
+  "pen.note_hint": "Ctrl+Enter 또는 다른 곳 클릭: 완료 · Esc: 취소",
+  "ink.quick_size": "굵기",
+  "ink.bucket_hint": "그려 둔 사각형·원·말풍선을 클릭하면 채워집니다. 앞으로 그리는 것도 같은 방식으로 채워집니다",
+  "pen.sw_operate": "조작"
 }

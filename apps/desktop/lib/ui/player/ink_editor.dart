@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../../services/annotations.dart';
+import '../../services/pen_slots.dart';
 import '../../services/stamp_library.dart';
 import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
@@ -81,12 +82,87 @@ class InkEditor extends ChangeNotifier {
 
   static bool fillable(InkMark m) => m.tool == InkTool.rect || m.tool == InkTool.ellipse || m.tool == InkTool.bubble;
 
-  void setFill(int f) {
+  /// The last mark put down (cleared by choosing one, undo, another tool):
+  /// a fill picked with nothing chosen goes to it.
+  String? _lastMade;
+
+  /// Paint bucket: a fill picked with nothing chosen and nothing just
+  /// drawn. A click on a box, oval or bubble fills it (again and again);
+  /// Esc, a click on nothing or another tool ends it.
+  bool bucket = false;
+
+  /// Marks deleted so far (the layer says so, with undo).
+  int deletions = 0;
+
+  /// The fill for what is drawn next, and (see the rules) for the chosen
+  /// shape, else the one just drawn, else the paint bucket comes on.
+  /// True: the paint bucket came on.
+  bool setFill(int f) {
     fill = f.clamp(0, 2);
     final s = selected;
-    if (s != null && fillable(s) && s.fill != fill) {
-      remember();
-      s.fill = fill;
+    final last = _lastMade == null ? null : inks.where((i) => i.id == _lastMade).firstOrNull;
+    final target = s != null ? (fillable(s) ? s : null) : (last != null && fillable(last) ? last : null);
+    var on = false;
+    if (target != null) {
+      if (target.fill != fill) {
+        remember();
+        target.fill = fill;
+      }
+    } else if (s == null) {
+      on = !bucket;
+      bucket = true;
+    }
+    notifyListeners();
+    return on;
+  }
+
+  /// The paint bucket on [m] (a box, oval or bubble).
+  void fillMark(InkMark m) {
+    if (!fillable(m) || m.fill == fill) return;
+    remember();
+    m.fill = fill;
+    notifyListeners();
+  }
+
+  void endBucket() {
+    if (!bucket) return;
+    bucket = false;
+    notifyListeners();
+  }
+
+  /// The box, oval or bubble with [px] inside it (or on its edge), top first.
+  InkMark? fillableAt(Offset px, Size size) {
+    for (final i in inks.reversed) {
+      if (!fillable(i) || i.points.length < 2) continue;
+      if (InkGeometry.hits(i, size, px, slop: 6)) return i;
+      final q = InkGeometry.untransform(i, size, px);
+      final r = Rect.fromPoints(InkGeometry.px(i.points[0], size), InkGeometry.px(i.points[1], size));
+      if (i.tool == InkTool.ellipse) {
+        if (r.width <= 0 || r.height <= 0) continue;
+        final d = q - r.center;
+        final e = math.pow(d.dx / (r.width / 2), 2) + math.pow(d.dy / (r.height / 2), 2);
+        if (e <= 1) return i;
+      } else if (r.contains(q)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  int _wheelAt = 0;
+
+  /// The wheel over the chosen mark: bigger / smaller; [turn]: 15° a notch.
+  void wheelSelected(double dy, {required bool turn}) {
+    final s = selected;
+    if (s == null || dy == 0) return;
+    if (turn && Candles.noTurn(s)) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _wheelAt > 800) remember();
+    _wheelAt = now;
+    if (turn) {
+      s.rotation += (dy > 0 ? 1 : -1) * math.pi / 12;
+    } else {
+      s.scale = (s.scale * (dy < 0 ? 1.1 : 1 / 1.1)).clamp(0.1, 20.0);
     }
     notifyListeners();
   }
@@ -133,8 +209,8 @@ class InkEditor extends ChangeNotifier {
   /// A text being typed (its mark).
   String? typingId;
 
-  /// The number whose words are being written (a box by it): opened when
-  /// a number is put down, or with its ✎.
+  /// The number whose words are being written (a box by it): opened by a
+  /// double-click on it, or Enter while it is chosen.
   String? notingId;
 
   /// The next number: the smallest one not on the page (5 deleted: 5 again).
@@ -208,6 +284,7 @@ class InkEditor extends ChangeNotifier {
     selectedId = null;
     typingId = null;
     notingId = null;
+    _lastMade = null;
     notifyListeners();
   }
 
@@ -226,6 +303,7 @@ class InkEditor extends ChangeNotifier {
       ..clear()
       ..addAll(_undoInks.removeLast());
     selectedId = null;
+    _lastMade = null;
     notifyListeners();
   }
 
@@ -237,6 +315,7 @@ class InkEditor extends ChangeNotifier {
       ..clear()
       ..addAll(_redoInks.removeLast());
     selectedId = null;
+    _lastMade = null;
     notifyListeners();
   }
 
@@ -250,6 +329,8 @@ class InkEditor extends ChangeNotifier {
 
   void setTool(EditTool t) {
     tool = t;
+    bucket = false;
+    _lastMade = null;
     if (t != EditTool.select) selectedId = null;
     notifyListeners();
   }
@@ -302,6 +383,7 @@ class InkEditor extends ChangeNotifier {
     remember();
     inks.removeWhere((i) => i.id == id);
     selectedId = null;
+    deletions++;
     notifyListeners();
   }
 
@@ -415,8 +497,7 @@ class InkEditor extends ChangeNotifier {
       final i = _new(t, at);
       if (t == InkTool.number) i.number = _nextNumber;
       inks.add(i);
-      // A number: what it says can be written straight away.
-      if (t == InkTool.number) notingId = i.id;
+      _lastMade = i.id;
       notifyListeners();
       return;
     }
@@ -526,6 +607,7 @@ class InkEditor extends ChangeNotifier {
         selectedId = d.id;
       }
       inks.add(d);
+      _lastMade = d.id;
     }
     notifyListeners();
   }
@@ -559,7 +641,9 @@ class InkEditor extends ChangeNotifier {
 
   /// Rubs out the marks under [px] (pixels on a picture of [size]).
   void eraseAt(Offset px, Size size, {required bool first}) {
-    final hit = inks.where((i) => InkGeometry.hits(i, size, px, slop: 10)).toList();
+    // A click: only the top one; dragged across: all it passes.
+    final all = inks.where((i) => InkGeometry.hits(i, size, px, slop: 10)).toList();
+    final hit = first && all.isNotEmpty ? [all.last] : all;
     if (hit.isEmpty) return;
     if (first) remember();
     inks.removeWhere(hit.contains);
@@ -581,6 +665,10 @@ class InkEditor extends ChangeNotifier {
 
   void select(String? id) {
     selectedId = id;
+    if (id != null) {
+      _lastMade = null;
+      bucket = false;
+    }
     notifyListeners();
   }
 
@@ -640,7 +728,7 @@ class _InkLayerState extends State<InkLayer> {
   InkMark? _start;
 
   /// Text: the one just chosen by this click (a double-click on it then
-  /// keeps it, a later double-click deletes it); a click (no drag) on the
+  /// keeps it chosen); a click (no drag) on the
   /// chosen one changes its words — after a moment, in case of a second
   /// click.
   String? _justPicked;
@@ -674,6 +762,7 @@ class _InkLayerState extends State<InkLayer> {
       if (!_textFocus.hasFocus) _endTyping();
     });
     widget.editor?.addListener(_edChanged);
+    _seenDeletions = widget.editor?.deletions ?? 0;
   }
 
   @override
@@ -682,13 +771,36 @@ class _InkLayerState extends State<InkLayer> {
     if (old.editor != widget.editor) {
       old.editor?.removeListener(_edChanged);
       widget.editor?.addListener(_edChanged);
+      _seenDeletions = widget.editor?.deletions ?? 0;
     }
   }
 
-  /// The words box shown / gone as soon as the editor says so.
+  int _seenDeletions = 0;
+  bool _bucketShown = false;
+
+  /// The words box shown / gone as soon as the editor says so; a mark
+  /// deleted (any way): said, with undo; the paint bucket on / off.
   void _edChanged() {
-    final id = widget.editor?.notingId;
-    if (id != _shownNote && mounted) setState(() => _shownNote = id);
+    final ed = widget.editor;
+    if (ed == null || !mounted) return;
+    final id = ed.notingId;
+    if (id != _shownNote) setState(() => _shownNote = id);
+    if (ed.deletions != _seenDeletions) {
+      final more = ed.deletions > _seenDeletions;
+      _seenDeletions = ed.deletions;
+      if (more) _deleted(ed);
+    }
+    if (ed.bucket != _bucketShown) {
+      setState(() {
+        _bucketShown = ed.bucket;
+        _hoverCursor = null;
+      });
+      if (ed.bucket && PenSlots.instance.takeFillHint()) {
+        final m = ScaffoldMessenger.maybeOf(context);
+        m?.hideCurrentSnackBar();
+        m?.showSnackBar(SnackBar(duration: const Duration(seconds: 5), content: Text(tr('ink.bucket_hint'))));
+      }
+    }
   }
 
   KeyEventResult _key(FocusNode _, KeyEvent e) {
@@ -697,6 +809,23 @@ class _InkLayerState extends State<InkLayer> {
     final digit = inkDigitOf(e.logicalKey);
     if (digit != null && ed.typeDigit(digit)) return KeyEventResult.handled;
     final sel = ed.selected;
+    final k = e.logicalKey;
+    // Delete / Backspace: the chosen mark away (said, with undo).
+    if ((k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) && sel != null) {
+      ed.deleteSelected();
+      return KeyEventResult.handled;
+    }
+    // Esc: the paint bucket off, else the chosen mark let go.
+    if (k == LogicalKeyboardKey.escape) {
+      if (ed.bucket) {
+        ed.endBucket();
+        return KeyEventResult.handled;
+      }
+      if (sel != null) {
+        ed.select(null);
+        return KeyEventResult.handled;
+      }
+    }
     if ((e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.numpadEnter) &&
         !HardwareKeyboard.instance.isControlPressed &&
         sel != null &&
@@ -861,6 +990,17 @@ class _InkLayerState extends State<InkLayer> {
       return;
     }
     if (_textFor == null) _keys.requestFocus();
+    // The paint bucket: a box, oval or bubble clicked is filled; a click
+    // on nothing ends it.
+    if (ed.bucket) {
+      final f = ed.fillableAt(e.localPosition, s);
+      if (f == null) {
+        ed.endBucket();
+      } else {
+        ed.fillMark(f);
+      }
+      return;
+    }
     _editSoon?.cancel();
     _editSoon = null;
     _maybeEdit = null;
@@ -869,8 +1009,8 @@ class _InkLayerState extends State<InkLayer> {
       _endTyping();
     }
     final p = e.localPosition;
-    // Double-click on a mark (any tool): select it; on the selected one:
-    // delete it (undo brings it back).
+    // Double-click: on a bubble or number, its words; on any other mark,
+    // it is chosen (never deleted: Delete, the eraser or the menu do that).
     final now = DateTime.now();
     final twice = now.difference(_lastDown).inMilliseconds < 400 && (p - _lastAt).distance < 8;
     _lastDown = now;
@@ -935,13 +1075,7 @@ class _InkLayerState extends State<InkLayer> {
           _drag = _Drag.none;
           return;
         }
-        if (ed.selectedId == hit.id) {
-          ed.deleteSelected();
-          _lastDown = DateTime(0);
-          _deleted(ed);
-        } else {
-          ed.select(hit.id);
-        }
+        ed.select(hit.id);
         _drag = _Drag.none;
         return;
       }
@@ -1251,12 +1385,29 @@ class _InkLayerState extends State<InkLayer> {
     );
   }
 
-  MouseCursor get _own => switch (widget.editor?.tool) {
+  MouseCursor get _own => widget.editor?.bucket == true
+      ? SystemMouseCursors.cell
+      : switch (widget.editor?.tool) {
         null => MouseCursor.defer,
         EditTool.select => SystemMouseCursors.basic,
         EditTool.text => SystemMouseCursors.text,
         _ => SystemMouseCursors.precise,
       };
+
+  /// The wheel over the chosen mark: bigger / smaller; Shift: turned 15°
+  /// a notch. Elsewhere (or with Ctrl) the page has the wheel as before.
+  void _wheel(PointerSignalEvent e, Size s) {
+    final ed = widget.editor;
+    if (ed == null || e is! PointerScrollEvent || HardwareKeyboard.instance.isControlPressed) return;
+    final sel = ed.selected;
+    if (sel == null || !InkGeometry.hits(sel, s, e.localPosition, slop: 8)) return;
+    GestureBinding.instance.pointerSignalResolver.register(e, (ev) {
+      if (ev is! PointerScrollEvent) return;
+      // Shift + wheel comes as a sideways scroll on Windows.
+      final d = ev.scrollDelta.dy != 0 ? ev.scrollDelta.dy : ev.scrollDelta.dx;
+      ed.wheelSelected(d, turn: HardwareKeyboard.instance.isShiftPressed);
+    });
+  }
 
   /// The pointer's shape where it is (see [inkCursor]).
   MouseCursor? _hoverCursor;
@@ -1264,7 +1415,7 @@ class _InkLayerState extends State<InkLayer> {
   void _hover(Offset p, Size s) {
     final ed = widget.editor;
     if (ed == null || _drag != _Drag.none) return;
-    final c = inkCursor(ed, p, s) ?? _own;
+    final c = ed.bucket ? _own : inkCursor(ed, p, s) ?? _own;
     if (c != _hoverCursor) setState(() => _hoverCursor = c);
   }
 
@@ -1306,6 +1457,7 @@ class _InkLayerState extends State<InkLayer> {
                 child: Listener(
                   behavior: HitTestBehavior.opaque,
                   onPointerDown: (e) => _down(e, size),
+                  onPointerSignal: (e) => _wheel(e, size),
                   onPointerMove: (e) => _move(e, size),
                   onPointerUp: (_) => _up(),
                   onPointerCancel: (_) => _up(),

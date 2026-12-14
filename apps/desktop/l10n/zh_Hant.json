@@ -2697,6 +2697,10 @@
   "pen.end_short": "結束",
   "pen.fold": "收起 / 展開工具欄",
   "pen.add_slot": "放一個常用的上來",
-  "pen.type_hint": "Ctrl+回車或點別處：完成 · Esc：取消",
-  "pen.slot_replaced": "已把「{name}」換下去"
+  "pen.type_hint": "Ctrl+回車、Esc 或點別處：完成",
+  "pen.slot_replaced": "已把「{name}」換下去",
+  "pen.note_hint": "Ctrl+回車或點別處：完成 · Esc：取消",
+  "ink.quick_size": "粗細",
+  "ink.bucket_hint": "點已畫好的方框、圓或氣泡來填充；之後畫的也會這樣填充",
+  "pen.sw_operate": "操作"
 }

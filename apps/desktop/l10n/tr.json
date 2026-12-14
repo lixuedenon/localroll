@@ -2697,6 +2697,10 @@
   "pen.end_short": "Bitir",
   "pen.fold": "Araç çubuğunu katla / aç",
   "pen.add_slot": "Sık kullanılanı ekle",
-  "pen.type_hint": "Ctrl+Enter veya başka yere tıkla: bitti · Esc: iptal",
-  "pen.slot_replaced": "“{name}” araç çubuğundan çıkarıldı"
+  "pen.type_hint": "Ctrl+Enter, Esc veya başka yere tıklama: tamam",
+  "pen.slot_replaced": "“{name}” araç çubuğundan çıkarıldı",
+  "pen.note_hint": "Ctrl+Enter veya başka yere tıkla: bitti · Esc: iptal",
+  "ink.quick_size": "Kalınlık",
+  "ink.bucket_hint": "Doldurmak için çizdiğiniz dikdörtgene, ovale veya balona tıklayın; yenileri de aynı şekilde doldurulur",
+  "pen.sw_operate": "Kullan"
 }

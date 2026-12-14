@@ -2697,6 +2697,10 @@
   "pen.end_short": "Beenden",
   "pen.fold": "Leiste ein- / ausklappen",
   "pen.add_slot": "Häufig benutztes hinzufügen",
-  "pen.type_hint": "Strg+Eingabe oder woanders klicken: fertig · Esc: abbrechen",
-  "pen.slot_replaced": "„{name}“ aus der Leiste genommen"
+  "pen.type_hint": "Strg+Eingabe, Esc oder woanders klicken: fertig",
+  "pen.slot_replaced": "„{name}“ aus der Leiste genommen",
+  "pen.note_hint": "Strg+Eingabe oder woanders klicken: fertig · Esc: abbrechen",
+  "ink.quick_size": "Stärke",
+  "ink.bucket_hint": "Klicken Sie auf ein gezeichnetes Rechteck, Oval oder eine Sprechblase, um es zu füllen; neue werden genauso gefüllt",
+  "pen.sw_operate": "Bedienen"
 }

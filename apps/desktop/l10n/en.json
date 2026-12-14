@@ -2697,6 +2697,10 @@
   "pen.end_short": "End",
   "pen.fold": "Fold / unfold the toolbar",
   "pen.add_slot": "Add one you use often",
-  "pen.type_hint": "Ctrl+Enter or click elsewhere: done · Esc: cancel",
-  "pen.slot_replaced": "“{name}” taken off the toolbar"
+  "pen.type_hint": "Ctrl+Enter, Esc or click elsewhere: done",
+  "pen.slot_replaced": "“{name}” taken off the toolbar",
+  "pen.note_hint": "Ctrl+Enter or click elsewhere: done · Esc: cancel",
+  "ink.quick_size": "Thickness",
+  "ink.bucket_hint": "Click a box, oval or bubble you've drawn to fill it; new ones will be filled the same way",
+  "pen.sw_operate": "Operate"
 }

@@ -588,6 +588,15 @@ class _PlayerPageState extends State<PlayerPage> {
       // A selected number: a digit key changes it.
       final digit = _digitOf(k);
       if (digit != null && ed.typeDigit(digit)) return KeyEventResult.handled;
+      // Esc: the paint bucket off, else the chosen mark let go, else done.
+      if (k == LogicalKeyboardKey.escape && (ed.bucket || ed.selected != null)) {
+        if (ed.bucket) {
+          ed.endBucket();
+        } else {
+          ed.select(null);
+        }
+        return KeyEventResult.handled;
+      }
       if (k == LogicalKeyboardKey.escape) {
         unawaited(_finishDraw());
         return KeyEventResult.handled;

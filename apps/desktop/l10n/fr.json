@@ -2697,6 +2697,10 @@
   "pen.end_short": "Terminer",
   "pen.fold": "Replier / déplier la barre",
   "pen.add_slot": "Ajouter un outil fréquent",
-  "pen.type_hint": "Ctrl+Entrée ou clic ailleurs : terminé · Échap : annuler",
-  "pen.slot_replaced": "« {name} » retiré de la barre"
+  "pen.type_hint": "Ctrl+Entrée, Échap ou clic ailleurs : terminé",
+  "pen.slot_replaced": "« {name} » retiré de la barre",
+  "pen.note_hint": "Ctrl+Entrée ou clic ailleurs : terminé · Échap : annuler",
+  "ink.quick_size": "Épaisseur",
+  "ink.bucket_hint": "Cliquez sur un rectangle, un ovale ou une bulle déjà dessinés pour les remplir ; les nouveaux seront remplis de la même façon",
+  "pen.sw_operate": "Utiliser"
 }

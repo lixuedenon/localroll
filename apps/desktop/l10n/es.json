@@ -2697,6 +2697,10 @@
   "pen.end_short": "Terminar",
   "pen.fold": "Plegar / desplegar la barra",
   "pen.add_slot": "Añadir uno de uso frecuente",
-  "pen.type_hint": "Ctrl+Intro o clic fuera: listo · Esc: cancelar",
-  "pen.slot_replaced": "«{name}» quitado de la barra"
+  "pen.type_hint": "Ctrl+Intro, Esc o clic fuera: listo",
+  "pen.slot_replaced": "«{name}» quitado de la barra",
+  "pen.note_hint": "Ctrl+Intro o clic fuera: listo · Esc: cancelar",
+  "ink.quick_size": "Grosor",
+  "ink.bucket_hint": "Haz clic en un rectángulo, óvalo o bocadillo ya dibujado para rellenarlo; los nuevos se rellenarán igual",
+  "pen.sw_operate": "Usar"
 }

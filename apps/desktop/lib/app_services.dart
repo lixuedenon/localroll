@@ -33,6 +33,7 @@ import 'services/recordings.dart';
 import 'services/phone_formats.dart';
 import 'services/receive_hub.dart';
 import 'services/settings.dart';
+import 'services/pen_slots.dart';
 import 'services/stamp_library.dart';
 import 'services/guest_server.dart';
 import 'services/text_indexer.dart';
@@ -375,6 +376,7 @@ class AppServices {
     unawaited(s.tools.showOldConversions());
     unawaited(s.applySnipKey());
     await StampLibrary.instance.load(s.settings.dataDir);
+    await PenSlots.instance.load(s.settings.dataDir, StampLibrary.instance.recent);
     await s.recordings.load();
     s.recordings.watch(s.sender);
     server.hiddenRecording = s.recordings.hiddenFrom;

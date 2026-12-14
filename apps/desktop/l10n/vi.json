@@ -2697,6 +2697,10 @@
   "pen.end_short": "Kết thúc",
   "pen.fold": "Thu gọn / mở thanh công cụ",
   "pen.add_slot": "Thêm cái hay dùng",
-  "pen.type_hint": "Ctrl+Enter hoặc bấm chỗ khác: xong · Esc: hủy",
-  "pen.slot_replaced": "Đã bỏ “{name}” khỏi thanh"
+  "pen.type_hint": "Ctrl+Enter, Esc hoặc nhấp chỗ khác: xong",
+  "pen.slot_replaced": "Đã bỏ “{name}” khỏi thanh",
+  "pen.note_hint": "Ctrl+Enter hoặc bấm chỗ khác: xong · Esc: hủy",
+  "ink.quick_size": "Độ dày",
+  "ink.bucket_hint": "Nhấp vào hình chữ nhật, hình bầu dục hoặc bong bóng đã vẽ để tô; các hình vẽ mới cũng sẽ được tô như vậy",
+  "pen.sw_operate": "Thao tác"
 }

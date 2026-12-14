@@ -166,23 +166,30 @@ class _QuickEntryState extends State<_QuickEntry> {
           ),
       ]);
 
-  Widget _sizesAndFill(bool fill) {
+  /// Thickness and fill on two rows of their own (fill: boxes, ovals and
+  /// bubbles only).
+  List<Widget> _sizesAndFill(bool fill) {
     final sel = ed.selected;
     final lvl = widget.onMark && sel != null ? _levelOf(sel) : ed.level;
     final f = widget.onMark && sel != null ? sel.fill : ed.fill;
-    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-      for (var l = 0; l < 3; l++)
-        _cell(
-          Container(width: 6.0 + l * 5, height: 6.0 + l * 5, decoration: BoxDecoration(color: lvl == l ? Colors.white : _ink, shape: BoxShape.circle)),
-          tr('ink.size_${['small', 'medium', 'large'][l]}'),
-          () => ed.setLevel(l),
-          lit: lvl == l,
-        ),
+    return [
+      _label(tr('ink.quick_size')),
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+        for (var l = 0; l < 3; l++)
+          _cell(
+            Container(width: 6.0 + l * 5, height: 6.0 + l * 5, decoration: BoxDecoration(color: lvl == l ? Colors.white : _ink, shape: BoxShape.circle)),
+            tr('ink.size_${['small', 'medium', 'large'][l]}'),
+            () => ed.setLevel(l),
+            lit: lvl == l,
+          ),
+      ]),
       if (fill) ...[
-        Container(width: 1, height: 24, margin: const EdgeInsets.symmetric(horizontal: 6), color: const Color(0xFFE3E8F2)),
-        for (var k = 0; k < 3; k++) _cell(FillIcon(fill: k, color: f == k ? Colors.white : _ink, size: 18), fillName(k), () => ed.setFill(k), lit: f == k),
+        _label(tr('ink.fill')),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          for (var k = 0; k < 3; k++) _cell(FillIcon(fill: k, color: f == k ? Colors.white : _ink, size: 18), fillName(k), () => ed.setFill(k), lit: f == k),
+        ]),
       ],
-    ]);
+    ];
   }
 
   static int _levelOf(InkMark m) {
@@ -204,8 +211,7 @@ class _QuickEntryState extends State<_QuickEntry> {
     if (widget.onMark && sel != null) {
       rows = [
         _colors(),
-        _label(tr('ink.quick_look')),
-        _sizesAndFill(InkEditor.fillable(sel)),
+        ..._sizesAndFill(InkEditor.fillable(sel)),
         if (sel.tool == InkTool.bubble) ...[
           _label(tr('ink.tool_bubble')),
           Wrap(children: [
@@ -257,8 +263,7 @@ class _QuickEntryState extends State<_QuickEntry> {
         ]),
         _label(tr('ink.color')),
         _colors(),
-        _label(tr('ink.quick_look')),
-        _sizesAndFill(true),
+        ..._sizesAndFill(true),
         const Divider(height: 14),
         Wrap(children: [
           _act(Icons.undo_rounded, tr('ink.undo'), ed.canUndo ? ed.undo : null),

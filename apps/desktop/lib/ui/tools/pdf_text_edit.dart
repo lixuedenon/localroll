@@ -1873,7 +1873,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
           // number changes with a digit key. Typing in a box: its own keys.
           onKeyEvent: (node, e) {
             if (e is! KeyDownEvent || inkTyping()) return KeyEventResult.ignored;
-            if (e.logicalKey == LogicalKeyboardKey.delete) {
+            if (e.logicalKey == LogicalKeyboardKey.delete || e.logicalKey == LogicalKeyboardKey.backspace) {
               _deleteKey();
               return KeyEventResult.handled;
             }

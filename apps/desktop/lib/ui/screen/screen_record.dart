@@ -796,6 +796,7 @@ class ScreenRecorder extends ChangeNotifier {
       color2: tool == InkTool.candle ? (j['c2'] as num?)?.toInt() : null,
       fill: (j['f'] as num?)?.toInt() ?? 0,
       bubble: (j['b'] as num?)?.toInt() ?? 0,
+      note: j['note'] as String?,
     );
   }
 

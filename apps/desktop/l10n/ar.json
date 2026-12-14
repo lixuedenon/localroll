@@ -2697,6 +2697,10 @@
   "pen.end_short": "إنهاء",
   "pen.fold": "طي / فتح الشريط",
   "pen.add_slot": "إضافة أداة تستخدمها كثيراً",
-  "pen.type_hint": "Ctrl+Enter أو النقر في مكان آخر: تم · Esc: إلغاء",
-  "pen.slot_replaced": "تمت إزالة «{name}» من الشريط"
+  "pen.type_hint": "Ctrl+Enter أو Esc أو النقر في مكان آخر: تم",
+  "pen.slot_replaced": "تمت إزالة «{name}» من الشريط",
+  "pen.note_hint": "Ctrl+Enter أو النقر في مكان آخر: تم · Esc: إلغاء",
+  "ink.quick_size": "السُمك",
+  "ink.bucket_hint": "انقر على مستطيل أو شكل بيضاوي أو فقاعة مرسومة لتعبئتها؛ وستُعبأ الأشكال الجديدة بالطريقة نفسها",
+  "pen.sw_operate": "تشغيل"
 }

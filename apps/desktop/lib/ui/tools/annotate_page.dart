@@ -263,7 +263,7 @@ class _AnnotatePageState extends State<AnnotatePage> {
           if (ed == null) return KeyEventResult.ignored;
           final digit = inkDigitOf(e.logicalKey);
           if (digit != null && ed.typeDigit(digit)) return KeyEventResult.handled;
-          if (e.logicalKey == LogicalKeyboardKey.delete && ed.selected != null) {
+          if ((e.logicalKey == LogicalKeyboardKey.delete || e.logicalKey == LogicalKeyboardKey.backspace) && ed.selected != null) {
             ed.deleteSelected();
             return KeyEventResult.handled;
           }

@@ -10,6 +10,7 @@ import 'package:localroll_ink/localroll_ink.dart' show CandleKind, StampShape;
 
 import '../l10n/l10n.dart';
 import 'pen_controls.dart';
+import 'pen_slots.dart';
 import 'win_screen.dart';
 import 'child_procs.dart';
 
@@ -118,6 +119,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('screen.fade'), tr('pen.auto_return'), tr('pen.per_window'), tr('pen.board_black'), tr('pen.highlight'),
         tr('pen.library'), tr('pen.more'), tr('pen.mode_draw'), tr('pen.end_short'), tr('pen.fold'), tr('pen.add_slot'),
         tr('pen.type_hint'), tr('ink.tool_stamp'),
+        tr('ink.quick_size'), tr('ink.fill'), tr('ink.deleted'), tr('pen.mode_draw'), tr('pen.sw_operate'), tr('pen.note_hint'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
@@ -297,6 +299,9 @@ class PenOverlay extends ChangeNotifier implements PenControls {
             level = int.tryParse(v) ?? level;
           case 'fill':
             fill = int.tryParse(v) ?? fill;
+          case 'bucket':
+            // The paint bucket came on: how it works, the first 3 times.
+            if (PenSlots.instance.takeFillHint()) toast(tr('ink.bucket_hint'));
           case 'bubble':
             bubble = int.tryParse(v) ?? bubble;
             if (parts.length < 4) {

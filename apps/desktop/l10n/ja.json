@@ -2697,6 +2697,10 @@
   "pen.end_short": "終了",
   "pen.fold": "ツールバーを畳む / 開く",
   "pen.add_slot": "よく使うものを追加",
-  "pen.type_hint": "Ctrl+Enter か他をクリック：完了 · Esc：取消",
-  "pen.slot_replaced": "「{name}」を外しました"
+  "pen.type_hint": "Ctrl+Enter・Esc・他をクリック：完了",
+  "pen.slot_replaced": "「{name}」を外しました",
+  "pen.note_hint": "Ctrl+Enter か他をクリック：完了 · Esc：取消",
+  "ink.quick_size": "太さ",
+  "ink.bucket_hint": "描いた四角・円・吹き出しをクリックすると塗りつぶします。これから描くものも同じ塗りになります",
+  "pen.sw_operate": "操作"
 }

@@ -24,6 +24,18 @@ class PenSlots {
   /// Where the toolbar was: its corner, upright, folded.
   ({int x, int y, bool upright, bool small})? place;
 
+  /// How many times the paint-bucket hint was shown (screen pen and file
+  /// editor together; after 3, no more).
+  int fillHints = 0;
+
+  /// The paint-bucket hint should be shown now (counted).
+  bool takeFillHint() {
+    if (fillHints >= 3) return false;
+    fillHints++;
+    _changed();
+    return true;
+  }
+
   /// The last pin that pushed one off: (where, the one pushed off).
   (int, String)? _undo;
 
@@ -56,6 +68,7 @@ class PenSlots {
       use
         ..clear()
         ..addAll({for (final e in ((j['use'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()});
+      fillHints = (j['fh'] as num?)?.toInt() ?? 0;
       final p = j['place'];
       if (p is Map) {
         place = (x: (p['x'] as num).toInt(), y: (p['y'] as num).toInt(), upright: p['v'] != false, small: p['s'] == true);
@@ -76,6 +89,7 @@ class PenSlots {
         await tmp.writeAsString(jsonEncode({
           'slots': slots,
           'use': use,
+          'fh': fillHints,
           if (place case final p?) 'place': {'x': p.x, 'y': p.y, 'v': p.upright, 's': p.small},
         }));
         await tmp.rename(f.path);

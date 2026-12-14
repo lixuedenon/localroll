@@ -2697,6 +2697,10 @@
   "pen.end_short": "समाप्त",
   "pen.fold": "टूलबार छोटा / बड़ा करें",
   "pen.add_slot": "अक्सर इस्तेमाल होने वाला जोड़ें",
-  "pen.type_hint": "Ctrl+Enter या कहीं और क्लिक: पूरा · Esc: रद्द",
-  "pen.slot_replaced": "“{name}” टूलबार से हटाया"
+  "pen.type_hint": "Ctrl+Enter, Esc या कहीं और क्लिक: हो गया",
+  "pen.slot_replaced": "“{name}” टूलबार से हटाया",
+  "pen.note_hint": "Ctrl+Enter या कहीं और क्लिक: पूरा · Esc: रद्द",
+  "ink.quick_size": "मोटाई",
+  "ink.bucket_hint": "भरने के लिए बने हुए आयत, अंडाकार या बबल पर क्लिक करें; नए भी इसी तरह भरे जाएँगे",
+  "pen.sw_operate": "चलाएँ"
 }

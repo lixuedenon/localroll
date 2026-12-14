@@ -2697,6 +2697,10 @@
   "pen.end_short": "Encerrar",
   "pen.fold": "Recolher / abrir a barra",
   "pen.add_slot": "Adicionar um muito usado",
-  "pen.type_hint": "Ctrl+Enter ou clique fora: pronto · Esc: cancelar",
-  "pen.slot_replaced": "“{name}” saiu da barra"
+  "pen.type_hint": "Ctrl+Enter, Esc ou clique fora: concluído",
+  "pen.slot_replaced": "“{name}” saiu da barra",
+  "pen.note_hint": "Ctrl+Enter ou clique fora: pronto · Esc: cancelar",
+  "ink.quick_size": "Espessura",
+  "ink.bucket_hint": "Clique num retângulo, oval ou balão já desenhado para preenchê-lo; os novos serão preenchidos da mesma forma",
+  "pen.sw_operate": "Usar"
 }

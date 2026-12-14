@@ -37,8 +37,9 @@ Future<void> pickStampInto(BuildContext context, InkEditor editor) async {
 
 /// The stamp panel: packs, recent, favourites, the user's own; search by
 /// name. [drawn]: marks that can be kept as a stamp of one's own.
-Future<PickedStamp?> showStampPicker(BuildContext context, {List<InkMark> drawn = const [], double aspect = 16 / 9}) =>
-    showLrDialog<PickedStamp>(context: context, builder: (_) => _StampPicker(drawn: drawn, aspect: aspect));
+/// [closeWhen]: closes the picker when it completes (nothing chosen).
+Future<PickedStamp?> showStampPicker(BuildContext context, {List<InkMark> drawn = const [], double aspect = 16 / 9, Future<Object?>? closeWhen}) =>
+    showLrDialog<PickedStamp>(context: context, closeWhen: closeWhen, builder: (_) => _StampPicker(drawn: drawn, aspect: aspect));
 
 String stampName(String id) {
   for (final (end, word) in const [('_up', 'stamp.rising'), ('_down', 'stamp.falling')]) {

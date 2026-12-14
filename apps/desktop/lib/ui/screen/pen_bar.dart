@@ -676,6 +676,60 @@ class PenSession {
     PenSlots.instance.used('stamp:${p.id}');
   }
 
+  /// The whole stamp library is open (only ever one).
+  bool _picking = false;
+  Completer<void>? _closePicker;
+
+  /// Keepnear in front, in operate mode (so its window can be used), ONE
+  /// picker (asked again: the same one comes to the front); chosen: back
+  /// to drawing with that stamp; nothing chosen: back to drawing as before.
+  Future<void> _pickStamp() async {
+    final o = PenOverlay.instance;
+    Future<void> front() async {
+      try {
+        if (await windowManager.isMinimized()) await windowManager.restore();
+        await windowManager.show();
+        await windowManager.focus();
+      } catch (_) {}
+    }
+
+    o.setDraw(false);
+    await front();
+    if (_picking) return;
+    final ctx = AppNav.instance.navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) {
+      o.setDraw(true);
+      return;
+    }
+    _picking = true;
+    final close = _closePicker = Completer<void>();
+    DiagLog.log('pen', 'stamp library opened');
+    try {
+      final r = await showStampPicker(ctx, closeWhen: close.future);
+      if (!active || !native) return;
+      if (r != null && ctx.mounted) {
+        if (r.id == StampLibrary.candleDraw) {
+          final c = await showCandlePanel(ctx);
+          final lib = StampLibrary.instance;
+          if (c != null) {
+            if (c.stamp != null) {
+              await o.setStamp(c.stamp!.shape);
+            } else {
+              o.setCandle(lib.upColor, lib.downColor, c.kind ?? CandleKind.normal);
+            }
+          }
+        } else {
+          await _useStamp(r);
+        }
+        await _sendLibrary();
+      }
+      if (active && native) o.setDraw(true);
+    } finally {
+      _picking = false;
+      if (identical(_closePicker, close)) _closePicker = null;
+    }
+  }
+
   /// The helper's toolbar asks for something.
   Future<void> _onBar(List<String> w) async {
     if (w.isEmpty || !native) return;
@@ -691,29 +745,7 @@ class PenSession {
         final p = quickStamp(arg);
         if (p != null) await _useStamp(p);
       case 'stamps':
-        // The whole stamp library: in Keepnear's window, then back.
-        final ctx = AppNav.instance.navigatorKey.currentContext;
-        if (ctx == null) return;
-        try {
-          await windowManager.show();
-          await windowManager.focus();
-        } catch (_) {}
-        if (!ctx.mounted) return;
-        final r = await showStampPicker(ctx);
-        if (r == null || !ctx.mounted) return;
-        if (r.id == StampLibrary.candleDraw) {
-          final c = await showCandlePanel(ctx);
-          if (c == null) return;
-          final lib = StampLibrary.instance;
-          if (c.stamp != null) {
-            await o.setStamp(c.stamp!.shape);
-          } else {
-            o.setCandle(lib.upColor, lib.downColor, c.kind ?? CandleKind.normal);
-          }
-        } else {
-          await _useStamp(r);
-        }
-        await _sendLibrary();
+        await _pickStamp();
       case 'pin':
         final gone = slots.pin(arg);
         await _sendSlots();
@@ -758,6 +790,9 @@ class PenSession {
     if (!active) return;
     active = false;
     DiagLog.log('pen', 'drawing ended');
+    // A stamp library left open: closed with it.
+    final close = _closePicker;
+    if (close != null && !close.isCompleted) close.complete();
     if (native) {
       native = false;
       PenOverlay.instance.onBar = null;

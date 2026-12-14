@@ -2697,6 +2697,10 @@
   "pen.end_short": "จบ",
   "pen.fold": "พับ / กางแถบเครื่องมือ",
   "pen.add_slot": "เพิ่มอันที่ใช้บ่อย",
-  "pen.type_hint": "Ctrl+Enter หรือคลิกที่อื่น: เสร็จ · Esc: ยกเลิก",
-  "pen.slot_replaced": "เอา「{name}」ออกจากแถบแล้ว"
+  "pen.type_hint": "Ctrl+Enter, Esc หรือคลิกที่อื่น: เสร็จ",
+  "pen.slot_replaced": "เอา「{name}」ออกจากแถบแล้ว",
+  "pen.note_hint": "Ctrl+Enter หรือคลิกที่อื่น: เสร็จ · Esc: ยกเลิก",
+  "ink.quick_size": "ความหนา",
+  "ink.bucket_hint": "คลิกกรอบ วงรี หรือบอลลูนที่วาดไว้เพื่อเติมสี รูปที่วาดต่อจากนี้จะเติมแบบเดียวกัน",
+  "pen.sw_operate": "ใช้งาน"
 }

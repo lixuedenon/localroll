@@ -2697,6 +2697,10 @@
   "pen.end_short": "Selesai",
   "pen.fold": "Lipat / buka bilah",
   "pen.add_slot": "Tambah yang sering dipakai",
-  "pen.type_hint": "Ctrl+Enter atau klik di tempat lain: selesai · Esc: batal",
-  "pen.slot_replaced": "“{name}” dilepas dari bilah"
+  "pen.type_hint": "Ctrl+Enter, Esc, atau klik di tempat lain: selesai",
+  "pen.slot_replaced": "“{name}” dilepas dari bilah",
+  "pen.note_hint": "Ctrl+Enter atau klik di tempat lain: selesai · Esc: batal",
+  "ink.quick_size": "Ketebalan",
+  "ink.bucket_hint": "Klik kotak, oval, atau balon yang sudah digambar untuk mengisinya; yang baru juga akan diisi seperti ini",
+  "pen.sw_operate": "Pakai"
 }
