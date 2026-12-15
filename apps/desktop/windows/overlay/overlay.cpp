@@ -2451,7 +2451,7 @@ enum QLabel {
   L_count
 };
 
-enum QKind { qTool, qBubble, qColor, qLevel, qFill, qAct, qToggle, qPick, qMoreStamps, qWord };
+enum QKind { qTool, qBubble, qColor, qLevel, qFill, qAct, qToggle, qPick, qMoreStamps, qWordInk };
 enum QToggle { tFade, tAutoReturn, tPerWindow, tBlack, tNoteAll };
 enum QAct { aUndo, aRedo, aClear, aBoard, aShot, aStamp, aCandle, aOperate, aEdit, aCopy, aFront, aDelete };
 
@@ -2595,8 +2595,8 @@ void layoutQuick() {
   // left out so the row fits.
   auto words = [&]() {
     heading(L_words);
-    row({{qWord, 0, L_words}, {qWord, 1, L_words}, {qWord, 2, L_words}, {qWord, 3, L_words}, {qWord, 5, L_words}, {qWord, 6, L_words},
-         {qWord, 7, L_words}, {qWord, 8, L_words}, {qWord, -1, L_wordsAuto}});
+    row({{qWordInk, 0, L_words}, {qWordInk, 1, L_words}, {qWordInk, 2, L_words}, {qWordInk, 3, L_words}, {qWordInk, 5, L_words}, {qWordInk, 6, L_words},
+         {qWordInk, 7, L_words}, {qWordInk, 8, L_words}, {qWordInk, -1, L_wordsAuto}});
   };
   if (g_qMode == 1) {
     looks(true);
@@ -2737,7 +2737,7 @@ bool qLit(const QItem& it) {
       return sel ? sel->bubble == it.arg : (g_tool == kBubble && g_bubble == it.arg);
     case qColor:
       return (sel ? sel->argb : g_color) == kQColors[it.arg];
-    case qWord: {
+    case qWordInk: {
       const Mark* b = findMark(g_selected);
       const UINT32 w = b && b->tool == kBubble ? b->textArgb : g_wordArgb;
       return it.arg < 0 ? w == 0 : w == kQColors[it.arg];
@@ -2891,7 +2891,7 @@ void qIcon(const QItem& it, D2D1_RECT_F r, ID2D1SolidColorBrush* ink, bool lit) 
       for (const auto& d : dots) g_drawRt->DrawEllipse(d, ink, 1.5f * k);
       break;
     }
-    case qWord: {
+    case qWordInk: {
       // A colour with an "A" on it; "as the edge": the letter alone.
       Com<ID2D1SolidColorBrush> c, ring;
       g_drawRt->CreateSolidColorBrush(D2D1::ColorF(0xD7DDEA), ring.put());
@@ -3393,7 +3393,7 @@ void quickDo(const QItem& it) {
       }
       emit("quick color " + hex8(g_color));
       break;
-    case qWord: {
+    case qWordInk: {
       g_wordArgb = it.arg < 0 ? 0 : kQColors[it.arg];
       if (Mark* s = findMark(g_selected); s && s->tool == kBubble && s->textArgb != g_wordArgb) {
         remember();
