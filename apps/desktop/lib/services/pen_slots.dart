@@ -94,8 +94,8 @@ class PenSlots {
       kept
         ..clear()
         ..addAll([for (final x in (j['kept'] as List?) ?? const []) '$x']);
-      final f = [for (final x in (j['faces'] as List?) ?? const []) '$x'];
-      if (f.length == defaultFaces.length) faces = f;
+      final fs = [for (final x in (j['faces'] as List?) ?? const []) '$x'];
+      if (fs.length == defaultFaces.length) faces = fs;
       noteAll = j['na'] == true;
       use
         ..clear()
