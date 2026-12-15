@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter 또는 다른 곳 클릭: 완료 · Esc: 취소",
   "ink.quick_size": "굵기",
   "ink.bucket_hint": "그려 둔 사각형·원·말풍선을 클릭하면 채워집니다. 앞으로 그리는 것도 같은 방식으로 채워집니다",
-  "pen.sw_operate": "조작"
+  "pen.sw_operate": "조작",
+  "pen.hold_more": "길게 누르거나 오른쪽 클릭: 더 보기",
+  "pen.note_all": "번호 내용 항상 표시",
+  "pen.slot_keep": "여기에 고정",
+  "pen.slot_unkeep": "고정 해제"
 }

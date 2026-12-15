@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter veya başka yere tıkla: bitti · Esc: iptal",
   "ink.quick_size": "Kalınlık",
   "ink.bucket_hint": "Doldurmak için çizdiğiniz dikdörtgene, ovale veya balona tıklayın; yenileri de aynı şekilde doldurulur",
-  "pen.sw_operate": "Kullan"
+  "pen.sw_operate": "Kullan",
+  "pen.hold_more": "Basılı tutun veya sağ tıklayın: daha fazla",
+  "pen.note_all": "Numara notlarını her zaman göster",
+  "pen.slot_keep": "Burada tut",
+  "pen.slot_unkeep": "Tutmayı bırak"
 }

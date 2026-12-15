@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter hoặc bấm chỗ khác: xong · Esc: hủy",
   "ink.quick_size": "Độ dày",
   "ink.bucket_hint": "Nhấp vào hình chữ nhật, hình bầu dục hoặc bong bóng đã vẽ để tô; các hình vẽ mới cũng sẽ được tô như vậy",
-  "pen.sw_operate": "Thao tác"
+  "pen.sw_operate": "Thao tác",
+  "pen.hold_more": "Giữ hoặc nhấp chuột phải: thêm",
+  "pen.note_all": "Luôn hiện nội dung của số",
+  "pen.slot_keep": "Giữ ở đây",
+  "pen.slot_unkeep": "Bỏ giữ"
 }

@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Invio o clic altrove: fatto · Esc: annulla",
   "ink.quick_size": "Spessore",
   "ink.bucket_hint": "Fai clic su un rettangolo, un ovale o un fumetto già disegnato per riempirlo; i nuovi verranno riempiti allo stesso modo",
-  "pen.sw_operate": "Usa"
+  "pen.sw_operate": "Usa",
+  "pen.hold_more": "Tieni premuto o clic destro: altro",
+  "pen.note_all": "Mostra sempre le note dei numeri",
+  "pen.slot_keep": "Tieni qui",
+  "pen.slot_unkeep": "Non tenere più"
 }

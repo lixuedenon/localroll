@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter or click elsewhere: done · Esc: cancel",
   "ink.quick_size": "Thickness",
   "ink.bucket_hint": "Click a box, oval or bubble you've drawn to fill it; new ones will be filled the same way",
-  "pen.sw_operate": "Operate"
+  "pen.sw_operate": "Operate",
+  "pen.hold_more": "Hold or right-click: more",
+  "pen.note_all": "Always show numbers' notes",
+  "pen.slot_keep": "Keep here",
+  "pen.slot_unkeep": "Stop keeping"
 }

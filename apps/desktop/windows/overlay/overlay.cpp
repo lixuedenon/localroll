@@ -37,6 +37,12 @@
 //   textedit <id> <x> <y> <words>           change the words of this text
 //   quick <what> [<value>]                  chosen on the right-click panel
 //   quick bucket                            the paint bucket came on
+//   quick noteall 0|1                       numbers' words: always shown or not
+//   bar face <group> <id>                   a tool group shows another tool now
+//   bar fix|unfix <id>                      a common slot kept / no longer kept
+// Commands (beta.192): barstamp <id>, noteall 0|1, layer 0|1 (the marks'
+// window shown / hidden; nothing else changes), faces <id>\t… (the groups'
+// tools); "slots": an id starting with "!" is a kept slot.
 // Marks ("mark {json}") carry "note": what a number says.
 // Closing stdin ends it too.
 
@@ -151,6 +157,7 @@ struct Mark {
   int fill = 0;    // rectangles, ovals, bubbles: 0 hollow, 1 see-through, 2 solid
   int bubble = 0;  // a bubble's look; pts: two corners of its box, then the tail's tip
   std::wstring note;  // a number: what it says (a small label beside it)
+  bool noteShown = false;  // its words kept showing (a click on it: on / off)
 };
 
 struct Sheet {
@@ -208,6 +215,16 @@ bool bucketOn() {
   return g_bucket;
 }
 void sayDeleted();
+
+// Numbers' words: hidden, shown while the pointer is on the number; a
+// click on it keeps them showing (again: hidden); "always" shows them all.
+// Recordings: only those kept showing (or all, "always").
+bool g_noteAll = false;
+int g_hoverNote = 0;
+int g_pinCand = 0, g_pinFire = 0;
+POINT g_pinFrom{};
+ULONGLONG g_pinAt = 0;
+bool noteVisible(const Mark& m) { return !m.note.empty() && (m.noteShown || g_noteAll || m.id == g_hoverNote); }
 
 // The right-click panel (see "right-click panel" below).
 HWND g_quick = nullptr;
@@ -325,6 +342,7 @@ std::string markJson(const Mark& m, long long pg) {
        ",\"b\":" + std::to_string(m.bubble);
   if (!m.text.empty()) j += ",\"text\":\"" + jsonText(utf8(m.text)) + "\"";
   if (!m.note.empty()) j += ",\"note\":\"" + jsonText(utf8(m.note)) + "\"";
+  if (!m.note.empty() && (m.noteShown || g_noteAll)) j += ",\"ns\":1";
   return j + "}";
 }
 
@@ -812,7 +830,7 @@ bool hits(const Mark& m, D2D1_POINT_2F p, float slop) {
   if (m.tool == kText || m.tool == kNumber || m.tool == kStamp || m.tool == kCandle || m.tool == kBubble) {
     const auto b = rawBox(m);
     if (q.x >= b.left - slop && q.x <= b.right + slop && q.y >= b.top - slop && q.y <= b.bottom + slop) return true;
-    if (m.tool == kNumber && !m.note.empty()) {
+    if (m.tool == kNumber && noteVisible(m)) {
       auto lay = noteLayout(m);
       const auto n = noteBox(m, lay.p);
       return q.x >= n.left && q.x <= n.right && q.y >= n.top && q.y <= n.bottom;
@@ -1007,8 +1025,17 @@ void render(const RECT* dirty = nullptr) {
           const std::wstring n = std::to_wstring(m.number);
           g_rt->DrawText(n.c_str(), static_cast<UINT32>(n.size()), fmt.p, D2D1::RectF(p.x - r, p.y - r, p.x + r, p.y + r), white.p);
         }
-        // Its words: a white label beside it, edged in its colour.
-        if (auto lay = noteLayout(m)) {
+        // Words in it: a small white dot on its edge; the words themselves
+        // in a white label beside it, edged in its colour (when shown).
+        if (!m.note.empty()) {
+          Com<ID2D1SolidColorBrush> dotBr;
+          g_rt->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, alpha), dotBr.put());
+          const float dr = std::max(3.0f, r * 0.22f);
+          const auto dc = D2D1::Point2F(p.x + r * 0.72f, p.y - r * 0.72f);
+          if (dotBr) g_rt->FillEllipse(D2D1::Ellipse(dc, dr, dr), dotBr.p);
+          g_rt->DrawEllipse(D2D1::Ellipse(dc, dr, dr), br.p, std::max(1.2f, dr * 0.45f));
+        }
+        if (auto lay = noteVisible(m) ? noteLayout(m) : Com<IDWriteTextLayout>()) {
           const auto nb = noteBox(m, lay.p);
           const float pad = std::max(4.0f, m.size * 0.12f), rr = std::min(8.0f, (nb.bottom - nb.top) / 2);
           Com<ID2D1SolidColorBrush> paper, words;
@@ -1417,6 +1444,16 @@ void onDown(D2D1_POINT_2F p) {
     return;
   }
   const bool twice = now - g_lastDown < 400 && std::abs(pt.x - g_lastAt.x) < 8 && std::abs(pt.y - g_lastAt.y) < 8;
+  // A click on a number with words: they are kept showing / hidden (a
+  // moment later, so a double-click changes nothing but opens them).
+  if (twice) {
+    g_pinCand = 0;
+    g_pinFire = 0;
+  } else if (!g_firing) {
+    const Mark* ph = topAt(p);
+    g_pinCand = ph && ph->tool == kNumber && !ph->note.empty() ? ph->id : 0;
+    g_pinFrom = pt;
+  }
   bool heldBack = false;
   if (g_heldOn) {
     if (twice) {
@@ -1738,6 +1775,15 @@ void onMove(D2D1_POINT_2F p) {
 }
 
 void onUp() {
+  if (g_pinCand) {
+    POINT sp{};
+    GetCursorPos(&sp);
+    if (std::abs(sp.x - g_pinFrom.x) <= 4 && std::abs(sp.y - g_pinFrom.y) <= 4) {
+      g_pinFire = g_pinCand;
+      g_pinAt = GetTickCount64() + 400;
+    }
+    g_pinCand = 0;
+  }
   if (g_maybeEdit) {
     g_editId = g_maybeEdit;
     g_editAt = GetTickCount64() + 400;
@@ -1803,6 +1849,79 @@ LPCWSTR cursorAt() {
   return own;
 }
 
+// Holding a stamp: the cross with a small picture of it beside, so it is
+// clear which one a click puts down.
+HCURSOR g_stampCur = nullptr;
+int g_stampCurNo = -1;
+HCURSOR stampCursor() {
+  if (!g_stamp || g_stamp->px.empty() || !g_stamp->w || !g_stamp->h) return LoadCursorW(nullptr, IDC_CROSS);
+  if (g_stampCur && g_stampCurNo == g_stamp->no) return g_stampCur;
+  if (g_stampCur) DestroyIcon(g_stampCur);
+  g_stampCur = nullptr;
+  constexpr int S = 48, box = 28, ox = 18, oy = 18, hot = 9;
+  BITMAPV5HEADER bi{};
+  bi.bV5Size = sizeof bi;
+  bi.bV5Width = S;
+  bi.bV5Height = -S;
+  bi.bV5Planes = 1;
+  bi.bV5BitCount = 32;
+  bi.bV5Compression = BI_BITFIELDS;
+  bi.bV5RedMask = 0x00FF0000;
+  bi.bV5GreenMask = 0x0000FF00;
+  bi.bV5BlueMask = 0x000000FF;
+  bi.bV5AlphaMask = 0xFF000000;
+  void* bits = nullptr;
+  HDC dc = GetDC(nullptr);
+  HBITMAP col = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO*>(&bi), DIB_RGB_COLORS, &bits, nullptr, 0);
+  ReleaseDC(nullptr, dc);
+  if (!col || !bits) {
+    if (col) DeleteObject(col);
+    return LoadCursorW(nullptr, IDC_CROSS);
+  }
+  auto* px = static_cast<UINT32*>(bits);
+  std::fill(px, px + S * S, 0u);
+  auto put = [&](int x, int y, UINT32 c) {
+    if (x >= 0 && y >= 0 && x < S && y < S) px[y * S + x] = c;
+  };
+  for (int d = -8; d <= 8; ++d) {
+    for (int e = -1; e <= 1; ++e) {
+      put(hot + d, hot + e, 0xFFFFFFFF);
+      put(hot + e, hot + d, 0xFFFFFFFF);
+    }
+  }
+  for (int d = -8; d <= 8; ++d) {
+    put(hot + d, hot, 0xFF000000);
+    put(hot, hot + d, 0xFF000000);
+  }
+  const StampPic& st = *g_stamp;
+  const float a = st.aspect > 0 ? st.aspect : 1;
+  const int w = std::max(1, a >= 1 ? box : static_cast<int>(box * a)), h = std::max(1, a >= 1 ? static_cast<int>(box / a) : box);
+  const int x0 = ox + (box - w) / 2, y0 = oy + (box - h) / 2;
+  for (int y = 0; y < h; ++y) {
+    for (int x = 0; x < w; ++x) {
+      const UINT sx = std::min(st.w - 1, static_cast<UINT>(x) * st.w / static_cast<UINT>(w));
+      const UINT sy = std::min(st.h - 1, static_cast<UINT>(y) * st.h / static_cast<UINT>(h));
+      const size_t o = (static_cast<size_t>(sy) * st.w + sx) * 4;
+      if (o + 3 >= st.px.size()) continue;
+      put(x0 + x, y0 + y, (static_cast<UINT32>(st.px[o + 3]) << 24) | (static_cast<UINT32>(st.px[o + 2]) << 16) | (static_cast<UINT32>(st.px[o + 1]) << 8) | st.px[o]);
+    }
+  }
+  std::vector<BYTE> zero(S * S / 8, 0);
+  HBITMAP mask = CreateBitmap(S, S, 1, 1, zero.data());
+  ICONINFO ii{FALSE, static_cast<DWORD>(hot), static_cast<DWORD>(hot), mask, col};
+  g_stampCur = CreateIconIndirect(&ii);
+  if (mask) DeleteObject(mask);
+  DeleteObject(col);
+  g_stampCurNo = st.no;
+  return g_stampCur ? g_stampCur : LoadCursorW(nullptr, IDC_CROSS);
+}
+
+HCURSOR cursorNow() {
+  const LPCWSTR c = cursorAt();
+  if (c == IDC_CROSS && g_tool == kStamp && g_stamp) return stampCursor();
+  return LoadCursorW(nullptr, c);
+}
+
 D2D1_POINT_2F screenPoint(LPARAM lp) {
   // Client coordinates of the layer → screen pixels.
   return D2D1::Point2F(static_cast<float>(static_cast<short>(LOWORD(lp)) + g_virt.left),
@@ -1814,7 +1933,7 @@ LRESULT CALLBACK layerProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_MOUSEACTIVATE:
       return MA_NOACTIVATE;
     case WM_SETCURSOR:
-      SetCursor(LoadCursorW(nullptr, cursorAt()));
+      SetCursor(cursorNow());
       return TRUE;
     case WM_LBUTTONDOWN:
       // Typing: this click puts the words.
@@ -2306,11 +2425,12 @@ enum QLabel {
   L_shot, L_operate, L_edit, L_copy, L_front, L_delete, L_hint, L_tools, L_bubbles, L_look, L_unpin, L_swap, L_moreStamps, L_starHint,
   L_fade, L_autoReturn, L_perWindow, L_blackboard, L_spot, L_library, L_moreMenu, L_draw, L_end, L_fold, L_addSlot, L_typeHint, L_stamps,
   L_size, L_fillHead, L_deleted, L_swDraw, L_swOperate, L_noteHint,
+  L_holdMore, L_noteAll, L_keep, L_unkeep,
   L_count
 };
 
 enum QKind { qTool, qBubble, qColor, qLevel, qFill, qAct, qToggle, qPick, qMoreStamps };
-enum QToggle { tFade, tAutoReturn, tPerWindow, tBlack };
+enum QToggle { tFade, tAutoReturn, tPerWindow, tBlack, tNoteAll };
 enum QAct { aUndo, aRedo, aClear, aBoard, aShot, aStamp, aCandle, aOperate, aEdit, aCopy, aFront, aDelete };
 
 struct QItem {
@@ -2323,6 +2443,7 @@ struct QItem {
 struct NamedId {
   std::string id;
   std::wstring name;
+  bool kept = false;  // a common slot never pushed off ("!" in "slots")
 };
 std::vector<NamedId> g_slots;                                       // the 16 (or fewer)
 std::vector<NamedId> g_libStamps;                                   // stamps offered in the icon library
@@ -2391,6 +2512,15 @@ int levelOf(const Mark& m) {
 }
 
 // Laid out in DIPs (times g_qk when drawn).
+// Tool groups (see "tool groups" below).
+const std::vector<std::vector<std::string>> kGroups = {
+    {"select"}, {"pen", "marker"}, {"line", "arrow", "arrow2"}, {"rect", "ellipse"},
+    {"bubble0", "bubble1", "bubble2", "bubble3", "bubble4"}, {"text"}, {"check", "cross", "number"}, {}, {"eraser"}};
+constexpr int kGroupMark = 6, kGroupStamp = 7, kGroupEraser = 8;
+std::string g_groupFace[9] = {"select", "pen", "arrow", "rect", "bubble1", "text", "number", "", "eraser"};
+int g_qGroup = -1;
+bool slotLit(const std::string& id);
+
 void layoutQuick() {
   g_qItems.clear();
   g_qHeads.clear();
@@ -2441,6 +2571,43 @@ void layoutQuick() {
   };
   if (g_qMode == 1) {
     looks(true);
+  } else if (g_qMode == 4 && g_qGroup >= 0 && g_qGroup < 9) {
+    // A tool group's others.
+    std::vector<QItem> picks;
+    auto pick = [&](const std::string& id) {
+      QItem it;
+      it.kind = qPick;
+      it.id = id;
+      picks.push_back(it);
+    };
+    if (g_qGroup == kGroupStamp) {
+      int n = 0;
+      for (const auto& st : g_libStamps) {
+        if (n++ >= 8) break;
+        pick(st.id);
+      }
+      pick("candle");
+      QItem more;
+      more.kind = qMoreStamps;
+      more.label = L_moreStamps;
+      picks.push_back(more);
+    } else {
+      for (const auto& id : kGroups[g_qGroup]) pick(id);
+      if (g_qGroup == kGroupEraser) picks.push_back({qAct, aClear, L_clear});
+    }
+    flow(picks);
+    if (g_qGroup == kGroupMark) {
+      QItem it;
+      it.kind = qToggle;
+      it.arg = tNoteAll;
+      it.label = L_noteAll;
+      it.r = D2D1::RectF(pad, y, pad + 230, y + 30);
+      g_qItems.push_back(it);
+      y += 32;
+    }
+  } else if (g_qMode == 5) {
+    row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
+         {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
   } else if (g_qMode == 2) {
     for (int t : {tFade, tAutoReturn, tPerWindow, tBlack}) {
       QItem it;
@@ -2542,7 +2709,9 @@ bool qLit(const QItem& it) {
     case qAct:
       return it.arg == aBoard && g_board != 0;
     case qToggle:
-      return it.arg == tFade ? g_fade : it.arg == tAutoReturn ? g_autoReturn : it.arg == tPerWindow ? g_perWindow : g_board == 2;
+      return it.arg == tNoteAll ? g_noteAll : it.arg == tFade ? g_fade : it.arg == tAutoReturn ? g_autoReturn : it.arg == tPerWindow ? g_perWindow : g_board == 2;
+    case qPick:
+      return g_qMode == 4 && slotLit(it.id);
     default:
       return false;
   }
@@ -2852,6 +3021,65 @@ void slotIcon(const std::string& id, D2D1_RECT_F r, ID2D1SolidColorBrush* ink, b
 
 void useSlot(const std::string& id);
 
+// ---- tool groups (as in Photoshop): a click uses the tool shown, a hold
+// (0.35 s) or a right-click opens the group's others; the one chosen is
+// shown from then on (Keepnear keeps it, see "faces"). The groups never
+// change; the common slots below them are for anything else.
+
+int groupOf(const std::string& id) {
+  if (id.empty()) return -1;
+  if (isStampId(id) || id == "candle") return kGroupStamp;
+  for (int g = 0; g < static_cast<int>(kGroups.size()); ++g) {
+    for (const auto& t : kGroups[g]) {
+      if (t == id) return g;
+    }
+  }
+  return -1;
+}
+
+// The tool in use as a slot id (tool name, bubbleN, stamp:…, candle).
+std::string currentSlotId() {
+  if (g_tool == kStamp) return g_barStamp;
+  if (g_tool == kBubble) return "bubble" + std::to_string(g_bubble);
+  return g_tool >= 0 && g_tool < kToolCount ? utf8(kToolNames[g_tool]) : "";
+}
+
+std::string groupFace(int g) {
+  if (g < 0 || g >= 9) return "";
+  if (!g_groupFace[g].empty()) return g_groupFace[g];
+  if (g == kGroupStamp) return g_libStamps.empty() ? "candle" : g_libStamps.front().id;
+  return kGroups[g].empty() ? "" : kGroups[g].front();
+}
+
+// The tool in use shown on its group (Keepnear told when it changes).
+void followFace() {
+  const std::string id = currentSlotId();
+  const int g = groupOf(id);
+  if (g < 0 || g_groupFace[g] == id) return;
+  g_groupFace[g] = id;
+  emit("bar face " + std::to_string(g) + " " + id);
+}
+
+void setFaces(const std::string& arg) {
+  size_t at = 0;
+  for (int g = 0; g < 9 && at <= arg.size(); ++g) {
+    const size_t tab = arg.find('\t', at);
+    const std::string one = arg.substr(at, tab == std::string::npos ? std::string::npos : tab - at);
+    if (groupOf(one) == g) g_groupFace[g] = one;
+    if (tab == std::string::npos) break;
+    at = tab + 1;
+  }
+  if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
+}
+
+// A small "more inside" corner (bottom right of [r]).
+void moreCorner(D2D1_RECT_F r, ID2D1SolidColorBrush* br, float k) {
+  for (int i = 0; i < 4; ++i) {
+    const float y = r.bottom - (3 + i) * k;
+    g_drawRt->DrawLine(D2D1::Point2F(r.right - (3 + 4 - i) * k, y), D2D1::Point2F(r.right - 3 * k, y), br, 1.0f * k);
+  }
+}
+
 void paintQuick() {
   if (!g_quick) return;
   RECT rc;
@@ -2921,7 +3149,8 @@ void paintQuick() {
         continue;
       }
       if (it.kind == qPick) {
-        slotIcon(it.id, r, ink.p, false);
+        slotIcon(it.id, r, lit ? white.p : ink.p, lit);
+        if (g_qMode != 3) continue;
         // Its star: on the toolbar or not.
         const bool pinned = inSlots(it.id);
         Com<ID2D1SolidColorBrush> st;
@@ -3095,7 +3324,7 @@ void quickDo(const QItem& it) {
       break;
     case qColor:
       g_color = kQColors[it.arg];
-      if (Mark* s = findMark(g_selected); s && g_qOnMark) {
+      if (Mark* s = findMark(g_selected); s && (g_qOnMark || g_qMode == 5)) {
         remember();
         s->argb = g_color;
         render();
@@ -3113,6 +3342,13 @@ void quickDo(const QItem& it) {
       emit("quick fill " + std::to_string(it.arg));
       break;
     case qToggle:
+      if (it.arg == tNoteAll) {
+        g_noteAll = !g_noteAll;
+        render();
+        emitState();
+        emit(std::string("quick noteall ") + (g_noteAll ? "1" : "0"));
+        break;
+      }
       emit(std::string("quick ") + (it.arg == tFade ? "fade" : it.arg == tAutoReturn ? "autoreturn" : it.arg == tPerWindow ? "perwindow" : "blackboard"));
       break;
     case qAct:
@@ -3236,7 +3472,7 @@ LRESULT CALLBACK quickProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
           emit("bar put " + std::to_string(at) + " " + it.id);
           return 0;
         }
-        if (fx >= it.r.right - 15 && fy <= it.r.top + 15) {
+        if (g_qMode == 3 && fx >= it.r.right - 15 && fy <= it.r.top + 15) {
           // The star: on / off the toolbar (the panel stays open).
           emit(std::string(inSlots(it.id) ? "bar unpin " : "bar pin ") + it.id);
           return 0;
@@ -3348,7 +3584,8 @@ void openQuick(D2D1_POINT_2F at) { openQuickPanel(0, POINT{static_cast<LONG>(at.
 // (draw / operate, colours, size and fill, undo…, end) and up to 16 common
 // slots Keepnear keeps (pinned from the icon library; see "slots").
 
-enum BarKind { bGrip, bFold, bMode, bSlot, bAdd, bColor, bLook, bAct, bEnd };
+enum BarKind { bGrip, bFold, bMode, bSlot, bAdd, bColor, bLook, bAct, bEnd, bGroup };
+constexpr size_t kMaxSlots = 8;  // the common slots under the groups
 enum BarAct { xUndo, xRedo, xClear, xBoard, xSpot, xShot, xLib, xMore };
 
 struct BarItem {
@@ -3366,7 +3603,8 @@ Com<ID2D1HwndRenderTarget> g_brt;
 HWND g_tip = nullptr, g_toast = nullptr;
 std::wstring g_tipText, g_toastText, g_toastAct;
 bool g_toastUndo = false;  // its action is undo here (not Keepnear's)
-constexpr UINT_PTR kTimerTip = 21, kTimerToast = 22;
+constexpr UINT_PTR kTimerTip = 21, kTimerToast = 22, kTimerHold = 23;
+bool groupish(int kind) { return kind == bGroup || kind == bColor || kind == bLook; }
 
 void useSlot(const std::string& id) {
   setMode(true);
@@ -3402,10 +3640,11 @@ void layoutBar() {
   // Each part: its items in pairs (upright: a row of two; flat: a column).
   std::vector<std::vector<BarItem>> parts(4);
   parts[0] = {{bMode, 1}, {bMode, 0}};
-  for (int i = 0; i < static_cast<int>(g_slots.size()) && i < 16; ++i) parts[1].push_back({bSlot, i});
-  if (g_slots.size() < 16) parts[1].push_back({bAdd, 0});
-  for (int c = 0; c < 9; ++c) parts[2].push_back({bColor, c});
-  parts[2].push_back({bLook, 0});
+  for (int g = 0; g < 9; ++g) parts[1].push_back({bGroup, g});
+  parts[1].push_back({bColor, 0});
+  parts[1].push_back({bLook, 0});
+  for (int i = 0; i < static_cast<int>(g_slots.size()) && i < static_cast<int>(kMaxSlots); ++i) parts[2].push_back({bSlot, i});
+  if (g_slots.size() < kMaxSlots) parts[2].push_back({bAdd, 0});
   for (int a : {xUndo, xRedo, xClear, xBoard, xSpot, xShot, xLib, xMore}) parts[3].push_back({bAct, a});
   float x = pad, y = pad;
   if (g_barVert) {
@@ -3458,8 +3697,9 @@ std::wstring barTip(const BarItem& it) {
     case bMode: return qLabel(it.arg ? L_draw : L_operate);
     case bSlot: return it.arg < static_cast<int>(g_slots.size()) ? slotName(g_slots[it.arg].id) : L"";
     case bAdd: return qLabel(L_addSlot);
-    case bColor: return qLabel(L_color);
-    case bLook: return qLabel(L_size) + L" \u00B7 " + qLabel(L_fillHead);
+    case bGroup: return slotName(groupFace(it.arg)) + L"  \u00B7  " + qLabel(L_holdMore);
+    case bColor: return qLabel(L_color) + L"  \u00B7  " + qLabel(L_holdMore);
+    case bLook: return qLabel(L_size) + L" \u00B7 " + qLabel(L_fillHead) + L"  \u00B7  " + qLabel(L_holdMore);
     case bEnd: return qLabel(L_end);
     case bAct:
       switch (it.arg) {
@@ -3495,6 +3735,7 @@ void paintBar() {
   g_qk = k;
   g_drawRt = g_brt.p;
   g_drawGen = g_barGen;
+  followFace();
   g_brt->BeginDraw();
   g_brt->Clear(D2D1::ColorF(1, 1, 1, 1));
   Com<ID2D1SolidColorBrush> ink, white, cellBg, hoverBg, blue, line, red, redBg, grip;
@@ -3562,6 +3803,7 @@ void paintBar() {
           bool lit = false;
           if (it.kind == bMode) lit = it.arg ? g_draw : !g_draw;
           if (it.kind == bSlot && it.arg < static_cast<int>(g_slots.size())) lit = g_draw && slotLit(g_slots[it.arg].id);
+          if (it.kind == bGroup) lit = g_draw && groupOf(currentSlotId()) == it.arg && groupFace(it.arg) == currentSlotId();
           if (it.kind == bAct) lit = (it.arg == xBoard && g_board != 0) || (it.arg == xSpot && g_highlight);
           const bool dragging = it.kind == bSlot && it.arg == g_slotDrag;
           if (it.kind != bColor) {
@@ -3583,17 +3825,36 @@ void paintBar() {
               break;
             }
             case bSlot:
-              if (it.arg < static_cast<int>(g_slots.size())) slotIcon(g_slots[it.arg].id, r, pen, lit);
+              if (it.arg < static_cast<int>(g_slots.size())) {
+                slotIcon(g_slots[it.arg].id, r, pen, lit);
+                if (g_slots[it.arg].kept) {
+                  // Kept: a small star in its corner.
+                  Com<IDWriteTextFormat> sf;
+                  g_dw->CreateTextFormat(L"Segoe MDL2 Assets", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+                                         8 * k, L"", sf.put());
+                  Com<ID2D1SolidColorBrush> st;
+                  g_brt->CreateSolidColorBrush(D2D1::ColorF(0xF5A623), st.put());
+                  const wchar_t g = 0xE735;
+                  if (sf && st) g_brt->DrawText(&g, 1, sf.p, D2D1::RectF(r.right - 10 * k, r.top + 1 * k, r.right, r.top + 11 * k), st.p);
+                }
+              }
+              break;
+            case bGroup:
+              slotIcon(groupFace(it.arg), r, pen, lit);
+              if (kGroups[it.arg].size() > 1 || it.arg == kGroupStamp || it.arg == kGroupEraser) moreCorner(r, pen, k);
               break;
             case bAdd:
               qWord(L"+", r, grip.p, 18 * k, false);
               break;
             case bColor: {
-              q.kind = qColor;
-              q.arg = it.arg;
+              // The colour in use (a hold: the others).
               if (hov) g_brt->FillRoundedRectangle(D2D1::RoundedRect(r, 7 * k, 7 * k), hoverBg.p);
-              qIcon(q, r, pen, false);
-              if (g_color == kQColors[it.arg]) g_brt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 11 * k, 11 * k), blue.p, 2 * k);
+              Com<ID2D1SolidColorBrush> c, ring;
+              g_brt->CreateSolidColorBrush(colorOf(g_color), c.put());
+              g_brt->CreateSolidColorBrush(D2D1::ColorF(0xC9D1E0), ring.put());
+              if (c) g_brt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 9 * k, 9 * k), c.p);
+              if (ring) g_brt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 9 * k, 9 * k), ring.p, 1.5f * k);
+              moreCorner(r, ink.p, k);
               break;
             }
             case bLook: {
@@ -3612,6 +3873,7 @@ void paintBar() {
                 }
                 g_brt->DrawRectangle(sq, pen, 1.2f * k);
               }
+              moreCorner(D2D1::RectF(r.left, r.top, r.right - 10 * k, r.bottom), pen, k);
               break;
             }
             case bAct: {
@@ -3810,6 +4072,21 @@ RECT barItemScreen(int i) {
               w.top + static_cast<LONG>(r.bottom * g_bk)};
 }
 
+// A group's others (or the colours / thickness and fill) beside it.
+void openBarFly(int i) {
+  if (i < 0 || i >= static_cast<int>(g_barItems.size())) return;
+  const BarItem it = g_barItems[i];
+  const RECT r = barItemScreen(i);
+  if (it.kind == bGroup) {
+    g_qGroup = it.arg;
+    openQuickPanel(4, POINT{r.left, r.top}, &r);
+  } else if (it.kind == bColor) {
+    openQuickPanel(5, POINT{r.left, r.top}, &r);
+  } else if (it.kind == bLook) {
+    openQuickPanel(1, POINT{r.left, r.top}, &r);
+  }
+}
+
 void barClick(int i, POINT screen) {
   const BarItem it = g_barItems[i];
   switch (it.kind) {
@@ -3834,21 +4111,35 @@ void barClick(int i, POINT screen) {
       openQuickPanel(3, POINT{r.left, r.top}, &r);
       break;
     }
+    case bGroup: {
+      const std::string id = groupFace(it.arg);
+      if (id.empty()) {
+        emit("bar stamps");
+      } else {
+        useSlot(id);
+      }
+      break;
+    }
     case bColor:
-      g_color = kQColors[it.arg];
+      // The colour in use on the chosen mark; nothing chosen: the others.
       if (Mark* s = findMark(g_selected)) {
         remember();
         s->argb = g_color;
         render();
         emitState();
+      } else {
+        openBarFly(i);
       }
-      emit("quick color " + hex8(g_color));
       break;
-    case bLook: {
-      const RECT r = barItemScreen(i);
-      openQuickPanel(1, POINT{r.left, r.top}, &r);
+    case bLook:
+      // Thickness and fill in use on the chosen mark; nothing chosen: choose.
+      if (findMark(g_selected)) {
+        applyLevel();
+        chooseFill(g_fill);
+      } else {
+        openBarFly(i);
+      }
       break;
-    }
     case bEnd:
       emit("bar end");
       break;
@@ -3891,11 +4182,14 @@ void slotMenu(int slot, POINT at) {
   HMENU m = CreatePopupMenu();
   AppendMenuW(m, MF_STRING, 1, qLabel(L_unpin).c_str());
   AppendMenuW(m, MF_STRING, 2, qLabel(L_swap).c_str());
+  const bool kept = slot < static_cast<int>(g_slots.size()) && g_slots[slot].kept;
+  AppendMenuW(m, MF_STRING, 3, qLabel(kept ? L_unkeep : L_keep).c_str());
   SetForegroundWindow(g_bar);
   const int v = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, at.x, at.y, 0, g_bar, nullptr);
   DestroyMenu(m);
   if (slot >= static_cast<int>(g_slots.size())) return;
   if (v == 1) emit("bar unpin " + g_slots[slot].id);
+  if (v == 3) emit(std::string(g_slots[slot].kept ? "bar unfix " : "bar fix ") + g_slots[slot].id);
   if (v == 2) {
     for (size_t i = 0; i < g_barItems.size(); ++i) {
       if (g_barItems[i].kind == bSlot && g_barItems[i].arg == slot) {
@@ -3975,9 +4269,12 @@ LRESULT CALLBACK barProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       g_barPress = i;
       // The small round button moves too (a click opens it).
       if (g_barSmall) g_barMoving = true;
+      // A group / colour / thickness held: its others open.
+      if (!g_barSmall && groupish(g_barItems[i].kind)) SetTimer(g_msg, kTimerHold, 350, nullptr);
       return 0;
     }
     case WM_LBUTTONUP: {
+      KillTimer(g_msg, kTimerHold);
       ReleaseCapture();
       POINT sp;
       GetCursorPos(&sp);
@@ -4023,6 +4320,11 @@ LRESULT CALLBACK barProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_RBUTTONUP: {
       const int i = barAt(static_cast<short>(LOWORD(lp)), static_cast<short>(HIWORD(lp)));
+      if (i >= 0 && groupish(g_barItems[i].kind)) {
+        ShowWindow(g_tip, SW_HIDE);
+        openBarFly(i);
+        return 0;
+      }
       if (i >= 0 && g_barItems[i].kind == bSlot) {
         POINT sp;
         GetCursorPos(&sp);
@@ -4511,7 +4813,11 @@ void command(const std::string& line) {
       const size_t tab = arg.find('\t', at);
       const std::string one = arg.substr(at, tab == std::string::npos ? std::string::npos : tab - at);
       const size_t bar = one.find('|');
-      if (!one.empty()) v.push_back({one.substr(0, bar), bar == std::string::npos ? L"" : wide(one.substr(bar + 1))});
+      if (!one.empty()) {
+        const bool kept = one[0] == '!';
+        const std::string id = one.substr(kept ? 1 : 0, bar == std::string::npos ? std::string::npos : bar - (kept ? 1 : 0));
+        v.push_back({id, bar == std::string::npos ? L"" : wide(one.substr(bar + 1)), kept});
+      }
       if (tab == std::string::npos) break;
       at = tab + 1;
     }
@@ -4570,6 +4876,52 @@ void command(const std::string& line) {
   } else if (cmd == "visible") {
     g_visible = arg == "1";
     render();
+  } else if (cmd == "noteall") {
+    g_noteAll = arg == "1";
+    render();
+    emitState();
+  } else if (cmd == "barstamp") {
+    // The stamp in use is this slot id (chosen in Keepnear's library).
+    g_barStamp = arg;
+    if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
+  } else if (cmd == "layer") {
+    // Only the window: the marks, what is reported, recordings stay.
+    if (g_layer) ShowWindow(g_layer, arg == "1" ? SW_SHOWNOACTIVATE : SW_HIDE);
+    if (arg == "1") render();
+    logLine(arg == "1" ? "layer shown again" : "layer hidden for a while");
+  } else if (cmd == "faces") {
+    setFaces(arg);
+  }
+}
+
+// The pointer on a number with words (drawing or not: then the layer
+// lets clicks through, so where the pointer is is looked at): its words
+// shown while it is there.
+void noteHover() {
+  static int n = 0;
+  if (++n % 3) return;
+  int now = 0;
+  if (g_visible && !g_noteAll) {
+    POINT sp{};
+    if (GetCursorPos(&sp)) {
+      const auto p = D2D1::Point2F(static_cast<float>(sp.x), static_cast<float>(sp.y));
+      const auto& ms = sheet().marks;
+      for (auto it = ms.rbegin(); it != ms.rend(); ++it) {
+        if (it->tool == kNumber && !it->note.empty() && hits(*it, p, 4)) {
+          now = it->id;
+          break;
+        }
+      }
+    }
+  }
+  if (now == g_hoverNote) return;
+  const int was = g_hoverNote;
+  g_hoverNote = now;
+  for (int id : {was, now}) {
+    if (const Mark* m = findMark(id)) {
+      RECT a = areaOf(*m);
+      render(&a);
+    }
   }
 }
 
@@ -4656,6 +5008,29 @@ LRESULT CALLBACK msgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
   }
   if (msg == WM_TIMER && wp == kTimerTick && g_heldOn && GetTickCount64() >= g_heldUntil) fireHeld();
   if (msg == WM_TIMER && wp == kTimerTick && g_editId && GetTickCount64() >= g_editAt) askEdit();
+  if (msg == WM_TIMER && wp == kTimerTick && g_pinFire && GetTickCount64() >= g_pinAt) {
+    if (Mark* m = findMark(g_pinFire)) {
+      m->noteShown = !m->noteShown;
+      RECT a = areaOf(*m);
+      render(&a);
+      emitState();
+      logLine(m->noteShown ? "number words kept showing" : "number words hidden");
+    }
+    g_pinFire = 0;
+  }
+  if (msg == WM_TIMER && wp == kTimerTick) noteHover();
+  if (msg == WM_TIMER && wp == kTimerHold) {
+    KillTimer(g_msg, kTimerHold);
+    const int i = g_barPress;
+    if (i >= 0 && i < static_cast<int>(g_barItems.size()) && groupish(g_barItems[i].kind) && !g_barMoving && (GetKeyState(VK_LBUTTON) & 0x8000)) {
+      // Held: the others open; letting go is then no click.
+      g_barPress = -1;
+      ReleaseCapture();
+      ShowWindow(g_tip, SW_HIDE);
+      openBarFly(i);
+    }
+    return 0;
+  }
   if (msg == WM_TIMER && wp == kTimerTick) {
     // The toolbar stays above the drawing layer.
     static int raise = 0;

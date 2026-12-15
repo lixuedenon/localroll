@@ -33,7 +33,12 @@ class InkMark {
     this.note,
     this.fill = 0,
     this.bubble = 0,
+    this.noteShown = false,
   }) : times = times ?? [];
+
+  /// A number's words kept showing (a click on it: on / off); otherwise
+  /// they show while the pointer is on it.
+  bool noteShown;
 
   /// Rectangles, ovals, bubbles: 0 hollow, 1 see-through, 2 solid.
   int fill;
@@ -114,6 +119,7 @@ class InkMark {
         if (note != null && note!.isNotEmpty) 'note': note,
         if (fill != 0) 'f': fill,
         if (bubble != 0) 'b': bubble,
+        if (noteShown) 'ns': 1,
       };
 
   static double _r(double v) => (v * 100000).roundToDouble() / 100000;
@@ -142,6 +148,7 @@ class InkMark {
       note: j['note'] as String?,
       fill: (j['f'] as num?)?.toInt() ?? 0,
       bubble: (j['b'] as num?)?.toInt() ?? 0,
+      noteShown: j['ns'] == 1 || j['ns'] == true,
     );
   }
 

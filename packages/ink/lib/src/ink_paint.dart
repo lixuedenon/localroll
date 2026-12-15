@@ -166,6 +166,31 @@ class InkGeometry {
   // --------------------------------------------------------------- paint
 
   /// [upto]: only what was drawn in its first [upto] ms (replay).
+  /// Numbers' words always shown (the pen's setting, shared by the screen
+  /// pen and the file editor).
+  static bool showAllNotes = false;
+
+  /// A number's words in a white label edged in its colour, right of [r]
+  /// (its circle).
+  static void paintNoteLabel(Canvas c, InkMark i, Rect r) {
+    final tp = TextPainter(
+      text: TextSpan(text: i.note, style: TextStyle(color: const Color(0xFF1F2937), fontSize: math.max(11.0, r.width * 0.42), height: 1.25)),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: math.max(160.0, r.width * 8));
+    final pad = math.max(4.0, r.width * 0.14);
+    final box = Rect.fromLTWH(r.right + pad, r.center.dy - tp.height / 2 - pad, tp.width + pad * 2, tp.height + pad * 2);
+    final rr = RRect.fromRectAndRadius(box, Radius.circular(math.min(8.0, box.height / 2)));
+    c
+      ..drawRRect(rr, Paint()..color = Colors.white)
+      ..drawRRect(
+          rr,
+          Paint()
+            ..color = Color(i.color)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.2, r.width * 0.05));
+    tp.paint(c, box.topLeft + Offset(pad, pad));
+  }
+
   static void paint(Canvas c, Size s, InkMark i, {int? upto}) {
     if (i.points.isEmpty) return;
     if (upto != null && upto < 0) return;
@@ -316,6 +341,19 @@ class InkGeometry {
           textDirection: TextDirection.ltr,
         )..layout();
         tp.paint(c, r.center - Offset(tp.width / 2, tp.height / 2));
+        if ((i.note ?? '').isNotEmpty) {
+          // Words in it: a small white dot on its edge; the words beside it
+          // when kept showing (or all shown).
+          final dr = math.max(2.5, r.width * 0.11);
+          final dc = r.center + Offset(r.width * 0.36, -r.width * 0.36);
+          c
+            ..drawCircle(dc, dr, Paint()..color = Colors.white)
+            ..drawCircle(dc, dr, Paint()
+              ..color = fill
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = math.max(1.0, dr * 0.45));
+          if (i.noteShown || showAllNotes) paintNoteLabel(c, i, r);
+        }
       case InkTool.stamp:
         i.shape?.paint(c, Rect.fromPoints(pts.first, pts.last), i.color);
       case InkTool.candle:

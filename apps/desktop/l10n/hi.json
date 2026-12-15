@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter या कहीं और क्लिक: पूरा · Esc: रद्द",
   "ink.quick_size": "मोटाई",
   "ink.bucket_hint": "भरने के लिए बने हुए आयत, अंडाकार या बबल पर क्लिक करें; नए भी इसी तरह भरे जाएँगे",
-  "pen.sw_operate": "चलाएँ"
+  "pen.sw_operate": "चलाएँ",
+  "pen.hold_more": "दबाए रखें या राइट-क्लिक करें: और",
+  "pen.note_all": "नंबरों के नोट हमेशा दिखाएँ",
+  "pen.slot_keep": "यहीं रखें",
+  "pen.slot_unkeep": "रखना बंद करें"
 }

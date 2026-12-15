@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter か他をクリック：完了 · Esc：取消",
   "ink.quick_size": "太さ",
   "ink.bucket_hint": "描いた四角・円・吹き出しをクリックすると塗りつぶします。これから描くものも同じ塗りになります",
-  "pen.sw_operate": "操作"
+  "pen.sw_operate": "操作",
+  "pen.hold_more": "長押しか右クリック：その他",
+  "pen.note_all": "番号の内容を常に表示",
+  "pen.slot_keep": "ここに固定",
+  "pen.slot_unkeep": "固定を解除"
 }

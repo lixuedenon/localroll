@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Intro o clic fuera: listo · Esc: cancelar",
   "ink.quick_size": "Grosor",
   "ink.bucket_hint": "Haz clic en un rectángulo, óvalo o bocadillo ya dibujado para rellenarlo; los nuevos se rellenarán igual",
-  "pen.sw_operate": "Usar"
+  "pen.sw_operate": "Usar",
+  "pen.hold_more": "Mantén pulsado o clic derecho: más",
+  "pen.note_all": "Mostrar siempre las notas de los números",
+  "pen.slot_keep": "Mantener aquí",
+  "pen.slot_unkeep": "Dejar de mantener"
 }

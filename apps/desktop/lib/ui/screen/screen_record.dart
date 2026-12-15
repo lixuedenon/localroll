@@ -797,6 +797,8 @@ class ScreenRecorder extends ChangeNotifier {
       fill: (j['f'] as num?)?.toInt() ?? 0,
       bubble: (j['b'] as num?)?.toInt() ?? 0,
       note: j['note'] as String?,
+      // Recordings show a number's words only when kept showing (or all).
+      noteShown: j['ns'] == 1,
     );
   }
 

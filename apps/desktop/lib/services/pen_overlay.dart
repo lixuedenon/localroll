@@ -104,6 +104,19 @@ class PenOverlay extends ChangeNotifier implements PenControls {
   /// A short note by the toolbar ([action]: clickable, "bar toastact").
   void toast(String text, [String action = '']) => _send('toast ${_clean(text)}\t${_clean(action)}');
 
+  /// The toolbar's stamp in use is [id] (stamp:…), e.g. chosen in the library.
+  void setBarStamp(String id) => _send('barstamp $id');
+
+  /// Numbers' words always shown (else: while the pointer is on them, or
+  /// kept showing by a click).
+  void setNoteAll(bool on) => _send('noteall ${on ? 1 : 0}');
+
+  /// The marks' window hidden for a while (the marks, recordings stay).
+  void showLayer(bool on) => _send('layer ${on ? 1 : 0}');
+
+  /// The tool groups' tools shown (see PenSlots.faces).
+  void sendFaces(List<String> faces) => _send('faces ${faces.join('\t')}');
+
   /// The right-click panel's names, in the helper's order (L_ numbers).
   static List<String> _labels() => [
         tr('ink.tool_pen'), tr('ink.tool_marker'), tr('ink.tool_line'), tr('ink.tool_arrow'), tr('ink.tool_arrow2'), tr('ink.tool_text'),
@@ -120,6 +133,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('pen.library'), tr('pen.more'), tr('pen.mode_draw'), tr('pen.end_short'), tr('pen.fold'), tr('pen.add_slot'),
         tr('pen.type_hint'), tr('ink.tool_stamp'),
         tr('ink.quick_size'), tr('ink.fill'), tr('ink.deleted'), tr('pen.mode_draw'), tr('pen.sw_operate'), tr('pen.note_hint'),
+        tr('pen.hold_more'), tr('pen.note_all'), tr('pen.slot_keep'), tr('pen.slot_unkeep'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
@@ -299,6 +313,8 @@ class PenOverlay extends ChangeNotifier implements PenControls {
             level = int.tryParse(v) ?? level;
           case 'fill':
             fill = int.tryParse(v) ?? fill;
+          case 'noteall':
+            PenSlots.instance.setNoteAll(v == '1');
           case 'bucket':
             // The paint bucket came on: how it works, the first 3 times.
             if (PenSlots.instance.takeFillHint()) toast(tr('ink.bucket_hint'));

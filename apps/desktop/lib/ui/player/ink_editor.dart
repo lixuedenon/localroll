@@ -661,6 +661,14 @@ class InkEditor extends ChangeNotifier {
   void touched() => notifyListeners();
 
   /// The top mark under [px] (selection unchanged).
+  /// A number's words kept showing / hidden (a click on it).
+  void toggleNoteShown(String id) {
+    final m = inks.where((i) => i.id == id).firstOrNull;
+    if (m == null) return;
+    m.noteShown = !m.noteShown;
+    notifyListeners();
+  }
+
   InkMark? topAt(Offset px, Size size) => inks.reversed.where((i) => InkGeometry.hits(i, size, px, slop: 8)).firstOrNull;
 
   void select(String? id) {
@@ -840,6 +848,7 @@ class _InkLayerState extends State<InkLayer> {
   void dispose() {
     _held?.cancel();
     _editSoon?.cancel();
+    _pinSoon?.cancel();
     widget.editor?.removeListener(_edChanged);
     _keys.dispose();
     _noteCtl.dispose();
@@ -1013,6 +1022,17 @@ class _InkLayerState extends State<InkLayer> {
     // it is chosen (never deleted: Delete, the eraser or the menu do that).
     final now = DateTime.now();
     final twice = now.difference(_lastDown).inMilliseconds < 400 && (p - _lastAt).distance < 8;
+    // A click on a number with words: kept showing / hidden (a moment
+    // later, so a double-click changes nothing but opens them).
+    if (twice) {
+      _pinSoon?.cancel();
+      _pinSoon = null;
+      _pinCand = null;
+    } else {
+      final h = ed.topAt(p, s);
+      _pinCand = h != null && h.tool == InkTool.number && (h.note ?? '').isNotEmpty ? h.id : null;
+      _pinFrom = p;
+    }
     _lastDown = now;
     _lastAt = p;
     final made = _clickMade;
@@ -1412,11 +1432,59 @@ class _InkLayerState extends State<InkLayer> {
   /// The pointer's shape where it is (see [inkCursor]).
   MouseCursor? _hoverCursor;
 
+  String? _pinCand, _hoverNote;
+  Offset _pinFrom = Offset.zero, _hoverAt = Offset.zero;
+  Timer? _pinSoon;
+
+  void _pinUp(Offset p) {
+    final id = _pinCand;
+    _pinCand = null;
+    if (id == null || (p - _pinFrom).distance > 5) return;
+    _pinSoon?.cancel();
+    _pinSoon = Timer(const Duration(milliseconds: 400), () {
+      _pinSoon = null;
+      widget.editor?.toggleNoteShown(id);
+    });
+  }
+
   void _hover(Offset p, Size s) {
     final ed = widget.editor;
     if (ed == null || _drag != _Drag.none) return;
     final c = ed.bucket ? _own : inkCursor(ed, p, s) ?? _own;
     if (c != _hoverCursor) setState(() => _hoverCursor = c);
+    // A number with words under the pointer: its words while it is there.
+    final n = ed.inks.reversed
+        .where((i) => i.tool == InkTool.number && (i.note ?? '').isNotEmpty && InkGeometry.hits(i, s, p, slop: 4))
+        .firstOrNull;
+    final id = n != null && !n.noteShown && !InkGeometry.showAllNotes ? n.id : null;
+    if (id != _hoverNote) {
+      setState(() {
+        _hoverNote = id;
+        _hoverAt = p;
+      });
+    }
+  }
+
+  /// The words of the number under the pointer, beside it.
+  Widget _hoverLabel() {
+    final m = widget.editor?.inks.where((i) => i.id == _hoverNote).firstOrNull;
+    if (m == null) return const SizedBox.shrink();
+    return Positioned(
+      left: _hoverAt.dx + 16,
+      top: _hoverAt.dy - 14,
+      child: IgnorePointer(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 320),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: Color(m.color), width: 1.5),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(m.note ?? '', style: const TextStyle(color: Color(0xFF1F2937), fontSize: 13, height: 1.3)),
+        ),
+      ),
+    );
   }
 
   @override
@@ -1454,12 +1522,18 @@ class _InkLayerState extends State<InkLayer> {
               child: MouseRegion(
                 cursor: _hoverCursor ?? _own,
                 onHover: (e) => _hover(e.localPosition, size),
+                onExit: (_) {
+                  if (_hoverNote != null) setState(() => _hoverNote = null);
+                },
                 child: Listener(
                   behavior: HitTestBehavior.opaque,
                   onPointerDown: (e) => _down(e, size),
                   onPointerSignal: (e) => _wheel(e, size),
                   onPointerMove: (e) => _move(e, size),
-                  onPointerUp: (_) => _up(),
+                  onPointerUp: (e) {
+                    _pinUp(e.localPosition);
+                    _up();
+                  },
                   onPointerCancel: (_) => _up(),
                   child: Stack(clipBehavior: Clip.none, children: [paint, _typingField(size)]),
                 ),
@@ -1467,6 +1541,7 @@ class _InkLayerState extends State<InkLayer> {
             ),
             // Above the clicking layer: clicks on the box are the box's.
             ..._noteWidgets(size),
+            if (_hoverNote != null) _hoverLabel(),
           ]),
         ),
       );

@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+回车或点别处：完成 · Esc：取消",
   "ink.quick_size": "粗细",
   "ink.bucket_hint": "点已画好的方框、圆或气泡来填充；之后画的也会这样填充",
-  "pen.sw_operate": "操作"
+  "pen.sw_operate": "操作",
+  "pen.hold_more": "按住或右键：更多",
+  "pen.note_all": "编号内容一直显示",
+  "pen.slot_keep": "固定在这里",
+  "pen.slot_unkeep": "取消固定"
 }

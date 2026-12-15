@@ -618,6 +618,8 @@ class PenSession {
     o.onUse = slots.used;
     await _sendSlots();
     await _sendLibrary();
+    o.sendFaces(slots.faces);
+    o.setNoteAll(slots.noteAll);
     o.showBar(slots.place);
     active = true;
     native = true;
@@ -653,9 +655,11 @@ class PenSession {
   }
 
   Future<void> _sendSlots() async {
-    final slots = PenSlots.instance.slots;
-    await _sendIcons(slots);
-    PenOverlay.instance.sendSlots([for (final id in slots) (id, id.startsWith('stamp:') ? slotName(id) : '')]);
+    final s = PenSlots.instance;
+    final slots = s.slots;
+    await _sendIcons([...slots, ...s.faces]);
+    // "!": a kept slot (never pushed off).
+    PenOverlay.instance.sendSlots([for (final id in slots) ('${s.kept.contains(id) ? '!' : ''}$id', id.startsWith('stamp:') ? slotName(id) : '')]);
   }
 
   /// Stamps for the icon library: favourites, recent, the user's own.
@@ -670,10 +674,20 @@ class PenSession {
     PenOverlay.instance.sendLibrary([for (final id in ids) (id, slotName(id))]);
   }
 
-  Future<void> _useStamp(PickedStamp p) async {
-    await PenOverlay.instance.setStamp(p.shape);
+  Future<void> _useStamp(PickedStamp p, {bool show = false}) async {
+    final o = PenOverlay.instance;
+    final id = 'stamp:${p.id}';
+    await o.setStamp(p.shape);
     StampLibrary.instance.used(p.id);
-    PenSlots.instance.used('stamp:${p.id}');
+    PenSlots.instance.used(id);
+    if (!show) return;
+    // Chosen in the whole library: onto the toolbar (the least used one
+    // that is not kept makes room; said, with undo), shown as in use.
+    final slots = PenSlots.instance;
+    final gone = slots.pin(id);
+    await _sendSlots();
+    o.setBarStamp(id);
+    if (gone != null) o.toast(tr('pen.slot_replaced', {'name': slotName(gone)}), tr('ink.undo'));
   }
 
   /// The whole stamp library is open (only ever one).
@@ -694,10 +708,14 @@ class PenSession {
     }
 
     o.setDraw(false);
+    // The marks' window would cover Keepnear: away while choosing (the
+    // marks and the recording stay).
+    o.showLayer(false);
     await front();
     if (_picking) return;
     final ctx = AppNav.instance.navigatorKey.currentContext;
     if (ctx == null || !ctx.mounted) {
+      o.showLayer(true);
       o.setDraw(true);
       return;
     }
@@ -719,13 +737,14 @@ class PenSession {
             }
           }
         } else {
-          await _useStamp(r);
+          await _useStamp(r, show: true);
         }
         await _sendLibrary();
       }
       if (active && native) o.setDraw(true);
     } finally {
       _picking = false;
+      if (active && native) o.showLayer(true);
       if (identical(_closePicker, close)) _closePicker = null;
     }
   }
@@ -761,6 +780,15 @@ class PenSession {
         await _sendSlots();
       case 'toastact':
         if (slots.undoPin()) await _sendSlots();
+      case 'fix':
+      case 'unfix':
+        slots.keep(arg, w.first == 'fix');
+        await _sendSlots();
+      case 'face':
+        if (w.length >= 3) {
+          slots.setFace(int.tryParse(w[1]) ?? -1, w[2]);
+          await _sendIcons([w[2]]);
+        }
     }
   }
 

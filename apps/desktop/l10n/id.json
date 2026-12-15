@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter atau klik di tempat lain: selesai · Esc: batal",
   "ink.quick_size": "Ketebalan",
   "ink.bucket_hint": "Klik kotak, oval, atau balon yang sudah digambar untuk mengisinya; yang baru juga akan diisi seperti ini",
-  "pen.sw_operate": "Pakai"
+  "pen.sw_operate": "Pakai",
+  "pen.hold_more": "Tahan atau klik kanan: lainnya",
+  "pen.note_all": "Selalu tampilkan catatan nomor",
+  "pen.slot_keep": "Tetap di sini",
+  "pen.slot_unkeep": "Lepas"
 }

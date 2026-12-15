@@ -2702,5 +2702,9 @@
   "pen.note_hint": "Ctrl+Enter ou clique fora: pronto · Esc: cancelar",
   "ink.quick_size": "Espessura",
   "ink.bucket_hint": "Clique num retângulo, oval ou balão já desenhado para preenchê-lo; os novos serão preenchidos da mesma forma",
-  "pen.sw_operate": "Usar"
+  "pen.sw_operate": "Usar",
+  "pen.hold_more": "Mantenha pressionado ou clique direito: mais",
+  "pen.note_all": "Mostrar sempre as notas dos números",
+  "pen.slot_keep": "Manter aqui",
+  "pen.slot_unkeep": "Deixar de manter"
 }
