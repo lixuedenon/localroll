@@ -14,8 +14,10 @@ import 'package:window_manager/window_manager.dart';
 import '../../l10n/l10n.dart';
 import '../../services/pen_controls.dart';
 import '../../services/pen_overlay.dart';
+import '../../services/pen_slots.dart';
 import '../../services/stamp_library.dart';
 import '../../services/win_screen.dart';
+import '../player/ink_groups.dart';
 import '../theme.dart';
 import 'pen_bar.dart';
 import 'screen_record.dart';
@@ -123,6 +125,7 @@ class FloatPanel {
       }));
       PenOverlay.instance.addListener(_push);
       ScreenRecorder.instance.addListener(_push);
+      PenSlots.instance.addListener(_push);
       DiagLog.log('pen', 'floating panel started');
       return true;
     } catch (e) {
@@ -150,6 +153,7 @@ class FloatPanel {
     _watch = null;
     PenOverlay.instance.removeListener(_push);
     ScreenRecorder.instance.removeListener(_push);
+    PenSlots.instance.removeListener(_push);
     final p = _p, sock = _sock;
     _p = null;
     _sock = null;
@@ -224,6 +228,8 @@ class FloatPanel {
         'what': r.recordingWhat,
       },
       if (_toast != null) 'toast': _toast,
+      // The grouped tools' state (the panel keeps a copy).
+      'ps': PenSlots.instance.toMirror(),
     };
     _toast = null;
     try {
@@ -246,6 +252,15 @@ class FloatPanel {
     switch (m['a']) {
       case 'beat':
         break;
+      case 'slotop':
+        // A change to the grouped tools made in the panel: saved here.
+        if (v is Map) {
+          final slots = PenSlots.instance;
+          final op = v.cast<String, dynamic>();
+          final gone = slots.apply(op);
+          if (op['op'] == 'na') o.setNoteAll(slots.noteAll);
+          if (gone != null) toast(tr('pen.slot_replaced', {'name': inkItemName(gone)}));
+        }
       case 'log':
         DiagLog.log('pen', 'panel: $v');
       case 'hwnd':
@@ -357,6 +372,7 @@ Future<void> runPenPanel(List<String> args) async {
   if (data != null) {
     try {
       await StampLibrary.instance.load(Directory(data));
+      await PenSlots.instance.load(Directory(data), StampLibrary.instance.recent);
     } catch (_) {}
   }
   final Socket sock;
@@ -367,6 +383,8 @@ Future<void> runPenPanel(List<String> args) async {
   }
   sock.writeln('hello $key');
   final remote = RemotePen(sock);
+  // The grouped tools: changes go to Keepnear, which saves them.
+  PenSlots.instance.forward = (op) => remote.send({'a': 'slotop', 'v': op});
   // Alive, every second (Keepnear closes a panel that goes quiet); errors
   // go to Keepnear's log.
   Timer.periodic(const Duration(seconds: 1), (_) => remote.send({'a': 'beat'}));
@@ -577,6 +595,8 @@ class RemotePen extends ChangeNotifier implements PenControls {
       ..start();
     pen = b('pen');
     what = m['what'] as String? ?? '';
+    final ps = m['ps'];
+    if (ps is Map) PenSlots.instance.mirror(ps.cast<String, dynamic>());
     final msg = m['toast'] as String?;
     if (msg != null) {
       toast.value = msg;

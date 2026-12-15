@@ -9,10 +9,8 @@ import 'package:flutter/services.dart';
 import '../../l10n/l10n.dart';
 import '../../services/annotations.dart';
 import '../../services/pen_slots.dart';
-import '../../services/stamp_library.dart';
-import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
-import '../theme.dart';
+import 'ink_groups.dart';
 import 'ink_paint.dart';
 import 'ink_quick.dart';
 
@@ -455,6 +453,12 @@ class InkEditor extends ChangeNotifier {
   /// The stamp being placed (its name, for finding it later).
   StampShape? stamp;
   String stampName = '';
+
+  /// The library id of [stamp] when it came from a toolbar button.
+  String? stampId;
+
+  /// Drawn again (numbers' words shown or not).
+  void touch() => notifyListeners();
 
   /// Candles: rising / falling colours.
   int upColor = Candles.green, downColor = Candles.red;
@@ -1651,8 +1655,8 @@ class _NumberNotesState extends State<NumberNotes> {
 }
 
 /// The tools above the picture while drawing.
-class InkToolbar extends StatelessWidget {
-  const InkToolbar({super.key, required this.editor, required this.onDone, this.onCancel, this.doneLabel, this.extra = const []});
+class InkToolbar extends StatefulWidget {
+  const InkToolbar({super.key, required this.editor, required this.onDone, this.onCancel, this.doneLabel, this.extra = const [], this.lead = const []});
 
   final InkEditor editor;
   final VoidCallback onDone;
@@ -1663,6 +1667,9 @@ class InkToolbar extends StatelessWidget {
 
   /// More buttons before Done.
   final List<Widget> extra;
+
+  /// Buttons at the start of the common slots (the PDF editor's signature).
+  final List<Widget> lead;
 
   static IconData icon(EditTool t) => switch (t) {
         EditTool.pen => Icons.edit_rounded,
@@ -1685,194 +1692,93 @@ class InkToolbar extends StatelessWidget {
 
   static String label(EditTool t) => tr('ink.tool_${t.name}');
 
-  /// The toolbar's own stamps (up to three, one click each), and a fold.
-  List<Widget> _quick(BuildContext context) {
-    final lib = StampLibrary.instance;
-    return [
-      if (lib.quickShown)
-        for (final id in lib.quick)
-          GestureDetector(
-            onSecondaryTapUp: (d) => unawaited(quickMenu(context, id, d.globalPosition, () => showStampPicker(context))),
-            child: IconButton(
-              tooltip: stampName(id),
-              onPressed: () {
-                final q = quickStamp(id);
-                if (q == null) {
-                  unawaited(pickCandleInto(context, editor));
-                  return;
-                }
-                editor
-                  ..upColor = lib.colors.$1
-                  ..downColor = lib.colors.$2;
-                editor.setStamp(q.shape, q.name);
-              },
-              icon: StampThumb(id: id, size: 22),
-            ),
-          ),
-      IconButton(
-        tooltip: tr(lib.quickShown ? 'stamp.quick_fold' : 'stamp.quick_unfold'),
-        visualDensity: VisualDensity.compact,
-        onPressed: () => lib.setQuickShown(!lib.quickShown),
-        icon: Icon(lib.quickShown ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, size: 18, color: Colors.white54),
-      ),
-    ];
-  }
+  @override
+  State<InkToolbar> createState() => _InkToolbarState();
+}
 
-  /// The five bubbles, by the button.
-  Future<void> _pickBubble(BuildContext context) async {
-    final box = context.findRenderObject() as RenderBox?;
-    final at = box == null ? Offset.zero : box.localToGlobal(Offset.zero);
-    final k = await showMenu<int>(
-      context: context,
-      position: RelativeRect.fromLTRB(at.dx, at.dy + 44, at.dx + 1, at.dy + 45),
-      items: [
-        for (var k = 0; k < Bubbles.kinds; k++)
-          PopupMenuItem<int>(
-            value: k,
-            height: 40,
-            child: Row(children: [
-              BubbleIcon(kind: k, color: const Color(0xFF33415C)),
-              const SizedBox(width: 10),
-              Text(bubbleName(k)),
-            ]),
-          ),
-      ],
-    );
-    if (k != null) editor.setBubble(k);
-  }
+/// beta.194: the screen pen's grouped toolbar (nine groups, colour, size ·
+/// fill, the shared common slots), then undo / redo and Done.
+class _InkToolbarState extends State<InkToolbar> {
+  late EditorGroupHost _host = EditorGroupHost(widget.editor, () => context);
 
-  Widget _tool(BuildContext context, EditTool t) {
-    final on = editor.tool == t;
-    return IconButton(
-      tooltip: label(t),
-      onPressed: () {
-        if (t == EditTool.bubble) {
-          unawaited(_pickBubble(context));
-        } else if (t == EditTool.stamp) {
-          unawaited(pickStampInto(context, editor));
-        } else if (t == EditTool.candle) {
-          unawaited(pickCandleInto(context, editor));
-        } else {
-          editor.setTool(t);
-        }
-      },
-      style: IconButton.styleFrom(backgroundColor: on ? LrColors.safelight.withValues(alpha: 0.25) : null),
-      icon: Icon(icon(t), size: 20, color: on ? LrColors.safelight : Colors.white),
-    );
+  @override
+  void didUpdateWidget(covariant InkToolbar old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.editor, widget.editor)) {
+      _host.dispose();
+      _host = EditorGroupHost(widget.editor, () => context);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([editor, StampLibrary.instance]),
-        builder: (context, _) => Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: const Color(0xE6202020),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0x33FFFFFF)),
-          ),
-          child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.center, children: [
-            // Candles are in the stamp panel now (finance), or a toolbar stamp.
-            for (final t in EditTool.values)
-              if (t != EditTool.candle) ...[_tool(context, t), if (t == EditTool.stamp) ..._quick(context)],
-            const SizedBox(width: 6),
-            PopupMenuButton<Color>(
-              tooltip: tr('ink.color'),
-              onSelected: editor.setColor,
-              itemBuilder: (_) => [
-                for (final c in inkColors)
-                  PopupMenuItem<Color>(
-                    value: c,
-                    height: 36,
-                    child: Row(children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: Colors.white54)),
-                      ),
-                      if (c == editor.color) ...[const SizedBox(width: 10), const Icon(Icons.check_rounded, size: 18)],
-                    ]),
-                  ),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(color: editor.color, shape: BoxShape.circle, border: Border.all(color: Colors.white70, width: 2)),
-                ),
-              ),
-            ),
-            for (var l = 0; l < 3; l++)
-              IconButton(
-                tooltip: tr('ink.size_${['small', 'medium', 'large'][l]}'),
-                onPressed: () => editor.setLevel(l),
-                icon: Container(
-                  width: 6.0 + l * 5,
-                  height: 6.0 + l * 5,
-                  decoration: BoxDecoration(color: editor.level == l ? LrColors.safelight : Colors.white70, shape: BoxShape.circle),
-                ),
-              ),
-            PopupMenuButton<int>(
-              tooltip: tr('ink.fill'),
-              onSelected: editor.setFill,
-              itemBuilder: (_) => [
-                for (var f = 0; f < 3; f++)
-                  PopupMenuItem<int>(
-                    value: f,
-                    height: 36,
-                    child: Row(children: [
-                      FillIcon(fill: f, color: editor.color),
-                      const SizedBox(width: 10),
-                      Text(fillName(f)),
-                      if (editor.fill == f) ...[const SizedBox(width: 10), const Icon(Icons.check_rounded, size: 18)],
-                    ]),
-                  ),
-              ],
-              child: Padding(padding: const EdgeInsets.all(8), child: FillIcon(fill: editor.fill, color: Colors.white)),
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              tooltip: tr('ink.undo'),
-              onPressed: editor.canUndo ? editor.undo : null,
-              icon: const Icon(Icons.undo_rounded, size: 20),
-              color: Colors.white,
-            ),
-            IconButton(
-              tooltip: tr('ink.redo'),
-              onPressed: editor.canRedo ? editor.redo : null,
-              icon: const Icon(Icons.redo_rounded, size: 20),
-              color: Colors.white,
-            ),
-            if (editor.hasNumbers)
-              IconButton(
-                tooltip: tr('ink.renumber'),
-                onPressed: editor.renumber,
-                icon: const Icon(Icons.format_list_numbered_rounded, size: 20),
-                color: Colors.white,
-              ),
-            IconButton(
-              tooltip: tr('ink.clear'),
-              onPressed: editor.isEmpty ? null : editor.clear,
-              icon: const Icon(Icons.delete_sweep_rounded, size: 20),
-              color: Colors.white,
-            ),
-            const SizedBox(width: 6),
-            ...extra,
-            if (onCancel != null) TextButton(onPressed: onCancel, child: Text(tr('common.cancel'))),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: FilledButton.icon(
-                onPressed: onDone,
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: Text(doneLabel ?? tr('ink.done')),
-              ),
-            ),
-          ]),
+  void dispose() {
+    _host.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final editor = widget.editor;
+    return ListenableBuilder(
+      listenable: editor,
+      builder: (context, _) => Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: const Color(0xE6202020),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0x33FFFFFF)),
         ),
-      );
+        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.center, children: [
+          InkGroupBar(host: _host, lead: widget.lead),
+          Container(width: 1, height: 24, margin: const EdgeInsets.symmetric(horizontal: 4), color: Colors.white24),
+          IconButton(
+            tooltip: tr('ink.undo'),
+            onPressed: editor.canUndo ? editor.undo : null,
+            icon: const Icon(Icons.undo_rounded, size: 20),
+            color: Colors.white,
+          ),
+          IconButton(
+            tooltip: tr('ink.redo'),
+            onPressed: editor.canRedo ? editor.redo : null,
+            icon: const Icon(Icons.redo_rounded, size: 20),
+            color: Colors.white,
+          ),
+          if (editor.hasNumbers)
+            IconButton(
+              tooltip: tr('ink.renumber'),
+              onPressed: editor.renumber,
+              icon: const Icon(Icons.format_list_numbered_rounded, size: 20),
+              color: Colors.white,
+            ),
+          const SizedBox(width: 6),
+          ...widget.extra,
+          if (widget.onCancel != null) TextButton(onPressed: widget.onCancel, child: Text(tr('common.cancel'))),
+          const SizedBox(width: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: FilledButton.icon(
+              onPressed: widget.onDone,
+              icon: const Icon(Icons.check_rounded, size: 18),
+              label: Text(widget.doneLabel ?? tr('ink.done')),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One button in the dark toolbar's look (the PDF editor's signature).
+class InkBarButton extends StatelessWidget {
+  const InkBarButton({super.key, required this.icon, required this.tip, required this.onTap});
+
+  final IconData icon;
+  final String tip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(tooltip: tip, onPressed: onTap, icon: Icon(icon, size: 20), color: Colors.white);
 }
 
 /// Typing in a text box now: keys are its own (a digit, Delete…).

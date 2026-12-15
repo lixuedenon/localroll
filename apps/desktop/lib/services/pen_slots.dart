@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart' show DiagLog;
 import 'package:localroll_ink/localroll_ink.dart' show InkGeometry;
 
@@ -14,8 +15,64 @@ import 'package:localroll_ink/localroll_ink.dart' show InkGeometry;
 /// [kept] goes. How often each is used, which tool each group shows, where
 /// the toolbar was, and whether numbers' words are always shown are kept
 /// with them (dataDir/pen_slots.json; never sent anywhere).
-class PenSlots {
+/// beta.194: the file editor's toolbar and the recording bar use the same.
+/// In the floating panel (its own program) this is a copy: changes go to
+/// Keepnear ([forward]), which saves them and sends the whole back
+/// ([mirror]).
+class PenSlots extends ChangeNotifier {
   PenSlots._();
+
+  /// Set in the floating panel: a change is sent to Keepnear, not saved.
+  void Function(Map<String, Object?> op)? forward;
+
+  bool _send(Map<String, Object?> op) {
+    final f = forward;
+    if (f == null) return false;
+    f(op);
+    return true;
+  }
+
+  /// The state for the panel's copy.
+  Map<String, Object?> toMirror() => {'slots': slots, 'kept': kept.toList(), 'faces': faces, 'na': noteAll, 'use': use};
+
+  /// The panel: Keepnear's state taken over.
+  void mirror(Map<String, dynamic> j) {
+    slots = [for (final x in (j['slots'] as List?) ?? const []) '$x'];
+    kept
+      ..clear()
+      ..addAll([for (final x in (j['kept'] as List?) ?? const []) '$x']);
+    final fs = [for (final x in (j['faces'] as List?) ?? const []) '$x'];
+    if (fs.length == defaultFaces.length) faces = fs;
+    noteAll = j['na'] == true;
+    InkGeometry.showAllNotes = noteAll;
+    use
+      ..clear()
+      ..addAll({for (final e in ((j['use'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()});
+    notifyListeners();
+  }
+
+  /// Keepnear: a change made in the panel. Returns the slot pushed off by
+  /// a pin (to be said there).
+  String? apply(Map<String, dynamic> op) {
+    final id = '${op['id'] ?? ''}';
+    switch (op['op']) {
+      case 'face':
+        setFace((op['g'] as num?)?.toInt() ?? -1, id);
+      case 'keep':
+        keep(id, op['on'] == true);
+      case 'na':
+        setNoteAll(op['on'] == true);
+      case 'used':
+        used(id);
+      case 'pin':
+        return pin(id);
+      case 'unpin':
+        unpin(id);
+      case 'undopin':
+        undoPin();
+    }
+    return null;
+  }
 
   static final PenSlots instance = PenSlots._();
   static const int max = 8;
@@ -35,17 +92,21 @@ class PenSlots {
   void setNoteAll(bool on) {
     noteAll = on;
     InkGeometry.showAllNotes = on;
+    if (_send({'op': 'na', 'on': on})) return notifyListeners();
     _changed();
   }
 
   void setFace(int group, String id) {
     if (group < 0 || group >= faces.length || faces[group] == id) return;
     faces[group] = id;
+    if (_send({'op': 'face', 'g': group, 'id': id})) return notifyListeners();
     _changed();
   }
 
   void keep(String id, bool on) {
-    if (on ? kept.add(id) : kept.remove(id)) _changed();
+    if (!(on ? kept.add(id) : kept.remove(id))) return;
+    if (_send({'op': 'keep', 'id': id, 'on': on})) return notifyListeners();
+    _changed();
   }
 
   /// Ids the groups already hold (not wanted as common slots any more).
@@ -109,10 +170,13 @@ class PenSlots {
       DiagLog.log('pen', 'toolbar slots not read: $e');
     }
     InkGeometry.showAllNotes = noteAll;
+    notifyListeners();
   }
 
   Timer? _save;
   void _changed() {
+    notifyListeners();
+    if (forward != null) return;
     _save?.cancel();
     _save = Timer(const Duration(milliseconds: 500), () async {
       final f = _file;
@@ -139,6 +203,7 @@ class PenSlots {
   /// [id] used once more.
   void used(String id) {
     use[id] = (use[id] ?? 0) + 1;
+    if (_send({'op': 'used', 'id': id})) return;
     _changed();
   }
 
@@ -151,6 +216,8 @@ class PenSlots {
   /// so it can be said and undone).
   String? pin(String id) {
     if (slots.contains(id)) return null;
+    // The panel: Keepnear pins it (and says what went); its state comes back.
+    if (_send({'op': 'pin', 'id': id})) return null;
     _undo = null;
     if (slots.length < max) {
       slots.add(id);
@@ -173,6 +240,7 @@ class PenSlots {
 
   /// The last pin taken back (the one pushed off returns).
   bool undoPin() {
+    if (_send({'op': 'undopin'})) return true;
     final u = _undo;
     if (u == null || u.$1 >= slots.length) return false;
     slots[u.$1] = u.$2;
@@ -182,7 +250,9 @@ class PenSlots {
   }
 
   void unpin(String id) {
-    if (slots.remove(id)) _changed();
+    if (!slots.remove(id)) return;
+    if (_send({'op': 'unpin', 'id': id})) return notifyListeners();
+    _changed();
   }
 
   /// Slot [from] and slot [to] change places.

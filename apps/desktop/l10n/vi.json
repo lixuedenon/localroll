@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "Bỏ giữ",
   "pdfedit.signed": "PDF này có chữ ký số: sửa chữ sẽ làm chữ ký mất hiệu lực. Nên lưu thành tệp mới và giữ tệp gốc.",
   "pdfedit.off_page": "Một số chữ bị đẩy ra ngoài cuối trang: hãy bớt trước khi lưu, hoặc dùng PDF sang Word.",
-  "pdfedit.many": "Đã sửa khá nhiều: muốn sửa lớn hơn thì Chuyển đổi tệp → PDF sang Word sẽ tốt hơn (tùy bạn)."
+  "pdfedit.many": "Đã sửa khá nhiều: muốn sửa lớn hơn thì Chuyển đổi tệp → PDF sang Word sẽ tốt hơn (tùy bạn).",
+  "ink.group_line": "Đường",
+  "ink.size_fill": "Độ dày · tô"
 }

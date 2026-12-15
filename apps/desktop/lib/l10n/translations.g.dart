@@ -2715,6 +2715,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'This PDF has a digital signature: changing its words breaks the signature. Best save as a new file and keep the original.',
     'pdfedit.off_page': 'Some words were pushed past the bottom of the page: cut some before saving, or use PDF to Word.',
     'pdfedit.many': 'Quite a lot changed: for bigger changes, File conversion → PDF to Word works better (up to you).',
+    'ink.group_line': 'Lines',
+    'ink.size_fill': 'Size · fill',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5428,6 +5430,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': '这个 PDF 带有数字签名：改了文字以后，签名会失效。建议另存为新文件，原文件留着。',
     'pdfedit.off_page': '有文字被挤到页面底部外面了：保存前请删减一些，或者用「PDF 转 Word」来改。',
     'pdfedit.many': '改动比较多：如果还要大改，用「文件转换 → PDF 转 Word」会更好（不强制）。',
+    'ink.group_line': '线',
+    'ink.size_fill': '粗细 · 填充',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8141,6 +8145,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': '這個 PDF 帶有數字簽名：改了文字以後，簽名會失效。建議另存為新檔案，原檔案留著。',
     'pdfedit.off_page': '有文字被擠到頁面底部外面了：儲存前請刪減一些，或者用「PDF 轉 Word」來改。',
     'pdfedit.many': '改動比較多：如果還要大改，用「檔案轉換 → PDF 轉 Word」會更好（不強制）。',
+    'ink.group_line': '線',
+    'ink.size_fill': '粗細 · 填充',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -10854,6 +10860,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'この PDF にはデジタル署名があります。文字を変えると署名は無効になります。新しいファイルとして保存し、元のファイルは残しておくのがおすすめです。',
     'pdfedit.off_page': '一部の文字がページの下にはみ出しました。保存前に減らすか、「PDF を Word に」で編集してください。',
     'pdfedit.many': '変更が多くなっています。さらに大きく直すなら「ファイル変換 → PDF を Word に」が便利です（任意）。',
+    'ink.group_line': '線',
+    'ink.size_fill': '太さ · 塗り',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -13567,6 +13575,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': '이 PDF에는 디지털 서명이 있습니다. 글자를 고치면 서명이 무효가 됩니다. 새 파일로 저장하고 원본은 남겨 두세요.',
     'pdfedit.off_page': '일부 글자가 페이지 아래로 밀려났습니다. 저장하기 전에 줄이거나 \'PDF를 Word로\'로 고치세요.',
     'pdfedit.many': '변경이 많습니다. 더 크게 고치려면 \'파일 변환 → PDF를 Word로\'가 더 좋습니다(선택).',
+    'ink.group_line': '선',
+    'ink.size_fill': '굵기 · 채우기',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -16280,6 +16290,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'Este PDF tiene firma digital: cambiar sus palabras invalida la firma. Mejor guárdalo como archivo nuevo y conserva el original.',
     'pdfedit.off_page': 'Algunas palabras quedaron por debajo del final de la página: recorta antes de guardar o usa PDF a Word.',
     'pdfedit.many': 'Bastantes cambios: para cambios mayores, Conversión de archivos → PDF a Word es mejor (opcional).',
+    'ink.group_line': 'Líneas',
+    'ink.size_fill': 'Grosor · relleno',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -18993,6 +19005,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'Ce PDF porte une signature numérique : modifier ses mots invalide la signature. Mieux vaut enregistrer un nouveau fichier et garder l\'original.',
     'pdfedit.off_page': 'Des mots ont été poussés sous le bas de la page : raccourcissez avant d\'enregistrer, ou utilisez PDF vers Word.',
     'pdfedit.many': 'Beaucoup de changements : pour aller plus loin, Conversion de fichiers → PDF vers Word convient mieux (au choix).',
+    'ink.group_line': 'Lignes',
+    'ink.size_fill': 'Épaisseur · remplissage',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -21706,6 +21720,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'Diese PDF ist digital signiert: Wenn Sie Wörter ändern, wird die Signatur ungültig. Am besten als neue Datei speichern und das Original behalten.',
     'pdfedit.off_page': 'Einige Wörter wurden über das Seitenende geschoben: vor dem Speichern kürzen oder PDF zu Word verwenden.',
     'pdfedit.many': 'Schon recht viele Änderungen: für größere ist Dateikonvertierung → PDF zu Word besser (freiwillig).',
+    'ink.group_line': 'Linien',
+    'ink.size_fill': 'Stärke · Füllung',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -24419,6 +24435,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'Este PDF tem assinatura digital: alterar as palavras invalida a assinatura. É melhor salvar como novo arquivo e manter o original.',
     'pdfedit.off_page': 'Algumas palavras passaram do fim da página: corte antes de salvar ou use PDF para Word.',
     'pdfedit.many': 'Muitas alterações: para mudanças maiores, Conversão de arquivos → PDF para Word é melhor (opcional).',
+    'ink.group_line': 'Linhas',
+    'ink.size_fill': 'Espessura · preenchimento',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -27132,6 +27150,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'У этого PDF есть цифровая подпись: после изменения текста она станет недействительной. Лучше сохранить как новый файл, а оригинал оставить.',
     'pdfedit.off_page': 'Часть текста ушла за нижний край страницы: сократите его перед сохранением или используйте «PDF в Word».',
     'pdfedit.many': 'Изменений уже немало: для крупных правок лучше «Преобразование файлов → PDF в Word» (по желанию).',
+    'ink.group_line': 'Линии',
+    'ink.size_fill': 'Толщина · заливка',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -29845,6 +29865,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'Questo PDF ha una firma digitale: modificare le parole la invalida. Meglio salvarlo come nuovo file e tenere l\'originale.',
     'pdfedit.off_page': 'Alcune parole sono finite oltre il fondo della pagina: accorcia prima di salvare o usa da PDF a Word.',
     'pdfedit.many': 'Parecchie modifiche: per cambiamenti più grandi è meglio Conversione file → da PDF a Word (a scelta).',
+    'ink.group_line': 'Linee',
+    'ink.size_fill': 'Spessore · riempimento',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -32558,6 +32580,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'يحمل ملف PDF هذا توقيعًا رقميًا: تغيير كلماته يبطل التوقيع. الأفضل الحفظ كملف جديد والاحتفاظ بالأصل.',
     'pdfedit.off_page': 'دُفعت بعض الكلمات إلى ما بعد أسفل الصفحة: احذف بعضها قبل الحفظ أو استخدم PDF إلى Word.',
     'pdfedit.many': 'التغييرات كثيرة: للتغييرات الأكبر، تحويل الملفات ← PDF إلى Word أفضل (اختياري).',
+    'ink.group_line': 'خطوط',
+    'ink.size_fill': 'السُمك · التعبئة',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -35271,6 +35295,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'इस PDF पर डिजिटल हस्ताक्षर है: शब्द बदलने पर हस्ताक्षर अमान्य हो जाएगा। बेहतर है नई फ़ाइल के रूप में सहेजें और मूल रखें।',
     'pdfedit.off_page': 'कुछ शब्द पेज के नीचे से बाहर चले गए: सहेजने से पहले कुछ घटाएँ, या PDF से Word इस्तेमाल करें।',
     'pdfedit.many': 'काफ़ी बदलाव हो गए: बड़े बदलावों के लिए फ़ाइल रूपांतरण → PDF से Word बेहतर है (आपकी मर्ज़ी)।',
+    'ink.group_line': 'रेखाएँ',
+    'ink.size_fill': 'मोटाई · भराव',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -37984,6 +38010,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'PDF ini memiliki tanda tangan digital: mengubah katanya membuat tanda tangan tidak berlaku. Sebaiknya simpan sebagai file baru dan simpan aslinya.',
     'pdfedit.off_page': 'Beberapa kata terdorong melewati bawah halaman: kurangi sebelum menyimpan, atau gunakan PDF ke Word.',
     'pdfedit.many': 'Cukup banyak perubahan: untuk perubahan besar, Konversi file → PDF ke Word lebih baik (opsional).',
+    'ink.group_line': 'Garis',
+    'ink.size_fill': 'Tebal · isian',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -40697,6 +40725,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'PDF này có chữ ký số: sửa chữ sẽ làm chữ ký mất hiệu lực. Nên lưu thành tệp mới và giữ tệp gốc.',
     'pdfedit.off_page': 'Một số chữ bị đẩy ra ngoài cuối trang: hãy bớt trước khi lưu, hoặc dùng PDF sang Word.',
     'pdfedit.many': 'Đã sửa khá nhiều: muốn sửa lớn hơn thì Chuyển đổi tệp → PDF sang Word sẽ tốt hơn (tùy bạn).',
+    'ink.group_line': 'Đường',
+    'ink.size_fill': 'Độ dày · tô',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -43410,6 +43440,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'PDF นี้มีลายเซ็นดิจิทัล: ถ้าแก้ข้อความ ลายเซ็นจะใช้ไม่ได้ ควรบันทึกเป็นไฟล์ใหม่และเก็บไฟล์เดิมไว้',
     'pdfedit.off_page': 'มีข้อความถูกดันเลยขอบล่างของหน้า: ตัดออกบ้างก่อนบันทึก หรือใช้ PDF เป็น Word',
     'pdfedit.many': 'แก้ไปค่อนข้างมาก: ถ้าจะแก้มากกว่านี้ ใช้ แปลงไฟล์ → PDF เป็น Word จะดีกว่า (ไม่บังคับ)',
+    'ink.group_line': 'เส้น',
+    'ink.size_fill': 'ความหนา · การเติม',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -46123,5 +46155,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.signed': 'Bu PDF dijital olarak imzalı: sözcükleri değiştirmek imzayı geçersiz kılar. Yeni dosya olarak kaydedip özgün dosyayı saklamanız iyi olur.',
     'pdfedit.off_page': 'Bazı sözcükler sayfanın altından taştı: kaydetmeden önce biraz kısaltın veya PDF\'den Word\'e kullanın.',
     'pdfedit.many': 'Epey değişiklik var: daha büyükleri için Dosya dönüştürme → PDF\'den Word\'e daha iyi (isteğe bağlı).',
+    'ink.group_line': 'Çizgiler',
+    'ink.size_fill': 'Kalınlık · dolgu',
   },
 };

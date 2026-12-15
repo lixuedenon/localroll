@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "Lepas",
   "pdfedit.signed": "PDF ini memiliki tanda tangan digital: mengubah katanya membuat tanda tangan tidak berlaku. Sebaiknya simpan sebagai file baru dan simpan aslinya.",
   "pdfedit.off_page": "Beberapa kata terdorong melewati bawah halaman: kurangi sebelum menyimpan, atau gunakan PDF ke Word.",
-  "pdfedit.many": "Cukup banyak perubahan: untuk perubahan besar, Konversi file → PDF ke Word lebih baik (opsional)."
+  "pdfedit.many": "Cukup banyak perubahan: untuk perubahan besar, Konversi file → PDF ke Word lebih baik (opsional).",
+  "ink.group_line": "Garis",
+  "ink.size_fill": "Tebal · isian"
 }

@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "Tutmayı bırak",
   "pdfedit.signed": "Bu PDF dijital olarak imzalı: sözcükleri değiştirmek imzayı geçersiz kılar. Yeni dosya olarak kaydedip özgün dosyayı saklamanız iyi olur.",
   "pdfedit.off_page": "Bazı sözcükler sayfanın altından taştı: kaydetmeden önce biraz kısaltın veya PDF'den Word'e kullanın.",
-  "pdfedit.many": "Epey değişiklik var: daha büyükleri için Dosya dönüştürme → PDF'den Word'e daha iyi (isteğe bağlı)."
+  "pdfedit.many": "Epey değişiklik var: daha büyükleri için Dosya dönüştürme → PDF'den Word'e daha iyi (isteğe bağlı).",
+  "ink.group_line": "Çizgiler",
+  "ink.size_fill": "Kalınlık · dolgu"
 }

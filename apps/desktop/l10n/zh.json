@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "取消固定",
   "pdfedit.signed": "这个 PDF 带有数字签名：改了文字以后，签名会失效。建议另存为新文件，原文件留着。",
   "pdfedit.off_page": "有文字被挤到页面底部外面了：保存前请删减一些，或者用「PDF 转 Word」来改。",
-  "pdfedit.many": "改动比较多：如果还要大改，用「文件转换 → PDF 转 Word」会更好（不强制）。"
+  "pdfedit.many": "改动比较多：如果还要大改，用「文件转换 → PDF 转 Word」会更好（不强制）。",
+  "ink.group_line": "线",
+  "ink.size_fill": "粗细 · 填充"
 }

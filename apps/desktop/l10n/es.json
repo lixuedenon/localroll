@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "Dejar de mantener",
   "pdfedit.signed": "Este PDF tiene firma digital: cambiar sus palabras invalida la firma. Mejor guárdalo como archivo nuevo y conserva el original.",
   "pdfedit.off_page": "Algunas palabras quedaron por debajo del final de la página: recorta antes de guardar o usa PDF a Word.",
-  "pdfedit.many": "Bastantes cambios: para cambios mayores, Conversión de archivos → PDF a Word es mejor (opcional)."
+  "pdfedit.many": "Bastantes cambios: para cambios mayores, Conversión de archivos → PDF a Word es mejor (opcional).",
+  "ink.group_line": "Líneas",
+  "ink.size_fill": "Grosor · relleno"
 }

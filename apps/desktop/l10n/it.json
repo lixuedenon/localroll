@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "Non tenere più",
   "pdfedit.signed": "Questo PDF ha una firma digitale: modificare le parole la invalida. Meglio salvarlo come nuovo file e tenere l'originale.",
   "pdfedit.off_page": "Alcune parole sono finite oltre il fondo della pagina: accorcia prima di salvare o usa da PDF a Word.",
-  "pdfedit.many": "Parecchie modifiche: per cambiamenti più grandi è meglio Conversione file → da PDF a Word (a scelta)."
+  "pdfedit.many": "Parecchie modifiche: per cambiamenti più grandi è meglio Conversione file → da PDF a Word (a scelta).",
+  "ink.group_line": "Linee",
+  "ink.size_fill": "Spessore · riempimento"
 }

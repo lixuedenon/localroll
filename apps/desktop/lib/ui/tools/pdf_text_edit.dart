@@ -2562,6 +2562,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                         if (_mode == _Mode.mark)
                           InkToolbar(
                             editor: _ed(_page),
+                            // The signature among the common tools (its own mode then).
+                            lead: [InkBarButton(icon: Icons.draw_rounded, tip: tr('pdf.sign'), onTap: () => _setMode(_Mode.sign))],
                             doneLabel: tr('pdfedit.save_new'),
                             onDone: () => unawaited(_save(replace: false)),
                           ),

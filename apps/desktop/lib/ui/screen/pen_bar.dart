@@ -16,8 +16,7 @@ import '../../services/pen_slots.dart';
 import '../../services/stamp_library.dart';
 import '../../services/win_screen.dart';
 import '../app_nav.dart';
-import '../player/ink_editor.dart';
-import '../player/ink_quick.dart';
+import '../player/ink_groups.dart';
 import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
 import '../theme.dart';
@@ -93,8 +92,19 @@ class _PenToolbarState extends State<PenToolbar> {
     final r = await _big(() => showStampPicker(context));
     if (r == null) return;
     if (r.id == StampLibrary.candleDraw) return _pickCandle();
+    if (!o.draw) o.setDraw(true);
+    _groups.stampId = r.id;
     await o.setStamp(r.shape);
+    // Onto the common slots (full: the least used one that is not kept goes).
+    final slots = PenSlots.instance;
+    final id = 'stamp:${r.id}';
+    slots.used(id);
+    slots.setFace(InkGroups.stamp, id);
+    final gone = slots.pin(id);
+    if (gone != null) _groups.say(tr('pen.slot_replaced', {'name': inkItemName(gone)}));
   }
+
+  late final _PenGroupHost _groups = _PenGroupHost(this);
 
   Future<void> _pickCandle() async {
     final r = await _big(() => showCandlePanel(context));
@@ -160,86 +170,6 @@ class _PenToolbarState extends State<PenToolbar> {
           items: items,
         );
       });
-
-  /// A row of tools in one list entry (tapped: chosen, the list closes).
-  PopupMenuEntry<T> _tiles<T>(List<(Widget, String, VoidCallback, bool)> tiles) => _Tiles<T>(tiles: tiles);
-
-  static const _shapes = [EditTool.line, EditTool.arrow, EditTool.arrow2, EditTool.rect, EditTool.ellipse];
-  static const _marks = [EditTool.check, EditTool.cross, EditTool.number];
-
-  /// The tool shown for a group: the one in use if it is in it, else the
-  /// group's first.
-  EditTool _shown(List<EditTool> g) => g.firstWhere((t) => o.tool == t.name, orElse: () => g.first);
-
-  Future<void> _pickFrom(Rect at, List<EditTool> g) => _menu<void>(at, [
-        _tiles([
-          for (final t in g)
-            (Icon(InkToolbar.icon(t), size: 20, color: o.tool == t.name ? Colors.white : _ink), InkToolbar.label(t), () => o.setTool(t.name), o.draw && o.tool == t.name),
-        ]),
-      ]);
-
-  /// The five bubbles.
-  Future<void> _bubbles(Rect at) => _menu<void>(at, [
-        _tiles([
-          for (var k = 0; k < Bubbles.kinds; k++)
-            (
-              BubbleIcon(kind: k, color: o.draw && o.tool == 'bubble' && o.bubble == k ? Colors.white : _ink),
-              bubbleName(k),
-              () => o.setBubble(k),
-              o.draw && o.tool == 'bubble' && o.bubble == k,
-            ),
-        ]),
-      ]);
-
-  Future<void> _stamps(Rect at) async {
-    final lib = StampLibrary.instance;
-    String? pick;
-    await _menu<void>(at, [
-      if (lib.quick.isNotEmpty)
-        _tiles([
-          for (final id in lib.quick) (StampThumb(id: id, size: 22), stampName(id), () => pick = id, false),
-        ]),
-      PopupMenuItem<void>(
-        onTap: () => pick = '',
-        child: Row(children: [
-          const Icon(Icons.apps_rounded, size: 18, color: _ink),
-          const SizedBox(width: 10),
-          Text(tr('ink.tool_stamp'), style: const TextStyle(color: _ink)),
-        ]),
-      ),
-    ]);
-    final id = pick;
-    if (id == null) return;
-    if (id.isEmpty) return _pickStamp();
-    final q = quickStamp(id);
-    if (q == null) return _pickCandle();
-    await o.setStamp(q.shape);
-  }
-
-  Future<void> _colour(Rect at) => _menu<void>(at, [
-        _tiles([
-          for (final c in inkColors)
-            (
-              Container(width: 22, height: 22, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFD7DDEA), width: 2))),
-              '',
-              () => o.setColor(c),
-              c == o.color,
-            ),
-        ]),
-        _tiles([
-          for (var l = 0; l < 3; l++)
-            (
-              Container(width: 6.0 + l * 5, height: 6.0 + l * 5, decoration: BoxDecoration(color: o.level == l ? Colors.white : _ink, shape: BoxShape.circle)),
-              tr('ink.size_${['small', 'medium', 'large'][l]}'),
-              () => o.setLevel(l),
-              o.level == l,
-            ),
-        ]),
-        // Rectangles, ovals, bubbles: hollow / see-through / solid.
-        _tiles([
-          for (var f = 0; f < 3; f++) (FillIcon(fill: f, color: o.fill == f ? Colors.white : _ink, size: 18), fillName(f), () => o.setFill(f), o.fill == f),
-        ]),
-      ]);
 
   /// Everything used less often, in one list.
   Future<void> _more(Rect at) {
@@ -390,41 +320,11 @@ class _PenToolbarState extends State<PenToolbar> {
         listenable: Listenable.merge([o, StampLibrary.instance]),
         builder: (context, _) {
           _asked();
-          bool on(EditTool t) => o.draw && o.tool == t.name;
-          final shape = _shown(_shapes), mark = _shown(_marks);
+          // beta.194: the same grouped tools as the file editor and the
+          // pen's own toolbar (the common slots shared).
           final tools = <Widget>[
-            _btn(InkToolbar.icon(EditTool.pen), InkToolbar.label(EditTool.pen), () => o.setTool(EditTool.pen.name), on: on(EditTool.pen)),
-            _btn(InkToolbar.icon(EditTool.marker), InkToolbar.label(EditTool.marker), () => o.setTool(EditTool.marker.name), on: on(EditTool.marker)),
-            _group(InkToolbar.icon(shape), tr('pen.shapes'), _shapes.any(on), (r) => _pickFrom(r, _shapes)),
-            _group(
-              Icons.chat_bubble_outline_rounded,
-              InkToolbar.label(EditTool.bubble),
-              on(EditTool.bubble),
-              _bubbles,
-              child: BubbleIcon(kind: o.bubble, color: on(EditTool.bubble) ? Colors.white : _ink),
-            ),
-            _btn(InkToolbar.icon(EditTool.text), InkToolbar.label(EditTool.text), () => o.setTool(EditTool.text.name), on: on(EditTool.text)),
-            _group(InkToolbar.icon(mark), tr('pen.marks'), _marks.any(on), (r) => _pickFrom(r, _marks)),
-            _group(InkToolbar.icon(EditTool.stamp), InkToolbar.label(EditTool.stamp), on(EditTool.stamp) || on(EditTool.candle), _stamps),
-            _btn(InkToolbar.icon(EditTool.select), InkToolbar.label(EditTool.select), () => o.setTool(EditTool.select.name), on: on(EditTool.select)),
-            _btn(InkToolbar.icon(EditTool.eraser), InkToolbar.label(EditTool.eraser), () => o.setTool(EditTool.eraser.name), on: on(EditTool.eraser)),
+            InkGroupBar(host: _groups, look: InkBarLook.light, vertical: widget.vertical, grow: (show) => _big<void>(show)),
             _sep(),
-            _group(
-              Icons.circle,
-              tr('ink.color'),
-              false,
-              _colour,
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: o.color,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 2)],
-                ),
-              ),
-            ),
             _btn(Icons.undo_rounded, tr('ink.undo'), o.canUndo ? o.undo : null),
             _group(Icons.more_horiz_rounded, tr('ink.more'), o.highlight || o.board != 0, _more),
           ];
@@ -461,49 +361,6 @@ class _PenToolbarState extends State<PenToolbar> {
       );
 }
 
-/// Tools side by side in one list entry; a tap chooses and closes the list.
-class _Tiles<T> extends PopupMenuEntry<T> {
-  const _Tiles({required this.tiles});
-
-  final List<(Widget, String, VoidCallback, bool)> tiles;
-
-  @override
-  double get height => 52;
-
-  @override
-  bool represents(T? value) => false;
-
-  @override
-  State<_Tiles<T>> createState() => _TilesState<T>();
-}
-
-class _TilesState<T> extends State<_Tiles<T>> {
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final (icon, label, onTap, on) in widget.tiles)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Tooltip(
-                message: label,
-                child: Material(
-                  color: on ? const Color(0xFF2F6BFF) : const Color(0xFFF5F7FC),
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onTap();
-                    },
-                    child: SizedBox(width: 40, height: 40, child: Center(child: icon)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      );
-}
 
 /// Drawing on the screen without recording: LocalRoll shrinks to the
 /// toolbar at the top (kept out of recordings and screenshots).
@@ -632,13 +489,8 @@ class PenSession {
 
   /// What a slot is called (stamps: their names; the rest the helper
   /// names itself).
-  static String slotName(String id) {
-    if (id.startsWith('stamp:')) return stampName(id.substring(6));
-    if (id.startsWith('bubble') && id.length == 7) return bubbleName(int.tryParse(id.substring(6)) ?? 1);
-    if (id == 'candle') return tr('ink.tool_candle');
-    final t = EditTool.values.where((e) => e.name == id).firstOrNull;
-    return t == null ? id : InkToolbar.label(t);
-  }
+  static String slotName(String id) => inkItemName(id);
+
 
   /// Small pictures of the stamps among [ids], once each.
   Future<void> _sendIcons(Iterable<String> ids) async {
@@ -1113,4 +965,89 @@ class _BarTipsState extends State<BarTips> {
           ),
         ]),
       );
+}
+
+/// The screen pen (or the floating panel's stand-in) as the grouped
+/// toolbar's host.
+class _PenGroupHost implements InkGroupHost {
+  _PenGroupHost(this.bar);
+
+  final _PenToolbarState bar;
+  PenControls get o => bar.o;
+
+  /// The library id of the stamp in use (when chosen here).
+  String stampId = '';
+
+  @override
+  void addListener(VoidCallback l) => o.addListener(l);
+  @override
+  void removeListener(VoidCallback l) => o.removeListener(l);
+
+  @override
+  String get current => !o.draw
+      ? ''
+      : switch (o.tool) {
+          'bubble' => 'bubble${o.bubble}',
+          'stamp' => 'stamp:$stampId',
+          final t => t,
+        };
+
+  @override
+  Future<void> use(String id) async {
+    if (!o.draw) o.setDraw(true);
+    if (id.startsWith('bubble') && id.length == 7) {
+      o.setBubble(int.tryParse(id.substring(6)) ?? Bubbles.round);
+      return;
+    }
+    if (id == 'candle') return bar._pickCandle();
+    if (id.startsWith('stamp:')) {
+      final sid = id.substring(6);
+      final q = quickStamp(sid);
+      if (q == null) return bar._pickCandle();
+      stampId = sid;
+      StampLibrary.instance.used(sid);
+      return o.setStamp(q.shape);
+    }
+    o.setTool(id);
+  }
+
+  @override
+  Color get color => o.color;
+  @override
+  void setColor(Color c) => o.setColor(c);
+  @override
+  int get level => o.level;
+  @override
+  void setLevel(int l) => o.setLevel(l);
+  @override
+  int get fill => o.fill;
+  @override
+  void setFill(int f) => o.setFill(f);
+  @override
+  bool get selected => o.selected;
+  @override
+  void clearAll() => o.clearPage();
+  @override
+  Future<void> moreStamps() => bar._pickStamp();
+
+  @override
+  void notesChanged() {
+    // The pen itself (in the panel: Keepnear does it when told).
+    final p = o;
+    if (p is PenOverlay) p.setNoteAll(PenSlots.instance.noteAll);
+  }
+
+  @override
+  void say(String text, {VoidCallback? undo}) {
+    final p = o;
+    if (p is RemotePen) {
+      p.toast.value = text;
+      Future<void>.delayed(const Duration(seconds: 3), () {
+        if (p.toast.value == text) p.toast.value = null;
+      });
+      return;
+    }
+    if (!bar.mounted) return;
+    ScaffoldMessenger.maybeOf(bar.context)?.showSnackBar(SnackBar(content: Text(text)));
+  }
 }

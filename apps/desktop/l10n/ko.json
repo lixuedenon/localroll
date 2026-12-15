@@ -2709,5 +2709,7 @@
   "pen.slot_unkeep": "고정 해제",
   "pdfedit.signed": "이 PDF에는 디지털 서명이 있습니다. 글자를 고치면 서명이 무효가 됩니다. 새 파일로 저장하고 원본은 남겨 두세요.",
   "pdfedit.off_page": "일부 글자가 페이지 아래로 밀려났습니다. 저장하기 전에 줄이거나 'PDF를 Word로'로 고치세요.",
-  "pdfedit.many": "변경이 많습니다. 더 크게 고치려면 '파일 변환 → PDF를 Word로'가 더 좋습니다(선택)."
+  "pdfedit.many": "변경이 많습니다. 더 크게 고치려면 '파일 변환 → PDF를 Word로'가 더 좋습니다(선택).",
+  "ink.group_line": "선",
+  "ink.size_fill": "굵기 · 채우기"
 }
