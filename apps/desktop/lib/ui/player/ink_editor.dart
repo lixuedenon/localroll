@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import '../../l10n/l10n.dart';
 import '../../services/annotations.dart';
 import '../../services/pen_slots.dart';
-import '../stamps/stamp_picker.dart';
 import 'ink_groups.dart';
 import 'ink_paint.dart';
 import 'ink_quick.dart';
