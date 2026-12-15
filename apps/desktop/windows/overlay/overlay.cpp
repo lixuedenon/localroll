@@ -224,7 +224,15 @@ int g_hoverNote = 0;
 int g_pinCand = 0, g_pinFire = 0;
 POINT g_pinFrom{};
 ULONGLONG g_pinAt = 0;
-bool noteVisible(const Mark& m) { return !m.note.empty() && (m.noteShown || g_noteAll || m.id == g_hoverNote); }
+// Typing in place (see there): the mark whose words change, and whether
+// they are a number's words.
+int g_typeFor = 0;
+bool g_typeNote = false;
+// One box only: a number's label is not drawn while its words are typed.
+bool noteVisible(const Mark& m) {
+  if (g_typeNote && m.id == g_typeFor) return false;
+  return !m.note.empty() && (m.noteShown || g_noteAll || m.id == g_hoverNote);
+}
 
 // The right-click panel (see "right-click panel" below).
 HWND g_quick = nullptr;
@@ -4382,8 +4390,7 @@ void showBar(int x, int y, bool vert, bool folded) {
 // all); Ctrl+Enter, Esc or a click elsewhere: done. A number's words
 // (g_typeNote): Ctrl+Enter or a click elsewhere: kept; Esc: dropped.
 WNDPROC g_typeOld = nullptr;
-int g_typeFor = 0;  // the mark whose words change (0: a new text at g_typeAt)
-bool g_typeNote = false;
+// g_typeFor: the mark whose words change (0: a new text at g_typeAt).
 POINT g_typeAt{};
 constexpr UINT kTypeDone = WM_APP + 9;
 HFONT g_typeFont = nullptr;
@@ -4413,6 +4420,7 @@ void finishTyping(bool keep) {
     DeleteObject(g_typeFont);
     g_typeFont = nullptr;
   }
+  if (note) render();  // its label back (if shown)
   if (!keep) return;
   if (note) {
     setMarkNote(g_typeFor, words);
@@ -4527,6 +4535,7 @@ void startNote(int id) {
   const std::wstring words = m->note;
   g_typeNote = true;
   startTyping(POINT{static_cast<LONG>(c.x + r + 10), static_cast<LONG>(c.y - r)}, id, words);
+  render();  // its label away while the words box is there
 }
 
 void setMarkNote(int id, const std::wstring& words) {
@@ -4618,6 +4627,7 @@ void command(const std::string& line) {
     if (g_perWindow) switchPage(pageKeyFor(reinterpret_cast<HWND>(static_cast<INT_PTR>(std::strtoll(arg.c_str(), nullptr, 10)))));
   } else if (cmd == "pages") {
     const bool per = arg == "window";
+    if (g_quick) InvalidateRect(g_quick, nullptr, FALSE);
     if (per != g_perWindow) {
       g_perWindow = per;
       // One layer: the marks of the page in use stay on it.
@@ -4764,6 +4774,7 @@ void command(const std::string& line) {
     GetMonitorInfoW(MonitorFromPoint(c, MONITOR_DEFAULTTONEAREST), &mi);
     g_boardRect = mi.rcMonitor;
     render();
+    if (g_quick) InvalidateRect(g_quick, nullptr, FALSE);  // its tick shown at once
   } else if (cmd == "highlight") {
     g_highlight = arg == "1";
     if (g_highlight) {
@@ -4773,8 +4784,10 @@ void command(const std::string& line) {
     }
   } else if (cmd == "fade") {
     g_fade = arg == "1";
+    if (g_quick) InvalidateRect(g_quick, nullptr, FALSE);  // its tick shown at once
   } else if (cmd == "autoreturn") {
     g_autoReturn = arg == "1";
+    if (g_quick) InvalidateRect(g_quick, nullptr, FALSE);  // its tick shown at once
   } else if (cmd == "pendraw") {
     g_penDraw = arg == "1";
   } else if (cmd == "togglekey") {

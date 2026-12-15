@@ -170,6 +170,10 @@ class InkGeometry {
   /// pen and the file editor).
   static bool showAllNotes = false;
 
+  /// The number whose words are being written (its own label not drawn:
+  /// the words box is there).
+  static String? editingNote;
+
   /// A number's words in a white label edged in its colour, right of [r]
   /// (its circle).
   static void paintNoteLabel(Canvas c, InkMark i, Rect r) {
@@ -352,7 +356,7 @@ class InkGeometry {
               ..color = fill
               ..style = PaintingStyle.stroke
               ..strokeWidth = math.max(1.0, dr * 0.45));
-          if (i.noteShown || showAllNotes) paintNoteLabel(c, i, r);
+          if ((i.noteShown || showAllNotes) && i.id != editingNote) paintNoteLabel(c, i, r);
         }
       case InkTool.stamp:
         i.shape?.paint(c, Rect.fromPoints(pts.first, pts.last), i.color);

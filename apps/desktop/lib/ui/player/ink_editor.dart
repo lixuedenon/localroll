@@ -361,6 +361,7 @@ class InkEditor extends ChangeNotifier {
 
   /// The words box by a number opened / closed.
   void openNote(String? id) {
+    InkGeometry.editingNote = id;
     notingId = id;
     notifyListeners();
   }
@@ -445,6 +446,7 @@ class InkEditor extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (notingId != null && InkGeometry.editingNote == notingId) InkGeometry.editingNote = null;
     strokes.dispose();
     super.dispose();
   }
@@ -883,6 +885,7 @@ class _InkLayerState extends State<InkLayer> {
     final m = ed?.inks.where((i) => i.id == id).firstOrNull;
     if (ed == null || m == null) return;
     _noteFor = id;
+    _hoverNote = null;
     _noteCtl.text = m.note ?? '';
     _noteCtl.selection = TextSelection.collapsed(offset: _noteCtl.text.length);
     ed.openNote(id);
@@ -1447,6 +1450,8 @@ class _InkLayerState extends State<InkLayer> {
     _pinSoon = Timer(const Duration(milliseconds: 400), () {
       _pinSoon = null;
       widget.editor?.toggleNoteShown(id);
+      // Kept showing now (or hidden): the pointer's box goes either way.
+      if (mounted && _hoverNote != null) setState(() => _hoverNote = null);
     });
   }
 
@@ -1459,7 +1464,8 @@ class _InkLayerState extends State<InkLayer> {
     final n = ed.inks.reversed
         .where((i) => i.tool == InkTool.number && (i.note ?? '').isNotEmpty && InkGeometry.hits(i, s, p, slop: 4))
         .firstOrNull;
-    final id = n != null && !n.noteShown && !InkGeometry.showAllNotes ? n.id : null;
+    // One box only: none while its words are shown anyway or being written.
+    final id = n != null && !n.noteShown && !InkGeometry.showAllNotes && n.id != ed.notingId ? n.id : null;
     if (id != _hoverNote) {
       setState(() {
         _hoverNote = id;
@@ -1715,40 +1721,44 @@ class _InkToolbarState extends State<InkToolbar> {
     super.dispose();
   }
 
+  static const _ink = Color(0xFF33415C);
+
   @override
   Widget build(BuildContext context) {
     final editor = widget.editor;
     return ListenableBuilder(
       listenable: editor,
       builder: (context, _) => Container(
+        // beta.195: the screen pen's light look (white, the tool in use blue).
         margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xE6202020),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0x33FFFFFF)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE3E8F2)),
+          boxShadow: const [BoxShadow(color: Color(0x2A0A1432), blurRadius: 14, offset: Offset(0, 4))],
         ),
         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.center, children: [
-          InkGroupBar(host: _host, lead: widget.lead),
-          Container(width: 1, height: 24, margin: const EdgeInsets.symmetric(horizontal: 4), color: Colors.white24),
+          InkGroupBar(host: _host, look: InkBarLook.light, lead: widget.lead),
+          Container(width: 1, height: 24, margin: const EdgeInsets.symmetric(horizontal: 4), color: const Color(0xFFE3E8F2)),
           IconButton(
             tooltip: tr('ink.undo'),
             onPressed: editor.canUndo ? editor.undo : null,
             icon: const Icon(Icons.undo_rounded, size: 20),
-            color: Colors.white,
+            color: _ink,
           ),
           IconButton(
             tooltip: tr('ink.redo'),
             onPressed: editor.canRedo ? editor.redo : null,
             icon: const Icon(Icons.redo_rounded, size: 20),
-            color: Colors.white,
+            color: _ink,
           ),
           if (editor.hasNumbers)
             IconButton(
               tooltip: tr('ink.renumber'),
               onPressed: editor.renumber,
               icon: const Icon(Icons.format_list_numbered_rounded, size: 20),
-              color: Colors.white,
+              color: _ink,
             ),
           const SizedBox(width: 6),
           ...widget.extra,
@@ -1768,7 +1778,7 @@ class _InkToolbarState extends State<InkToolbar> {
   }
 }
 
-/// One button in the dark toolbar's look (the PDF editor's signature).
+/// One button in the toolbar's look (the PDF editor's signature).
 class InkBarButton extends StatelessWidget {
   const InkBarButton({super.key, required this.icon, required this.tip, required this.onTap});
 
@@ -1777,7 +1787,7 @@ class InkBarButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => IconButton(tooltip: tip, onPressed: onTap, icon: Icon(icon, size: 20), color: Colors.white);
+  Widget build(BuildContext context) => IconButton(tooltip: tip, onPressed: onTap, icon: Icon(icon, size: 20), color: const Color(0xFF33415C));
 }
 
 /// Typing in a text box now: keys are its own (a digit, Delete…).

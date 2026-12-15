@@ -199,6 +199,18 @@ class InkGroupBar extends StatelessWidget {
             _sep(),
             ...lead,
             for (final id in slots.slots) _slot(context, id, cur),
+            // The whole stamp library (as the screen pen's own "+").
+            _HoldButton(
+              look: look,
+              tip: tr('pen.more_stamps'),
+              onTap: (_) => unawaited(host.moreStamps()),
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: look.muted, width: 1.5)),
+                child: Icon(Icons.add_rounded, size: 18, color: look.muted),
+              ),
+            ),
           ];
           return Wrap(
             direction: vertical ? Axis.vertical : Axis.horizontal,
