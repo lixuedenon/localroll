@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Alcune parole sono finite oltre il fondo della pagina: accorcia prima di salvare o usa da PDF a Word.",
   "pdfedit.many": "Parecchie modifiche: per cambiamenti più grandi è meglio Conversione file → da PDF a Word (a scelta).",
   "ink.group_line": "Linee",
-  "ink.size_fill": "Spessore · riempimento"
+  "ink.size_fill": "Spessore · riempimento",
+  "ink.edge": "Bordo",
+  "ink.words": "Testo",
+  "ink.words_auto": "Come il bordo"
 }

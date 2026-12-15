@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Beberapa kata terdorong melewati bawah halaman: kurangi sebelum menyimpan, atau gunakan PDF ke Word.",
   "pdfedit.many": "Cukup banyak perubahan: untuk perubahan besar, Konversi file → PDF ke Word lebih baik (opsional).",
   "ink.group_line": "Garis",
-  "ink.size_fill": "Tebal · isian"
+  "ink.size_fill": "Tebal · isian",
+  "ink.edge": "Tepi",
+  "ink.words": "Teks",
+  "ink.words_auto": "Sama dengan tepi"
 }

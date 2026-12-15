@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Des mots ont été poussés sous le bas de la page : raccourcissez avant d'enregistrer, ou utilisez PDF vers Word.",
   "pdfedit.many": "Beaucoup de changements : pour aller plus loin, Conversion de fichiers → PDF vers Word convient mieux (au choix).",
   "ink.group_line": "Lignes",
-  "ink.size_fill": "Épaisseur · remplissage"
+  "ink.size_fill": "Épaisseur · remplissage",
+  "ink.edge": "Bord",
+  "ink.words": "Texte",
+  "ink.words_auto": "Comme le bord"
 }

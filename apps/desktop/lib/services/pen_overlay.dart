@@ -39,6 +39,22 @@ class PenOverlay extends ChangeNotifier implements PenControls {
   int level = 1;
   bool canUndo = false, canRedo = false, selected = false;
 
+  /// The chosen mark is a bubble (the helper says so).
+  bool selectedBubble = false;
+
+  @override
+  int wordColor = 0;
+
+  @override
+  bool get bubbleWords => selectedBubble || (!selected && tool == 'bubble');
+
+  @override
+  void setWordColor(int argb) {
+    wordColor = argb;
+    _send('words ${argb.toRadixString(16).padLeft(8, '0').toUpperCase()}');
+    notifyListeners();
+  }
+
   /// Numbers on this sheet (offer "renumber").
   bool hasNumbers = false;
   int sheet = 1, sheets = 1;
@@ -134,6 +150,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('pen.type_hint'), tr('ink.tool_stamp'),
         tr('ink.quick_size'), tr('ink.fill'), tr('ink.deleted'), tr('pen.mode_draw'), tr('pen.sw_operate'), tr('pen.note_hint'),
         tr('pen.hold_more'), tr('pen.note_all'), tr('pen.slot_keep'), tr('pen.slot_unkeep'),
+        tr('ink.edge'), tr('ink.words'), tr('ink.words_auto'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
@@ -280,6 +297,8 @@ class PenOverlay extends ChangeNotifier implements PenControls {
           sheet = int.tryParse(parts[5]) ?? 1;
           sheets = int.tryParse(parts[6]) ?? 1;
           hasNumbers = parts.length > 7 && parts[7] == '1';
+          selectedBubble = parts.length > 8 && parts[8] == '1';
+          if (parts.length > 9) wordColor = int.tryParse(parts[9], radix: 16) ?? wordColor;
           notifyListeners();
         }
       case 'text':
@@ -318,6 +337,8 @@ class PenOverlay extends ChangeNotifier implements PenControls {
           case 'bucket':
             // The paint bucket came on: how it works, the first 3 times.
             if (PenSlots.instance.takeFillHint()) toast(tr('ink.bucket_hint'));
+          case 'words':
+            wordColor = int.tryParse(v, radix: 16) ?? wordColor;
           case 'bubble':
             bubble = int.tryParse(v) ?? bubble;
             if (parts.length < 4) {

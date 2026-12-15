@@ -16,6 +16,31 @@ String bubbleName(int k) => tr('ink.bubble_${const ['square', 'round', 'cloud', 
 String fillName(int f) => tr('ink.fill_${const ['none', 'half', 'solid'][f.clamp(0, 2)]}');
 
 /// A small drawing of a bubble (for buttons and lists).
+/// A bubble's words' colours to choose from (cyan left out so a row fits),
+/// then null: as its edge.
+final List<Color?> wordColors = [for (final c in inkColors) if (c != inkColors[4]) c, null];
+
+/// One words' colour: a square with an "A" ([color] null: as the edge).
+class WordSwatch extends StatelessWidget {
+  const WordSwatch({super.key, required this.color, this.size = 20});
+
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color;
+    final dark = c != null && c.computeLuminance() < 0.6;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: c ?? Colors.white, borderRadius: BorderRadius.circular(size * 0.25), border: Border.all(color: const Color(0xFFD7DDEA), width: 1.5)),
+      child: Text('A', style: TextStyle(fontSize: size * 0.62, height: 1, fontWeight: FontWeight.w700, color: dark ? Colors.white : const Color(0xFF33415C))),
+    );
+  }
+}
+
 class BubbleIcon extends StatelessWidget {
   const BubbleIcon({super.key, required this.kind, required this.color, this.size = 22});
 
@@ -166,6 +191,20 @@ class _QuickEntryState extends State<_QuickEntry> {
           ),
       ]);
 
+  /// A bubble's words: their own colour, or as the edge.
+  Widget _words() {
+    final now = ed.wordColorNow;
+    return Wrap(children: [
+      for (final c in wordColors)
+        _cell(
+          WordSwatch(color: c),
+          c == null ? tr('ink.words_auto') : tr('ink.words'),
+          () => ed.setWordColor(c),
+          lit: c == null ? now == null : now == c.toARGB32(),
+        ),
+    ]);
+  }
+
   /// Thickness and fill on two rows of their own (fill: boxes, ovals and
   /// bubbles only).
   List<Widget> _sizesAndFill(bool fill) {
@@ -209,8 +248,11 @@ class _QuickEntryState extends State<_QuickEntry> {
     final sel = ed.selected;
     final List<Widget> rows;
     if (widget.onMark && sel != null) {
+      final bubble = sel.tool == InkTool.bubble;
       rows = [
+        if (bubble) _label(tr('ink.edge')),
         _colors(),
+        if (bubble) ...[_label(tr('ink.words')), _words()],
         ..._sizesAndFill(InkEditor.fillable(sel)),
         if (sel.tool == InkTool.bubble) ...[
           _label(tr('ink.tool_bubble')),
@@ -261,8 +303,9 @@ class _QuickEntryState extends State<_QuickEntry> {
               lit: ed.tool == EditTool.bubble && ed.bubbleKind == k,
             ),
         ]),
-        _label(tr('ink.color')),
+        _label(tr(ed.tool == EditTool.bubble ? 'ink.edge' : 'ink.color')),
         _colors(),
+        if (ed.tool == EditTool.bubble) ...[_label(tr('ink.words')), _words()],
         ..._sizesAndFill(true),
         const Divider(height: 14),
         Wrap(children: [

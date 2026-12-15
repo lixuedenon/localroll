@@ -1016,6 +1016,12 @@ class _PenGroupHost implements InkGroupHost {
   @override
   void setColor(Color c) => o.setColor(c);
   @override
+  bool get bubbleWords => o.bubbleWords;
+  @override
+  int? get wordColor => o.wordColor == 0 ? null : o.wordColor;
+  @override
+  void setWordColor(Color? c) => o.setWordColor(c?.toARGB32() ?? 0);
+  @override
   int get level => o.level;
   @override
   void setLevel(int l) => o.setLevel(l);

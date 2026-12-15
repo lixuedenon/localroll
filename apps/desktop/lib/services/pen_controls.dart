@@ -32,6 +32,13 @@ abstract class PenControls implements Listenable {
   /// The next bubble's look (0 square … 4 thought).
   int get bubble;
 
+  /// A bubble is chosen or drawn next: its words' colour can be chosen.
+  bool get bubbleWords;
+
+  /// The words' own colour (ARGB; 0: as the edge).
+  int get wordColor;
+  void setWordColor(int argb);
+
   /// The right-click panel asked the toolbar for something only it can do
   /// ([ask]: 'stamp'): counted up each time.
   int get askNo;

@@ -123,6 +123,8 @@ class Bubbles {
 
   /// Solid: black or white, whichever shows; else the bubble's colour.
   static Color textColor(InkMark i) {
+    final own = i.textColor;
+    if (own != null) return Color(own);
     final c = Color(i.color);
     if (i.fill != fillSolid) return c;
     return c.computeLuminance() > 0.6 ? const Color(0xFF111111) : const Color(0xFFFFFFFF);

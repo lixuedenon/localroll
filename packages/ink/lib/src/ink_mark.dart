@@ -34,7 +34,12 @@ class InkMark {
     this.fill = 0,
     this.bubble = 0,
     this.noteShown = false,
+    this.textColor,
   }) : times = times ?? [];
+
+  /// A bubble's words in their own colour (null: as its edge; solid:
+  /// black or white).
+  int? textColor;
 
   /// A number's words kept showing (a click on it: on / off); otherwise
   /// they show while the pointer is on it.
@@ -120,6 +125,7 @@ class InkMark {
         if (fill != 0) 'f': fill,
         if (bubble != 0) 'b': bubble,
         if (noteShown) 'ns': 1,
+        'tc': ?textColor,
       };
 
   static double _r(double v) => (v * 100000).roundToDouble() / 100000;
@@ -149,6 +155,7 @@ class InkMark {
       fill: (j['f'] as num?)?.toInt() ?? 0,
       bubble: (j['b'] as num?)?.toInt() ?? 0,
       noteShown: j['ns'] == 1 || j['ns'] == true,
+      textColor: (j['tc'] as num?)?.toInt(),
     );
   }
 

@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "일부 글자가 페이지 아래로 밀려났습니다. 저장하기 전에 줄이거나 'PDF를 Word로'로 고치세요.",
   "pdfedit.many": "변경이 많습니다. 더 크게 고치려면 '파일 변환 → PDF를 Word로'가 더 좋습니다(선택).",
   "ink.group_line": "선",
-  "ink.size_fill": "굵기 · 채우기"
+  "ink.size_fill": "굵기 · 채우기",
+  "ink.edge": "테두리",
+  "ink.words": "글자",
+  "ink.words_auto": "테두리와 같게"
 }

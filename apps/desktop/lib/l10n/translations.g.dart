@@ -2717,6 +2717,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Quite a lot changed: for bigger changes, File conversion → PDF to Word works better (up to you).',
     'ink.group_line': 'Lines',
     'ink.size_fill': 'Size · fill',
+    'ink.edge': 'Edge',
+    'ink.words': 'Words',
+    'ink.words_auto': 'As edge',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5432,6 +5435,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': '改动比较多：如果还要大改，用「文件转换 → PDF 转 Word」会更好（不强制）。',
     'ink.group_line': '线',
     'ink.size_fill': '粗细 · 填充',
+    'ink.edge': '边框',
+    'ink.words': '文字',
+    'ink.words_auto': '跟边框',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8147,6 +8153,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': '改動比較多：如果還要大改，用「檔案轉換 → PDF 轉 Word」會更好（不強制）。',
     'ink.group_line': '線',
     'ink.size_fill': '粗細 · 填充',
+    'ink.edge': '邊框',
+    'ink.words': '文字',
+    'ink.words_auto': '跟邊框',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -10862,6 +10871,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': '変更が多くなっています。さらに大きく直すなら「ファイル変換 → PDF を Word に」が便利です（任意）。',
     'ink.group_line': '線',
     'ink.size_fill': '太さ · 塗り',
+    'ink.edge': '枠',
+    'ink.words': '文字',
+    'ink.words_auto': '枠と同じ',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -13577,6 +13589,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': '변경이 많습니다. 더 크게 고치려면 \'파일 변환 → PDF를 Word로\'가 더 좋습니다(선택).',
     'ink.group_line': '선',
     'ink.size_fill': '굵기 · 채우기',
+    'ink.edge': '테두리',
+    'ink.words': '글자',
+    'ink.words_auto': '테두리와 같게',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -16292,6 +16307,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Bastantes cambios: para cambios mayores, Conversión de archivos → PDF a Word es mejor (opcional).',
     'ink.group_line': 'Líneas',
     'ink.size_fill': 'Grosor · relleno',
+    'ink.edge': 'Borde',
+    'ink.words': 'Texto',
+    'ink.words_auto': 'Como el borde',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -19007,6 +19025,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Beaucoup de changements : pour aller plus loin, Conversion de fichiers → PDF vers Word convient mieux (au choix).',
     'ink.group_line': 'Lignes',
     'ink.size_fill': 'Épaisseur · remplissage',
+    'ink.edge': 'Bord',
+    'ink.words': 'Texte',
+    'ink.words_auto': 'Comme le bord',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -21722,6 +21743,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Schon recht viele Änderungen: für größere ist Dateikonvertierung → PDF zu Word besser (freiwillig).',
     'ink.group_line': 'Linien',
     'ink.size_fill': 'Stärke · Füllung',
+    'ink.edge': 'Rand',
+    'ink.words': 'Text',
+    'ink.words_auto': 'Wie Rand',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -24437,6 +24461,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Muitas alterações: para mudanças maiores, Conversão de arquivos → PDF para Word é melhor (opcional).',
     'ink.group_line': 'Linhas',
     'ink.size_fill': 'Espessura · preenchimento',
+    'ink.edge': 'Borda',
+    'ink.words': 'Texto',
+    'ink.words_auto': 'Igual à borda',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -27152,6 +27179,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Изменений уже немало: для крупных правок лучше «Преобразование файлов → PDF в Word» (по желанию).',
     'ink.group_line': 'Линии',
     'ink.size_fill': 'Толщина · заливка',
+    'ink.edge': 'Контур',
+    'ink.words': 'Текст',
+    'ink.words_auto': 'Как контур',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -29867,6 +29897,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Parecchie modifiche: per cambiamenti più grandi è meglio Conversione file → da PDF a Word (a scelta).',
     'ink.group_line': 'Linee',
     'ink.size_fill': 'Spessore · riempimento',
+    'ink.edge': 'Bordo',
+    'ink.words': 'Testo',
+    'ink.words_auto': 'Come il bordo',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -32582,6 +32615,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'التغييرات كثيرة: للتغييرات الأكبر، تحويل الملفات ← PDF إلى Word أفضل (اختياري).',
     'ink.group_line': 'خطوط',
     'ink.size_fill': 'السُمك · التعبئة',
+    'ink.edge': 'الحافة',
+    'ink.words': 'النص',
+    'ink.words_auto': 'مثل الحافة',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -35297,6 +35333,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'काफ़ी बदलाव हो गए: बड़े बदलावों के लिए फ़ाइल रूपांतरण → PDF से Word बेहतर है (आपकी मर्ज़ी)।',
     'ink.group_line': 'रेखाएँ',
     'ink.size_fill': 'मोटाई · भराव',
+    'ink.edge': 'किनारा',
+    'ink.words': 'अक्षर',
+    'ink.words_auto': 'किनारे जैसा',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -38012,6 +38051,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Cukup banyak perubahan: untuk perubahan besar, Konversi file → PDF ke Word lebih baik (opsional).',
     'ink.group_line': 'Garis',
     'ink.size_fill': 'Tebal · isian',
+    'ink.edge': 'Tepi',
+    'ink.words': 'Teks',
+    'ink.words_auto': 'Sama dengan tepi',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -40727,6 +40769,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Đã sửa khá nhiều: muốn sửa lớn hơn thì Chuyển đổi tệp → PDF sang Word sẽ tốt hơn (tùy bạn).',
     'ink.group_line': 'Đường',
     'ink.size_fill': 'Độ dày · tô',
+    'ink.edge': 'Viền',
+    'ink.words': 'Chữ',
+    'ink.words_auto': 'Theo viền',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -43442,6 +43487,9 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'แก้ไปค่อนข้างมาก: ถ้าจะแก้มากกว่านี้ ใช้ แปลงไฟล์ → PDF เป็น Word จะดีกว่า (ไม่บังคับ)',
     'ink.group_line': 'เส้น',
     'ink.size_fill': 'ความหนา · การเติม',
+    'ink.edge': 'ขอบ',
+    'ink.words': 'ตัวอักษร',
+    'ink.words_auto': 'ตามขอบ',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -46157,5 +46205,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.many': 'Epey değişiklik var: daha büyükleri için Dosya dönüştürme → PDF\'den Word\'e daha iyi (isteğe bağlı).',
     'ink.group_line': 'Çizgiler',
     'ink.size_fill': 'Kalınlık · dolgu',
+    'ink.edge': 'Kenar',
+    'ink.words': 'Yazı',
+    'ink.words_auto': 'Kenar gibi',
   },
 };

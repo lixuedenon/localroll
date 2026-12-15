@@ -24,6 +24,14 @@ abstract class InkGroupHost implements Listenable {
 
   Color get color;
   void setColor(Color c);
+
+  /// A bubble is chosen, or bubbles are drawn next: their words' colour
+  /// can be chosen too (beta.196).
+  bool get bubbleWords;
+
+  /// The words' own colour (null: as the edge).
+  int? get wordColor;
+  void setWordColor(Color? c);
   int get level;
   void setLevel(int l);
   int get fill;
@@ -277,6 +285,7 @@ class InkGroupBar extends StatelessWidget {
   }
 
   Future<void> _colours(BuildContext context, Rect at) => open(context, at, [
+        if (host.bubbleWords) _InkTiles.heading<void>(tr('ink.edge'), look),
         _InkTiles<void>(look: look, tiles: [
           for (final c in inkColors)
             (
@@ -286,6 +295,18 @@ class InkGroupBar extends StatelessWidget {
               c == host.color,
             ),
         ]),
+        if (host.bubbleWords) ...[
+          _InkTiles.heading<void>(tr('ink.words'), look),
+          _InkTiles<void>(look: look, tiles: [
+            for (final c in wordColors)
+              (
+                WordSwatch(color: c, size: 22),
+                c == null ? tr('ink.words_auto') : tr('ink.words'),
+                () => host.setWordColor(c),
+                c == null ? host.wordColor == null : host.wordColor == c.toARGB32(),
+              ),
+          ]),
+        ],
       ]);
 
   Future<void> _sizes(BuildContext context, Rect at) => open(context, at, [
@@ -474,6 +495,13 @@ class _InkTiles<T> extends PopupMenuEntry<T> {
         ]),
       );
 
+  /// A small heading over a row.
+  static PopupMenuItem<V> heading<V>(String label, InkBarLook look) => PopupMenuItem<V>(
+        enabled: false,
+        height: 22,
+        child: Text(label, style: TextStyle(fontSize: 11, color: look.muted)),
+      );
+
   @override
   double get height => 52;
 
@@ -569,6 +597,12 @@ class EditorGroupHost extends ChangeNotifier implements InkGroupHost {
   Color get color => editor.color;
   @override
   void setColor(Color c) => editor.setColor(c);
+  @override
+  bool get bubbleWords => editor.bubbleWords;
+  @override
+  int? get wordColor => editor.wordColorNow;
+  @override
+  void setWordColor(Color? c) => editor.setWordColor(c);
   @override
   int get level => editor.level;
   @override

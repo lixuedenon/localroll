@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Algunas palabras quedaron por debajo del final de la página: recorta antes de guardar o usa PDF a Word.",
   "pdfedit.many": "Bastantes cambios: para cambios mayores, Conversión de archivos → PDF a Word es mejor (opcional).",
   "ink.group_line": "Líneas",
-  "ink.size_fill": "Grosor · relleno"
+  "ink.size_fill": "Grosor · relleno",
+  "ink.edge": "Borde",
+  "ink.words": "Texto",
+  "ink.words_auto": "Como el borde"
 }

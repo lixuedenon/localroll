@@ -799,6 +799,7 @@ class ScreenRecorder extends ChangeNotifier {
       note: j['note'] as String?,
       // Recordings show a number's words only when kept showing (or all).
       noteShown: j['ns'] == 1,
+      textColor: (j['tc'] as num?)?.toInt(),
     );
   }
 

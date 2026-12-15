@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Algumas palavras passaram do fim da página: corte antes de salvar ou use PDF para Word.",
   "pdfedit.many": "Muitas alterações: para mudanças maiores, Conversão de arquivos → PDF para Word é melhor (opcional).",
   "ink.group_line": "Linhas",
-  "ink.size_fill": "Espessura · preenchimento"
+  "ink.size_fill": "Espessura · preenchimento",
+  "ink.edge": "Borda",
+  "ink.words": "Texto",
+  "ink.words_auto": "Igual à borda"
 }

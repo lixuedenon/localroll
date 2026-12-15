@@ -347,6 +347,29 @@ class InkEditor extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A bubble's words: their own colour (null: as its edge) — the next
+  /// bubble's, and the chosen bubble's.
+  int? wordColor;
+
+  /// The chosen mark is a bubble, or bubbles are drawn next.
+  bool get bubbleWords => selected?.tool == InkTool.bubble || (selected == null && tool == EditTool.bubble);
+
+  /// The words' colour shown: the chosen bubble's, else the next one's.
+  int? get wordColorNow {
+    final s = selected;
+    return s != null && s.tool == InkTool.bubble ? s.textColor : wordColor;
+  }
+
+  void setWordColor(Color? c) {
+    wordColor = c?.toARGB32();
+    final s = selected;
+    if (s != null && s.tool == InkTool.bubble && s.textColor != wordColor) {
+      remember();
+      s.textColor = wordColor;
+    }
+    notifyListeners();
+  }
+
   void setLevel(int l) {
     level = l.clamp(0, 2);
     final s = selected;
@@ -427,6 +450,7 @@ class InkEditor extends ChangeNotifier {
       wallMs: video && !live ? _wallBase + _wall.elapsedMilliseconds : null,
       fill: t == InkTool.rect || t == InkTool.ellipse || t == InkTool.bubble ? fill : 0,
       bubble: t == InkTool.bubble ? bubbleKind : 0,
+      textColor: t == InkTool.bubble ? wordColor : null,
     );
   }
 

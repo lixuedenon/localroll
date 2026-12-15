@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Một số chữ bị đẩy ra ngoài cuối trang: hãy bớt trước khi lưu, hoặc dùng PDF sang Word.",
   "pdfedit.many": "Đã sửa khá nhiều: muốn sửa lớn hơn thì Chuyển đổi tệp → PDF sang Word sẽ tốt hơn (tùy bạn).",
   "ink.group_line": "Đường",
-  "ink.size_fill": "Độ dày · tô"
+  "ink.size_fill": "Độ dày · tô",
+  "ink.edge": "Viền",
+  "ink.words": "Chữ",
+  "ink.words_auto": "Theo viền"
 }

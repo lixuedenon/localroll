@@ -158,6 +158,7 @@ struct Mark {
   int bubble = 0;  // a bubble's look; pts: two corners of its box, then the tail's tip
   std::wstring note;  // a number: what it says (a small label beside it)
   bool noteShown = false;  // its words kept showing (a click on it: on / off)
+  UINT32 textArgb = 0;     // a bubble's words (beta.196): 0 = as its edge (solid: black / white)
 };
 
 struct Sheet {
@@ -190,6 +191,7 @@ int g_tool = kPen, g_level = 1, g_nextId = 1;
 ULONGLONG g_typedAt = 0;
 int g_typedOn = 0;
 UINT32 g_color = 0xFFFF3B30;
+UINT32 g_wordArgb = 0;  // the next bubble's words (0: as its edge)
 int g_fill = 0, g_bubble = 1;
 UINT32 g_up = 0xFF16A34A, g_down = 0xFFE53935;
 int g_candleKind = 0;  // 0 normal, 1 long upper, 2 long lower, 3 bald, 4 doji
@@ -351,6 +353,7 @@ std::string markJson(const Mark& m, long long pg) {
   if (!m.text.empty()) j += ",\"text\":\"" + jsonText(utf8(m.text)) + "\"";
   if (!m.note.empty()) j += ",\"note\":\"" + jsonText(utf8(m.note)) + "\"";
   if (!m.note.empty() && (m.noteShown || g_noteAll)) j += ",\"ns\":1";
+  if (m.textArgb) j += ",\"tc\":" + std::to_string(m.textArgb);
   return j + "}";
 }
 
@@ -403,9 +406,15 @@ bool hasNumbers() {
 void emitState() {
   Page& p = page();
   Sheet& s = p.sheet();
-  char b[160];
-  std::snprintf(b, sizeof b, "state %s %d %d %d %d %d %d", g_draw ? "draw" : "operate", s.undo.empty() ? 0 : 1,
-                s.redo.empty() ? 0 : 1, g_selected != 0 ? 1 : 0, p.cur + 1, static_cast<int>(p.sheets.size()), hasNumbers() ? 1 : 0);
+  char b[200];
+  const Mark* sm = nullptr;
+  for (const auto& m : s.marks) {
+    if (m.id == g_selected) sm = &m;
+  }
+  // …then: the chosen mark is a bubble, and its words' own colour (0: none).
+  std::snprintf(b, sizeof b, "state %s %d %d %d %d %d %d %d %08X", g_draw ? "draw" : "operate", s.undo.empty() ? 0 : 1,
+                s.redo.empty() ? 0 : 1, g_selected != 0 ? 1 : 0, p.cur + 1, static_cast<int>(p.sheets.size()), hasNumbers() ? 1 : 0,
+                sm && sm->tool == kBubble ? 1 : 0, static_cast<unsigned>(sm && sm->tool == kBubble ? sm->textArgb : g_wordArgb));
   emit(b);
 }
 
@@ -680,6 +689,7 @@ Com<IDWriteTextLayout> bubbleText(const Mark& m, D2D1_RECT_F area) {
 
 // Black or white on a solid bubble, whichever shows; else its colour.
 UINT32 bubbleTextColor(const Mark& m) {
+  if (m.textArgb) return m.textArgb;  // chosen on its own
   if (m.fill != 2) return m.argb;
   const float r = ((m.argb >> 16) & 0xFF) / 255.0f, g = ((m.argb >> 8) & 0xFF) / 255.0f, b = (m.argb & 0xFF) / 255.0f;
   return 0.2126f * r + 0.7152f * g + 0.0722f * b > 0.6f ? 0xFF111111 : 0xFFFFFFFF;
@@ -1295,7 +1305,10 @@ Mark newMark(int tool, D2D1_POINT_2F p) {
   m.pts.push_back(p);
   m.fades = g_fade;
   if (tool == kRect || tool == kEllipse || tool == kBubble) m.fill = g_fill;
-  if (tool == kBubble) m.bubble = g_bubble;
+  if (tool == kBubble) {
+    m.bubble = g_bubble;
+    m.textArgb = g_wordArgb;
+  }
   return m;
 }
 
@@ -2434,10 +2447,11 @@ enum QLabel {
   L_fade, L_autoReturn, L_perWindow, L_blackboard, L_spot, L_library, L_moreMenu, L_draw, L_end, L_fold, L_addSlot, L_typeHint, L_stamps,
   L_size, L_fillHead, L_deleted, L_swDraw, L_swOperate, L_noteHint,
   L_holdMore, L_noteAll, L_keep, L_unkeep,
+  L_edge, L_words, L_wordsAuto,
   L_count
 };
 
-enum QKind { qTool, qBubble, qColor, qLevel, qFill, qAct, qToggle, qPick, qMoreStamps };
+enum QKind { qTool, qBubble, qColor, qLevel, qFill, qAct, qToggle, qPick, qMoreStamps, qWord };
 enum QToggle { tFade, tAutoReturn, tPerWindow, tBlack, tNoteAll };
 enum QAct { aUndo, aRedo, aClear, aBoard, aShot, aStamp, aCandle, aOperate, aEdit, aCopy, aFront, aDelete };
 
@@ -2577,6 +2591,13 @@ void layoutQuick() {
       row({{qFill, 0, L_f0}, {qFill, 1, L_f1}, {qFill, 2, L_f2}});
     }
   };
+  // A bubble's words: their own colour, or as its edge (beta.196). Cyan
+  // left out so the row fits.
+  auto words = [&]() {
+    heading(L_words);
+    row({{qWord, 0, L_words}, {qWord, 1, L_words}, {qWord, 2, L_words}, {qWord, 3, L_words}, {qWord, 5, L_words}, {qWord, 6, L_words},
+         {qWord, 7, L_words}, {qWord, 8, L_words}, {qWord, -1, L_wordsAuto}});
+  };
   if (g_qMode == 1) {
     looks(true);
   } else if (g_qMode == 4 && g_qGroup >= 0 && g_qGroup < 9) {
@@ -2614,8 +2635,11 @@ void layoutQuick() {
       y += 32;
     }
   } else if (g_qMode == 5) {
+    const bool bub = sel ? sel->tool == kBubble : g_tool == kBubble;
+    if (bub) heading(L_edge);
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
+    if (bub) words();
   } else if (g_qMode == 2) {
     for (int t : {tFade, tAutoReturn, tPerWindow, tBlack}) {
       QItem it;
@@ -2657,8 +2681,10 @@ void layoutQuick() {
     heading(L_stamps);
     flow(stamps);
   } else if (g_qOnMark && sel) {
+    if (sel->tool == kBubble) heading(L_edge);
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
+    if (sel->tool == kBubble) words();
     looks(sel->tool == kRect || sel->tool == kEllipse || sel->tool == kBubble);
     if (sel->tool == kBubble) {
       heading(L_bubbles);
@@ -2679,9 +2705,10 @@ void layoutQuick() {
          {qAct, aStamp, L_stamp}, {qAct, aCandle, L_candle}});
     heading(L_bubbles);
     row({{qBubble, 0, L_b0}, {qBubble, 1, L_b1}, {qBubble, 2, L_b2}, {qBubble, 3, L_b3}, {qBubble, 4, L_b4}});
-    heading(L_color);
+    heading(g_tool == kBubble ? L_edge : L_color);
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
+    if (g_tool == kBubble) words();
     looks(true);
     g_qDivider = y + 2;
     y += 8;
@@ -2710,6 +2737,11 @@ bool qLit(const QItem& it) {
       return sel ? sel->bubble == it.arg : (g_tool == kBubble && g_bubble == it.arg);
     case qColor:
       return (sel ? sel->argb : g_color) == kQColors[it.arg];
+    case qWord: {
+      const Mark* b = findMark(g_selected);
+      const UINT32 w = b && b->tool == kBubble ? b->textArgb : g_wordArgb;
+      return it.arg < 0 ? w == 0 : w == kQColors[it.arg];
+    }
     case qLevel:
       return sel ? levelOf(*sel) == it.arg : g_level == it.arg;
     case qFill:
@@ -2857,6 +2889,27 @@ void qIcon(const QItem& it, D2D1_RECT_F r, ID2D1SolidColorBrush* ink, bool lit) 
       auto g = bubbleGeometry(m, &dots);
       if (g) g_drawRt->DrawGeometry(g.p, ink, 1.5f * k, round.p);
       for (const auto& d : dots) g_drawRt->DrawEllipse(d, ink, 1.5f * k);
+      break;
+    }
+    case qWord: {
+      // A colour with an "A" on it; "as the edge": the letter alone.
+      Com<ID2D1SolidColorBrush> c, ring;
+      g_drawRt->CreateSolidColorBrush(D2D1::ColorF(0xD7DDEA), ring.put());
+      if (it.arg >= 0) {
+        g_drawRt->CreateSolidColorBrush(colorOf(kQColors[it.arg]), c.put());
+        if (c) g_drawRt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx - 0.9f * u, cy - 0.9f * u, cx + 0.9f * u, cy + 0.9f * u), 0.3f * u, 0.3f * u), c.p);
+      }
+      if (ring) g_drawRt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx - 0.9f * u, cy - 0.9f * u, cx + 0.9f * u, cy + 0.9f * u), 0.3f * u, 0.3f * u), ring.p, 1.5f * k);
+      const UINT32 bg = it.arg >= 0 ? kQColors[it.arg] : 0xFFFFFFFF;
+      const float r0 = ((bg >> 16) & 0xFF) / 255.0f, g0 = ((bg >> 8) & 0xFF) / 255.0f, b0 = (bg & 0xFF) / 255.0f;
+      Com<ID2D1SolidColorBrush> letter;
+      g_drawRt->CreateSolidColorBrush(D2D1::ColorF(0.2126f * r0 + 0.7152f * g0 + 0.0722f * b0 > 0.6f ? 0x33415C : 0xFFFFFF), letter.put());
+      if (letter) {
+        // "A": two slants and a bar.
+        g_drawRt->DrawLine(P(-0.45f, 0.55f), P(0, -0.55f), letter.p, 1.6f * k);
+        g_drawRt->DrawLine(P(0, -0.55f), P(0.45f, 0.55f), letter.p, 1.6f * k);
+        g_drawRt->DrawLine(P(-0.25f, 0.15f), P(0.25f, 0.15f), letter.p, 1.6f * k);
+      }
       break;
     }
     case qColor: {
@@ -3340,6 +3393,17 @@ void quickDo(const QItem& it) {
       }
       emit("quick color " + hex8(g_color));
       break;
+    case qWord: {
+      g_wordArgb = it.arg < 0 ? 0 : kQColors[it.arg];
+      if (Mark* s = findMark(g_selected); s && s->tool == kBubble && s->textArgb != g_wordArgb) {
+        remember();
+        s->textArgb = g_wordArgb;
+        render();
+      }
+      emitState();
+      emit("quick words " + hex8(g_wordArgb));
+      break;
+    }
     case qLevel:
       g_level = it.arg;
       if (g_qOnMark) applyLevel();
@@ -4693,6 +4757,17 @@ void command(const std::string& line) {
       render();
       emitState();
     }
+  } else if (cmd == "words") {
+    // A bubble's words: their own colour (0: as its edge); the chosen
+    // bubble too.
+    g_wordArgb = static_cast<UINT32>(std::strtoul(arg.c_str(), nullptr, 16));
+    if (Mark* s = findMark(g_selected); s && s->tool == kBubble && s->textArgb != g_wordArgb) {
+      remember();
+      s->textArgb = g_wordArgb;
+      render();
+    }
+    emitState();
+    if (g_quick) InvalidateRect(g_quick, nullptr, FALSE);
   } else if (cmd == "level") {
     g_level = std::clamp(std::atoi(arg.c_str()), 0, 2);
     applyLevel();

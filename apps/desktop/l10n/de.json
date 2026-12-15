@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Einige Wörter wurden über das Seitenende geschoben: vor dem Speichern kürzen oder PDF zu Word verwenden.",
   "pdfedit.many": "Schon recht viele Änderungen: für größere ist Dateikonvertierung → PDF zu Word besser (freiwillig).",
   "ink.group_line": "Linien",
-  "ink.size_fill": "Stärke · Füllung"
+  "ink.size_fill": "Stärke · Füllung",
+  "ink.edge": "Rand",
+  "ink.words": "Text",
+  "ink.words_auto": "Wie Rand"
 }

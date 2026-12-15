@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Bazı sözcükler sayfanın altından taştı: kaydetmeden önce biraz kısaltın veya PDF'den Word'e kullanın.",
   "pdfedit.many": "Epey değişiklik var: daha büyükleri için Dosya dönüştürme → PDF'den Word'e daha iyi (isteğe bağlı).",
   "ink.group_line": "Çizgiler",
-  "ink.size_fill": "Kalınlık · dolgu"
+  "ink.size_fill": "Kalınlık · dolgu",
+  "ink.edge": "Kenar",
+  "ink.words": "Yazı",
+  "ink.words_auto": "Kenar gibi"
 }

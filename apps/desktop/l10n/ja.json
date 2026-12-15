@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "一部の文字がページの下にはみ出しました。保存前に減らすか、「PDF を Word に」で編集してください。",
   "pdfedit.many": "変更が多くなっています。さらに大きく直すなら「ファイル変換 → PDF を Word に」が便利です（任意）。",
   "ink.group_line": "線",
-  "ink.size_fill": "太さ · 塗り"
+  "ink.size_fill": "太さ · 塗り",
+  "ink.edge": "枠",
+  "ink.words": "文字",
+  "ink.words_auto": "枠と同じ"
 }

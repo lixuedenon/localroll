@@ -214,6 +214,8 @@ class FloatPanel {
       'perWindow': o.perWindow,
       'fill': o.fill,
       'bubble': o.bubble,
+      'bubbleWords': o.bubbleWords,
+      'wordColor': o.wordColor,
       'askNo': o.askNo,
       'ask': o.ask,
       if (o.textAt != null) 'textAt': [o.textAt!.x, o.textAt!.y],
@@ -319,6 +321,8 @@ class FloatPanel {
         o.setFill((v as num).toInt());
       case 'bubble':
         o.setBubble((v as num).toInt());
+      case 'words':
+        o.setWordColor((v as num).toInt());
       case 'togglekey':
         final vk = (v as num).toInt();
         o.setToggleKey(vk);
@@ -545,6 +549,10 @@ class RemotePen extends ChangeNotifier implements PenControls {
   @override
   int bubble = 1;
   @override
+  bool bubbleWords = false;
+  @override
+  int wordColor = 0;
+  @override
   int askNo = 0;
   @override
   String ask = '';
@@ -580,6 +588,8 @@ class RemotePen extends ChangeNotifier implements PenControls {
     perWindow = b('perWindow');
     fill = i('fill', 0);
     bubble = i('bubble', 1);
+    bubbleWords = b('bubbleWords');
+    wordColor = i('wordColor', 0);
     askNo = i('askNo', askNo);
     ask = m['ask'] as String? ?? '';
     final t = m['textAt'];
@@ -655,6 +665,8 @@ class RemotePen extends ChangeNotifier implements PenControls {
   void setFill(int f) => _do('fill', f);
   @override
   void setBubble(int k) => _do('bubble', k);
+  @override
+  void setWordColor(int argb) => _do('words', argb);
   @override
   void putText(String words) => _do('text', words);
 }

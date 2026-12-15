@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "有文字被挤到页面底部外面了：保存前请删减一些，或者用「PDF 转 Word」来改。",
   "pdfedit.many": "改动比较多：如果还要大改，用「文件转换 → PDF 转 Word」会更好（不强制）。",
   "ink.group_line": "线",
-  "ink.size_fill": "粗细 · 填充"
+  "ink.size_fill": "粗细 · 填充",
+  "ink.edge": "边框",
+  "ink.words": "文字",
+  "ink.words_auto": "跟边框"
 }

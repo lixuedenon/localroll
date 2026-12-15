@@ -2711,5 +2711,8 @@
   "pdfedit.off_page": "Some words were pushed past the bottom of the page: cut some before saving, or use PDF to Word.",
   "pdfedit.many": "Quite a lot changed: for bigger changes, File conversion → PDF to Word works better (up to you).",
   "ink.group_line": "Lines",
-  "ink.size_fill": "Size · fill"
+  "ink.size_fill": "Size · fill",
+  "ink.edge": "Edge",
+  "ink.words": "Words",
+  "ink.words_auto": "As edge"
 }
