@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Page {n} / {count}",
   "pdfedit.cannot_open": "Impossible d'ouvrir ce PDF (mot de passe ou fichier abîmé)",
   "pdfedit.no_text": "Pas de texte cliquable sur cette page — peut-être un scan. Tracez un cadre autour du texte pour le modifier.",
-  "pdfedit.hint": "Cliquez sur une ligne pour la modifier sur place ; Entrée pour valider. Seuls les mots changés sont touchés — tableaux, tampons et le reste du texte restent tels quels.\n\nLes nouveaux mots utilisent une police de ce PC (chinois : DengXian ou SimHei) et peuvent légèrement différer ; un PDF avec du chinois modifié grossit de quelques Mo.",
+  "pdfedit.hint": "Cliquez sur le texte pour le modifier comme dans Word : le curseur se place où vous cliquez ; tapez, supprimez, ou sélectionnez, coupez et collez (les mots déplacés gardent leur gras et leur couleur). Un paragraphe est remis en page en entier ; s'il s'allonge, ce qui est dessous descend. Les paragraphes modifiés ont une barre bleue à gauche.\n\nSi la police d'origine contient toutes les nouvelles lettres, elle est utilisée ; sinon la police la plus proche de ce PC. « Copier l'aspect » écrit comme un autre texte. Pour de gros changements, Conversion de fichiers → PDF vers Word convient mieux.",
   "pdfedit.changed": "{count} modification(s)",
   "pdfedit.page_short": "p. {n}",
   "pdfedit.undo": "Annuler celle-ci",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Maintenir ou clic droit : plus",
   "pen.note_all": "Toujours afficher les notes des numéros",
   "pen.slot_keep": "Garder ici",
-  "pen.slot_unkeep": "Ne plus garder"
+  "pen.slot_unkeep": "Ne plus garder",
+  "pdfedit.signed": "Ce PDF porte une signature numérique : modifier ses mots invalide la signature. Mieux vaut enregistrer un nouveau fichier et garder l'original.",
+  "pdfedit.off_page": "Des mots ont été poussés sous le bas de la page : raccourcissez avant d'enregistrer, ou utilisez PDF vers Word.",
+  "pdfedit.many": "Beaucoup de changements : pour aller plus loin, Conversion de fichiers → PDF vers Word convient mieux (au choix)."
 }

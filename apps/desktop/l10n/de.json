@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Seite {n} / {count}",
   "pdfedit.cannot_open": "Diese PDF lässt sich nicht öffnen (Passwort oder beschädigt)",
   "pdfedit.no_text": "Auf dieser Seite gibt es keinen anklickbaren Text – vielleicht ein Scan. Rahmen um den Text ziehen, um ihn zu ändern.",
-  "pdfedit.hint": "Klick auf eine Zeile, um sie an Ort und Stelle zu ändern; Enter zum Abschließen. Nur die geänderten Wörter werden angefasst – Tabellen, Stempel und der übrige Text bleiben.\n\nNeue Wörter nutzen eine Schrift dieses PCs (Chinesisch: DengXian oder SimHei) und können etwas anders aussehen; eine PDF mit geändertem chinesischem Text wird ein paar MB größer.",
+  "pdfedit.hint": "Klicken Sie auf Text, um ihn wie in Word zu ändern: Der Cursor steht dort, wo Sie klicken; tippen, löschen oder markieren, ausschneiden und einfügen (verschobene Wörter behalten Fettdruck und Farbe). Ein Absatz wird als Ganzes neu gesetzt; wird er länger, rückt der Inhalt darunter nach unten. Geänderte Absätze bekommen links einen blauen Strich.\n\nHat die Originalschrift alle neuen Zeichen, wird sie verwendet, sonst die ähnlichste Schrift auf diesem PC. „Aussehen übernehmen“ schreibt wie ein anderer Text. Für große Änderungen ist Dateikonvertierung → PDF zu Word besser.",
   "pdfedit.changed": "{count} Änderung(en)",
   "pdfedit.page_short": "S. {n}",
   "pdfedit.undo": "Diese Änderung zurücknehmen",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Gedrückt halten oder Rechtsklick: mehr",
   "pen.note_all": "Notizen der Nummern immer zeigen",
   "pen.slot_keep": "Hier behalten",
-  "pen.slot_unkeep": "Nicht mehr behalten"
+  "pen.slot_unkeep": "Nicht mehr behalten",
+  "pdfedit.signed": "Diese PDF ist digital signiert: Wenn Sie Wörter ändern, wird die Signatur ungültig. Am besten als neue Datei speichern und das Original behalten.",
+  "pdfedit.off_page": "Einige Wörter wurden über das Seitenende geschoben: vor dem Speichern kürzen oder PDF zu Word verwenden.",
+  "pdfedit.many": "Schon recht viele Änderungen: für größere ist Dateikonvertierung → PDF zu Word besser (freiwillig)."
 }

@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Página {n} / {count}",
   "pdfedit.cannot_open": "Não é possível abrir este PDF (senha ou arquivo danificado)",
   "pdfedit.no_text": "Não há texto clicável nesta página — talvez seja digitalizada. Desenhe uma caixa em volta do texto para alterá-lo.",
-  "pdfedit.hint": "Clique numa linha para mudá-la no lugar; Enter para concluir. Só as palavras mudadas são tocadas — tabelas, carimbos e o resto do texto ficam como estão.\n\nAs palavras novas usam uma fonte deste PC (chinês: DengXian ou SimHei) e podem parecer um pouco diferentes; um PDF com chinês alterado cresce alguns MB.",
+  "pdfedit.hint": "Clique no texto para alterá-lo como no Word: o cursor vai para onde você clica; digite, apague ou selecione, recorte e cole (palavras movidas mantêm negrito e cor). Um parágrafo é refeito inteiro; se crescer, o que está abaixo desce. Parágrafos alterados ganham uma barra azul à esquerda.\n\nSe a fonte original tiver todas as letras novas, ela é usada; senão, a mais parecida deste PC. \"Copiar aparência\" escreve como outro texto. Para grandes mudanças, Conversão de arquivos → PDF para Word é melhor.",
   "pdfedit.changed": "{count} alteração(ões)",
   "pdfedit.page_short": "p. {n}",
   "pdfedit.undo": "Desfazer esta",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Mantenha pressionado ou clique direito: mais",
   "pen.note_all": "Mostrar sempre as notas dos números",
   "pen.slot_keep": "Manter aqui",
-  "pen.slot_unkeep": "Deixar de manter"
+  "pen.slot_unkeep": "Deixar de manter",
+  "pdfedit.signed": "Este PDF tem assinatura digital: alterar as palavras invalida a assinatura. É melhor salvar como novo arquivo e manter o original.",
+  "pdfedit.off_page": "Algumas palavras passaram do fim da página: corte antes de salvar ou use PDF para Word.",
+  "pdfedit.many": "Muitas alterações: para mudanças maiores, Conversão de arquivos → PDF para Word é melhor (opcional)."
 }

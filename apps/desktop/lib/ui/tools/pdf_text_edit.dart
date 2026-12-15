@@ -1,6 +1,7 @@
 // apps/desktop/lib/ui/tools/pdf_text_edit.dart
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -47,9 +48,29 @@ class _Line {
   PdfTextStyle? style;
 }
 
+/// One look letters can have: whose font (the line [from]), size, bold,
+/// italic, colour (null: the line's own).
+class _Look {
+  const _Look(this.from, this.size, this.bold, this.italic, this.color);
+  final _Line from;
+  final double size;
+  final bool bold, italic;
+  final Color? color;
+
+  bool same(_Look o) =>
+      identical(this, o) || (identical(from, o.from) && size == o.size && bold == o.bold && italic == o.italic && color == o.color);
+
+  _Look with_({_Line? from, double? size, bool? bold, bool? italic, Color? color}) =>
+      _Look(from ?? this.from, size ?? this.size, bold ?? this.bold, italic ?? this.italic, color ?? this.color);
+}
+
 /// A line changed (or, with [para], a whole paragraph).
 class _Edit {
-  _Edit(this.line, this.text, this.size, this.bold, this.italic, this.color, this.from, {this.para, this.dx = 0, this.dy = 0});
+  _Edit(this.line, this.text, this.size, this.bold, this.italic, this.color, this.from, {this.para, this.dx = 0, this.dy = 0, this.looks});
+
+  /// A paragraph changed like in Word (beta.193): each letter's look (as
+  /// long as [text]); its pieces in other looks keep them.
+  List<_Look>? looks;
 
   final _Line line;
   String text;
@@ -70,7 +91,120 @@ class _Edit {
 
   List<_Line> get lines => para ?? [line];
 
-  _Edit copy() => _Edit(line, text, size, bold, italic, color, from, para: para, dx: dx, dy: dy);
+  _Edit copy() => _Edit(line, text, size, bold, italic, color, from,
+      para: para, dx: dx, dy: dy, looks: looks == null ? null : List.of(looks!));
+}
+
+/// A piece of a row in one font: [cjk] the CJK font (the PDF's has no such
+/// letters); [look] its look (a paragraph changed like in Word).
+class _Part {
+  const _Part(this.text, this.x, this.cjk, [this.look]);
+  final String text;
+  final double x;
+  final bool cjk;
+  final _Look? look;
+}
+
+/// The paragraph being changed: every letter keeps its look while letters
+/// are typed, deleted, cut and pasted (new letters: the look of the one
+/// before). Shown in those looks.
+class _RichCtl extends TextEditingController {
+  bool rich = false;
+  List<_Look> looks = [];
+  double scale = 1;
+  String Function(String text, _Line from)? family;
+  bool _loading = false;
+
+  /// The last letters chosen, with their looks: pasted back, they keep them.
+  (String, List<_Look>)? _picked;
+
+  void load(String text, List<_Look>? l, int caret) {
+    rich = l != null;
+    looks = l == null ? [] : List.of(l);
+    _loading = true;
+    value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: caret.clamp(0, text.length)));
+    _loading = false;
+  }
+
+  @override
+  set value(TextEditingValue v) {
+    if (rich && !_loading) _follow(text, v.text);
+    super.value = v;
+    final s = v.selection;
+    if (rich && s.isValid && !s.isCollapsed && looks.length == text.length && s.end <= text.length) {
+      _picked = (text.substring(s.start, s.end), looks.sublist(s.start, s.end));
+    }
+  }
+
+  void _follow(String old, String now) {
+    if (old == now || (looks.isEmpty && old.isNotEmpty)) return;
+    if (looks.length != old.length) return;
+    final mn = math.min(old.length, now.length);
+    var p = 0;
+    while (p < mn && old.codeUnitAt(p) == now.codeUnitAt(p)) {
+      p++;
+    }
+    var q = 0;
+    while (q < mn - p && old.codeUnitAt(old.length - 1 - q) == now.codeUnitAt(now.length - 1 - q)) {
+      q++;
+    }
+    final put = now.substring(p, now.length - q);
+    final pk = _picked;
+    final List<_Look> add;
+    if (pk != null && put == pk.$1 && pk.$2.length == put.length) {
+      add = List.of(pk.$2);
+    } else {
+      final like = p > 0 ? looks[p - 1] : (looks.isNotEmpty ? looks.first : null);
+      add = like == null ? [] : List.filled(put.length, like);
+    }
+    if (add.length != put.length) return;
+    looks = [...looks.sublist(0, p), ...add, ...looks.sublist(old.length - q)];
+  }
+
+  /// The look where the cursor is (the letter before it).
+  _Look? get lookHere {
+    if (!rich || looks.isEmpty) return null;
+    final s = selection;
+    final i = (s.isValid ? (s.isCollapsed ? s.start - 1 : s.start) : 0).clamp(0, looks.length - 1);
+    return looks[i];
+  }
+
+  /// The chosen letters (none chosen: all) get [f]'s look.
+  void apply(_Look Function(_Look) f) {
+    if (!rich || looks.length != text.length) return;
+    final s = selection;
+    final a = s.isValid && !s.isCollapsed ? s.start : 0, b = s.isValid && !s.isCollapsed ? s.end : looks.length;
+    for (var i = a; i < b; i++) {
+      looks[i] = f(looks[i]);
+    }
+    notifyListeners();
+  }
+
+  @override
+  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
+    if (!rich || looks.length != text.length || text.isEmpty) {
+      return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+    }
+    final spans = <TextSpan>[];
+    var a = 0;
+    for (var i = 1; i <= text.length; i++) {
+      if (i < text.length && looks[i].same(looks[a])) continue;
+      final lk = looks[a];
+      final t = text.substring(a, i);
+      spans.add(TextSpan(
+        text: t,
+        style: TextStyle(
+          fontSize: lk.size * scale,
+          fontWeight: lk.bold ? FontWeight.w700 : FontWeight.w400,
+          fontStyle: lk.italic ? FontStyle.italic : FontStyle.normal,
+          color: lk.color ?? const Color(0xFF1A1A1A),
+          fontFamily: family?.call(t, lk.from),
+        ),
+      ));
+      a = i;
+    }
+    return TextSpan(style: style, children: spans);
+  }
 }
 
 /// One line as it will be written: page points, [hscale] its width
@@ -80,9 +214,10 @@ class _Out {
   final String text;
 
   /// Chinese / Japanese / Korean among other letters the PDF's font has
-  /// no such letters for: written in pieces, each in its own font (the
-  /// others keep the PDF's font); x where each starts. Empty: one font.
-  final List<(String, double, bool)> parts;
+  /// no such letters for, or (a paragraph changed like in Word) letters in
+  /// other looks: written in pieces, each in its own font; x where each
+  /// starts. Empty: one font.
+  final List<_Part> parts;
 
   /// [w]: its width as written (page points).
   final double x, base, size, hscale, w;
@@ -94,7 +229,12 @@ class _Out {
 /// How an edit's words are laid out; [squeezed] 0–1 how much it had to
 /// give (1: not at all), [tooLong] it still doesn't fit.
 class _Layout {
-  const _Layout(this.out, this.squeezed, this.tooLong, this.k, {this.wrapped = false});
+  const _Layout(this.out, this.squeezed, this.tooLong, this.k, {this.wrapped = false, this.pitch = 0, this.ranges = const []});
+
+  /// A paragraph changed like in Word: its rows' distance (points) and
+  /// where each row's letters are in its text.
+  final double pitch;
+  final List<(int, int)> ranges;
   final List<_Out> out;
   final double squeezed;
   final bool tooLong;
@@ -255,8 +395,11 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
 
   _Line? _hover;
   _Line? _editing;
-  final _ctl = TextEditingController();
+  final _ctl = _RichCtl();
   final _focus = FocusNode();
+
+  /// The file is signed (a digital signature: changing words breaks it).
+  bool _signed = false, _signedSaid = false;
   double _size = 12;
   bool _bold = false, _italic = false;
   Color? _color;
@@ -286,6 +429,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   @override
   void initState() {
     super.initState();
+    _ctl.addListener(_followCaret);
     unawaited(_open());
   }
 
@@ -858,6 +1002,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
         DiagLog.log('tools', 'pdf edit: marks of ${marks.length} page(s) back to change');
       }
       _inkTouched = false;
+      _signed = await _isSigned(widget.path);
+      if (_signed) DiagLog.log('tools', 'pdf edit: the file is signed');
       final notes = await PdfBuilder.notesOf(_src);
       if (mounted) _notes = notes;
       // A form: its fields can be filled in here.
@@ -880,6 +1026,40 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       DiagLog.log('tools', 'pdf edit open: $e');
       if (mounted) setState(() => _error = '$e');
     }
+  }
+
+  /// The file carries a digital signature (its signed bytes: "/ByteRange").
+  static Future<bool> _isSigned(String path) async {
+    try {
+      final f = File(path);
+      if (!await f.exists()) return false;
+      return await Isolate.run(() {
+        final b = File(path).readAsBytesSync();
+        const pat = [47, 66, 121, 116, 101, 82, 97, 110, 103, 101]; // /ByteRange
+        for (var i = 0; i + pat.length <= b.length; i++) {
+          if (b[i] != 47) continue;
+          var j = 1;
+          while (j < pat.length && b[i + j] == pat[j]) {
+            j++;
+          }
+          if (j == pat.length) return true;
+        }
+        return false;
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Words that went past the page's foot (moved, or pushed down).
+  bool _offPage(int page) {
+    for (final e in _edits) {
+      if (e.line.page != page) continue;
+      for (final o in _layout(e).out) {
+        if (o.text.trim().isNotEmpty && o.band.bottom < 6) return true;
+      }
+    }
+    return false;
   }
 
   /// A page's picture and its lines.
@@ -1143,30 +1323,167 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     }();
   }
 
-  /// The paragraph [l] is in: lines above / below it on its page that line
-  /// up on the left, are about as big and follow at a line's distance.
+  /// A page's lines in rows: pieces side by side on one baseline (a line
+  /// drawn in several looks is cut in pieces), left to right; top first.
+  List<List<_Line>> _rowsOf(int page) {
+    final sorted = [...?_lines[page]]..sort((a, b) => a.box.left.compareTo(b.box.left));
+    final rows = <List<_Line>>[];
+    for (final l in sorted) {
+      List<_Line>? hit;
+      for (final r in rows) {
+        final last = r.last;
+        final h = math.max(last.size, l.size);
+        if ((last.base - l.base).abs() < h * 0.35 && l.box.left - last.box.right < h * 1.0 && l.box.left > last.box.left) {
+          hit = r;
+          break;
+        }
+      }
+      if (hit != null) {
+        hit.add(l);
+      } else {
+        rows.add([l]);
+      }
+    }
+    rows.sort((a, b) => b.first.base.compareTo(a.first.base));
+    return rows;
+  }
+
+  /// [segs] (a paragraph's pieces, row by row) in their rows.
+  static List<List<_Line>> _rowsIn(List<_Line> segs) {
+    final rows = <List<_Line>>[];
+    for (final l in segs) {
+      final r = rows.isEmpty ? null : rows.last;
+      if (r != null && (r.first.base - l.base).abs() < math.max(r.first.size, l.size) * 0.35) {
+        r.add(l);
+      } else {
+        rows.add([l]);
+      }
+    }
+    return rows;
+  }
+
+  /// The paragraph [l] is in, row by row (its pieces left to right): rows
+  /// above / below it that line up on the left (the first may be indented),
+  /// are about as big, follow at a line's distance, and where the row above
+  /// reaches (nearly) the right edge — so a list's items, a table's cells
+  /// and a heading stay apart.
   List<_Line> _paraOf(_Line l) {
-    final all = [...?_lines[l.page]]..sort((a, b) => b.base.compareTo(a.base));
-    bool near(_Line a, _Line b) =>
-        (a.box.left - b.box.left).abs() < math.max(a.size, b.size) * 1.2 &&
-        (a.size - b.size).abs() < math.max(a.size, b.size) * 0.15 &&
-        (a.base - b.base).abs() > a.size * 0.8 &&
-        (a.base - b.base).abs() < a.size * 2.0;
-    final out = [l];
-    // Up, then down: each next line close to the one before.
-    var cur = l;
-    for (final x in all.where((x) => x.base > l.base).toList().reversed) {
-      if (!near(cur, x)) break;
-      out.insert(0, x);
-      cur = x;
+    final rows = _rowsOf(l.page);
+    final i = rows.indexWhere((r) => r.any((x) => identical(x, l)));
+    if (i < 0) return [l];
+    double left(List<_Line> r) => r.first.box.left;
+    double right(List<_Line> r) => r.last.box.right;
+    double size(List<_Line> r) => r.map((x) => x.size).reduce(math.max);
+    double base(List<_Line> r) => r.first.base;
+    List<_Line>? next(List<_Line> r, {required bool up}) {
+      List<_Line>? best;
+      for (final x in rows) {
+        if (identical(x, r) || right(x) <= left(r) || left(x) >= right(r)) continue;
+        final d = up ? base(x) - base(r) : base(r) - base(x);
+        if (d < 0.5) continue;
+        if (best == null || (up ? base(x) < base(best) : base(x) > base(best))) best = x;
+      }
+      return best;
     }
-    cur = l;
-    for (final x in all.where((x) => x.base < l.base)) {
-      if (!near(cur, x)) break;
-      out.add(x);
-      cur = x;
+
+    // [a] goes on in [b] (the row under it); [indent]: [a] may start a
+    // little to the right (a paragraph's first row).
+    bool goesOn(List<_Line> a, List<_Line> b, {bool indent = false}) {
+      final h = math.max(size(a), size(b));
+      final w = math.max(right(a), right(b)) - math.min(left(a), left(b));
+      final dl = left(a) - left(b);
+      final lined = dl.abs() < h * 1.2 || (indent && dl > 0 && dl < h * 4.2);
+      return lined &&
+          (size(a) - size(b)).abs() < h * 0.15 &&
+          base(a) - base(b) > h * 0.8 &&
+          base(a) - base(b) < h * 2.0 &&
+          right(a) >= math.max(right(a), right(b)) - w * 0.12;
     }
-    return out;
+
+    final out = <List<_Line>>[rows[i]];
+    var cur = rows[i];
+    for (var up = next(cur, up: true); up != null && goesOn(up, cur, indent: true); up = next(cur, up: true)) {
+      out.insert(0, up);
+      // Indented: the paragraph's first row.
+      final indented = left(up) - left(cur) > size(up) * 1.2;
+      cur = up;
+      if (indented) break;
+    }
+    cur = rows[i];
+    for (var down = next(cur, up: false); down != null && goesOn(cur, down, indent: identical(cur, out.first)); down = next(cur, up: false)) {
+      // A row indented like a first row starts the next paragraph.
+      if (left(down) - left(out.first) > size(down) * 1.2 && out.length > 1) break;
+      out.add(down);
+      cur = down;
+    }
+    return [for (final r in out) ...r];
+  }
+
+  /// A paragraph's pieces as one text with each letter's look; where each
+  /// piece starts in it.
+  (String, List<_Look>, Map<_Line, int>) _richOf(List<_Line> segs) {
+    var text = '';
+    final looks = <_Look>[];
+    final at = <_Line, int>{};
+    final rows = _rowsIn(segs);
+    for (var i = 0; i < rows.length; i++) {
+      for (var j = 0; j < rows[i].length; j++) {
+        final seg = rows[i][j];
+        final look = _freshLook(seg);
+        if (text.isNotEmpty) {
+          final last = looks.last;
+          if (j == 0) {
+            // A new row: CJK joined straight, others with a space; a hyphen
+            // at a row's end joins the word.
+            final cjk = PdfFonts.isCjk(text.runes.last) && seg.text.isNotEmpty && PdfFonts.isCjk(seg.text.runes.first);
+            if (text.endsWith('-')) {
+              text = text.substring(0, text.length - 1);
+              looks.removeLast();
+            } else if (!cjk) {
+              text += ' ';
+              looks.add(last);
+            }
+          } else if (seg.box.left - rows[i][j - 1].box.right > seg.size * 0.15) {
+            text += ' ';
+            looks.add(last);
+          }
+        }
+        at[seg] = text.length;
+        text += seg.text;
+        looks.addAll(List.filled(seg.text.length, look));
+      }
+    }
+    return (text, looks, at);
+  }
+
+  _Look _freshLook(_Line l) {
+    final (size, bold, italic, color) = _lookOf(l);
+    return _Look(l, size, bold, italic, color);
+  }
+
+  static bool _sameLooks(List<_Look> a, List<_Look> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!a[i].same(b[i])) return false;
+    }
+    return true;
+  }
+
+  /// Which letter of [seg] is at [x] (page points): the one whose middle is
+  /// past it.
+  int _charAt(_Line seg, double x) {
+    final (size, bold, italic, _) = _lookOf(seg);
+    final fam = _screenFamily(seg.text, seg);
+    final full = _measure(seg.text, size, fam, bold, italic);
+    final k = full > 0 ? seg.box.width / full : 1.0;
+    final want = x - seg.box.left;
+    var prev = 0.0;
+    for (var i = 1; i <= seg.text.length; i++) {
+      final w = _measure(seg.text.substring(0, i), size, fam, bold, italic) * k;
+      if ((prev + w) / 2 >= want) return i - 1;
+      prev = w;
+    }
+    return seg.text.length;
   }
 
   /// How far to the right [l]'s words may go before they run into the
@@ -1222,6 +1539,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   /// a paragraph laid out again inside its lines' area (smaller, down to
   /// 85%, only when it doesn't fit).
   _Layout _layout(_Edit e, {String? text, double? size, bool? bold, bool? italic, List<_Line>? para, double? dx, double? dy}) {
+    if (e.looks != null) return _layoutRich(e, dx: dx, dy: dy);
     final t = text ?? e.text;
     final sz = size ?? e.size;
     final b = bold ?? e.bold, it = italic ?? e.italic;
@@ -1247,10 +1565,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
         mixed ? _runs(s).fold(0.0, (a, r) => a + partW(r.$1, r.$2, z)) : _measure(s, z, fam, b, it) * k;
     _Out row(String text, double x, double y, double z, double hs, double w) {
       if (!mixed) return _Out(text, x, y, z, hs, w);
-      final parts = <(String, double, bool)>[];
+      final parts = <_Part>[];
       var at = x;
       for (final r in _runs(text)) {
-        parts.add((r.$1, at, r.$2));
+        parts.add(_Part(r.$1, at, r.$2));
         at += partW(r.$1, r.$2, z) * hs;
       }
       return _Out(text, x, y, z, hs, w, parts: parts);
@@ -1326,6 +1644,152 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     ], scale, rows.length > lines.length, k);
   }
 
+  /// A paragraph changed like in Word: its words laid out again inside
+  /// its width (a one-row paragraph: up to the text beside it), each letter
+  /// in its own look, at its rows' distance. More rows than before: it
+  /// grows downward (what is under it makes room, see [_makeRoom]); never
+  /// made smaller.
+  _Layout _layoutRich(_Edit e, {double? dx, double? dy}) {
+    final t = e.text;
+    final lk = e.looks!;
+    final segs = e.para ?? [e.line];
+    final rows = _rowsIn(segs);
+    final mx = dx ?? e.dx, my = dy ?? e.dy;
+    final pw = (_doc?.pages[e.line.page].width ?? 600).toDouble();
+    // Screen widths → the PDF's (its fonts are not the ones shown).
+    var shown = 0.0, real = 0.0;
+    for (final l in segs) {
+      final (sz, b, it, _) = _lookOf(l);
+      final w = _measure(l.text, sz, _screenFamily(l.text, l), b, it);
+      if (w > 0) {
+        shown += w;
+        real += l.box.width;
+      }
+    }
+    final k = shown > 0 && real > 0 ? (real / shown).clamp(0.5, 2.0) : 1.0;
+    final left0 = segs.map((l) => l.box.left).reduce(math.min);
+    final x0 = left0 + mx;
+    var w = segs.map((l) => l.box.right).reduce(math.max) - left0;
+    if (rows.length == 1) w = math.max(w, _roomRight(rows.first.last, left0, pw, moved: mx != 0 || my != 0));
+    final top = rows.first.first.base - my;
+    final big = lk.isEmpty ? e.size : lk.map((l) => l.size).reduce(math.max);
+    final pitch = rows.length > 1 ? (rows.first.first.base - rows.last.first.base) / (rows.length - 1) : big * 1.2;
+
+    // A CJK piece gets a CJK font when the look's own font hasn't the letters.
+    bool cjkFont(String piece, _Look l) => piece.runes.any(PdfFonts.isCjk) && !_canReuse(piece, l.from, e.line, l.bold, l.italic);
+    // [a, b) cut where the look or CJK-ness changes (spaces go with the piece before).
+    List<(int, int, _Look, bool)> pieces(int a, int b) {
+      final out = <(int, int, _Look, bool)>[];
+      var s0 = a;
+      bool? cur;
+      for (var i = a; i < b; i++) {
+        final c = t.codeUnitAt(i);
+        final cj = c == 32 ? (cur ?? false) : PdfFonts.isCjk(c);
+        if (i > s0 && (cj != cur || !lk[i].same(lk[s0]))) {
+          out.add((s0, i, lk[s0], cur ?? false));
+          s0 = i;
+        }
+        cur = cj;
+      }
+      if (b > s0) out.add((s0, b, lk[s0], cur ?? false));
+      return [
+        for (final (a1, b1, l, cj) in out) (a1, b1, l, cj && cjkFont(t.substring(a1, b1), l)),
+      ];
+    }
+
+    double pieceW(int a, int b, _Look l, bool cjk) {
+      final s = t.substring(a, b);
+      return cjk ? _measure(s, l.size, 'Microsoft YaHei', l.bold, l.italic) : _measure(s, l.size, _screenFamily(s, l.from), l.bold, l.italic) * k;
+    }
+
+    double rangeW(int a, int b) => pieces(a, b).fold(0.0, (v, p) => v + pieceW(p.$1, p.$2, p.$3, p.$4));
+
+    // Rows: each hard line broken to [w] (CJK between any two letters,
+    // other text at spaces).
+    final ranges = <(int, int)>[];
+    var start = 0;
+    for (final hard in t.split('\n')) {
+      final end = start + hard.length;
+      if (hard.isEmpty) {
+        ranges.add((start, start));
+      } else {
+        var rowA = start;
+        var i = start;
+        while (i < end) {
+          // The next piece to place: one CJK letter, or a word and its spaces.
+          var j = i + 1;
+          if (!PdfFonts.isCjk(t.codeUnitAt(i))) {
+            while (j < end && t.codeUnitAt(j) != 32 && !PdfFonts.isCjk(t.codeUnitAt(j))) {
+              j++;
+            }
+            while (j < end && t.codeUnitAt(j) == 32) {
+              j++;
+            }
+          }
+          var rowB = j;
+          while (rowB > rowA && t.codeUnitAt(rowB - 1) == 32) {
+            rowB--;
+          }
+          if (i > rowA && rangeW(rowA, rowB) > w) {
+            var cut = i;
+            while (cut > rowA && t.codeUnitAt(cut - 1) == 32) {
+              cut--;
+            }
+            ranges.add((rowA, cut));
+            rowA = i;
+          }
+          i = j;
+        }
+        var rowB = end;
+        while (rowB > rowA && t.codeUnitAt(rowB - 1) == 32) {
+          rowB--;
+        }
+        ranges.add((rowA, rowB));
+      }
+      start = end + 1;
+    }
+    final out = <_Out>[];
+    for (var r = 0; r < ranges.length; r++) {
+      final (a, b) = ranges[r];
+      var x = x0;
+      final parts = <_Part>[];
+      for (final (pa, pb, l, cjk) in pieces(a, b)) {
+        parts.add(_Part(t.substring(pa, pb), x, cjk, l));
+        x += pieceW(pa, pb, l, cjk);
+      }
+      out.add(_Out(t.substring(a, b), x0, top - r * pitch, big, 1, x - x0, parts: parts));
+    }
+    return _Layout(out, 1, false, k, pitch: pitch, ranges: ranges);
+  }
+
+  /// Which letter of a laid-out paragraph is at ([x], [y]) (page points, y
+  /// up): the row nearest, then the letter whose middle is past x.
+  int _hitRich(_Edit e, double x, double y) {
+    final lay = _layout(e);
+    if (lay.out.isEmpty) return 0;
+    var best = 0;
+    for (var i = 1; i < lay.out.length; i++) {
+      if ((lay.out[i].base - y + lay.out[i].size * 0.3).abs() < (lay.out[best].base - y + lay.out[best].size * 0.3).abs()) best = i;
+    }
+    final (a, b) = lay.ranges[best];
+    final o = lay.out[best];
+    var off = a;
+    for (final p in o.parts) {
+      final l = p.look ?? _freshLook(e.line);
+      final base = off;
+      off += p.text.length;
+      final fam = p.cjk ? 'Microsoft YaHei' : _screenFamily(p.text, l.from);
+      final kk = p.cjk ? 1.0 : lay.k;
+      var prev = 0.0;
+      for (var i = 1; i <= p.text.length; i++) {
+        final w = _measure(p.text.substring(0, i), l.size, fam, l.bold, l.italic) * kk;
+        if (p.x + (prev + w) / 2 >= x) return (base + i - 1).clamp(a, b);
+        prev = w;
+      }
+    }
+    return b;
+  }
+
   static Color? _rgbColor(String? hex) {
     final v = int.tryParse(hex ?? '', radix: 16);
     return v == null ? null : Color(0xFF000000 | v);
@@ -1352,6 +1816,11 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     if (l == null) return false;
     final text = _ctl.text.trimRight();
     final e = _editOf(l);
+    if (_ctl.rich) {
+      final (t0, l0, _) = e?.looks != null ? (e!.text, e.looks!, const <_Line, int>{}) : _richOf(_paraLines ?? [l]);
+      final now = _ctl.looks.length >= text.length ? _ctl.looks.sublist(0, text.length) : _ctl.looks;
+      return text != t0 || !_sameLooks(now, l0) || _dx != (e?.dx ?? 0) || _dy != (e?.dy ?? 0);
+    }
     if (e != null) {
       return text != e.text ||
           _size != e.size ||
@@ -1376,18 +1845,62 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   /// Something not saved yet (done, or still being typed).
   bool get _unsaved => _changes > 0 || _typing;
 
-  void _start(_Line l) {
-    final e = _editOf(l);
+  /// [l] (or the paragraph it is in) to change; the cursor where it was
+  /// clicked ([x], [y]: page points), like in Word.
+  void _start(_Line l, {double? x, double? y}) {
+    final clicked = l;
+    var e = _editOf(l);
+    // A line only moved down (something above it grew): its paragraph
+    // opens as a whole, where it is now.
+    var moved = 0.0;
+    if (e != null && e.looks == null && e.para == null && e.dx == 0 && e.text == e.line.text && _paraOf(e.line).length > 1) {
+      moved = e.dy;
+      e = null;
+    }
     if (e != null) l = e.line;
+    final para = e != null ? e.para : _paraOf(l);
+    final rich = e != null ? e.looks != null : (para != null && para.length > 1);
+    if (rich && para != null) {
+      final String text;
+      final List<_Look> looks;
+      final int caret;
+      if (e != null) {
+        text = e.text;
+        looks = e.looks!;
+        caret = x != null && y != null ? _hitRich(e, x, y) : text.length;
+      } else {
+        final (t, lk, at) = _richOf(para);
+        text = t;
+        looks = lk;
+        caret = x != null ? (at[clicked] ?? 0) + _charAt(clicked, x) : text.length;
+      }
+      final here = looks.isEmpty ? _freshLook(l) : looks[(caret - 1).clamp(0, looks.length - 1)];
+      setState(() {
+        _brush = false;
+        _editing = para.first;
+        _paraLines = para;
+        _dx = e?.dx ?? 0;
+        _dy = e?.dy ?? moved;
+        _ctl.load(text, looks, caret);
+        _size = here.size;
+        _bold = here.bold;
+        _italic = here.italic;
+        _color = here.color;
+        _from = here.from;
+      });
+      _bar.show();
+      _focus.requestFocus();
+      return;
+    }
     final (size, bold, italic, color) = _lookOf(l);
+    final text = e?.text ?? l.text;
     setState(() {
       _brush = false;
       _editing = l;
       _paraLines = e?.para;
       _dx = e?.dx ?? 0;
       _dy = e?.dy ?? 0;
-      _ctl.text = e?.text ?? l.text;
-      _ctl.selection = TextSelection(baseOffset: 0, extentOffset: _ctl.text.length);
+      _ctl.load(text, null, e == null && x != null ? _charAt(l, x) : text.length);
       _size = e?.size ?? size;
       _bold = e?.bold ?? bold;
       _italic = e?.italic ?? italic;
@@ -1398,16 +1911,32 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     _focus.requestFocus();
   }
 
+  /// The cursor moved in a paragraph: the bar shows the look there.
+  void _followCaret() {
+    final here = _ctl.lookHere;
+    if (here == null || _editing == null) return;
+    if (here.size == _size && here.bold == _bold && here.italic == _italic && here.color == _color && identical(here.from, _from)) return;
+    setState(() {
+      _size = here.size;
+      _bold = here.bold;
+      _italic = here.italic;
+      _color = here.color;
+      _from = here.from;
+    });
+  }
+
   /// Another line clicked while one is being changed: that one is done
   /// first (a click elsewhere finishes it), then this one opens.
-  void _switchTo(_Line l) {
+  void _switchTo(_Line l, {double? x, double? y}) {
     if (_editing != null) _done();
-    _start(l);
+    _start(l, x: x, y: y);
   }
 
   /// The brush: [src]'s look for the line being changed.
   void _copyLook(_Line src) {
     final (size, bold, italic, color) = _lookOf(src);
+    // A paragraph: the chosen letters (none chosen: all) take it.
+    if (_ctl.rich) _ctl.apply((_) => _Look(src, size, bold, italic, color));
     setState(() {
       _brush = false;
       _size = size;
@@ -1422,32 +1951,13 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   void _cancel() {
     if (_editing != null) {
       setState(() {
+        _ctl.rich = false;
         _editing = _from = null;
         _paraLines = null;
         _dx = _dy = 0;
       });
     }
     _bar.hide();
-  }
-
-  /// The line being changed becomes its whole paragraph (or back).
-  void _togglePara() {
-    final l = _editing;
-    if (l == null) return;
-    setState(() {
-      if (_paraLines != null) {
-        _paraLines = null;
-        _ctl.text = l.text;
-      } else {
-        final p = _paraOf(l);
-        if (p.length < 2) return;
-        _paraLines = p;
-        _editing = p.first;
-        _ctl.text = _joinPara(p);
-      }
-      _ctl.selection = TextSelection(baseOffset: 0, extentOffset: _ctl.text.length);
-    });
-    _focus.requestFocus();
   }
 
   /// A paragraph's lines as one text (CJK joined straight, others with a
@@ -1472,6 +1982,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   }
 
   void _done() {
+    if (_ctl.rich) {
+      _doneRich();
+      return;
+    }
     final l = _editing;
     if (l == null) return;
     final para = _paraLines;
@@ -1519,7 +2033,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       // Enter: the lines under it make room.
       // (A line moved elsewhere: nothing made room at its old place.)
       final now = _editOf(l);
-      if ((now?.dx ?? 0) == 0 && (now?.dy ?? 0) == 0) _makeRoom(para ?? [l], now?.size ?? _size, extra(now) - before);
+      if ((now?.dx ?? 0) == 0 && (now?.dy ?? 0) == 0) _makeRoom(para ?? [l], (now?.size ?? _size) * 1.2, extra(now) - before);
       _editing = null;
       _from = null;
       _paraLines = null;
@@ -1527,6 +2041,76 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       _brush = false;
     });
     _bar.hide();
+    if (!unchanged) _sayChanged();
+  }
+
+  /// A paragraph changed like in Word: kept (or dropped when it is back as
+  /// it was); more / fewer rows than before: what is under it moves.
+  void _doneRich() {
+    final l = _editing;
+    final para = _paraLines;
+    if (l == null || para == null) return;
+    final text = _ctl.text.trimRight();
+    final looks = _ctl.looks.length >= text.length ? _ctl.looks.sublist(0, text.length) : List.of(_ctl.looks);
+    final (t0, l0, _) = _richOf(para);
+    final e0 = _editOf(l);
+    final still = _dx == 0 && _dy == 0;
+    final original = still && text == t0 && _sameLooks(looks, l0);
+    final unchanged = e0 == null
+        ? original
+        : e0.looks != null && text == e0.text && _sameLooks(looks, e0.looks!) && _dx == e0.dx && _dy == e0.dy;
+    if (!unchanged) _mark();
+    int extra(_Edit? x) {
+      if (x == null) return 0;
+      final rows = x.looks != null ? _rowsIn(x.lines).length : x.lines.length;
+      return _layout(x).out.length - rows;
+    }
+
+    final before = extra(e0);
+    setState(() {
+      var e = _editOf(l);
+      // The paragraph now replaces changes made in its lines alone.
+      _edits.removeWhere((x) => !identical(x, e) && x.lines.any((y) => para.any((z) => identical(y, z))));
+      if (original) {
+        if (e != null) _edits.remove(e);
+        e = null;
+      } else {
+        final big = looks.isEmpty ? _size : looks.map((x) => x.size).reduce(math.max);
+        if (e == null) {
+          e = _Edit(l, text, big, looks.isNotEmpty && looks.first.bold, looks.isNotEmpty && looks.first.italic, null, l,
+              para: para, dx: _dx, dy: _dy, looks: looks);
+          _edits.add(e);
+        } else {
+          e
+            ..text = text
+            ..size = big
+            ..para = para
+            ..looks = looks
+            ..dx = _dx
+            ..dy = _dy;
+        }
+      }
+      if (_dx == 0 && _dy == 0) {
+        final lay = e == null ? null : _layout(e);
+        final pitch = lay != null && lay.pitch > 0 ? lay.pitch : _size * 1.2;
+        _makeRoom(para, pitch, extra(e) - before);
+      }
+      _editing = null;
+      _from = null;
+      _paraLines = null;
+      _dx = _dy = 0;
+      _brush = false;
+      _ctl.rich = false;
+    });
+    _bar.hide();
+    if (!unchanged) _sayChanged();
+  }
+
+  /// After a change: a signed file is said to lose its signature (once).
+  void _sayChanged() {
+    if (!_signed || _signedSaid || !mounted) return;
+    _signedSaid = true;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(duration: const Duration(seconds: 8), content: Text(tr('pdfedit.signed'))));
   }
 
   /// The PDF's own font can write [text] for [target], looking like [from]:
@@ -1566,6 +2150,59 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   }
 
   /// Saves; true when it worked.
+  /// A paragraph changed like in Word, for the PDF helper: every piece
+  /// written as new words in its own look (the PDF's font where it holds
+  /// the letters, else the closest Windows font) — first, while the old
+  /// words whose fonts they copy are still there; then the old words of
+  /// each of its lines taken out. Words just written are never taken out.
+  Future<void> _saveRich(_Edit e, List<PdfTextEdit> list) async {
+    final lay = _layout(e);
+    final picked = <String, (String, int)>{};
+    bool alike(_Look a, _Look b) => identical(a.from, b.from) && a.bold == b.bold && a.italic == b.italic;
+    for (final o in lay.out) {
+      for (final p in o.parts) {
+        final lk = p.look;
+        if (lk == null || p.text.trim().isEmpty) continue;
+        final key = '${identityHashCode(lk.from)}|${lk.bold}|${lk.italic}|${p.cjk}';
+        var f = picked[key];
+        if (f == null) {
+          // Every letter written in this font (a reused font must hold them all).
+          final letters = [
+            for (final o2 in lay.out)
+              for (final q in o2.parts)
+                if (q.look != null && q.cjk == p.cjk && alike(q.look!, lk)) q.text,
+          ].join();
+          final st = lk.from.style;
+          if (!p.cjk && st != null && _canReuse(letters, lk.from, e.line, lk.bold, lk.italic)) {
+            f = ('objat:${(st.l + st.r) / 2},${(st.b + st.t) / 2}', 0);
+          } else {
+            final c = await PdfFonts.pick(letters, like: st?.name, bold: lk.bold, italic: lk.italic);
+            var fake = 0;
+            if (lk.bold && !(c?.hasBold ?? false)) fake |= 1;
+            if (lk.italic && !(c?.hasItalic ?? false)) fake |= 2;
+            f = (c?.path ?? '', fake);
+          }
+          picked[key] = f;
+        }
+        list.insert(
+            0,
+            PdfTextEdit(
+              l: 0, b: 0, r: 0, t: 0, x: p.x, base: o.base, size: lk.size,
+              font: f.$1, text: p.text,
+              rgb: _hex(lk.color ?? _lookOf(lk.from).$4 ?? const Color(0xFF000000)),
+              fake: f.$2, hscale: o.hscale, add: true,
+            ));
+      }
+    }
+    for (final l in e.lines) {
+      list.add(PdfTextEdit(
+        l: l.box.left, b: l.box.bottom, r: l.box.right, t: l.box.top,
+        x: l.box.left, base: l.base, size: l.size,
+        font: 'obj', text: '', rgb: 'auto', clear: true,
+      ));
+    }
+  }
+
   Future<bool> _save({required bool replace}) async {
     // What is still being typed counts too.
     _done();
@@ -1604,6 +2241,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     // else the closest Windows font (bold / italic drawn if it has none).
     final made = <int, List<PdfTextEdit>>{};
     for (final e in _edits) {
+      if (e.looks != null) {
+        await _saveRich(e, made[e.line.page] ??= []);
+        continue;
+      }
       String font;
       var fake = 0;
       final plain = e.text.replaceAll('\n', '');
@@ -1628,8 +2269,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       if (lay.out.any((o) => o.parts.isNotEmpty)) {
         // CJK among letters the PDF's font has: those keep its font, the
         // CJK pieces get a CJK one; each piece where it starts.
-        final otherText = [for (final o in lay.out) for (final (t, _, cjk) in o.parts) if (!cjk) t].join();
-        final cjkText = [for (final o in lay.out) for (final (t, _, cjk) in o.parts) if (cjk) t].join();
+        final otherText = [for (final o in lay.out) for (final p in o.parts) if (!p.cjk) p.text].join();
+        final cjkText = [for (final o in lay.out) for (final p in o.parts) if (p.cjk) p.text].join();
         String fontL, addL;
         var fakeL = 0;
         if (_canReuse(otherText, e.from, e.line, e.bold, e.italic)) {
@@ -1648,14 +2289,14 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
         if (e.bold && !(cc?.hasBold ?? false)) fakeC |= 1;
         if (e.italic && !(cc?.hasItalic ?? false)) fakeC |= 2;
         final addRgb = rgb == 'auto' ? _hex(_lookOf(e.line).$4 ?? const Color(0xFF000000)) : rgb;
-        PdfTextEdit add(_Out o, (String, double, bool) part) => PdfTextEdit(
-              l: 0, b: 0, r: 0, t: 0, x: part.$2, base: o.base, size: o.size,
-              font: part.$3 ? fontC : addL, text: part.$1, rgb: addRgb,
-              fake: part.$3 ? fakeC : fakeL, hscale: o.hscale, add: true,
+        PdfTextEdit add(_Out o, _Part part) => PdfTextEdit(
+              l: 0, b: 0, r: 0, t: 0, x: part.x, base: o.base, size: o.size,
+              font: part.cjk ? fontC : addL, text: part.text, rgb: addRgb,
+              fake: part.cjk ? fakeC : fakeL, hscale: o.hscale, add: true,
             );
         for (var i = 0; i < math.max(lines.length, lay.out.length); i++) {
           final o = i < lay.out.length ? lay.out[i] : null;
-          final parts = o?.parts ?? const <(String, double, bool)>[];
+          final parts = o?.parts ?? const <_Part>[];
           // Pieces after the first (and rows past the old lines) go in
           // first: a copied font is still on the page then.
           for (var j = i < lines.length ? 1 : 0; j < parts.length; j++) {
@@ -1666,13 +2307,13 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
           final first = parts.isEmpty ? null : parts.first;
           list.add(PdfTextEdit(
             l: l.box.left, b: l.box.bottom, r: l.box.right, t: l.box.top,
-            x: first?.$2 ?? o?.x ?? l.box.left,
+            x: first?.x ?? o?.x ?? l.box.left,
             base: o?.base ?? l.base,
             size: o?.size ?? e.size,
-            font: first == null ? fontL : (first.$3 ? fontC : fontL),
-            text: first?.$1 ?? o?.text ?? '',
+            font: first == null ? fontL : (first.cjk ? fontC : fontL),
+            text: first?.text ?? o?.text ?? '',
             rgb: rgb,
-            fake: first != null && first.$3 ? fakeC : fakeL,
+            fake: first != null && first.cjk ? fakeC : fakeL,
             hscale: o?.hscale ?? 1,
           ));
         }
@@ -2092,7 +2733,8 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                           },
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => _brush && _editing != null ? _copyLook(l) : _switchTo(l),
+                            // The cursor goes where it was clicked.
+                            onTapUp: (d) => _brush && _editing != null ? _copyLook(l) : _switchTo(l, x: l.box.left + (d.localPosition.dx - 2) / scale),
                             child: Container(
                               decoration: identical(_hover, l)
                                   ? BoxDecoration(
@@ -2109,8 +2751,9 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                 if (_mode == _Mode.text)
                   for (final e in _edits)
                     if (e.line.page == _page && !e.lines.any((x) => identical(x, _editing)))
+                      if (_layout(e).out.map((o) => _outRect(o, scale, page.height)).reduce((a, b) => a.expandToInclude(b)).inflate(2) case final rr)
                       Positioned.fromRect(
-                        rect: _layout(e).out.map((o) => _outRect(o, scale, page.height)).reduce((a, b) => a.expandToInclude(b)).inflate(2),
+                        rect: rr,
                         child: MouseRegion(
                           cursor: _brush ? SystemMouseCursors.precise : SystemMouseCursors.text,
                           onEnter: (_) => setState(() => _hover = e.line),
@@ -2119,7 +2762,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                           },
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => _brush && _editing != null ? _copyLook(e.line) : _switchTo(e.line),
+                            onTapUp: (d) => _brush && _editing != null
+                                ? _copyLook(e.line)
+                                : _switchTo(e.line,
+                                    x: (rr.left + d.localPosition.dx) / scale, y: page.height - (rr.top + d.localPosition.dy) / scale),
                             child: Container(
                               decoration: identical(_hover, e.line)
                                   ? BoxDecoration(
@@ -2286,21 +2932,41 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     final lay = _layout(e);
     final warn = _overlaps(e.line.page, e.lines, lay);
     final latin = PdfFonts.familyOf(e.from.style?.name) ?? 'Arial';
+    final words = [for (final o in lay.out) if (o.text.trim().isNotEmpty) _outRect(o, scale, pageHeight)];
     return [
+      // Changed: a thin blue bar on its left (only on screen).
+      if (words.isNotEmpty && (e.looks != null || e.text != e.line.text || e.dx != 0))
+        Positioned(
+          left: words.map((r) => r.left).reduce(math.min) - 6,
+          top: words.map((r) => r.top).reduce(math.min),
+          width: 2.5,
+          height: words.map((r) => r.bottom).reduce(math.max) - words.map((r) => r.top).reduce(math.min),
+          child: const IgnorePointer(child: ColoredBox(color: Color(0x992F6BFF))),
+        ),
       for (final o in lay.out)
         if (o.parts.isEmpty)
           _words(o.text, o, scale, pageHeight,
-              bold: e.bold, italic: e.italic, family: _screenFamily(e.text, e.from), color: e.color, mark: true, k: lay.k, warn: warn)
+              bold: e.bold, italic: e.italic, family: _screenFamily(e.text, e.from), color: e.color, mark: warn, k: lay.k, warn: warn)
         else
-          for (final (t, x, cjk) in o.parts)
-            _words(t, _Out(t, x, o.base, o.size, o.hscale, 0), scale, pageHeight,
-                bold: e.bold,
-                italic: e.italic,
-                family: cjk ? 'Microsoft YaHei' : latin,
-                color: e.color,
-                mark: true,
-                k: cjk ? 1 : lay.k,
-                warn: warn),
+          for (final p in o.parts)
+            if (p.look case final lk?)
+              _words(p.text, _Out(p.text, p.x, o.base, lk.size, o.hscale, 0), scale, pageHeight,
+                  bold: lk.bold,
+                  italic: lk.italic,
+                  family: p.cjk ? 'Microsoft YaHei' : _screenFamily(p.text, lk.from),
+                  color: lk.color,
+                  mark: warn,
+                  k: p.cjk ? 1 : lay.k,
+                  warn: warn)
+            else
+              _words(p.text, _Out(p.text, p.x, o.base, o.size, o.hscale, 0), scale, pageHeight,
+                  bold: e.bold,
+                  italic: e.italic,
+                  family: p.cjk ? 'Microsoft YaHei' : latin,
+                  color: e.color,
+                  mark: warn,
+                  k: p.cjk ? 1 : lay.k,
+                  warn: warn),
     ];
   }
 
@@ -2347,23 +3013,21 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     return false;
   }
 
-  /// Enter made [delta] more lines under a change: the lines under it in
-  /// the same paragraph move down as many lines (fewer: back up), to a
-  /// wide gap (the next paragraph stays). Their words don't change.
-  void _makeRoom(List<_Line> own, double size, int delta) {
+  /// A change grew [delta] rows (fewer: shrank): everything under it in
+  /// its column moves down as many rows ([pitch] points each; back up when
+  /// it shrank), like in Word — but the page's foot (page numbers) stays.
+  /// Their words don't change.
+  void _makeRoom(List<_Line> own, double pitch, int delta) {
     if (delta == 0 || own.isEmpty) return;
     final last = own.reduce((a, b) => a.base < b.base ? a : b);
     final left = own.map((l) => l.box.left).reduce(math.min), right = own.map((l) => l.box.right).reduce(math.max);
-    final pitch = size * 1.2;
+    final foot = (_doc?.pages[last.page].height ?? 800) * 0.06;
     final below = [
       for (final l in _lines[last.page] ?? const <_Line>[])
-        if (!own.any((c) => identical(c, l)) && l.base < last.base - 0.5 && l.box.right > left && l.box.left < right) l,
-    ]..sort((a, b) => b.base.compareTo(a.base));
-    var prev = last.base;
+        if (!own.any((c) => identical(c, l)) && l.base < last.base - 0.5 && l.box.right > left && l.box.left < right && l.base > foot) l,
+    ];
     final moved = <_Edit>{};
     for (final l in below) {
-      if (prev - l.base > pitch * 1.8) break;
-      prev = l.base;
       final e = _editOf(l);
       if (e != null) {
         if (moved.add(e)) e.dy += delta * pitch;
@@ -2426,7 +3090,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     final para = _paraLines != null;
     final own = _paraLines ?? [l];
     // Room to type more; not past the page's right edge if it can help it.
-    var width = para ? r.width + 8 : r.width + 80;
+    double width = para ? r.width + 8 : r.width + 80;
     if (width < 220) width = 220;
     final room = page.width - r.left + 40;
     if (width > room && room >= 220) width = room;
@@ -2437,8 +3101,22 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       if (width > free) width = math.max(free, r.width + 8);
     }
     // One line: how it fits (squeezed, smaller) as it is typed.
-    final lay = _layout(_Edit(l, _ctl.text.trimRight(), _size, _bold, _italic, _color, _from ?? l, para: _paraLines, dx: _dx, dy: _dy));
+    final lay = _layout(_probe(l));
     final fit = para ? _Out(_ctl.text, 0, 0, _size, 1, 0) : lay.out.first;
+    final rich = _ctl.rich;
+    // A paragraph: as wide as it lays out (a one-row one: up to the text
+    // beside it), its rows at their distance; each letter in its look.
+    if (rich && lay.out.isNotEmpty) {
+      final pw = page.width / scale;
+      final rows = _rowsIn(own);
+      final left0 = own.map((x) => x.box.left).reduce(math.min);
+      var wPt = own.map((x) => x.box.right).reduce(math.max) - left0;
+      if (rows.length == 1) wPt = math.max(wPt, _roomRight(rows.first.last, left0, pw, moved: _dx != 0 || _dy != 0));
+      width = wPt * scale / lay.k + 10;
+      _ctl
+        ..scale = scale
+        ..family = _screenFamily;
+    }
     final warn = (_dx != 0 || _dy != 0 || lay.out.length > own.length) && _overlaps(l.page, own, lay);
     // The bar goes under the line, or over it near the page's foot; lined
     // up on the right for a line on the right half (so it stays in view).
@@ -2491,10 +3169,18 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
           child: Material(
           color: Colors.white,
           child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: warn ? const Color(0xFFE5484D) : LightLook.blue, width: 2),
-              boxShadow: [BoxShadow(color: warn ? const Color(0x26E5484D) : const Color(0x262F6BFF), blurRadius: 0, spreadRadius: 4)],
-            ),
+            // A paragraph: a light tint (the words look in place, like
+            // Word); a line: the box as before.
+            decoration: rich
+                ? BoxDecoration(
+                    color: const Color(0xFFF5F9FF),
+                    border: Border.all(color: warn ? const Color(0xFFE5484D) : const Color(0x662F6BFF)),
+                    borderRadius: BorderRadius.circular(3),
+                  )
+                : BoxDecoration(
+                    border: Border.all(color: warn ? const Color(0xFFE5484D) : LightLook.blue, width: 2),
+                    boxShadow: [BoxShadow(color: warn ? const Color(0x26E5484D) : const Color(0x262F6BFF), blurRadius: 0, spreadRadius: 4)],
+                  ),
             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
             child: CallbackShortcuts(
               bindings: {
@@ -2512,11 +3198,14 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                 focusNode: _focus,
                 // Enter: a new line (a paragraph: lines also wrap).
                 maxLines: null,
-                minLines: para ? (_paraLines!.length) : 1,
+                minLines: para ? _rowsIn(_paraLines!).length : 1,
                 keyboardType: TextInputType.multiline,
+                strutStyle: rich && lay.pitch > 0
+                    ? StrutStyle(fontSize: fit.size * scale, height: lay.pitch / fit.size, forceStrutHeight: true)
+                    : null,
                 style: TextStyle(
                   fontSize: fit.size * scale,
-                  height: 1.15,
+                  height: rich && lay.pitch > 0 ? lay.pitch / fit.size : 1.15,
                   fontWeight: _bold ? FontWeight.w700 : FontWeight.w400,
                   fontStyle: _italic ? FontStyle.italic : FontStyle.normal,
                   fontFamily: _screenFamily(_ctl.text, _from ?? l),
@@ -2556,9 +3245,19 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     ];
   }
 
+  /// What is being typed, as a change (laid out as it will be).
+  _Edit _probe(_Line l) {
+    final text = _ctl.text.trimRight();
+    return _Edit(l, text, _size, _bold, _italic, _color, _from ?? l,
+        para: _paraLines,
+        dx: _dx,
+        dy: _dy,
+        looks: _ctl.rich ? (_ctl.looks.length >= text.length ? _ctl.looks.sublist(0, text.length) : List.of(_ctl.looks)) : null);
+  }
+
   /// "· squeezed to 88%" / "· too long…" for what is being typed.
   String _fitNote(_Line l) {
-    final probe = _Edit(l, _ctl.text.trimRight(), _size, _bold, _italic, _color, _from ?? l, para: _paraLines, dx: _dx, dy: _dy);
+    final probe = _probe(l);
     final lay = _layout(probe);
     final own = _paraLines ?? [l];
     final b = StringBuffer();
@@ -2587,26 +3286,30 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.remove_rounded, size: 16),
-                onPressed: () => setState(() => _size = (_size - 0.5).clamp(4.0, 96.0)),
+                onPressed: () => _ctl.rich
+                    ? _ctl.apply((x) => x.with_(size: (x.size - 0.5).clamp(4.0, 96.0)))
+                    : setState(() => _size = (_size - 0.5).clamp(4.0, 96.0)),
               ),
               Text(_size.toStringAsFixed(1), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.add_rounded, size: 16),
-                onPressed: () => setState(() => _size = (_size + 0.5).clamp(4.0, 96.0)),
+                onPressed: () => _ctl.rich
+                    ? _ctl.apply((x) => x.with_(size: (x.size + 0.5).clamp(4.0, 96.0)))
+                    : setState(() => _size = (_size + 0.5).clamp(4.0, 96.0)),
               ),
               const SizedBox(width: 4),
               FilterChip(
                 label: const Text('B', style: TextStyle(fontWeight: FontWeight.w800)),
                 selected: _bold,
-                onSelected: (v) => setState(() => _bold = v),
+                onSelected: (v) => _ctl.rich ? _ctl.apply((x) => x.with_(bold: v)) : setState(() => _bold = v),
                 visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 6),
               FilterChip(
                 label: const Text('I', style: TextStyle(fontStyle: FontStyle.italic, fontWeight: FontWeight.w700)),
                 selected: _italic,
-                onSelected: (v) => setState(() => _italic = v),
+                onSelected: (v) => _ctl.rich ? _ctl.apply((x) => x.with_(italic: v)) : setState(() => _italic = v),
                 visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 8),
@@ -2622,18 +3325,6 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                 ),
               ),
               const SizedBox(width: 6),
-              // The whole paragraph as one: its lines laid out again.
-              if (_paraLines != null || _paraOf(l).length > 1) ...[
-                FilterChip(
-                  avatar: const Icon(Icons.notes_rounded, size: 16),
-                  label: Text(tr('pdfedit.para')),
-                  tooltip: tr('pdfedit.para_tip'),
-                  selected: _paraLines != null,
-                  onSelected: (_) => _togglePara(),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const SizedBox(width: 6),
-              ],
               // The brush: take the look of another line.
               FilterChip(
                 avatar: const Icon(Icons.format_paint_rounded, size: 16),
@@ -2748,6 +3439,18 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
           if (_mode == _Mode.text && (_lines[_page]?.isEmpty ?? false) && _pics.containsKey(_page)) ...[
             const SizedBox(height: 8),
             Text(tr('pdfedit.no_text'), style: const TextStyle(color: Color(0xFFC0560A), fontSize: 12.5, height: 1.5)),
+          ],
+          if (_mode == _Mode.text && _signed) ...[
+            const SizedBox(height: 8),
+            Text(tr('pdfedit.signed'), style: const TextStyle(color: Color(0xFFC0560A), fontSize: 12.5, height: 1.5)),
+          ],
+          if (_mode == _Mode.text && _offPage(_page)) ...[
+            const SizedBox(height: 8),
+            Text(tr('pdfedit.off_page'), style: const TextStyle(color: Color(0xFFD14343), fontSize: 12.5, height: 1.5)),
+          ],
+          if (_mode == _Mode.text && _edits.where((e) => e.looks != null || e.text != e.line.text).length >= 5) ...[
+            const SizedBox(height: 8),
+            Text(tr('pdfedit.many'), style: const TextStyle(color: LightLook.muted, fontSize: 12.5, height: 1.5)),
           ],
           if (_mode == _Mode.sign || _mode == _Mode.picture) ...[
             const SizedBox(height: 10),

@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Sayfa {n} / {count}",
   "pdfedit.cannot_open": "Bu PDF açılamıyor (parola veya bozuk dosya)",
   "pdfedit.no_text": "Bu sayfada tıklanacak metin yok — tarama olabilir. Değiştirmek için metnin çevresine çerçeve çizin.",
-  "pdfedit.hint": "Bir satıra tıklayıp yerinde değiştirin; bitince Enter. Yalnızca değişen kelimelere dokunulur; tablolar, damgalar ve diğer metin olduğu gibi kalır.\n\nYeni kelimeler bu bilgisayardaki bir yazı tipiyle (Çince: DengXian veya SimHei) yazılır, biraz farklı görünebilir; Çince metni değişen PDF birkaç MB büyür.",
+  "pdfedit.hint": "Metni Word'deki gibi değiştirmek için tıklayın: imleç tıkladığınız yere gelir; yazın, silin veya seçip kesin ve yapıştırın (taşınan sözcükler kalınlığını ve rengini korur). Paragraf bütün olarak yeniden dizilir; uzarsa altındakiler aşağı kayar. Değiştirilen paragrafların solunda mavi bir çizgi olur.\n\nÖzgün yazı tipi tüm yeni harfleri içeriyorsa o kullanılır, yoksa bu bilgisayardaki en benzeri. \"Görünümü kopyala\" başka bir metin gibi yazar. Büyük değişiklikler için Dosya dönüştürme → PDF'den Word'e daha iyidir.",
   "pdfedit.changed": "{count} değişiklik",
   "pdfedit.page_short": "s. {n}",
   "pdfedit.undo": "Bunu geri al",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Basılı tutun veya sağ tıklayın: daha fazla",
   "pen.note_all": "Numara notlarını her zaman göster",
   "pen.slot_keep": "Burada tut",
-  "pen.slot_unkeep": "Tutmayı bırak"
+  "pen.slot_unkeep": "Tutmayı bırak",
+  "pdfedit.signed": "Bu PDF dijital olarak imzalı: sözcükleri değiştirmek imzayı geçersiz kılar. Yeni dosya olarak kaydedip özgün dosyayı saklamanız iyi olur.",
+  "pdfedit.off_page": "Bazı sözcükler sayfanın altından taştı: kaydetmeden önce biraz kısaltın veya PDF'den Word'e kullanın.",
+  "pdfedit.many": "Epey değişiklik var: daha büyükleri için Dosya dönüştürme → PDF'den Word'e daha iyi (isteğe bağlı)."
 }

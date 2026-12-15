@@ -93,6 +93,7 @@ class PdfTextEdit {
     this.fake = 0,
     this.hscale = 1,
     this.add = false,
+    this.clear = false,
   });
 
   final double l, b, r, t, x, base, size;
@@ -102,6 +103,9 @@ class PdfTextEdit {
 
   /// New words with no old ones to take out (a paragraph that grew).
   final bool add;
+
+  /// Only the old words taken out (none there: fine, not "skipped").
+  final bool clear;
 
   /// A .ttf file, "obj" (the old text's own font) or "objat:x,y" (the
   /// font of the text at that point of the page).
@@ -450,7 +454,7 @@ class PdfBuilder {
             for (final e in p.edits) {
               final f = File('${tmp.path}${Platform.pathSeparator}t${n++}.txt');
               await f.writeAsString(e.text, encoding: utf8);
-              plan.writeln('EDIT ${e.l}|${e.b}|${e.r}|${e.t}|${e.x}|${e.base}|${e.size}|${e.rgb}|${e.font}|${f.path}|${e.fake}|${e.hscale}|${e.add ? 'add' : ''}');
+              plan.writeln('EDIT ${e.l}|${e.b}|${e.r}|${e.t}|${e.x}|${e.base}|${e.size}|${e.rgb}|${e.font}|${f.path}|${e.fake}|${e.hscale}|${e.add ? 'add' : e.clear ? 'clear' : ''}');
             }
             for (final st in p.stamps) {
               final f = File('${tmp.path}${Platform.pathSeparator}s${n++}.bgra');

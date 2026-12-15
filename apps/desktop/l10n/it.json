@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Pagina {n} / {count}",
   "pdfedit.cannot_open": "Impossibile aprire questo PDF (password o file danneggiato)",
   "pdfedit.no_text": "In questa pagina non c'è testo cliccabile — forse è una scansione. Traccia un riquadro attorno al testo per cambiarlo.",
-  "pdfedit.hint": "Clicca una riga per cambiarla sul posto; Invio per finire. Si toccano solo le parole cambiate: tabelle, timbri e il resto del testo restano come sono.\n\nLe nuove parole usano un carattere di questo PC (cinese: DengXian o SimHei) e possono apparire un po’ diverse; un PDF con cinese modificato cresce di qualche MB.",
+  "pdfedit.hint": "Fai clic sul testo per modificarlo come in Word: il cursore va dove fai clic; scrivi, cancella o seleziona, taglia e incolla (le parole spostate mantengono grassetto e colore). Un paragrafo viene reimpaginato per intero; se cresce, ciò che sta sotto scende. I paragrafi modificati hanno una barra blu a sinistra.\n\nSe il carattere originale contiene tutte le nuove lettere viene usato, altrimenti il più simile di questo PC. «Copia aspetto» scrive come un altro testo. Per grandi modifiche è meglio Conversione file → da PDF a Word.",
   "pdfedit.changed": "{count} modifica/e",
   "pdfedit.page_short": "p. {n}",
   "pdfedit.undo": "Annulla questa",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Tieni premuto o clic destro: altro",
   "pen.note_all": "Mostra sempre le note dei numeri",
   "pen.slot_keep": "Tieni qui",
-  "pen.slot_unkeep": "Non tenere più"
+  "pen.slot_unkeep": "Non tenere più",
+  "pdfedit.signed": "Questo PDF ha una firma digitale: modificare le parole la invalida. Meglio salvarlo come nuovo file e tenere l'originale.",
+  "pdfedit.off_page": "Alcune parole sono finite oltre il fondo della pagina: accorcia prima di salvare o usa da PDF a Word.",
+  "pdfedit.many": "Parecchie modifiche: per cambiamenti più grandi è meglio Conversione file → da PDF a Word (a scelta)."
 }

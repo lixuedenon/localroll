@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Trang {n} / {count}",
   "pdfedit.cannot_open": "Không mở được PDF này (có mật khẩu hoặc bị hỏng)",
   "pdfedit.no_text": "Trang này không có chữ để bấm — có thể là bản quét. Kéo khung quanh chữ để sửa.",
-  "pdfedit.hint": "Bấm vào một dòng để sửa ngay tại chỗ; Enter để xong. Chỉ chữ được sửa thay đổi — bảng, con dấu và chữ khác giữ nguyên.\n\nChữ mới dùng phông của máy này (tiếng Trung: DengXian hoặc SimHei) nên có thể hơi khác chữ bên cạnh; PDF sửa chữ Trung sẽ lớn thêm vài MB.",
+  "pdfedit.hint": "Nhấp vào chữ để sửa như trong Word: con trỏ nằm ở chỗ bạn nhấp; gõ, xóa hoặc chọn, cắt và dán (chữ được chuyển giữ nguyên in đậm và màu). Cả đoạn được sắp lại; nếu dài ra, phần bên dưới tự dịch xuống. Đoạn đã sửa có vạch xanh bên trái.\n\nNếu phông gốc có đủ chữ mới thì dùng phông gốc, nếu không thì phông giống nhất trên máy này. \"Theo chỗ khác\" viết giống một đoạn chữ khác. Sửa nhiều thì dùng Chuyển đổi tệp → PDF sang Word sẽ tốt hơn.",
   "pdfedit.changed": "Đã sửa {count} chỗ",
   "pdfedit.page_short": "tr. {n}",
   "pdfedit.undo": "Hoàn tác chỗ này",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Giữ hoặc nhấp chuột phải: thêm",
   "pen.note_all": "Luôn hiện nội dung của số",
   "pen.slot_keep": "Giữ ở đây",
-  "pen.slot_unkeep": "Bỏ giữ"
+  "pen.slot_unkeep": "Bỏ giữ",
+  "pdfedit.signed": "PDF này có chữ ký số: sửa chữ sẽ làm chữ ký mất hiệu lực. Nên lưu thành tệp mới và giữ tệp gốc.",
+  "pdfedit.off_page": "Một số chữ bị đẩy ra ngoài cuối trang: hãy bớt trước khi lưu, hoặc dùng PDF sang Word.",
+  "pdfedit.many": "Đã sửa khá nhiều: muốn sửa lớn hơn thì Chuyển đổi tệp → PDF sang Word sẽ tốt hơn (tùy bạn)."
 }

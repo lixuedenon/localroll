@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Page {n} / {count}",
   "pdfedit.cannot_open": "This PDF can't be opened (password or damaged)",
   "pdfedit.no_text": "No words to click on this page — maybe a scan. Drag a box around the words to change them.",
-  "pdfedit.hint": "Click any line to change it in place; Enter when done. Font, size, bold, italic and colour stay as they were; only the changed words are touched — tables, stamps and the rest stay.\n\nIf the original font holds all the new letters it is used, so the change can't be seen; otherwise the closest font on this PC. “Copy look” writes like another piece of text.",
+  "pdfedit.hint": "Click text to change it, like in Word: the cursor goes where you click; type, delete, or select, cut and paste (moved words keep their bold and colour). A paragraph is laid out again as a whole; if it grows, what is below moves down. Changed paragraphs get a blue bar on the left.\n\nIf the original font holds all the new letters it is used; otherwise the closest font on this PC. “Copy look” writes like another piece of text. For big changes, File conversion → PDF to Word works better.",
   "pdfedit.changed": "{count} change(s)",
   "pdfedit.page_short": "p. {n}",
   "pdfedit.undo": "Undo this one",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Hold or right-click: more",
   "pen.note_all": "Always show numbers' notes",
   "pen.slot_keep": "Keep here",
-  "pen.slot_unkeep": "Stop keeping"
+  "pen.slot_unkeep": "Stop keeping",
+  "pdfedit.signed": "This PDF has a digital signature: changing its words breaks the signature. Best save as a new file and keep the original.",
+  "pdfedit.off_page": "Some words were pushed past the bottom of the page: cut some before saving, or use PDF to Word.",
+  "pdfedit.many": "Quite a lot changed: for bigger changes, File conversion → PDF to Word works better (up to you)."
 }

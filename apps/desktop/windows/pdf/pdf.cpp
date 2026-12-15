@@ -26,7 +26,11 @@
 //                                                the text beside it).
 //        …|<fake>|<hscale>|<add>                 optional: 1 bold / 2 italic drawn by
 //                                                hand; the letters' width × hscale;
-//                                                "add": no old text to take out
+//                                                "add": no old text to take out;
+//                                                "clear": only take the old text out
+//                                                (none there: not counted as skipped).
+//                                                Words written by this plan are never
+//                                                taken out by a later EDIT.
 //
 //   MARKS <file>                                 on the last PAGE: Keepnear's own marks
 //                                                (base64 text) kept in a hidden annotation,
@@ -72,6 +76,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -1316,6 +1321,8 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
   // Fonts loaded for EDIT (their bytes must stay until saved).
   std::vector<std::pair<std::string, FONT>> fonts;
   PAGE last = nullptr;
+  // Words this plan wrote on the page being made (never "old text").
+  std::set<OBJ> made;
   int lastRot = 0;
   double lastW = 0, lastH = 0, lastX0 = 0, lastY0 = 0;
   std::string err;
@@ -1326,6 +1333,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
       api.ClosePage(last);
       last = nullptr;
     }
+    made.clear();
   };
 
   std::string plan(planBytes.begin(), planBytes.end());
@@ -1506,6 +1514,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
       double X = atof(p[4].c_str()), base = atof(p[5].c_str()), size = atof(p[6].c_str());
       // "add": new words where there were none (a paragraph that grew).
       bool adding = p.size() > 12 && p[12] == "add";
+      bool clearing = p.size() > 12 && p[12] == "clear";
       // The old text: objects whose middle is in the box. One that runs on
       // well outside it (or reaches into the line from outside) holds other
       // text too: split (the rest written again as it was), or, if that
@@ -1515,7 +1524,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
       int n = adding ? 0 : api.CountObjects(last);
       for (int i = 0; i < n; i++) {
         OBJ o = api.GetObject(last, i);
-        if (!o || api.ObjGetType(o) != 1 /* text */) continue;
+        if (!o || api.ObjGetType(o) != 1 /* text */ || made.count(o)) continue;
         float l = 0, b = 0, r = 0, t = 0;
         if (!api.ObjGetBounds(o, &l, &b, &r, &t)) continue;
         double cx = (l + r) / 2, cy = (b + t) / 2;
@@ -1534,7 +1543,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
       }
       if (!adding && old.empty()) {
         for (OBJ o : remade) api.ObjDestroy(o);
-        skipped++;
+        if (!clearing) skipped++;
         continue;
       }
       double hscale = p.size() > 11 ? atof(p[11].c_str()) : 1;
@@ -1559,7 +1568,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         int cnt = api.CountObjects(last);
         for (int i = 0; i < cnt && !like; i++) {
           OBJ o = api.GetObject(last, i);
-          if (!o || api.ObjGetType(o) != 1) continue;
+          if (!o || api.ObjGetType(o) != 1 || made.count(o)) continue;
           float l = 0, b = 0, r = 0, t = 0;
           if (api.ObjGetBounds(o, &l, &b, &r, &t) && px >= l && px <= r && py >= b && py <= t) like = o;
         }
@@ -1647,7 +1656,10 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         if (api.RemoveObject(last, o)) api.ObjDestroy(o);
       }
       for (OBJ o : remade) api.InsertObject(last, o);
-      if (to) api.InsertObject(last, to);
+      if (to) {
+        api.InsertObject(last, to);
+        made.insert(to);
+      }
     } else if (cmd == "IMAGE") {
       closeLast();
       auto p = split(arg, '|');

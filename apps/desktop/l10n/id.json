@@ -2146,7 +2146,7 @@
   "pdfedit.page": "Halaman {n} / {count}",
   "pdfedit.cannot_open": "PDF ini tidak bisa dibuka (ada kata sandi atau rusak)",
   "pdfedit.no_text": "Tidak ada teks yang bisa diklik di halaman ini — mungkin hasil pindai. Seret kotak di sekeliling teks untuk mengubahnya.",
-  "pdfedit.hint": "Klik satu baris untuk mengubahnya di tempat; Enter untuk selesai. Hanya kata yang diubah yang tersentuh — tabel, stempel, dan teks lain tetap.\n\nKata baru memakai font di PC ini (Tionghoa: DengXian atau SimHei) sehingga bisa sedikit berbeda; PDF dengan teks Tionghoa yang diubah bertambah beberapa MB.",
+  "pdfedit.hint": "Klik teks untuk mengubahnya seperti di Word: kursor berada di tempat Anda klik; ketik, hapus, atau pilih, potong dan tempel (kata yang dipindah tetap tebal dan berwarna seperti semula). Satu paragraf ditata ulang utuh; jika bertambah, isi di bawahnya turun. Paragraf yang diubah diberi garis biru di kiri.\n\nJika font asli memiliki semua huruf baru, font itu dipakai; jika tidak, font paling mirip di PC ini. \"Salin tampilan\" menulis seperti teks lain. Untuk perubahan besar, Konversi file → PDF ke Word lebih baik.",
   "pdfedit.changed": "{count} perubahan",
   "pdfedit.page_short": "hlm. {n}",
   "pdfedit.undo": "Batalkan yang ini",
@@ -2706,5 +2706,8 @@
   "pen.hold_more": "Tahan atau klik kanan: lainnya",
   "pen.note_all": "Selalu tampilkan catatan nomor",
   "pen.slot_keep": "Tetap di sini",
-  "pen.slot_unkeep": "Lepas"
+  "pen.slot_unkeep": "Lepas",
+  "pdfedit.signed": "PDF ini memiliki tanda tangan digital: mengubah katanya membuat tanda tangan tidak berlaku. Sebaiknya simpan sebagai file baru dan simpan aslinya.",
+  "pdfedit.off_page": "Beberapa kata terdorong melewati bawah halaman: kurangi sebelum menyimpan, atau gunakan PDF ke Word.",
+  "pdfedit.many": "Cukup banyak perubahan: untuk perubahan besar, Konversi file → PDF ke Word lebih baik (opsional)."
 }
