@@ -254,10 +254,13 @@ class PdfToDocx {
       if (isLatin || (c >= 48 && c <= 57) || c >= 0xC0 && c != 0xFFFD && !(c >= 0xE000 && c <= 0xF8FF)) good++;
     }
     if (total < 20) return 0;
-    if (bad > total * 0.1 || good < total * 0.6) return 1;
+    if (bad > total * 0.1 || good < total * 0.5) return 1;
+    // Ordinary text is mostly letters and digits (about 95%), and about
+    // two letters in five are vowels; much less: checked by looking.
+    if (good < total * 0.88) return 2;
     if (latin >= 40) {
       final v = vowels / latin;
-      if (v < 0.2 || v > 0.7) return 2;
+      if (v < 0.28 || v > 0.55) return 2;
     }
     return 0;
   }
