@@ -12,6 +12,7 @@ import '../server/transfer_server.dart';
 import '../services/network.dart';
 import '../services/peers.dart';
 import '../services/receive_hub.dart';
+import '../services/update_inbox.dart';
 import 'app_nav.dart';
 import 'device_badge.dart';
 import 'format.dart';
@@ -247,6 +248,8 @@ class Notices {
       ),
     );
     if (go != true) return;
+    // Deleted at the next start (it is installed then).
+    await UpdateInbox.installing(s.settings.dataDir);
     final dir = File(Platform.resolvedExecutable).parent.path;
     try {
       // Installs into this very folder once Keepnear has closed (it closes

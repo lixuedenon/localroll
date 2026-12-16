@@ -2714,5 +2714,8 @@
   "ink.size_fill": "太さ · 塗り",
   "ink.edge": "枠",
   "ink.words": "文字",
-  "ink.words_auto": "枠と同じ"
+  "ink.words_auto": "枠と同じ",
+  "pdfedit.garbled": "このページの文字はファイル内で文字化けしています（文字の対応表がなく、多くは「PDF に印刷」で作られたもの）。直接クリックして直せません。直したい所を枠で囲むと、元の文字を読み取り、直した文字を重ねます。",
+  "pdfedit.garbled_word": "Word に変換（文字認識）",
+  "pdfedit.garbled_word_busy": "文字認識で Word に変換中…"
 }

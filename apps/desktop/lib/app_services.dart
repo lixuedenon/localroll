@@ -40,6 +40,7 @@ import 'services/text_indexer.dart';
 import 'services/tls_identity.dart';
 import 'ui/pdf_thumb.dart';
 import 'services/temp_files.dart';
+import 'services/update_inbox.dart';
 
 /// A paired device came online / went offline.
 class PresenceEvent {
@@ -377,6 +378,7 @@ class AppServices {
     unawaited(s.applySnipKey());
     await StampLibrary.instance.load(s.settings.dataDir);
     await PenSlots.instance.load(s.settings.dataDir, StampLibrary.instance.recent);
+    unawaited(UpdateInbox.tidy(s.settings.dataDir));
     await s.recordings.load();
     s.recordings.watch(s.sender);
     server.hiddenRecording = s.recordings.hiddenFrom;

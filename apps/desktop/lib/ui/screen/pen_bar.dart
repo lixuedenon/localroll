@@ -16,6 +16,7 @@ import '../../services/pen_slots.dart';
 import '../../services/stamp_library.dart';
 import '../../services/win_screen.dart';
 import '../app_nav.dart';
+import '../player/ink_editor.dart';
 import '../player/ink_groups.dart';
 import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
@@ -365,7 +366,15 @@ class _PenToolbarState extends State<PenToolbar> {
 /// Drawing on the screen without recording: LocalRoll shrinks to the
 /// toolbar at the top (kept out of recordings and screenshots).
 class PenSession {
-  PenSession._();
+  PenSession._() {
+    // The helper draws the same icons as Keepnear's toolbars.
+    PenOverlay.iconCodes = {
+      for (final t in EditTool.values) t.name: InkToolbar.icon(t).codePoint,
+      'undo': Icons.undo_rounded.codePoint,
+      'redo': Icons.redo_rounded.codePoint,
+      'clear': Icons.delete_sweep_rounded.codePoint,
+    };
+  }
 
   static final PenSession instance = PenSession._();
 

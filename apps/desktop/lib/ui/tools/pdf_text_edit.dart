@@ -16,6 +16,7 @@ import '../../app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../services/annotations.dart';
 import '../../services/file_tools.dart';
+import '../../services/pdf_docx.dart';
 import '../../services/pdf_fonts.dart';
 import '../../services/pdf_open.dart';
 import '../../services/tool_outputs.dart';
@@ -24,6 +25,7 @@ import '../light_look.dart';
 import '../lr_dialog.dart';
 import '../player/ink_editor.dart';
 import 'annotate_page.dart';
+import 'office_edit.dart';
 import 'pdf_notes.dart';
 import 'sig_library.dart';
 import 'tools.dart';
@@ -392,6 +394,12 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
   final Map<_Line, Color?> _colors = {};
   final Map<int, List<_Line>> _lines = {};
   final List<_Edit> _edits = [];
+
+  /// Pages whose words cannot be read out of the file (beta.197: fonts
+  /// with no letter table — what is read are the fonts' own numbers):
+  /// their lines are not offered; a box drawn (read from the picture) or
+  /// PDF → Word by text recognition instead.
+  final Map<int, bool> _garbled = {};
 
   _Line? _hover;
   _Line? _editing;
@@ -1099,7 +1107,59 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       _lines[i] = lines;
       _fontChars[i] = chars;
     });
+    if (!_garbled.containsKey(i)) unawaited(_checkWords(page, i, lines));
   }
+
+  /// Whether page [i]'s words can be read (unsure: checked against what
+  /// is seen, by Windows' text recognition).
+  Future<void> _checkWords(PdfPage page, int i, List<_Line> lines) async {
+    _garbled[i] = false;
+    final bad = await PdfToDocx.pageGarbled(page, [for (final l in lines) (l.text, l.box.left, l.box.bottom, l.box.right, l.box.top)]);
+    if (!bad) return;
+    final sample = lines.map((l) => l.text).join(' ');
+    DiagLog.log('tools', 'pdf edit: page ${i + 1} words unreadable (no letter table): ${sample.length > 40 ? sample.substring(0, 40) : sample}');
+    if (!mounted) return;
+    setState(() {
+      _garbled[i] = true;
+      if (_editing?.page == i) _done();
+      _hover = null;
+    });
+  }
+
+  /// PDF → Word by text recognition (the words cannot be read out of the file).
+  Future<void> _wordByOcr() async {
+    final out = toolOutPath(s, _named, '', 'docx');
+    final err = await runBusy(context, tr('pdfedit.garbled_word_busy'), () => pdfToWord(widget.path, out));
+    if (!mounted) return;
+    if (err == null && File(out).existsSync()) await offerEdit(context, s, out, pdf: widget.path);
+  }
+
+  /// Over a page whose words cannot be read: why, and what can be done.
+  Widget _garbledNote() => Positioned(
+        left: 12,
+        right: 12,
+        top: 12,
+        child: Center(
+          child: Material(
+            color: const Color(0xFFFFF7E6),
+            elevation: 2,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.info_outline_rounded, color: Color(0xFFB7791F)),
+                const SizedBox(width: 10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Text(tr('pdfedit.garbled'), style: const TextStyle(color: Color(0xFF5C4210), height: 1.35)),
+                ),
+                const SizedBox(width: 10),
+                FilledButton.tonal(onPressed: () => unawaited(_wordByOcr()), child: Text(tr('pdfedit.garbled_word'))),
+              ]),
+            ),
+          ),
+        ),
+      );
 
   static bool _cjk(int c) => (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFFEF);
 
@@ -1375,6 +1435,14 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
     double right(List<_Line> r) => r.last.box.right;
     double size(List<_Line> r) => r.map((x) => x.size).reduce(math.max);
     double base(List<_Line> r) => r.first.base;
+    // A piece with words just left of it on the same line (a line read in
+    // pieces): never a paragraph's row — no column of line middles.
+    bool midLine(List<_Line> r) => rows.any((x) =>
+        !identical(x, r) &&
+        (base(x) - base(r)).abs() < size(r) * 0.35 &&
+        right(x) <= left(r) + 1 &&
+        left(r) - right(x) < size(r) * 3);
+    if (midLine(rows[i])) return [l];
     List<_Line>? next(List<_Line> r, {required bool up}) {
       List<_Line>? best;
       for (final x in rows) {
@@ -1402,7 +1470,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
 
     final out = <List<_Line>>[rows[i]];
     var cur = rows[i];
-    for (var up = next(cur, up: true); up != null && goesOn(up, cur, indent: true); up = next(cur, up: true)) {
+    for (var up = next(cur, up: true); up != null && !midLine(up) && goesOn(up, cur, indent: true); up = next(cur, up: true)) {
       out.insert(0, up);
       // Indented: the paragraph's first row.
       final indented = left(up) - left(cur) > size(up) * 1.2;
@@ -1410,7 +1478,7 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
       if (indented) break;
     }
     cur = rows[i];
-    for (var down = next(cur, up: false); down != null && goesOn(cur, down, indent: identical(cur, out.first)); down = next(cur, up: false)) {
+    for (var down = next(cur, up: false); down != null && !midLine(down) && goesOn(cur, down, indent: identical(cur, out.first)); down = next(cur, up: false)) {
       // A row indented like a first row starts the next paragraph.
       if (left(down) - left(out.first) > size(down) * 1.2 && out.length > 1) break;
       out.add(down);
@@ -2721,8 +2789,10 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
                 // 改字 where no line can be clicked: draw a box.
                 if (_mode == _Mode.text && _patching == null) Positioned.fill(child: _boxLayer(size)),
                 if (_reading) const Positioned.fill(child: Center(child: CircularProgressIndicator())),
-                // Changing words: every line can be clicked.
-                if (_mode == _Mode.text)
+                if (_mode == _Mode.text && _garbled[_page] == true && _patching == null) _garbledNote(),
+                // Changing words: every line can be clicked (not when the
+                // file's words are unreadable: a box is drawn instead).
+                if (_mode == _Mode.text && _garbled[_page] != true)
                   for (final l in lines)
                     if (!identical(l, _editing) && _editOf(l) == null)
                       Positioned.fromRect(

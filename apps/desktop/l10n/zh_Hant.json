@@ -2714,5 +2714,8 @@
   "ink.size_fill": "粗細 · 填充",
   "ink.edge": "邊框",
   "ink.words": "文字",
-  "ink.words_auto": "跟邊框"
+  "ink.words_auto": "跟邊框",
+  "pdfedit.garbled": "這一頁的字在檔案裡是亂碼（檔案沒有存字的對照表，通常是“列印成 PDF”生成的），不能直接點字修改。可以在要改的地方拖一個框：Keepnear 會認出原字，改好後蓋上去。",
+  "pdfedit.garbled_word": "轉成 Word（文字識別）",
+  "pdfedit.garbled_word_busy": "正在用文字識別轉成 Word…"
 }

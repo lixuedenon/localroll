@@ -22,6 +22,7 @@ import '../services/text_index.dart';
 import '../services/file_tools.dart' show OfficePdf;
 import '../services/transfer_log.dart';
 import '../services/settings.dart';
+import '../services/update_inbox.dart';
 import '../l10n/l10n.dart';
 import 'port_mux.dart';
 
@@ -1926,6 +1927,19 @@ class TransferServer extends ChangeNotifier {
         if (p.trim().isNotEmpty && p != '.' && p != '..') sanitizeFileName(p),
     ];
     if (segs.isEmpty) segs.add(sanitizeFileName(name));
+    // Keepnear's installer from another of this person's PCs: in Keepnear's
+    // own folder, not the library (deleted once installed).
+    if (!inFolder && UpdateInbox.isSetup(segs.last) && settings.peers.containsKey(device.id)) {
+      final dest = await UpdateInbox.place(settings.dataDir, segs.last);
+      await _renameRetry(part, dest);
+      _doneFiles[_hubKey(device, offer)] = dest;
+      final len = await File(dest).length();
+      hub.progress(t, len);
+      t.savedPath = dest;
+      hub.setState(t, TransferState.saved);
+      DiagLog.log('receive', 'installer from ${device.name} kept for installing: $dest');
+      return _json(req.response, 200, CompleteResponse(saved: true, path: segs.last).toJson());
+    }
     final root = '${library.rootPath}$sep${await _folderName(document: document)}';
     final folder = [root, ...segs.take(segs.length - 1)].join(sep);
     await Directory(folder).create(recursive: true);

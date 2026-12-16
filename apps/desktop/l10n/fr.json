@@ -2714,5 +2714,8 @@
   "ink.size_fill": "Épaisseur · remplissage",
   "ink.edge": "Bord",
   "ink.words": "Texte",
-  "ink.words_auto": "Comme le bord"
+  "ink.words_auto": "Comme le bord",
+  "pdfedit.garbled": "Les mots de cette page sont illisibles dans le fichier (pas de table des lettres — souvent « Imprimer en PDF »). On ne peut pas cliquer dessus pour les changer. Tracez un cadre à l’endroit voulu : Keepnear lit les mots et pose les nouveaux par-dessus.",
+  "pdfedit.garbled_word": "Vers Word (reconnaissance)",
+  "pdfedit.garbled_word_busy": "Word par reconnaissance de texte…"
 }

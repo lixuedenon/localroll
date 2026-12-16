@@ -33,7 +33,10 @@ List<OfficeApp> pdfWordApps(Set<OfficeApp> have) {
 }
 
 Future<String?> pdfToWord(String pdf, String out, {bool Function()? stop}) async {
-  for (final app in pdfWordApps(await OfficeEngines.installed())) {
+  // Words the file cannot give (no letter table): Word would write
+  // nonsense too — Keepnear reads them from pictures of the pages.
+  final unreadable = await PdfToDocx.garbled(pdf);
+  for (final app in unreadable ? const <OfficeApp>[] : pdfWordApps(await OfficeEngines.installed())) {
     final e = await OfficeEngines.runOnly(app, 'wordDocx', pdf, out);
     if (stop?.call() ?? false) return 'cancelled';
     if (e == null && File(out).existsSync()) {

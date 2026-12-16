@@ -2714,5 +2714,8 @@
   "ink.size_fill": "Grosor · relleno",
   "ink.edge": "Borde",
   "ink.words": "Texto",
-  "ink.words_auto": "Como el borde"
+  "ink.words_auto": "Como el borde",
+  "pdfedit.garbled": "Las palabras de esta página están desordenadas en el archivo (sin tabla de letras; suele venir de «Imprimir a PDF»). No se pueden cambiar con un clic. Dibuja un recuadro donde quieras cambiar: Keepnear lee las palabras y pone las nuevas encima.",
+  "pdfedit.garbled_word": "A Word (reconocimiento)",
+  "pdfedit.garbled_word_busy": "Creando Word con reconocimiento de texto…"
 }

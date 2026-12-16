@@ -58,6 +58,7 @@
 #include <windows.h>
 #include <d2d1.h>
 #include <dwrite.h>
+#include <dwrite_3.h>
 #include <wincrypt.h>
 #include <wincodec.h>
 
@@ -2448,11 +2449,15 @@ enum QLabel {
   L_size, L_fillHead, L_deleted, L_swDraw, L_swOperate, L_noteHint,
   L_holdMore, L_noteAll, L_keep, L_unkeep,
   L_edge, L_words, L_wordsAuto,
+  L_smallBar, L_flat, L_upright,
   L_count
 };
 
 enum QKind { qTool, qBubble, qColor, qLevel, qFill, qAct, qToggle, qPick, qMoreStamps, qWordInk };
-enum QToggle { tFade, tAutoReturn, tPerWindow, tBlack, tNoteAll };
+enum QToggle { tFade, tAutoReturn, tPerWindow, tBlack, tNoteAll, tSmallBar, tFlat, tUpright };
+// The toolbar's shape, from the panel its fold arrow opens (beta.197).
+bool barUpright();
+void barShape(int t);
 enum QAct { aUndo, aRedo, aClear, aBoard, aShot, aStamp, aCandle, aOperate, aEdit, aCopy, aFront, aDelete };
 
 struct QItem {
@@ -2640,6 +2645,17 @@ void layoutQuick() {
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
     if (bub) words();
+  } else if (g_qMode == 6) {
+    // The fold arrow: small, flat or upright.
+    for (int t : {tSmallBar, tFlat, tUpright}) {
+      QItem it;
+      it.kind = qToggle;
+      it.arg = t;
+      it.label = t == tSmallBar ? L_smallBar : t == tFlat ? L_flat : L_upright;
+      it.r = D2D1::RectF(pad, y, pad + 200, y + 30);
+      g_qItems.push_back(it);
+      y += 32;
+    }
   } else if (g_qMode == 2) {
     for (int t : {tFade, tAutoReturn, tPerWindow, tBlack}) {
       QItem it;
@@ -2725,7 +2741,7 @@ void layoutQuick() {
   for (const auto& it : g_qItems) right = std::max(right, it.r.right);
   g_qW = g_qMode == 0 || g_qMode == 3 ? pad * 2 + 9 * cell + 8 * gap : std::max(right + pad, 150.0f);
   g_qStatus = y;
-  g_qH = g_qMode == 2 ? y + pad - 2 : y + 22 + pad - 4;
+  g_qH = g_qMode == 2 || g_qMode == 6 ? y + pad - 2 : y + 22 + pad - 4;
 }
 
 bool qLit(const QItem& it) {
@@ -2749,6 +2765,8 @@ bool qLit(const QItem& it) {
     case qAct:
       return it.arg == aBoard && g_board != 0;
     case qToggle:
+      if (it.arg == tSmallBar) return false;
+      if (it.arg == tFlat || it.arg == tUpright) return (it.arg == tUpright) == barUpright();
       return it.arg == tNoteAll ? g_noteAll : it.arg == tFade ? g_fade : it.arg == tAutoReturn ? g_autoReturn : it.arg == tPerWindow ? g_perWindow : g_board == 2;
     case qPick:
       return g_qMode == 4 && slotLit(it.id);
@@ -2787,7 +2805,90 @@ void qWord(const wchar_t* t, D2D1_RECT_F r, ID2D1Brush* br, float size, bool bol
 }
 
 // One item's picture, in its cell (pixels).
+// ---- icons as Keepnear draws them (beta.197): Keepnear's own icon font
+// (its file and each icon's letter are sent: "iconfont", "iconmap"), so
+// the pen's toolbar and panels look like the file editor's. Not loaded
+// (an old Windows): the drawn icons below.
+Com<IDWriteFontCollection1> g_iconFonts;
+std::wstring g_iconFamily;
+std::map<std::string, UINT32> g_iconCodes;
+
+void loadIconFont(const std::wstring& path) {
+  g_iconFonts.reset();
+  g_iconFamily.clear();
+  Com<IDWriteFactory5> f5;
+  if (!g_dw || FAILED(g_dw->QueryInterface(__uuidof(IDWriteFactory5), reinterpret_cast<void**>(f5.put()))) || !f5) return;
+  Com<IDWriteFontSetBuilder1> b;
+  Com<IDWriteFontFile> file;
+  Com<IDWriteFontSet> set;
+  if (FAILED(f5->CreateFontSetBuilder(b.put())) || !b) return;
+  if (FAILED(f5->CreateFontFileReference(path.c_str(), nullptr, file.put())) || !file) return;
+  if (FAILED(b->AddFontFile(file.p)) || FAILED(b->CreateFontSet(set.put())) || !set) return;
+  if (FAILED(f5->CreateFontCollectionFromFontSet(set.p, g_iconFonts.put())) || !g_iconFonts) return;
+  Com<IDWriteFontFamily> fam;
+  Com<IDWriteLocalizedStrings> names;
+  if (g_iconFonts->GetFontFamilyCount() == 0 || FAILED(g_iconFonts->GetFontFamily(0, fam.put())) || !fam ||
+      FAILED(fam->GetFamilyNames(names.put())) || !names) {
+    g_iconFonts.reset();
+    return;
+  }
+  UINT32 len = 0;
+  names->GetStringLength(0, &len);
+  std::wstring n(len + 1, L'\0');
+  names->GetString(0, n.data(), len + 1);
+  n.resize(len);
+  g_iconFamily = n;
+  logLine("icon font: " + utf8(n));
+}
+
+// "pen=e3c9,undo=e166,…"
+void setIconCodes(const std::string& arg) {
+  g_iconCodes.clear();
+  size_t at = 0;
+  while (at < arg.size()) {
+    size_t end = arg.find(',', at);
+    if (end == std::string::npos) end = arg.size();
+    const std::string one = arg.substr(at, end - at);
+    const size_t eq = one.find('=');
+    if (eq != std::string::npos) g_iconCodes[one.substr(0, eq)] = static_cast<UINT32>(std::strtoul(one.substr(eq + 1).c_str(), nullptr, 16));
+    at = end + 1;
+  }
+}
+
+// [key]'s icon from Keepnear's font, if there is one.
+bool fontIcon(const std::string& key, D2D1_RECT_F r, ID2D1Brush* ink) {
+  if (!g_iconFonts || g_iconFamily.empty() || !g_drawRt) return false;
+  const auto f = g_iconCodes.find(key);
+  if (f == g_iconCodes.end() || !f->second) return false;
+  const float size = std::min(r.right - r.left, r.bottom - r.top) * 0.62f;
+  Com<IDWriteTextFormat> fmt;
+  if (FAILED(g_dw->CreateTextFormat(g_iconFamily.c_str(), g_iconFonts.p, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                                    DWRITE_FONT_STRETCH_NORMAL, size, L"", fmt.put())) || !fmt) {
+    return false;
+  }
+  fmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+  fmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+  // One letter (above U+FFFF: two halves).
+  std::wstring g;
+  const UINT32 c = f->second;
+  if (c > 0xFFFF) {
+    g += static_cast<wchar_t>(0xD800 + ((c - 0x10000) >> 10));
+    g += static_cast<wchar_t>(0xDC00 + ((c - 0x10000) & 0x3FF));
+  } else {
+    g += static_cast<wchar_t>(c);
+  }
+  g_drawRt->DrawText(g.c_str(), static_cast<UINT32>(g.size()), fmt.p, r, ink, D2D1_DRAW_TEXT_OPTIONS_NO_SNAP);
+  return true;
+}
+
 void qIcon(const QItem& it, D2D1_RECT_F r, ID2D1SolidColorBrush* ink, bool lit) {
+  {
+    // Keepnear's own icons first (tools; undo, redo, clear).
+    std::string key;
+    if (it.kind == qTool && it.arg >= 0 && it.arg < kToolCount) key = utf8(kToolNames[it.arg]);
+    if (it.kind == qAct) key = it.arg == aUndo ? "undo" : it.arg == aRedo ? "redo" : it.arg == aClear ? "clear" : it.arg == aCandle ? "candle" : it.arg == aStamp ? "stamp" : "";
+    if (!key.empty() && fontIcon(key, r, ink)) return;
+  }
   const float k = g_qk, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, u = 8 * k;
   auto P = [&](float x, float y) { return D2D1::Point2F(cx + x * u, cy + y * u); };
   Com<ID2D1StrokeStyle> round = roundStroke();
@@ -3558,6 +3659,11 @@ LRESULT CALLBACK quickProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         emit("bar stamps");
         return 0;
       }
+      if (it.kind == qToggle && (it.arg == tSmallBar || it.arg == tFlat || it.arg == tUpright)) {
+        closeQuick();
+        barShape(it.arg);
+        return 0;
+      }
       if (it.kind == qToggle) {
         // Stays open: one change after another.
         quickDo(it);
@@ -3578,6 +3684,7 @@ LRESULT CALLBACK quickProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 bool g_barVert = true;
+bool barUpright() { return g_barVert; }
 
 // Opens a panel: [mode] 0 by the pointer [at] (on a mark there: its own
 // panel); others beside the toolbar's button [anchor].
@@ -4159,17 +4266,37 @@ void openBarFly(int i) {
   }
 }
 
+// Small, flat or upright (chosen from the fold arrow's panel).
+void barShape(int t) {
+  if (t == tSmallBar) {
+    g_barSmall = true;
+  } else {
+    g_barSmall = false;
+    g_barVert = t == tUpright;
+  }
+  RECT r;
+  GetWindowRect(g_bar, &r);
+  placeBar(r.left, r.top);
+  tellBarPlace();
+  InvalidateRect(g_bar, nullptr, FALSE);
+}
+
 void barClick(int i, POINT screen) {
   const BarItem it = g_barItems[i];
   switch (it.kind) {
     case bFold:
-      g_barSmall = !g_barSmall;
-      {
+      if (g_barSmall) {
+        // The small round button: the toolbar back as it was.
+        g_barSmall = false;
         RECT r;
         GetWindowRect(g_bar, &r);
         placeBar(r.left, r.top);
+        tellBarPlace();
+      } else {
+        // Small, flat or upright: a short list.
+        const RECT r = barItemScreen(i);
+        openQuickPanel(6, POINT{r.left, r.top}, &r);
       }
-      tellBarPlace();
       break;
     case bMode:
       setMode(it.arg != 0);
@@ -4757,6 +4884,12 @@ void command(const std::string& line) {
       render();
       emitState();
     }
+  } else if (cmd == "iconfont") {
+    loadIconFont(wide(arg));
+    if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
+  } else if (cmd == "iconmap") {
+    setIconCodes(arg);
+    if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
   } else if (cmd == "words") {
     // A bubble's words: their own colour (0: as its edge); the chosen
     // bubble too.

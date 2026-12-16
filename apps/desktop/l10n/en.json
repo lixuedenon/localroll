@@ -2714,5 +2714,8 @@
   "ink.size_fill": "Size · fill",
   "ink.edge": "Edge",
   "ink.words": "Words",
-  "ink.words_auto": "As edge"
+  "ink.words_auto": "As edge",
+  "pdfedit.garbled": "This page's words are scrambled in the file (it has no letter table — usually made by “print to PDF”), so they can't be clicked and changed. Drag a box where you want to change: Keepnear reads the words and puts your new ones over them.",
+  "pdfedit.garbled_word": "To Word (text recognition)",
+  "pdfedit.garbled_word_busy": "Making a Word file by text recognition…"
 }

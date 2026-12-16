@@ -2714,5 +2714,8 @@
   "ink.size_fill": "Stärke · Füllung",
   "ink.edge": "Rand",
   "ink.words": "Text",
-  "ink.words_auto": "Wie Rand"
+  "ink.words_auto": "Wie Rand",
+  "pdfedit.garbled": "Die Wörter dieser Seite sind in der Datei unlesbar (keine Zeichentabelle – meist durch „Als PDF drucken“). Sie lassen sich nicht direkt anklicken und ändern. Ziehen Sie einen Rahmen um die Stelle: Keepnear liest die Wörter und legt Ihre neuen darüber.",
+  "pdfedit.garbled_word": "In Word (Texterkennung)",
+  "pdfedit.garbled_word_busy": "Word-Datei per Texterkennung…"
 }

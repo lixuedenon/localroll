@@ -2714,5 +2714,8 @@
   "ink.size_fill": "Độ dày · tô",
   "ink.edge": "Viền",
   "ink.words": "Chữ",
-  "ink.words_auto": "Theo viền"
+  "ink.words_auto": "Theo viền",
+  "pdfedit.garbled": "Chữ trên trang này trong tệp bị lỗi (không có bảng chữ — thường do “In ra PDF”), nên không bấm vào sửa được. Hãy kéo một khung ở chỗ muốn sửa: Keepnear đọc chữ cũ và đặt chữ mới lên trên.",
+  "pdfedit.garbled_word": "Sang Word (nhận dạng chữ)",
+  "pdfedit.garbled_word_busy": "Đang tạo Word bằng nhận dạng chữ…"
 }

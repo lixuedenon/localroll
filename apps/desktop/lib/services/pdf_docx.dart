@@ -53,7 +53,10 @@ class PdfToDocx {
           }
         }
         final ml = marginL ?? 72, mr = marginR ?? 72;
-        if (lines.isEmpty) {
+        // Words that cannot be read out of the file: read from a picture.
+        final unreadable = lines.isNotEmpty && await pageGarbled(page, [for (final l in lines) (l.text, l.left, l.bottom, l.right, l.top)]);
+        if (unreadable) DiagLog.log('tools', 'pdf → docx: page ${i + 1} words unreadable, read from its picture');
+        if (lines.isEmpty || unreadable) {
           // A scan: its words, read from a picture of it.
           final text = await _ocrPage(page, tmp.path);
           if (text != null && text.trim().isNotEmpty) {
@@ -230,6 +233,116 @@ class PdfToDocx {
     }
     return paras;
   }
+
+  // ------------------------------------------------- unreadable text
+
+  /// What a page's text says about itself (beta.197): 0 reads as words, 1
+  /// surely not (the PDF has no letter table for its fonts — "printed to
+  /// PDF" with Type 3 fonts: what is read out are the fonts' own numbers),
+  /// 2 unsure (to be checked against what is seen).
+  static int judgeText(String text) {
+    var total = 0, good = 0, bad = 0, latin = 0, vowels = 0;
+    for (final c in text.runes) {
+      if (c <= 32) continue;
+      total++;
+      if (c == 0xFFFD || (c >= 0xE000 && c <= 0xF8FF) || c < 32) bad++;
+      final isLatin = (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+      if (isLatin) {
+        latin++;
+        if ('aeiouyAEIOUY'.codeUnits.contains(c)) vowels++;
+      }
+      if (isLatin || (c >= 48 && c <= 57) || c >= 0xC0 && c != 0xFFFD && !(c >= 0xE000 && c <= 0xF8FF)) good++;
+    }
+    if (total < 20) return 0;
+    if (bad > total * 0.1 || good < total * 0.6) return 1;
+    if (latin >= 40) {
+      final v = vowels / latin;
+      if (v < 0.2 || v > 0.7) return 2;
+    }
+    return 0;
+  }
+
+  /// How alike two texts are (letters and digits, pairs in common; 0–1).
+  static double similar(String a, String b) {
+    List<String> pairs(String s) {
+      final t = s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+      return [for (var i = 0; i + 1 < t.length; i++) t.substring(i, i + 2)];
+    }
+
+    final x = pairs(a), y = pairs(b);
+    if (x.isEmpty || y.isEmpty) return 0;
+    final left = <String, int>{};
+    for (final p in y) {
+      left[p] = (left[p] ?? 0) + 1;
+    }
+    var same = 0;
+    for (final p in x) {
+      final n = left[p] ?? 0;
+      if (n > 0) {
+        same++;
+        left[p] = n - 1;
+      }
+    }
+    return 2 * same / (x.length + y.length);
+  }
+
+  /// The page's words cannot be read out of it ([lines]: text and box l b
+  /// r t in PDF points). Unsure ones: the longest lines read by Windows'
+  /// text recognition from a picture and compared.
+  static Future<bool> pageGarbled(PdfPage page, List<(String, double, double, double, double)> lines) async {
+    final j = judgeText(lines.map((l) => l.$1).join(' '));
+    if (j != 2) return j == 1;
+    final long = [...lines]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
+    final tmp = await Directory.systemTemp.createTemp('lr_garble');
+    try {
+      var checked = 0, unlike = 0;
+      for (final (text, l, b, r, t) in long.take(2)) {
+        if (text.trim().length < 8) continue;
+        final png = await _picture(page, l - 2, b - 2, r + 2, t + 2, dpi: 220);
+        if (png == null) continue;
+        final f = File('${tmp.path}${Platform.pathSeparator}l$checked.png');
+        await f.writeAsBytes(png, flush: true);
+        final seen = (await _ocr.read(f.path))?.trim() ?? '';
+        if (seen.length < 5) continue;
+        checked++;
+        if (similar(seen, text) < 0.35) unlike++;
+      }
+      return checked > 0 && unlike == checked;
+    } catch (e) {
+      DiagLog.log('tools', 'pdf text check: $e');
+      return false;
+    } finally {
+      try {
+        await tmp.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
+  /// Any of the first pages of [pdf] has unreadable words (Word would turn
+  /// them into nonsense too: read from pictures instead).
+  static Future<bool> garbled(String pdf, {int pages = 3}) async {
+    PdfDocument? doc;
+    try {
+      doc = await openPdfLoose(pdf);
+      for (var i = 0; i < doc.pages.length && i < pages; i++) {
+        final ls = await _lines(doc.pages[i], const []);
+        if (await pageGarbled(doc.pages[i], [for (final l in ls) (l.text, l.left, l.bottom, l.right, l.top)])) {
+          DiagLog.log('tools', 'pdf words unreadable (page ${i + 1}): ${_sample(ls.map((l) => l.text).join(' '))}');
+          return true;
+        }
+      }
+    } catch (e) {
+      DiagLog.log('tools', 'pdf text check: $e');
+    } finally {
+      try {
+        await doc?.dispose();
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  /// A short piece of text for the log.
+  static String _sample(String s) => s.length > 40 ? s.substring(0, 40) : s;
 
   static Future<String?> _ocrPage(PdfPage page, String tmp) async {
     final png = await _picture(page, 0, 0, page.width.toDouble(), page.height.toDouble(), dpi: 200);

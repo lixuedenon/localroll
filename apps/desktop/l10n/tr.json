@@ -2714,5 +2714,8 @@
   "ink.size_fill": "Kalınlık · dolgu",
   "ink.edge": "Kenar",
   "ink.words": "Yazı",
-  "ink.words_auto": "Kenar gibi"
+  "ink.words_auto": "Kenar gibi",
+  "pdfedit.garbled": "Bu sayfanın sözcükleri dosyada bozuk (harf tablosu yok — genelde “PDF olarak yazdır” ile). Tıklayıp değiştirilemez. Değiştirmek istediğiniz yere bir çerçeve çizin: Keepnear sözcükleri okur ve yenilerini üstüne koyar.",
+  "pdfedit.garbled_word": "Word'e (metin tanıma)",
+  "pdfedit.garbled_word_busy": "Metin tanımayla Word yapılıyor…"
 }

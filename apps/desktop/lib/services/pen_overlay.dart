@@ -134,6 +134,10 @@ class PenOverlay extends ChangeNotifier implements PenControls {
   void sendFaces(List<String> faces) => _send('faces ${faces.join('\t')}');
 
   /// The right-click panel's names, in the helper's order (L_ numbers).
+  /// Tool names (and undo, redo, clear) → their letter in Keepnear's icon
+  /// font (set by the pen's toolbar code).
+  static Map<String, int> iconCodes = {};
+
   static List<String> _labels() => [
         tr('ink.tool_pen'), tr('ink.tool_marker'), tr('ink.tool_line'), tr('ink.tool_arrow'), tr('ink.tool_arrow2'), tr('ink.tool_text'),
         tr('ink.tool_number'), tr('ink.tool_check'), tr('ink.tool_cross'), tr('ink.tool_rect'), tr('ink.tool_ellipse'),
@@ -151,6 +155,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('ink.quick_size'), tr('ink.fill'), tr('ink.deleted'), tr('pen.mode_draw'), tr('pen.sw_operate'), tr('pen.note_hint'),
         tr('pen.hold_more'), tr('pen.note_all'), tr('pen.slot_keep'), tr('pen.slot_unkeep'),
         tr('ink.edge'), tr('ink.words'), tr('ink.words_auto'),
+        tr('panel.small'), tr('panel.flat'), tr('panel.upright'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
@@ -206,6 +211,16 @@ class PenOverlay extends ChangeNotifier implements PenControls {
       _send('fill $fill');
       _send('bubble $bubble');
       _send('labels ${[for (final l in _labels()) l.replaceAll('\t', ' ').replaceAll('\n', ' ')].join('\t')}');
+      // Keepnear's own icons (its icon font and each icon's letter): the
+      // pen's toolbar looks like the file editor's (beta.197).
+      if (iconCodes.isNotEmpty) {
+        final font = [File(Platform.resolvedExecutable).parent.path, 'data', 'flutter_assets', 'fonts', 'MaterialIcons-Regular.otf']
+            .join(Platform.pathSeparator);
+        if (File(font).existsSync()) {
+          _send('iconfont $font');
+          _send('iconmap ${[for (final e in iconCodes.entries) '${e.key}=${e.value.toRadixString(16)}'].join(',')}');
+        }
+      }
       // The helper checks Keepnear answers (else it lets go of the mouse).
       watch([(WinScreen.ownWindow(), 5000)]);
       _beat?.cancel();
