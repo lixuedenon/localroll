@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "إلى Word (التعرف على النص)",
   "pdfedit.garbled_word_busy": "جارٍ إنشاء Word بالتعرف على النص…",
   "ink.tool_delete": "حذف",
-  "ink.clear_ask": "مسح كل العلامات في هذه الصفحة؟ يمكن التراجع."
+  "ink.clear_ask": "مسح كل العلامات في هذه الصفحة؟ يمكن التراجع.",
+  "ink.tool_square": "مربع",
+  "ink.tool_circle": "دائرة",
+  "ink.tool_triangle": "مثلث",
+  "ink.tool_diamond": "معيّن",
+  "ink.tool_star": "نجمة",
+  "screen.mouse": "إظهار الماوس في الفيديو",
+  "screen.mouse_tip": "عند الإيقاف: لا مؤشر ولا دوائر نقر في الفيديو",
+  "update.old_cleared": "نُقل {n} من برامج التثبيت القديمة من أجهزتك إلى المحذوفة مؤخرًا"
 }

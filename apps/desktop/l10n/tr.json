@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Word'e (metin tanıma)",
   "pdfedit.garbled_word_busy": "Metin tanımayla Word yapılıyor…",
   "ink.tool_delete": "Sil",
-  "ink.clear_ask": "Bu sayfadaki tüm işaretler silinsin mi? Geri alınabilir."
+  "ink.clear_ask": "Bu sayfadaki tüm işaretler silinsin mi? Geri alınabilir.",
+  "ink.tool_square": "Kare",
+  "ink.tool_circle": "Daire",
+  "ink.tool_triangle": "Üçgen",
+  "ink.tool_diamond": "Eşkenar dörtgen",
+  "ink.tool_star": "Yıldız",
+  "screen.mouse": "Videoda fareyi göster",
+  "screen.mouse_tip": "Kapalı: videoda işaretçi ve tıklama halkası yok",
+  "update.old_cleared": "PC'lerinizden gelen {n} eski yükleyici Son silinenlere taşındı"
 }

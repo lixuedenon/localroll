@@ -62,7 +62,7 @@ class InkGroups {
     ['select'],
     ['pen', 'marker'],
     ['line', 'arrow', 'arrow2'],
-    ['rect', 'ellipse'],
+    ['rect', 'ellipse', 'square', 'circle', 'triangle', 'diamond', 'star'],
     ['bubble0', 'bubble1', 'bubble2', 'bubble3', 'bubble4'],
     ['text'],
     ['check', 'cross', 'number'],

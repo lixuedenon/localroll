@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "轉成 Word（文字識別）",
   "pdfedit.garbled_word_busy": "正在用文字識別轉成 Word…",
   "ink.tool_delete": "刪除",
-  "ink.clear_ask": "清除這一頁上的全部標註嗎？可以撤銷。"
+  "ink.clear_ask": "清除這一頁上的全部標註嗎？可以撤銷。",
+  "ink.tool_square": "正方形",
+  "ink.tool_circle": "正圓",
+  "ink.tool_triangle": "三角形",
+  "ink.tool_diamond": "菱形",
+  "ink.tool_star": "五角星",
+  "screen.mouse": "錄製時顯示滑鼠",
+  "screen.mouse_tip": "關掉後影片裡沒有滑鼠箭頭，也不顯示點選的圓圈",
+  "update.old_cleared": "已把配對電腦以前發來的 {n} 個安裝包移到「最近刪除」"
 }

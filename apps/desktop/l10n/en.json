@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "To Word (text recognition)",
   "pdfedit.garbled_word_busy": "Making a Word file by text recognition…",
   "ink.tool_delete": "Delete",
-  "ink.clear_ask": "Clear all marks on this page? You can undo it."
+  "ink.clear_ask": "Clear all marks on this page? You can undo it.",
+  "ink.tool_square": "Square",
+  "ink.tool_circle": "Circle",
+  "ink.tool_triangle": "Triangle",
+  "ink.tool_diamond": "Diamond",
+  "ink.tool_star": "Star",
+  "screen.mouse": "Show the mouse in the video",
+  "screen.mouse_tip": "Off: no pointer in the video, and no click rings",
+  "update.old_cleared": "Moved {n} old installer(s) sent by your PCs to Recently deleted"
 }

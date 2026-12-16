@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "转成 Word（文字识别）",
   "pdfedit.garbled_word_busy": "正在用文字识别转成 Word…",
   "ink.tool_delete": "删除",
-  "ink.clear_ask": "清除这一页上的全部标注吗？可以撤销。"
+  "ink.clear_ask": "清除这一页上的全部标注吗？可以撤销。",
+  "ink.tool_square": "正方形",
+  "ink.tool_circle": "正圆",
+  "ink.tool_triangle": "三角形",
+  "ink.tool_diamond": "菱形",
+  "ink.tool_star": "五角星",
+  "screen.mouse": "录制时显示鼠标",
+  "screen.mouse_tip": "关掉后视频里没有鼠标箭头，也不显示点击的圆圈",
+  "update.old_cleared": "已把配对电脑以前发来的 {n} 个安装包移到「最近删除」"
 }

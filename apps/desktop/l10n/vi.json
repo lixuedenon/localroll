@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Sang Word (nhận dạng chữ)",
   "pdfedit.garbled_word_busy": "Đang tạo Word bằng nhận dạng chữ…",
   "ink.tool_delete": "Xóa",
-  "ink.clear_ask": "Xóa mọi đánh dấu trên trang này? Có thể hoàn tác."
+  "ink.clear_ask": "Xóa mọi đánh dấu trên trang này? Có thể hoàn tác.",
+  "ink.tool_square": "Hình vuông",
+  "ink.tool_circle": "Hình tròn",
+  "ink.tool_triangle": "Tam giác",
+  "ink.tool_diamond": "Hình thoi",
+  "ink.tool_star": "Ngôi sao",
+  "screen.mouse": "Hiện chuột trong video",
+  "screen.mouse_tip": "Tắt: video không có con trỏ và vòng nhấp",
+  "update.old_cleared": "Đã chuyển {n} bộ cài cũ do máy tính của bạn gửi vào Đã xóa gần đây"
 }

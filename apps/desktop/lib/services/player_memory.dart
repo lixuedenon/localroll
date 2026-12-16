@@ -84,6 +84,14 @@ class PlayerMemory extends ChangeNotifier {
   double screenMicVol = 1, screenSysVol = 1;
   bool screenDuck = true;
 
+  /// The mouse pointer in screen recordings (and their click rings).
+  bool screenMouse = true;
+
+  void setScreenMouse(bool on) {
+    screenMouse = on;
+    _save();
+  }
+
   /// The camera bubble: which camera (its name), on, round (else a rounded
   /// square), size (0 small, 1 medium, 2 large), mirrored.
   String? camera;
@@ -164,6 +172,7 @@ class PlayerMemory extends ChangeNotifier {
       screenMicVol = ((j['screenMicVol'] as num?)?.toDouble() ?? 1).clamp(0.0, 2.0);
       screenSysVol = ((j['screenSysVol'] as num?)?.toDouble() ?? 1).clamp(0.0, 2.0);
       screenDuck = j['screenDuck'] != false;
+      screenMouse = j['screenMouse'] != false;
       camera = j['camera'] as String?;
       cameraOn = j['cameraOn'] == true;
       cameraRound = j['cameraRound'] != false;
@@ -382,6 +391,7 @@ class PlayerMemory extends ChangeNotifier {
         'screenMicVol': screenMicVol,
         'screenSysVol': screenSysVol,
         'screenDuck': screenDuck,
+        'screenMouse': screenMouse,
         'camera': ?camera,
         'cameraOn': cameraOn,
         'cameraRound': cameraRound,

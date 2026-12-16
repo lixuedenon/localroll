@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Word に変換（文字認識）",
   "pdfedit.garbled_word_busy": "文字認識で Word に変換中…",
   "ink.tool_delete": "削除",
-  "ink.clear_ask": "このページの注釈をすべて消去しますか？元に戻せます。"
+  "ink.clear_ask": "このページの注釈をすべて消去しますか？元に戻せます。",
+  "ink.tool_square": "正方形",
+  "ink.tool_circle": "正円",
+  "ink.tool_triangle": "三角形",
+  "ink.tool_diamond": "ひし形",
+  "ink.tool_star": "星",
+  "screen.mouse": "録画にマウスを表示",
+  "screen.mouse_tip": "オフ：動画にポインターもクリックの輪も出ません",
+  "update.old_cleared": "ペアの PC から届いた古いインストーラー {n} 個を「最近削除」へ移しました"
 }

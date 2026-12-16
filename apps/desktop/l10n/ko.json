@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Word로 변환(문자 인식)",
   "pdfedit.garbled_word_busy": "문자 인식으로 Word 만드는 중…",
   "ink.tool_delete": "삭제",
-  "ink.clear_ask": "이 페이지의 표시를 모두 지울까요? 실행 취소할 수 있습니다."
+  "ink.clear_ask": "이 페이지의 표시를 모두 지울까요? 실행 취소할 수 있습니다.",
+  "ink.tool_square": "정사각형",
+  "ink.tool_circle": "원",
+  "ink.tool_triangle": "삼각형",
+  "ink.tool_diamond": "마름모",
+  "ink.tool_star": "별",
+  "screen.mouse": "녹화에 마우스 표시",
+  "screen.mouse_tip": "끄면 영상에 포인터와 클릭 원이 나오지 않습니다",
+  "update.old_cleared": "연결된 PC가 보낸 오래된 설치 파일 {n}개를 최근 삭제로 옮겼습니다"
 }

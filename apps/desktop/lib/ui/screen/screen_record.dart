@@ -63,7 +63,11 @@ class ScreenSetup {
     this.micVol = 1,
     this.sysVol = 1,
     this.duck = true,
+    this.mouse = true,
   });
+
+  /// The mouse pointer in the video (off: no pointer and no click rings).
+  final bool mouse;
 
   /// Also the sound the PC plays; how loud the voice / the PC (1 = as it
   /// is); the PC's sound lowered while speaking.
@@ -194,12 +198,12 @@ class _Capture {
   DateTime? _at;
   final StringBuffer _err = StringBuffer();
 
-  Future<bool> start(String exe, Rect area, int fps, String enc, File out) async {
+  Future<bool> start(String exe, Rect area, int fps, String enc, File out, {bool mouse = true}) async {
     final k = await _Gdi.scale(exe);
     final w = area.width.round() ~/ 2 * 2, h = area.height.round() ~/ 2 * 2;
     final p = _p = await ChildProcs.start(exe, [
       '-hide_banner', '-loglevel', 'error', '-y',
-      ..._Gdi.input(area, k, fps: fps),
+      ..._Gdi.input(area, k, fps: fps, mouse: mouse),
       // Back to real pixels when gdigrab saw others.
       '-vf', [if (k != 1) 'scale=$w:$h', 'format=nv12'].join(','),
       ...H264Encoders.args(enc, high: true, width: w, height: h, fps: fps.toDouble()),
@@ -410,7 +414,7 @@ class ScreenRecorder extends ChangeNotifier {
     final m = s.player;
     final scr = screens[m.screenIndex.clamp(0, screens.length - 1)];
     // The keys are quick: no waiting for "Start".
-    if (await begin(ScreenSetup(mode: ScreenMode.screen, screen: scr, fps: m.screenFps, mic: m.screenMic ? m.mic : null))) await go();
+    if (await begin(ScreenSetup(mode: ScreenMode.screen, screen: scr, fps: m.screenFps, mic: m.screenMic ? m.mic : null, mouse: m.screenMouse))) await go();
   }
 
   /// Start: LocalRoll shrinks to the bar (kept out of the video), 3-2-1,
@@ -537,7 +541,7 @@ class ScreenRecorder extends ChangeNotifier {
       _apart = true;
       o.capture(false);
     }
-    final filming = _cap.start(exe, area, su.fps, enc, File('${dir.path}${Platform.pathSeparator}part_0.mkv'));
+    final filming = _cap.start(exe, area, su.fps, enc, File('${dir.path}${Platform.pathSeparator}part_0.mkv'), mouse: su.mouse);
     for (var c = 3; c > 0; c--) {
       countdown = c;
       notifyListeners();
@@ -661,7 +665,8 @@ class ScreenRecorder extends ChangeNotifier {
     if (!pen && ((l && !_left) || (r && !_right))) {
       final at = WinScreen.cursor();
       final own = _floating ? PenOverlay.instance.barRect : WinScreen.ownRect();
-      if (own == null || !own.contains(at)) _clicks.add(_Click(t, at, r && !_right));
+      // No pointer in the video: no click rings either.
+      if ((own == null || !own.contains(at)) && setup!.mouse) _clicks.add(_Click(t, at, r && !_right));
     }
     _left = l;
     _right = r;
@@ -885,7 +890,7 @@ class ScreenRecorder extends ChangeNotifier {
     } else {
       if (exe == null || enc == null) return;
       final idx = _parts.length;
-      final ok = await _cap.start(exe, area, setup!.fps, enc, File('${_dir!.path}${Platform.pathSeparator}part_$idx.mkv'));
+      final ok = await _cap.start(exe, area, setup!.fps, enc, File('${_dir!.path}${Platform.pathSeparator}part_$idx.mkv'), mouse: setup!.mouse);
       if (!ok) {
         _message(tr('screen.failed_start'));
         return;
@@ -1538,6 +1543,7 @@ Future<ScreenSetup?> showScreenSetup(BuildContext context, AppServices s, {Scree
   var withSystem = m.screenSystem && LoopbackRecorder.available;
   var micVol = m.screenMicVol, sysVol = m.screenSysVol;
   var duck = m.screenDuck;
+  var mouse = m.screenMouse;
   final mic = MicRecorder(s.ffmpeg.ffmpeg);
   var micName = m.mic;
   // While choosing, LocalRoll stays over the window brought forward.
@@ -1673,6 +1679,14 @@ Future<ScreenSetup?> showScreenSetup(BuildContext context, AppServices s, {Scree
                   subtitle: Text(tr('screen.duck_tip')),
                 ),
               CameraOptions(memory: m),
+              CheckboxListTile(
+                value: mouse,
+                onChanged: (v) => set(() => mouse = v ?? true),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(tr('screen.mouse')),
+                subtitle: Text(tr('screen.mouse_tip')),
+              ),
               Row(children: [
                 Text(tr('screen.fps'), style: const TextStyle(color: LrColors.muted)),
                 const SizedBox(width: 12),
@@ -1709,6 +1723,7 @@ Future<ScreenSetup?> showScreenSetup(BuildContext context, AppServices s, {Scree
   if (micName != null) m.setMic(micName);
   m.setScreen(mode: mode.name, index: screen.index, fps: fps, mic: withMic);
   m.setScreenSound(system: withSystem, micVol: micVol, sysVol: sysVol, duck: duck);
+  m.setScreenMouse(mouse);
   if (mode == ScreenMode.window && window != null) {
     // Where it is now; the screen it is on.
     final now = WinScreen.windowRect(window!.handle);
@@ -1733,6 +1748,7 @@ Future<ScreenSetup?> showScreenSetup(BuildContext context, AppServices s, {Scree
     micVol: micVol,
     sysVol: sysVol,
     duck: duck,
+    mouse: mouse,
   );
 }
 

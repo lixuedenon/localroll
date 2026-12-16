@@ -5,7 +5,7 @@ import 'dart:ui' show Offset, Rect;
 import 'stamp.dart';
 
 /// What one mark on a picture is.
-enum InkTool { pen, marker, line, arrow, rect, ellipse, text, check, cross, number, stamp, candle, arrow2, bubble }
+enum InkTool { pen, marker, line, arrow, rect, ellipse, text, check, cross, number, stamp, candle, arrow2, bubble, triangle, diamond, star }
 
 /// One mark: a stroke, a shape, a word, a tick… Stored as lines and
 /// points, 0–1 of the picture's width / height, so it fits the picture at

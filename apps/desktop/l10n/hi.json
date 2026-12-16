@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Word में (टेक्स्ट पहचान)",
   "pdfedit.garbled_word_busy": "टेक्स्ट पहचान से Word बना रहे हैं…",
   "ink.tool_delete": "हटाएँ",
-  "ink.clear_ask": "इस पेज के सभी निशान साफ़ करें? पूर्ववत किया जा सकता है।"
+  "ink.clear_ask": "इस पेज के सभी निशान साफ़ करें? पूर्ववत किया जा सकता है।",
+  "ink.tool_square": "वर्ग",
+  "ink.tool_circle": "वृत्त",
+  "ink.tool_triangle": "त्रिभुज",
+  "ink.tool_diamond": "समचतुर्भुज",
+  "ink.tool_star": "तारा",
+  "screen.mouse": "वीडियो में माउस दिखाएँ",
+  "screen.mouse_tip": "बंद: वीडियो में पॉइंटर और क्लिक घेरे नहीं",
+  "update.old_cleared": "आपके PC से आए {n} पुराने इंस्टॉलर हाल ही में हटाए गए में भेजे गए"
 }

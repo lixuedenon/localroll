@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "เป็น Word (รู้จำข้อความ)",
   "pdfedit.garbled_word_busy": "กำลังทำ Word ด้วยการรู้จำข้อความ…",
   "ink.tool_delete": "ลบ",
-  "ink.clear_ask": "ล้างเครื่องหมายทั้งหมดในหน้านี้? เลิกทำได้"
+  "ink.clear_ask": "ล้างเครื่องหมายทั้งหมดในหน้านี้? เลิกทำได้",
+  "ink.tool_square": "สี่เหลี่ยมจัตุรัส",
+  "ink.tool_circle": "วงกลม",
+  "ink.tool_triangle": "สามเหลี่ยม",
+  "ink.tool_diamond": "สี่เหลี่ยมขนมเปียกปูน",
+  "ink.tool_star": "ดาว",
+  "screen.mouse": "แสดงเมาส์ในวิดีโอ",
+  "screen.mouse_tip": "ปิด: ไม่มีตัวชี้และวงคลิกในวิดีโอ",
+  "update.old_cleared": "ย้ายตัวติดตั้งเก่าจากพีซีของคุณ {n} ไฟล์ไปที่ลบล่าสุด"
 }

@@ -14,7 +14,7 @@ import 'ink_paint.dart';
 import 'ink_quick.dart';
 
 /// What the next press on the picture does.
-enum EditTool { pen, marker, line, arrow, arrow2, rect, ellipse, bubble, text, check, cross, number, stamp, candle, select, eraser }
+enum EditTool { pen, marker, line, arrow, arrow2, rect, ellipse, bubble, text, check, cross, number, stamp, candle, select, eraser, square, circle, triangle, diamond, star }
 
 const List<Color> inkColors = [
   Color(0xFFFF3B30), // red
@@ -77,7 +77,7 @@ class InkEditor extends ChangeNotifier {
   /// The next bubble's look (Bubbles.square … thought).
   int bubbleKind = Bubbles.round;
 
-  static bool fillable(InkMark m) => m.tool == InkTool.rect || m.tool == InkTool.ellipse || m.tool == InkTool.bubble;
+  static bool fillable(InkMark m) => m.tool == InkTool.rect || m.tool == InkTool.ellipse || m.tool == InkTool.bubble || InkGeometry.polyShape(m.tool);
 
   /// The last mark put down (cleared by choosing one, undo, another tool):
   /// a fill picked with nothing chosen goes to it.
@@ -134,7 +134,9 @@ class InkEditor extends ChangeNotifier {
       if (InkGeometry.hits(i, size, px, slop: 6)) return i;
       final q = InkGeometry.untransform(i, size, px);
       final r = Rect.fromPoints(InkGeometry.px(i.points[0], size), InkGeometry.px(i.points[1], size));
-      if (i.tool == InkTool.ellipse) {
+      if (InkGeometry.polyShape(i.tool)) {
+        if (InkGeometry.insidePoly(InkGeometry.polyOf(i.tool, r.topLeft, r.bottomRight), q)) return i;
+      } else if (i.tool == InkTool.ellipse) {
         if (r.width <= 0 || r.height <= 0) continue;
         final d = q - r.center;
         final e = math.pow(d.dx / (r.width / 2), 2) + math.pow(d.dy / (r.height / 2), 2);
@@ -417,6 +419,12 @@ class InkEditor extends ChangeNotifier {
         EditTool.arrow2 => InkTool.arrow2,
         EditTool.rect => InkTool.rect,
         EditTool.ellipse => InkTool.ellipse,
+        // A square is a box, a circle an oval (kept even while drawn).
+        EditTool.square => InkTool.rect,
+        EditTool.circle => InkTool.ellipse,
+        EditTool.triangle => InkTool.triangle,
+        EditTool.diamond => InkTool.diamond,
+        EditTool.star => InkTool.star,
         EditTool.bubble => InkTool.bubble,
         EditTool.text => InkTool.text,
         EditTool.check => InkTool.check,
@@ -449,7 +457,7 @@ class InkEditor extends ChangeNotifier {
       times: [0],
       live: live,
       wallMs: video && !live ? _wallBase + _wall.elapsedMilliseconds : null,
-      fill: t == InkTool.rect || t == InkTool.ellipse || t == InkTool.bubble ? fill : 0,
+      fill: t == InkTool.rect || t == InkTool.ellipse || t == InkTool.bubble || InkGeometry.polyShape(t) ? fill : 0,
       bubble: t == InkTool.bubble ? bubbleKind : 0,
       textColor: t == InkTool.bubble ? wordColor : null,
     );
@@ -574,13 +582,15 @@ class InkEditor extends ChangeNotifier {
       }
     } else {
       var to = at;
-      // Shift: level / upright lines, squares and circles.
-      if (straight) {
+      // Shift: level / upright lines, squares and circles (the square and
+      // circle tools: always). Even on the picture, not in its 0–1 parts.
+      if (straight || tool == EditTool.square || tool == EditTool.circle) {
         final a = d.points.first;
         final v = at - a;
-        if (d.tool == InkTool.rect || d.tool == InkTool.ellipse || d.tool == InkTool.bubble) {
-          final m = math.max(v.dx.abs(), v.dy.abs());
-          to = a + Offset(m * v.dx.sign, m * v.dy.sign);
+        if (d.tool == InkTool.rect || d.tool == InkTool.ellipse || d.tool == InkTool.bubble || InkGeometry.polyShape(d.tool)) {
+          final k = aspect <= 0 ? 1.0 : aspect;
+          final m = math.max(v.dx.abs() * k, v.dy.abs());
+          to = a + Offset(m / k * v.dx.sign, m * v.dy.sign);
         } else {
           final ang = (math.atan2(v.dy, v.dx) / (math.pi / 4)).round() * (math.pi / 4);
           to = a + Offset(math.cos(ang), math.sin(ang)) * v.distance;
@@ -1715,7 +1725,12 @@ class InkToolbar extends StatefulWidget {
         EditTool.arrow => Icons.north_east_rounded,
         EditTool.arrow2 => Icons.swap_horiz_rounded,
         EditTool.rect => Icons.crop_square_rounded,
-        EditTool.ellipse => Icons.circle_outlined,
+        EditTool.ellipse => Icons.egg_outlined,
+        EditTool.square => Icons.square_outlined,
+        EditTool.circle => Icons.circle_outlined,
+        EditTool.triangle => Icons.change_history_rounded,
+        EditTool.diamond => Icons.diamond_outlined,
+        EditTool.star => Icons.star_outline_rounded,
         EditTool.bubble => Icons.chat_bubble_outline_rounded,
         EditTool.text => Icons.text_fields_rounded,
         EditTool.check => Icons.check_rounded,

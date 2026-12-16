@@ -164,6 +164,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('ink.edge'), tr('ink.words'), tr('ink.words_auto'),
         tr('panel.small'), tr('panel.flat'), tr('panel.upright'),
         tr('panel.start'), tr('panel.stop'), tr('panel.pause'), tr('panel.resume'), tr('common.cancel'), tr('ink.clear_ask'),
+        tr('ink.tool_square'), tr('ink.tool_circle'), tr('ink.tool_triangle'), tr('ink.tool_diamond'), tr('ink.tool_star'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.

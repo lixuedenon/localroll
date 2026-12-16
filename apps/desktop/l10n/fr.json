@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Vers Word (reconnaissance)",
   "pdfedit.garbled_word_busy": "Word par reconnaissance de texte…",
   "ink.tool_delete": "Supprimer",
-  "ink.clear_ask": "Effacer toutes les annotations de cette page ? Vous pourrez annuler."
+  "ink.clear_ask": "Effacer toutes les annotations de cette page ? Vous pourrez annuler.",
+  "ink.tool_square": "Carré",
+  "ink.tool_circle": "Cercle",
+  "ink.tool_triangle": "Triangle",
+  "ink.tool_diamond": "Losange",
+  "ink.tool_star": "Étoile",
+  "screen.mouse": "Afficher la souris dans la vidéo",
+  "screen.mouse_tip": "Désactivé : ni pointeur ni cercles de clic dans la vidéo",
+  "update.old_cleared": "{n} ancien(s) installateur(s) envoyé(s) par vos PC déplacé(s) dans Récemment supprimés"
 }

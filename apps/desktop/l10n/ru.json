@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "В Word (распознавание)",
   "pdfedit.garbled_word_busy": "Создаю Word с распознаванием текста…",
   "ink.tool_delete": "Удалить",
-  "ink.clear_ask": "Очистить все пометки на этой странице? Можно отменить."
+  "ink.clear_ask": "Очистить все пометки на этой странице? Можно отменить.",
+  "ink.tool_square": "Квадрат",
+  "ink.tool_circle": "Круг",
+  "ink.tool_triangle": "Треугольник",
+  "ink.tool_diamond": "Ромб",
+  "ink.tool_star": "Звезда",
+  "screen.mouse": "Показывать мышь в видео",
+  "screen.mouse_tip": "Выкл.: в видео нет указателя и кругов от щелчков",
+  "update.old_cleared": "Старые установщики от ваших ПК ({n}) перемещены в «Недавно удалённые»"
 }

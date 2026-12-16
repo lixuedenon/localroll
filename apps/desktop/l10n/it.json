@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "In Word (riconoscimento)",
   "pdfedit.garbled_word_busy": "Creo Word con riconoscimento del testo…",
   "ink.tool_delete": "Elimina",
-  "ink.clear_ask": "Cancellare tutti i segni di questa pagina? Si può annullare."
+  "ink.clear_ask": "Cancellare tutti i segni di questa pagina? Si può annullare.",
+  "ink.tool_square": "Quadrato",
+  "ink.tool_circle": "Cerchio",
+  "ink.tool_triangle": "Triangolo",
+  "ink.tool_diamond": "Rombo",
+  "ink.tool_star": "Stella",
+  "screen.mouse": "Mostra il mouse nel video",
+  "screen.mouse_tip": "Spento: niente puntatore né cerchi dei clic nel video",
+  "update.old_cleared": "{n} vecchi installer inviati dai tuoi PC spostati in Eliminati di recente"
 }

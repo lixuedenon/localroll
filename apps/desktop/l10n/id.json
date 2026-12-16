@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "Ke Word (pengenalan teks)",
   "pdfedit.garbled_word_busy": "Membuat Word dengan pengenalan teks…",
   "ink.tool_delete": "Hapus",
-  "ink.clear_ask": "Hapus semua tanda di halaman ini? Bisa dibatalkan."
+  "ink.clear_ask": "Hapus semua tanda di halaman ini? Bisa dibatalkan.",
+  "ink.tool_square": "Persegi",
+  "ink.tool_circle": "Lingkaran",
+  "ink.tool_triangle": "Segitiga",
+  "ink.tool_diamond": "Belah ketupat",
+  "ink.tool_star": "Bintang",
+  "screen.mouse": "Tampilkan mouse di video",
+  "screen.mouse_tip": "Mati: tanpa penunjuk dan lingkaran klik di video",
+  "update.old_cleared": "{n} penginstal lama dari PC Anda dipindah ke Baru dihapus"
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ScaffoldMessenger, SnackBar, Text;
 import 'package:localroll_core/localroll_core.dart';
 
 import 'l10n/l10n.dart';
@@ -41,6 +42,7 @@ import 'services/tls_identity.dart';
 import 'ui/pdf_thumb.dart';
 import 'services/temp_files.dart';
 import 'services/update_inbox.dart';
+import 'ui/app_nav.dart';
 
 /// A paired device came online / went offline.
 class PresenceEvent {
@@ -379,6 +381,21 @@ class AppServices {
     await StampLibrary.instance.load(s.settings.dataDir);
     await PenSlots.instance.load(s.settings.dataDir, StampLibrary.instance.recent);
     unawaited(UpdateInbox.tidy(s.settings.dataDir));
+    // Installers another of this person's PCs sent before beta.197 (into the
+    // library): into "Recently deleted", said once.
+    unawaited(Future<void>.delayed(const Duration(seconds: 20), () async {
+      final paths = [
+        for (final f in await server.files.list())
+          if (UpdateInbox.isSetup(f.path.split(Platform.pathSeparator).last) && s.settings.peers.containsKey(f.owner?.deviceId)) f.path,
+      ];
+      if (paths.isEmpty) return;
+      await server.trash.putFiles(paths);
+      DiagLog.log('update', 'old installers in the library moved to Recently deleted: ${paths.length}');
+      final ctx = AppNav.instance.navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(tr('update.old_cleared', {'n': paths.length}))));
+      }
+    }));
     await s.recordings.load();
     s.recordings.watch(s.sender);
     server.hiddenRecording = s.recordings.hiddenFrom;

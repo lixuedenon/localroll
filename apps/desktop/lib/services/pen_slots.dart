@@ -111,7 +111,8 @@ class PenSlots extends ChangeNotifier {
 
   /// Ids the groups already hold (not wanted as common slots any more).
   static bool _inGroups(String id) =>
-      const {'select', 'pen', 'marker', 'line', 'arrow', 'arrow2', 'rect', 'ellipse', 'text', 'check', 'cross', 'number', 'eraser'}.contains(id) ||
+      const {'select', 'pen', 'marker', 'line', 'arrow', 'arrow2', 'rect', 'ellipse', 'square', 'circle', 'triangle', 'diamond', 'star', 'text', 'check', 'cross', 'number', 'eraser'}
+          .contains(id) ||
       (id.startsWith('bubble') && id.length == 7);
 
   File? _file;

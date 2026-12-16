@@ -37,6 +37,35 @@ class InkGeometry {
       // One line until a new line is typed (no wrapping of its own).
       )..layout();
 
+  /// Triangle, diamond, star (beta.199): their corners in the box a–z.
+  static bool polyShape(InkTool t) => t == InkTool.triangle || t == InkTool.diamond || t == InkTool.star;
+
+  static List<Offset> polyOf(InkTool t, Offset a, Offset z) {
+    final r = Rect.fromPoints(a, z);
+    switch (t) {
+      case InkTool.triangle:
+        return [r.topCenter, r.bottomRight, r.bottomLeft];
+      case InkTool.diamond:
+        return [r.topCenter, r.centerRight, r.bottomCenter, r.centerLeft];
+      case InkTool.star:
+        return [
+          for (var k = 0; k < 10; k++)
+            Offset(r.center.dx + r.width / 2 * (k.isOdd ? 0.42 : 1) * math.cos(-math.pi / 2 + k * math.pi / 5),
+                r.center.dy + r.height / 2 * (k.isOdd ? 0.42 : 1) * math.sin(-math.pi / 2 + k * math.pi / 5)),
+        ];
+      default:
+        return const [];
+    }
+  }
+
+  static bool insidePoly(List<Offset> v, Offset q) {
+    var inside = false;
+    for (var i = 0, j = v.length - 1; i < v.length; j = i++) {
+      if ((v[i].dy > q.dy) != (v[j].dy > q.dy) && q.dx < (v[j].dx - v[i].dx) * (q.dy - v[i].dy) / (v[j].dy - v[i].dy) + v[i].dx) inside = !inside;
+    }
+    return inside;
+  }
+
   /// The box around the mark before it was moved / turned (pixels).
   static Rect box(InkMark i, Size s) {
     if (i.points.isEmpty) return Rect.zero;
@@ -153,6 +182,13 @@ class InkGeometry {
             Offset(r.center.dx + r.width / 2 * math.cos(k * math.pi / 24), r.center.dy + r.height / 2 * math.sin(k * math.pi / 24)),
         ];
         return _polyDist(q, ring) <= w;
+      case InkTool.triangle:
+      case InkTool.diamond:
+      case InkTool.star:
+        final v = polyOf(i.tool, pts.first, pts.last);
+        if (v.isEmpty) return false;
+        if (i.fill != Bubbles.fillNone && insidePoly(v, q)) return true;
+        return _polyDist(q, [...v, v.first]) <= w;
       case InkTool.text:
       case InkTool.check:
       case InkTool.cross:
@@ -225,6 +261,9 @@ class InkGeometry {
       case InkTool.arrow2:
       case InkTool.rect:
       case InkTool.ellipse:
+      case InkTool.triangle:
+      case InkTool.diamond:
+      case InkTool.star:
         final f = i.drawMs <= 0 ? 1.0 : (upto / i.drawMs).clamp(0.0, 1.0);
         return [p.first, Offset.lerp(p.first, p.last, f)!];
       default:
@@ -293,6 +332,15 @@ class InkGeometry {
         final f = Bubbles.fillPaint(i);
         if (f != null) c.drawOval(r, f);
         c.drawOval(r, _stroke(i, w));
+      case InkTool.triangle:
+      case InkTool.diamond:
+      case InkTool.star:
+        final v = polyOf(i.tool, pts.first, pts.last);
+        if (v.isEmpty) return;
+        final path = Path()..addPolygon(v, true);
+        final f = Bubbles.fillPaint(i);
+        if (f != null) c.drawPath(path, f);
+        c.drawPath(path, _stroke(i, w));
       case InkTool.bubble:
         if (pts.length < 2) return;
         final r = Bubbles.body(pts);

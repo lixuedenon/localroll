@@ -2719,5 +2719,13 @@
   "pdfedit.garbled_word": "A Word (reconocimiento)",
   "pdfedit.garbled_word_busy": "Creando Word con reconocimiento de texto…",
   "ink.tool_delete": "Eliminar",
-  "ink.clear_ask": "¿Borrar todas las marcas de esta página? Se puede deshacer."
+  "ink.clear_ask": "¿Borrar todas las marcas de esta página? Se puede deshacer.",
+  "ink.tool_square": "Cuadrado",
+  "ink.tool_circle": "Círculo",
+  "ink.tool_triangle": "Triángulo",
+  "ink.tool_diamond": "Rombo",
+  "ink.tool_star": "Estrella",
+  "screen.mouse": "Mostrar el ratón en el vídeo",
+  "screen.mouse_tip": "Desactivado: sin puntero ni círculos de clic en el vídeo",
+  "update.old_cleared": "{n} instalador(es) antiguo(s) de tus PC movido(s) a Eliminados recientemente"
 }

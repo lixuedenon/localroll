@@ -117,10 +117,14 @@ constexpr UINT_PTR kTimerTick = 1;
 constexpr UINT_PTR kTimerCursor = 2;
 constexpr float kPi = 3.14159265358979f;
 
-enum Tool { kPen, kMarker, kLine, kArrow, kRect, kEllipse, kText, kCheck, kCross, kNumber, kSelect, kEraser, kStamp, kCandle, kArrow2, kBubble, kToolCount };
+enum Tool { kPen, kMarker, kLine, kArrow, kRect, kEllipse, kText, kCheck, kCross, kNumber, kSelect, kEraser, kStamp, kCandle, kArrow2, kBubble,
+            kSquare, kCircle, kTriangle, kDiamond, kStar, kToolCount };
+// beta.199: square and circle draw boxes / ovals kept even; triangle,
+// diamond and star are shapes of their own (filled like boxes).
 
 const wchar_t* const kToolNames[] = {L"pen",    L"marker", L"line",   L"arrow",  L"rect",  L"ellipse", L"text",   L"check",
-                                     L"cross",  L"number", L"select", L"eraser", L"stamp", L"candle",  L"arrow2", L"bubble"};
+                                     L"cross",  L"number", L"select", L"eraser", L"stamp", L"candle",  L"arrow2", L"bubble",
+                                     L"square", L"circle", L"triangle", L"diamond", L"star"};
 
 // Bubbles: square, round, cloud, oval, thought (as packages/ink Bubbles).
 constexpr int kBubbleCloud = 2, kBubbleOval = 3, kBubbleThought = 4;
@@ -706,6 +710,34 @@ UINT32 bubbleTextColor(const Mark& m) {
 
 float dist2(D2D1_POINT_2F a, D2D1_POINT_2F b) { return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y); }
 
+// Triangle, diamond, star: their corners in the box a–z.
+bool polyShape(int t) { return t == kTriangle || t == kDiamond || t == kStar; }
+std::vector<D2D1_POINT_2F> polyOf(int t, D2D1_POINT_2F a, D2D1_POINT_2F z) {
+  const float l = std::min(a.x, z.x), r = std::max(a.x, z.x), tp = std::min(a.y, z.y), b = std::max(a.y, z.y);
+  const float cx = (l + r) / 2, cy = (tp + b) / 2;
+  std::vector<D2D1_POINT_2F> v;
+  if (t == kTriangle) {
+    v = {D2D1::Point2F(cx, tp), D2D1::Point2F(r, b), D2D1::Point2F(l, b)};
+  } else if (t == kDiamond) {
+    v = {D2D1::Point2F(cx, tp), D2D1::Point2F(r, cy), D2D1::Point2F(cx, b), D2D1::Point2F(l, cy)};
+  } else if (t == kStar) {
+    const float rx = (r - l) / 2, ry = (b - tp) / 2;
+    for (int i = 0; i < 10; ++i) {
+      const float ang = -kPi / 2 + i * kPi / 5, k = i % 2 ? 0.42f : 1.0f;
+      v.push_back(D2D1::Point2F(cx + rx * k * std::cos(ang), cy + ry * k * std::sin(ang)));
+    }
+  }
+  return v;
+}
+
+bool insidePoly(const std::vector<D2D1_POINT_2F>& v, D2D1_POINT_2F q) {
+  bool in = false;
+  for (size_t i = 0, j = v.size() - 1; i < v.size(); j = i++) {
+    if (((v[i].y > q.y) != (v[j].y > q.y)) && q.x < (v[j].x - v[i].x) * (q.y - v[i].y) / (v[j].y - v[i].y) + v[i].x) in = !in;
+  }
+  return in;
+}
+
 // The outline to stroke for lines and shapes (null for text / stamps).
 Com<ID2D1Geometry> outline(const Mark& m) {
   Com<ID2D1Geometry> g;
@@ -728,6 +760,23 @@ Com<ID2D1Geometry> outline(const Mark& m) {
     }
     case kBubble:
       return bubbleGeometry(m, nullptr);
+    case kTriangle:
+    case kDiamond:
+    case kStar: {
+      const auto v = polyOf(m.tool, a, z);
+      Com<ID2D1PathGeometry> path;
+      g_d2d->CreatePathGeometry(path.put());
+      if (!path || v.empty()) return g;
+      Com<ID2D1GeometrySink> sink;
+      path->Open(sink.put());
+      if (!sink) return g;
+      sink->BeginFigure(v[0], D2D1_FIGURE_BEGIN_FILLED);
+      for (size_t i = 1; i < v.size(); ++i) sink->AddLine(v[i]);
+      sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+      sink->Close();
+      path->QueryInterface(__uuidof(ID2D1Geometry), reinterpret_cast<void**>(g.put()));
+      return g;
+    }
     case kPen:
     case kMarker:
     case kLine:
@@ -807,6 +856,14 @@ std::vector<std::vector<D2D1_POINT_2F>> linesOf(const Mark& m) {
     case kRect:
       out.push_back({a, D2D1::Point2F(z.x, a.y), z, D2D1::Point2F(a.x, z.y), a});
       break;
+    case kTriangle:
+    case kDiamond:
+    case kStar: {
+      auto v = polyOf(m.tool, a, z);
+      if (!v.empty()) v.push_back(v[0]);
+      out.push_back(v);
+      break;
+    }
     case kEllipse: {
       std::vector<D2D1_POINT_2F> e;
       const float cx = (a.x + z.x) / 2, cy = (a.y + z.y) / 2, rx = std::fabs(z.x - a.x) / 2, ry = std::fabs(z.y - a.y) / 2;
@@ -874,6 +931,7 @@ bool hits(const Mark& m, D2D1_POINT_2F p, float slop) {
       if (dx * dx + dy * dy <= 1) return true;
     }
   }
+  if (polyShape(m.tool) && m.fill != 0 && m.pts.size() >= 2 && insidePoly(polyOf(m.tool, m.pts.front(), m.pts.back()), q)) return true;
   const float reach = lineWidth(m) / 2 + slop;
   for (const auto& line : linesOf(m)) {
     if (line.size() == 1 && dist(q, line[0]) <= reach) return true;
@@ -1127,7 +1185,7 @@ void render(const RECT* dirty = nullptr) {
       } else {
         auto g = outline(m);
         if (g) {
-          if ((m.tool == kRect || m.tool == kEllipse) && m.fill) {
+          if ((m.tool == kRect || m.tool == kEllipse || polyShape(m.tool)) && m.fill) {
             Com<ID2D1SolidColorBrush> fb;
             g_rt->CreateSolidColorBrush(colorOf(m.argb, alpha * (m.fill == 1 ? 0.3f : 1.0f)), fb.put());
             if (fb) g_rt->FillGeometry(g.p, fb.p);
@@ -1302,7 +1360,8 @@ void dropMade(int id) {
 Mark newMark(int tool, D2D1_POINT_2F p) {
   Mark m;
   m.id = g_nextId++;
-  m.tool = tool;
+  // A square is a box, a circle an oval (kept even while drawn).
+  m.tool = tool == kSquare ? kRect : tool == kCircle ? kEllipse : tool;
   m.argb = g_color;
   POINT sp{static_cast<LONG>(p.x), static_cast<LONG>(p.y)};
   const float k = dpiScaleAt(sp);
@@ -1313,7 +1372,7 @@ Mark newMark(int tool, D2D1_POINT_2F p) {
   m.size = (tool == kText ? sizes[g_level] : stamps[g_level]) * k;
   m.pts.push_back(p);
   m.fades = g_fade;
-  if (tool == kRect || tool == kEllipse || tool == kBubble) m.fill = g_fill;
+  if (m.tool == kRect || m.tool == kEllipse || m.tool == kBubble || polyShape(m.tool)) m.fill = g_fill;
   if (tool == kBubble) {
     m.bubble = g_bubble;
     m.textArgb = g_wordArgb;
@@ -1743,10 +1802,10 @@ void onMove(D2D1_POINT_2F p) {
         return;
       }
       auto to = p;
-      if (shift) {
+      if (shift || g_tool == kSquare || g_tool == kCircle) {
         const auto a = d.pts.front();
         const float vx = p.x - a.x, vy = p.y - a.y;
-        if (d.tool == kRect || d.tool == kEllipse || d.tool == kBubble) {
+        if (d.tool == kRect || d.tool == kEllipse || d.tool == kBubble || polyShape(d.tool)) {
           const float m = std::max(std::fabs(vx), std::fabs(vy));
           to = D2D1::Point2F(a.x + (vx < 0 ? -m : m), a.y + (vy < 0 ? -m : m));
         } else {
@@ -2466,6 +2525,7 @@ enum QLabel {
   L_edge, L_words, L_wordsAuto,
   L_smallBar, L_flat, L_upright,
   L_recStart, L_recStop, L_recPause, L_recResume, L_cancel, L_clearAsk,
+  L_square, L_circle, L_triangle, L_diamond, L_star,
   L_count
 };
 
@@ -2557,7 +2617,7 @@ int levelOf(const Mark& m) {
 // Laid out in DIPs (times g_qk when drawn).
 // Tool groups (see "tool groups" below).
 const std::vector<std::vector<std::string>> kGroups = {
-    {"select"}, {"pen", "marker"}, {"line", "arrow", "arrow2"}, {"rect", "ellipse"},
+    {"select"}, {"pen", "marker"}, {"line", "arrow", "arrow2"}, {"rect", "ellipse", "square", "circle", "triangle", "diamond", "star"},
     {"bubble0", "bubble1", "bubble2", "bubble3", "bubble4"}, {"text"}, {"check", "cross", "number"}, {}, {"eraser"}};
 constexpr int kGroupMark = 6, kGroupStamp = 7, kGroupEraser = 8;
 std::string g_groupFace[9] = {"select", "pen", "arrow", "rect", "bubble1", "text", "number", "", "eraser"};
@@ -2717,7 +2777,7 @@ void layoutQuick() {
     row({{qColor, 0, L_color}, {qColor, 1, L_color}, {qColor, 2, L_color}, {qColor, 3, L_color}, {qColor, 4, L_color},
          {qColor, 5, L_color}, {qColor, 6, L_color}, {qColor, 7, L_color}, {qColor, 8, L_color}});
     if (sel->tool == kBubble) words();
-    looks(sel->tool == kRect || sel->tool == kEllipse || sel->tool == kBubble);
+    looks(sel->tool == kRect || sel->tool == kEllipse || sel->tool == kBubble || polyShape(sel->tool));
     if (sel->tool == kBubble) {
       heading(L_bubbles);
       row({{qBubble, 0, L_b0}, {qBubble, 1, L_b1}, {qBubble, 2, L_b2}, {qBubble, 3, L_b3}, {qBubble, 4, L_b4}});
@@ -2989,6 +3049,23 @@ void qIcon(const QItem& it, D2D1_RECT_F r, ID2D1SolidColorBrush* ink, bool lit) 
         case kEllipse:
           g_drawRt->DrawEllipse(D2D1::Ellipse(P(0, 0), 0.9f * u, 0.65f * u), ink, sw);
           break;
+        case kSquare:
+          g_drawRt->DrawRectangle(D2D1::RectF(cx - 0.7f * u, cy - 0.7f * u, cx + 0.7f * u, cy + 0.7f * u), ink, sw);
+          break;
+        case kCircle:
+          g_drawRt->DrawEllipse(D2D1::Ellipse(P(0, 0), 0.75f * u, 0.75f * u), ink, sw);
+          break;
+        case kTriangle:
+          path({P(0, -0.8f), P(0.85f, 0.7f), P(-0.85f, 0.7f)}, true, false);
+          break;
+        case kDiamond:
+          path({P(0, -0.85f), P(0.8f, 0), P(0, 0.85f), P(-0.8f, 0)}, true, false);
+          break;
+        case kStar: {
+          std::vector<D2D1_POINT_2F> v = polyOf(kStar, P(-0.9f, -0.9f), P(0.9f, 0.9f));
+          for (size_t i = 0; i < v.size(); ++i) g_drawRt->DrawLine(v[i], v[(i + 1) % v.size()], ink, sw * 0.8f, round.p);
+          break;
+        }
         case kSelect:
           path({P(-0.45f, -0.85f), P(-0.45f, 0.6f), P(-0.1f, 0.25f), P(0.2f, 0.85f), P(0.42f, 0.74f), P(0.12f, 0.15f), P(0.55f, 0.15f)}, true, true);
           break;
@@ -3124,6 +3201,11 @@ int toolLabel(int t) {
     case kCross: return L_cross;
     case kRect: return L_rect;
     case kEllipse: return L_ellipse;
+    case kSquare: return L_square;
+    case kCircle: return L_circle;
+    case kTriangle: return L_triangle;
+    case kDiamond: return L_diamond;
+    case kStar: return L_star;
     case kSelect: return L_select;
     case kEraser: return L_eraser;
     case kCandle: return L_candle;
@@ -3415,7 +3497,7 @@ void applyLevel() {
   emitState();
 }
 
-bool fillable(const Mark& m) { return m.tool == kRect || m.tool == kEllipse || m.tool == kBubble; }
+bool fillable(const Mark& m) { return m.tool == kRect || m.tool == kEllipse || m.tool == kBubble || polyShape(m.tool); }
 
 void fillMark(Mark& m) {
   if (!fillable(m) || m.fill == g_fill) return;
@@ -3443,7 +3525,9 @@ Mark* fillableAt(D2D1_POINT_2F p) {
     if (!inv.Invert()) continue;
     const auto q = inv.TransformPoint(p);
     const auto b = it->tool == kBubble ? bodyOf(*it) : rawBox(*it);
-    if (it->tool == kEllipse) {
+    if (polyShape(it->tool)) {
+      if (insidePoly(polyOf(it->tool, it->pts.front(), it->pts.back()), q)) return &*it;
+    } else if (it->tool == kEllipse) {
       const float rx = (b.right - b.left) / 2, ry = (b.bottom - b.top) / 2;
       if (rx <= 0 || ry <= 0) continue;
       const float dx = (q.x - (b.left + b.right) / 2) / rx, dy = (q.y - (b.top + b.bottom) / 2) / ry;
@@ -3753,7 +3837,8 @@ void openQuickPanel(int mode, POINT pt, const RECT* anchor) {
     wc.lpfnWndProc = quickProc;
     wc.lpszClassName = L"LocalRollPenQuick";
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.style = CS_DROPSHADOW;
+    // No system shadow: Windows draws it apart and it would be recorded.
+    wc.style = 0;
     RegisterClassExW(&wc);
     registered = true;
   }
@@ -4727,7 +4812,8 @@ void showBar(int x, int y, bool vert, bool folded) {
     wc.lpfnWndProc = barProc;
     wc.lpszClassName = L"LocalRollPenBar";
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.style = CS_DROPSHADOW;
+    // No system shadow: Windows draws it apart and it would be recorded.
+    wc.style = 0;
     RegisterClassExW(&wc);
     g_bar = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"LocalRollPenBar", L"Keepnear pen", WS_POPUP, 0, 0, 10, 10, nullptr,
                             nullptr, g_inst, nullptr);
