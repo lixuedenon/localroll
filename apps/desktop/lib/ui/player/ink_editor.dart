@@ -325,6 +325,7 @@ class InkEditor extends ChangeNotifier {
   }
 
   void setTool(EditTool t) {
+    if (t == EditTool.eraser && tool != EditTool.eraser) _beforeDelete = tool;
     tool = t;
     bucket = false;
     _lastMade = null;
@@ -669,15 +670,22 @@ class InkEditor extends ChangeNotifier {
   }
 
   /// Rubs out the marks under [px] (pixels on a picture of [size]).
+  /// The delete tool (beta.198, was the eraser): the top mark under [px]
+  /// goes, then the tool in use before comes back (a click on nothing:
+  /// back too) — so a later click never deletes by mistake.
   void eraseAt(Offset px, Size size, {required bool first}) {
-    // A click: only the top one; dragged across: all it passes.
-    final all = inks.where((i) => InkGeometry.hits(i, size, px, slop: 10)).toList();
-    final hit = first && all.isNotEmpty ? [all.last] : all;
-    if (hit.isEmpty) return;
-    if (first) remember();
-    inks.removeWhere(hit.contains);
-    notifyListeners();
+    if (!first) return;
+    final hit = inks.where((i) => InkGeometry.hits(i, size, px, slop: 10)).lastOrNull;
+    if (hit != null) {
+      remember();
+      inks.remove(hit);
+      deletions++;
+    }
+    setTool(_beforeDelete ?? EditTool.select);
   }
+
+  /// The tool in use before the delete tool was taken.
+  EditTool? _beforeDelete;
 
   /// The top mark under [px], selected (null: none).
   InkMark? pick(Offset px, Size size) {
@@ -1716,10 +1724,10 @@ class InkToolbar extends StatefulWidget {
         EditTool.stamp => Icons.emoji_symbols_rounded,
         EditTool.candle => Icons.candlestick_chart_rounded,
         EditTool.select => Icons.open_with_rounded,
-        EditTool.eraser => Icons.cleaning_services_rounded,
+        EditTool.eraser => Icons.delete_outline_rounded,
       };
 
-  static String label(EditTool t) => tr('ink.tool_${t.name}');
+  static String label(EditTool t) => tr(t == EditTool.eraser ? 'ink.tool_delete' : 'ink.tool_${t.name}');
 
   @override
   State<InkToolbar> createState() => _InkToolbarState();

@@ -2717,5 +2717,7 @@
   "ink.words_auto": "Come il bordo",
   "pdfedit.garbled": "Le parole di questa pagina sono illeggibili nel file (manca la tabella delle lettere — di solito da “Stampa in PDF”). Non si possono cambiare con un clic. Traccia un riquadro dove vuoi cambiare: Keepnear legge le parole e mette sopra le nuove.",
   "pdfedit.garbled_word": "In Word (riconoscimento)",
-  "pdfedit.garbled_word_busy": "Creo Word con riconoscimento del testo…"
+  "pdfedit.garbled_word_busy": "Creo Word con riconoscimento del testo…",
+  "ink.tool_delete": "Elimina",
+  "ink.clear_ask": "Cancellare tutti i segni di questa pagina? Si può annullare."
 }

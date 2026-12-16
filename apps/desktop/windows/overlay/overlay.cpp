@@ -188,6 +188,12 @@ std::map<HWND, Page> g_pages;
 HWND g_page = nullptr;
 bool g_draw = false, g_pass = false, g_visible = true;
 int g_tool = kPen, g_level = 1, g_nextId = 1;
+int g_beforeDelete = kSelect;  // the tool in use before the delete tool
+// The tool [t] taken (the one before the delete tool remembered).
+void takeTool(int t) {
+  if (t == kEraser && g_tool != kEraser) g_beforeDelete = g_tool;
+  g_tool = t;
+}
 // A selected number being typed: when the last digit came, and on which.
 ULONGLONG g_typedAt = 0;
 int g_typedOn = 0;
@@ -243,6 +249,8 @@ std::vector<std::wstring> g_labels;
 void closeQuick();
 void openQuick(D2D1_POINT_2F at);
 void command(const std::string& line);
+// 全部清除: asked first (beta.198).
+bool askClear();
 DWORD pidOf(HWND w);
 
 // The toolbar (see "the toolbar") and typing in place.
@@ -1600,15 +1608,22 @@ void onDown(D2D1_POINT_2F p) {
   }
   switch (g_tool) {
     case kEraser:
-      g_drag = kErasing;
+      // The delete tool (beta.198): the top mark under it goes, then the
+      // tool in use before comes back (a click on nothing: back too) — a
+      // later click never deletes by mistake.
+      g_drag = kNone;
       if (Mark* hit = topAt(p)) {
         remember();
         const int id = hit->id;
         auto& ms = sheet().marks;
         ms.erase(std::remove_if(ms.begin(), ms.end(), [id](const Mark& m) { return m.id == id; }), ms.end());
         render();
-        emitState();
+        sayDeleted();
       }
+      g_tool = g_beforeDelete == kEraser ? kSelect : g_beforeDelete;
+      emit("quick tool " + utf8(kToolNames[g_tool]));
+      emitState();
+      if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
       return;
     case kSelect:
       if (Mark* hit = topAt(p)) {
@@ -2450,6 +2465,7 @@ enum QLabel {
   L_holdMore, L_noteAll, L_keep, L_unkeep,
   L_edge, L_words, L_wordsAuto,
   L_smallBar, L_flat, L_upright,
+  L_recStart, L_recStop, L_recPause, L_recResume, L_cancel, L_clearAsk,
   L_count
 };
 
@@ -3463,7 +3479,7 @@ void quickDo(const QItem& it) {
   if (!qEnabled(it)) return;
   switch (it.kind) {
     case qTool:
-      g_tool = it.arg;
+      takeTool(it.arg);
       if (g_selected) select(0);
       emit("quick tool " + utf8(kToolNames[it.arg]));
       break;
@@ -3533,7 +3549,7 @@ void quickDo(const QItem& it) {
           command("redo");
           break;
         case aClear:
-          command("clear");
+          if (askClear()) command("clear");
           break;
         case aDelete:
           deleteSelected();
@@ -3763,7 +3779,16 @@ void openQuick(D2D1_POINT_2F at) { openQuickPanel(0, POINT{static_cast<LONG>(at.
 // (draw / operate, colours, size and fill, undo…, end) and up to 16 common
 // slots Keepnear keeps (pinned from the icon library; see "slots").
 
-enum BarKind { bGrip, bFold, bMode, bSlot, bAdd, bColor, bLook, bAct, bEnd, bGroup };
+enum BarKind { bGrip, bFold, bMode, bSlot, bAdd, bColor, bLook, bAct, bEnd, bGroup, bRec };
+// The recording's part of the toolbar (beta.198: the screen pen's toolbar
+// is the recording bar too; Keepnear says the state, "bar rec …").
+enum RecItem { rTime, rPause, rStop, rStart, rCancel, rCount };
+int g_rec = 0;  // 0 not recording, 1 ready (start / cancel), 2 counting down, 3 recording
+int g_recCount = 0;
+int g_recMs = 0;              // recorded time when Keepnear last said it
+ULONGLONG g_recAt = 0;        // …and when that was here
+bool g_recPaused = false;
+int recNowMs() { return g_recPaused ? g_recMs : g_recMs + static_cast<int>(GetTickCount64() - g_recAt); }
 constexpr size_t kMaxSlots = 8;  // the common slots under the groups
 enum BarAct { xUndo, xRedo, xClear, xBoard, xSpot, xShot, xLib, xMore };
 
@@ -3798,7 +3823,7 @@ void useSlot(const std::string& id) {
   } else {
     const int t = toolIndex(id);
     if (t < 0) return;
-    g_tool = t;
+    takeTool(t);
     emit("quick tool " + id);
   }
   if (g_bar) InvalidateRect(g_bar, nullptr, FALSE);
@@ -3808,6 +3833,16 @@ void layoutBar() {
   g_barItems.clear();
   g_barSeps.clear();
   const float cell = 30, gap = 4, pad = 6;
+  if (g_barSmall && g_rec == 3) {
+    // Folded while recording: the recording's part only, and the pen.
+    g_barItems.push_back({bRec, rTime, D2D1::RectF(6, 6, 76, 38)});
+    g_barItems.push_back({bRec, rPause, D2D1::RectF(80, 6, 112, 38)});
+    g_barItems.push_back({bRec, rStop, D2D1::RectF(116, 6, 164, 38)});
+    g_barItems.push_back({bFold, 0, D2D1::RectF(170, 4, 204, 40)});
+    g_barW = 210;
+    g_barH = 44;
+    return;
+  }
   if (g_barSmall) {
     BarItem it;
     it.kind = bFold;
@@ -3830,6 +3865,25 @@ void layoutBar() {
     g_barItems.push_back({bGrip, 0, D2D1::RectF(pad, pad, pad + 2 * cell + gap - 18, pad + 16)});
     g_barItems.push_back({bFold, 0, D2D1::RectF(pad + 2 * cell + gap - 16, pad, pad + 2 * cell + gap, pad + 16)});
     y += 20;
+    if (g_rec) {
+      // The recording's part, red, at the top.
+      const float w = 2 * cell + gap;
+      if (g_rec == 1) {
+        g_barItems.push_back({bRec, rStart, D2D1::RectF(pad, y, pad + w, y + 30)});
+        g_barItems.push_back({bRec, rCancel, D2D1::RectF(pad, y + 34, pad + w, y + 58)});
+        y += 62;
+      } else if (g_rec == 2) {
+        g_barItems.push_back({bRec, rCount, D2D1::RectF(pad, y, pad + w, y + 34)});
+        y += 38;
+      } else {
+        g_barItems.push_back({bRec, rTime, D2D1::RectF(pad, y, pad + w, y + 24)});
+        g_barItems.push_back({bRec, rPause, D2D1::RectF(pad, y + 28, pad + cell, y + 28 + cell)});
+        g_barItems.push_back({bRec, rStop, D2D1::RectF(pad + cell + gap, y + 28, pad + w, y + 28 + cell)});
+        y += 28 + cell + 4;
+      }
+      g_barSeps.push_back({D2D1::Point2F(pad + 2, y), D2D1::Point2F(pad + w - 2, y)});
+      y += 5;
+    }
     for (size_t p = 0; p < parts.size(); ++p) {
       const auto& part = parts[p];
       for (size_t i = 0; i < part.size(); ++i) {
@@ -3842,14 +3896,36 @@ void layoutBar() {
       g_barSeps.push_back({D2D1::Point2F(pad + 2, y), D2D1::Point2F(pad + 2 * cell + gap - 2, y)});
       y += 5;
     }
-    g_barItems.push_back({bEnd, 0, D2D1::RectF(pad, y, pad + 2 * cell + gap, y + 26)});
-    y += 26 + pad;
+    if (!g_rec) {
+      g_barItems.push_back({bEnd, 0, D2D1::RectF(pad, y, pad + 2 * cell + gap, y + 26)});
+      y += 26;
+    }
+    y += pad;
     g_barW = pad * 2 + 2 * cell + gap;
     g_barH = y;
   } else {
     g_barItems.push_back({bGrip, 0, D2D1::RectF(pad, pad, pad + 14, pad + 2 * cell + gap - 18)});
     g_barItems.push_back({bFold, 0, D2D1::RectF(pad, pad + 2 * cell + gap - 16, pad + 14, pad + 2 * cell + gap)});
     x += 18;
+    if (g_rec) {
+      // The recording's part, red, at the left.
+      const float h2 = 2 * cell + gap;
+      if (g_rec == 1) {
+        g_barItems.push_back({bRec, rStart, D2D1::RectF(x, pad, x + 76, pad + cell)});
+        g_barItems.push_back({bRec, rCancel, D2D1::RectF(x, pad + cell + gap, x + 76, pad + h2)});
+        x += 80;
+      } else if (g_rec == 2) {
+        g_barItems.push_back({bRec, rCount, D2D1::RectF(x, pad, x + 50, pad + h2)});
+        x += 54;
+      } else {
+        g_barItems.push_back({bRec, rTime, D2D1::RectF(x, pad, x + 2 * cell + gap, pad + cell)});
+        g_barItems.push_back({bRec, rPause, D2D1::RectF(x, pad + cell + gap, x + cell, pad + h2)});
+        g_barItems.push_back({bRec, rStop, D2D1::RectF(x + cell + gap, pad + cell + gap, x + 2 * cell + gap, pad + h2)});
+        x += 2 * cell + gap + 4;
+      }
+      g_barSeps.push_back({D2D1::Point2F(x, pad + 2), D2D1::Point2F(x, pad + h2 - 2)});
+      x += 5;
+    }
     for (size_t p = 0; p < parts.size(); ++p) {
       const auto& part = parts[p];
       for (size_t i = 0; i < part.size(); ++i) {
@@ -3862,8 +3938,11 @@ void layoutBar() {
       g_barSeps.push_back({D2D1::Point2F(x, pad + 2), D2D1::Point2F(x, pad + 2 * cell + gap - 2)});
       x += 5;
     }
-    g_barItems.push_back({bEnd, 0, D2D1::RectF(x, pad, x + 40, pad + 2 * cell + gap)});
-    x += 40 + pad;
+    if (!g_rec) {
+      g_barItems.push_back({bEnd, 0, D2D1::RectF(x, pad, x + 40, pad + 2 * cell + gap)});
+      x += 40;
+    }
+    x += pad;
     g_barW = x;
     g_barH = pad * 2 + 2 * cell + gap;
   }
@@ -3880,6 +3959,14 @@ std::wstring barTip(const BarItem& it) {
     case bColor: return qLabel(L_color) + L"  \u00B7  " + qLabel(L_holdMore);
     case bLook: return qLabel(L_size) + L" \u00B7 " + qLabel(L_fillHead) + L"  \u00B7  " + qLabel(L_holdMore);
     case bEnd: return qLabel(L_end);
+    case bRec:
+      switch (it.arg) {
+        case rPause: return qLabel(g_recPaused ? L_recResume : L_recPause);
+        case rStop: return qLabel(L_recStop) + L"  (Ctrl+Shift+R)";
+        case rStart: return qLabel(L_recStart);
+        case rCancel: return qLabel(L_cancel);
+        default: return L"";
+      }
     case bAct:
       switch (it.arg) {
         case xUndo: return qLabel(L_undo);
@@ -3930,6 +4017,17 @@ void paintBar() {
   if (ink && white && cellBg && hoverBg && blue && line && red && redBg && grip) {
     g_brt->DrawRectangle(D2D1::RectF(0.5f, 0.5f, rc.right - 0.5f, rc.bottom - 0.5f), line.p, 1);
     for (const auto& [a, b] : g_barSeps) g_brt->DrawLine(D2D1::Point2F(a.x * k, a.y * k), D2D1::Point2F(b.x * k, b.y * k), line.p, 1);
+    {
+      // The recording's part: one light red block behind it.
+      bool any = false;
+      D2D1_RECT_F u{};
+      for (const auto& it : g_barItems) {
+        if (it.kind != bRec) continue;
+        u = any ? D2D1::RectF(std::min(u.left, it.r.left), std::min(u.top, it.r.top), std::max(u.right, it.r.right), std::max(u.bottom, it.r.bottom)) : it.r;
+        any = true;
+      }
+      if (any) g_brt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF((u.left - 3) * k, (u.top - 3) * k, (u.right + 3) * k, (u.bottom + 3) * k), 8 * k, 8 * k), redBg.p);
+    }
     for (size_t i = 0; i < g_barItems.size(); ++i) {
       const auto& it = g_barItems[i];
       const auto r = D2D1::RectF(it.r.left * k, it.r.top * k, it.r.right * k, it.r.bottom * k);
@@ -3966,15 +4064,59 @@ void paintBar() {
           }
           break;
         }
+        case bRec: {
+          switch (it.arg) {
+            case rTime: {
+              // A red dot (grey while paused) and the time.
+              const int sec = recNowMs() / 1000;
+              wchar_t t[16];
+              if (sec >= 3600) {
+                std::swprintf(t, 16, L"%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60);
+              } else {
+                std::swprintf(t, 16, L"%02d:%02d", sec / 60, sec % 60);
+              }
+              Com<ID2D1SolidColorBrush> dot;
+              g_brt->CreateSolidColorBrush(g_recPaused ? D2D1::ColorF(0x9AA5BA) : D2D1::ColorF(0xE5484D), dot.put());
+              const float dx = r.left + 9 * k;
+              if (dot) g_brt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(dx, cy), 4.5f * k, 4.5f * k), dot.p);
+              qWord(t, D2D1::RectF(dx + 6 * k, r.top, r.right, r.bottom), red.p, 13 * k);
+              break;
+            }
+            case rPause:
+              if (hov) g_brt->FillRoundedRectangle(D2D1::RoundedRect(r, 7 * k, 7 * k), white.p);
+              if (!fontIcon(g_recPaused ? "play" : "pause", r, red.p)) qWord(g_recPaused ? L"\u25B6" : L"\u275A\u275A", r, red.p, 11 * k);
+              break;
+            case rStop:
+            case rStart:
+              g_brt->FillRoundedRectangle(D2D1::RoundedRect(r, 7 * k, 7 * k), red.p);
+              if (it.arg == rStop && (r.right - r.left) < 40 * k) {
+                if (!fontIcon("stop", r, white.p)) qWord(L"\u25A0", r, white.p, 12 * k);
+              } else {
+                qWord(qLabel(it.arg == rStop ? L_recStop : L_recStart).c_str(), r, white.p, 12 * k);
+              }
+              break;
+            case rCancel:
+              qWord(qLabel(L_cancel).c_str(), r, hov ? red.p : ink.p, 12 * k, false);
+              break;
+            case rCount: {
+              const std::wstring n = std::to_wstring(g_recCount);
+              qWord(n.c_str(), r, red.p, 20 * k);
+              break;
+            }
+          }
+          break;
+        }
         case bEnd: {
           g_brt->FillRoundedRectangle(D2D1::RoundedRect(r, 7 * k, 7 * k), hov ? red.p : redBg.p);
           if (g_barVert) {
             qWord(qLabel(L_end).c_str(), r, hov ? white.p : red.p, 12 * k);
           } else {
-            QItem x;
-            x.kind = qTool;
-            x.arg = kCross;
-            qIcon(x, r, hov ? white.p : red.p, false);
+            if (!fontIcon("close", r, hov ? white.p : red.p)) {
+              QItem x;
+              x.kind = qTool;
+              x.arg = kCross;
+              qIcon(x, r, hov ? white.p : red.p, false);
+            }
           }
           break;
         }
@@ -4023,7 +4165,7 @@ void paintBar() {
               if (kGroups[it.arg].size() > 1 || it.arg == kGroupStamp || it.arg == kGroupEraser) moreCorner(r, pen, k);
               break;
             case bAdd:
-              qWord(L"+", r, grip.p, 18 * k, false);
+              if (!fontIcon("add", r, grip.p)) qWord(L"+", r, grip.p, 18 * k, false);
               break;
             case bColor: {
               // The colour in use (a hold: the others).
@@ -4069,7 +4211,11 @@ void paintBar() {
                                 (it.arg == xClear && sheet().marks.empty()));
               const float o = pen->GetOpacity();
               if (!on) pen->SetOpacity(0.3f);
-              if (q.arg >= 0) {
+              // Keepnear's own icons (as its other toolbars have them).
+              const char* key = it.arg == xUndo ? "undo" : it.arg == xRedo ? "redo" : it.arg == xClear ? "clear" : it.arg == xBoard ? "board"
+                              : it.arg == xSpot ? "spot" : it.arg == xShot ? "shot" : it.arg == xLib ? "library" : "more";
+              if (fontIcon(key, r, pen)) {
+              } else if (q.arg >= 0) {
                 qIcon(q, r, pen, lit);
               } else if (it.arg == xSpot) {
                 g_brt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 7 * k, 7 * k), pen, 1.6f * k);
@@ -4137,6 +4283,14 @@ void tellBarPlace() {
   char b[96];
   std::snprintf(b, sizeof b, "bar place %ld %ld %d %d", r.left, r.top, g_barVert ? 1 : 0, g_barSmall ? 1 : 0);
   emit(b);
+  // Where it is now (a recording leaves clicks on it out).
+  std::snprintf(b, sizeof b, "bar rect %ld %ld %ld %ld", r.left, r.top, r.right, r.bottom);
+  emit(b);
+}
+
+bool askClear() {
+  const std::wstring q = qLabel(L_clearAsk);
+  return MessageBoxW(g_bar, q.c_str(), qLabel(L_clear).c_str(), MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND) == IDYES;
 }
 
 // A short name by the toolbar (after a moment over a button).
@@ -4312,6 +4466,11 @@ void barClick(int i, POINT screen) {
     }
     case bGroup: {
       const std::string id = groupFace(it.arg);
+      if (it.arg == kGroupEraser && g_selected) {
+        // The delete group with a mark chosen: that mark goes.
+        command("delete");
+        break;
+      }
       if (id.empty()) {
         emit("bar stamps");
       } else {
@@ -4342,6 +4501,25 @@ void barClick(int i, POINT screen) {
     case bEnd:
       emit("bar end");
       break;
+    case bRec:
+      switch (it.arg) {
+        case rTime:
+          // Folded: the whole toolbar back.
+          if (g_barSmall) {
+            g_barSmall = false;
+            RECT r;
+            GetWindowRect(g_bar, &r);
+            placeBar(r.left, r.top);
+            tellBarPlace();
+          }
+          break;
+        case rPause: emit("bar rec pause"); break;
+        case rStop: emit("bar rec stop"); break;
+        case rStart: emit("bar rec go"); break;
+        case rCancel: emit("bar rec cancel"); break;
+        default: break;
+      }
+      break;
     case bAct:
       switch (it.arg) {
         case xUndo:
@@ -4351,7 +4529,7 @@ void barClick(int i, POINT screen) {
           command("redo");
           break;
         case xClear:
-          command("clear");
+          if (askClear()) command("clear");
           break;
         case xBoard:
           emit("quick board");
@@ -4852,7 +5030,7 @@ void command(const std::string& line) {
   } else if (cmd == "tool") {
     const std::wstring w = wide(arg);
     for (int i = 0; i < kToolCount; ++i) {
-      if (w == kToolNames[i]) g_tool = i;
+      if (w == kToolNames[i]) takeTool(i);
     }
     if (g_tool != kSelect && g_selected) select(0);
   } else if (cmd == "stamp") {
@@ -5024,6 +5202,29 @@ void command(const std::string& line) {
       DestroyWindow(g_bar);
       g_bar = nullptr;
       g_brt.reset();
+    } else if (arg.rfind("rec", 0) == 0) {
+      // bar rec off|ready|count <n>|on <ms> <paused 0/1>
+      char st[16] = {};
+      int a = 0, b = 0;
+      std::sscanf(arg.c_str() + 3, "%15s %d %d", st, &a, &b);
+      const std::string what = st;
+      const int was = g_rec;
+      g_rec = what == "ready" ? 1 : what == "count" ? 2 : what == "on" ? 3 : 0;
+      if (g_rec == 2) g_recCount = a;
+      if (g_rec == 3) {
+        g_recMs = a;
+        g_recAt = GetTickCount64();
+        g_recPaused = b != 0;
+      }
+      if (g_bar) {
+        if (was != g_rec) {
+          RECT r;
+          GetWindowRect(g_bar, &r);
+          placeBar(r.left, r.top);
+          tellBarPlace();
+        }
+        InvalidateRect(g_bar, nullptr, FALSE);
+      }
     }
   } else if (cmd == "slots" || cmd == "library") {
     // slots <id>|<name>\t…: the toolbar's common slots; library: the
@@ -5240,6 +5441,15 @@ LRESULT CALLBACK msgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     g_pinFire = 0;
   }
   if (msg == WM_TIMER && wp == kTimerTick) noteHover();
+  if (msg == WM_TIMER && wp == kTimerTick && g_rec == 3 && !g_recPaused && g_bar) {
+    // The recording's time on the toolbar, each second.
+    static int shown = -1;
+    const int sec = recNowMs() / 1000;
+    if (sec != shown) {
+      shown = sec;
+      InvalidateRect(g_bar, nullptr, FALSE);
+    }
+  }
   if (msg == WM_TIMER && wp == kTimerHold) {
     KillTimer(g_msg, kTimerHold);
     const int i = g_barPress;

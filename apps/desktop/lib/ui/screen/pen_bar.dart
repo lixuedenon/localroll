@@ -18,6 +18,7 @@ import '../../services/win_screen.dart';
 import '../app_nav.dart';
 import '../player/ink_editor.dart';
 import '../player/ink_groups.dart';
+import '../player/ink_quick.dart';
 import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
 import '../theme.dart';
@@ -189,7 +190,11 @@ class _PenToolbarState extends State<PenToolbar> {
       item(Icons.redo_rounded, tr('ink.redo'), o.canRedo ? o.redo : null),
       if (o.selected) item(Icons.delete_outline_rounded, tr('ink.delete'), o.deleteSelected),
       if (o.hasNumbers) item(Icons.format_list_numbered_rounded, tr('ink.renumber'), o.renumber),
-      item(Icons.delete_sweep_rounded, tr('pen.clear_page'), o.clearPage),
+      item(Icons.delete_sweep_rounded, tr('pen.clear_page'), () {
+        unawaited(_big<bool>(() => askClearInk(context)).then((ok) {
+          if (ok == true) o.clearPage();
+        }));
+      }),
       item(Icons.note_add_outlined, tr('pen.new_page'), o.newPage),
       if (o.sheets > 1) ...[
         item(Icons.chevron_left_rounded, '${tr('pen.prev_sheet')}  (${o.sheet}/${o.sheets})', o.sheet > 1 ? o.prevPage : null),
@@ -373,6 +378,16 @@ class PenSession {
       'undo': Icons.undo_rounded.codePoint,
       'redo': Icons.redo_rounded.codePoint,
       'clear': Icons.delete_sweep_rounded.codePoint,
+      'board': Icons.dashboard_outlined.codePoint,
+      'spot': Icons.highlight_rounded.codePoint,
+      'shot': Icons.add_a_photo_outlined.codePoint,
+      'library': Icons.apps_rounded.codePoint,
+      'more': Icons.more_horiz_rounded.codePoint,
+      'add': Icons.add_rounded.codePoint,
+      'close': Icons.close_rounded.codePoint,
+      'pause': Icons.pause_rounded.codePoint,
+      'play': Icons.play_arrow_rounded.codePoint,
+      'stop': Icons.stop_rounded.codePoint,
     };
   }
 
@@ -467,6 +482,37 @@ class PenSession {
 
   /// The tools are the pen helper's own toolbar.
   bool native = false;
+
+  /// A recording uses the pen helper's toolbar (beta.198: one toolbar for
+  /// drawing on the screen, recording or not).
+  bool recBar = false;
+
+  bool get _barLive => (active && native) || recBar;
+
+  /// The recording's toolbar: the pen's own, with its red part.
+  Future<void> attachRecordingBar() async {
+    final s = services;
+    if (s == null) return;
+    final o = PenOverlay.instance;
+    final slots = PenSlots.instance;
+    await slots.load(s.settings.dataDir, StampLibrary.instance.recent);
+    _icons.clear();
+    recBar = true;
+    o.onBar = (w) => unawaited(_onBar(w));
+    o.onUse = slots.used;
+    await _sendSlots();
+    await _sendLibrary();
+    o.sendFaces(slots.faces);
+    o.setNoteAll(slots.noteAll);
+    o.showBar(slots.place);
+    DiagLog.log('pen', 'recording uses the pen toolbar');
+  }
+
+  void detachRecordingBar() {
+    if (!recBar) return;
+    recBar = false;
+    PenOverlay.instance.hideBar();
+  }
 
   Future<bool> _startNative() async {
     final s = services;
@@ -585,7 +631,7 @@ class PenSession {
     DiagLog.log('pen', 'stamp library opened');
     try {
       final r = await showStampPicker(ctx, closeWhen: close.future);
-      if (!active || !native) return;
+      if (!_barLive) return;
       if (r != null && ctx.mounted) {
         if (r.id == StampLibrary.candleDraw) {
           final c = await showCandlePanel(ctx);
@@ -602,23 +648,36 @@ class PenSession {
         }
         await _sendLibrary();
       }
-      if (active && native) o.setDraw(true);
+      if (_barLive) o.setDraw(true);
     } finally {
       _picking = false;
-      if (active && native) o.showLayer(true);
+      if (_barLive) o.showLayer(true);
       if (identical(_closePicker, close)) _closePicker = null;
     }
   }
 
   /// The helper's toolbar asks for something.
   Future<void> _onBar(List<String> w) async {
-    if (w.isEmpty || !native) return;
+    if (w.isEmpty || !_barLive) return;
     final o = PenOverlay.instance;
     final slots = PenSlots.instance;
     final arg = w.length > 1 ? w[1] : '';
     switch (w.first) {
       case 'end':
-        await stop();
+        if (native) await stop();
+      case 'rec':
+        // The recording's buttons on the pen's toolbar (beta.198).
+        final r = ScreenRecorder.instance;
+        switch (arg) {
+          case 'go':
+            await r.go();
+          case 'cancel':
+            await r.cancel();
+          case 'pause':
+            await r.togglePause();
+          case 'stop':
+            await r.stop();
+        }
       case 'place':
         if (w.length >= 5) slots.setPlace(int.parse(w[1]), int.parse(w[2]), w[3] == '1', w[4] == '1');
       case 'stamp':
@@ -1040,6 +1099,8 @@ class _PenGroupHost implements InkGroupHost {
   void setFill(int f) => o.setFill(f);
   @override
   bool get selected => o.selected;
+  @override
+  void deleteSelected() => o.deleteSelected();
   @override
   void clearAll() => o.clearPage();
   @override

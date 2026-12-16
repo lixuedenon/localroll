@@ -9,6 +9,27 @@ import '../stamps/candle_panel.dart';
 import '../stamps/stamp_picker.dart';
 import 'ink_editor.dart';
 
+/// 全部清除 asked first (beta.198): it can be undone, but it is a lot at once.
+Future<bool> askClearInk(BuildContext context) async {
+  if (!context.mounted) return false;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.delete_sweep_rounded, size: 28),
+      content: Text(tr('ink.clear_ask')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD14343)),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(tr('ink.clear')),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 /// A bubble's name (square, round, cloud, oval, thought).
 String bubbleName(int k) => tr('ink.bubble_${const ['square', 'round', 'cloud', 'oval', 'thought'][k.clamp(0, 4)]}');
 
@@ -311,7 +332,9 @@ class _QuickEntryState extends State<_QuickEntry> {
         Wrap(children: [
           _act(Icons.undo_rounded, tr('ink.undo'), ed.canUndo ? ed.undo : null),
           _act(Icons.redo_rounded, tr('ink.redo'), ed.canRedo ? ed.redo : null),
-          _act(Icons.delete_sweep_rounded, tr('ink.clear'), ed.isEmpty ? null : ed.clear),
+          _act(Icons.delete_sweep_rounded, tr('ink.clear'), ed.isEmpty ? null : () => unawaited(askClearInk(widget.host).then((ok) {
+                if (ok) ed.clear();
+              }))),
         ]),
       ];
     }

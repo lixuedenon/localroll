@@ -2717,5 +2717,7 @@
   "ink.words_auto": "Sama dengan tepi",
   "pdfedit.garbled": "Kata di halaman ini rusak dalam file (tidak ada tabel huruf — biasanya dari “Cetak ke PDF”), jadi tidak bisa diklik dan diubah. Tarik kotak di bagian yang mau diubah: Keepnear membaca katanya lalu menimpa dengan yang baru.",
   "pdfedit.garbled_word": "Ke Word (pengenalan teks)",
-  "pdfedit.garbled_word_busy": "Membuat Word dengan pengenalan teks…"
+  "pdfedit.garbled_word_busy": "Membuat Word dengan pengenalan teks…",
+  "ink.tool_delete": "Hapus",
+  "ink.clear_ask": "Hapus semua tanda di halaman ini? Bisa dibatalkan."
 }

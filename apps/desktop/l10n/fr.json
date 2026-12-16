@@ -2717,5 +2717,7 @@
   "ink.words_auto": "Comme le bord",
   "pdfedit.garbled": "Les mots de cette page sont illisibles dans le fichier (pas de table des lettres — souvent « Imprimer en PDF »). On ne peut pas cliquer dessus pour les changer. Tracez un cadre à l’endroit voulu : Keepnear lit les mots et pose les nouveaux par-dessus.",
   "pdfedit.garbled_word": "Vers Word (reconnaissance)",
-  "pdfedit.garbled_word_busy": "Word par reconnaissance de texte…"
+  "pdfedit.garbled_word_busy": "Word par reconnaissance de texte…",
+  "ink.tool_delete": "Supprimer",
+  "ink.clear_ask": "Effacer toutes les annotations de cette page ? Vous pourrez annuler."
 }

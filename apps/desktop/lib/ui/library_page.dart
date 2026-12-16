@@ -2255,6 +2255,8 @@ class _LibraryPageState extends State<LibraryPage> {
           child: _menuRow(Icons.check_circle_outline_rounded, _selected.contains(key) ? tr('lib.unselect') : tr('lib.select')),
         ),
         if (Tool.pdfTools.takes(f.path)) PopupMenuItem(value: 'tool:pdfTools', child: _menuRow(Tool.pdfTools.icon, Tool.pdfTools.title)),
+        // A PDF: drawing on it straight away (beta.198), besides editing.
+        if (f.path.toLowerCase().endsWith('.pdf')) PopupMenuItem(value: 'mark', child: _menuRow(Icons.edit_rounded, tr('ann.title'))),
         if (_pagesKind(f.path)) PopupMenuItem(value: 'annotate', child: _menuRow(Icons.edit_document, tr('edit.title'))),
         if (_pagesKind(f.path) && !OfficePdf.handles(f.path))
           PopupMenuItem(value: 'ocr', child: _menuRow(Icons.document_scanner_outlined, tr('ocrbox.title'))),
@@ -2283,6 +2285,8 @@ class _LibraryPageState extends State<LibraryPage> {
         await openReceivedFile(this.context, widget.services, f.path);
       case 'annotate':
         await openEditor(this.context, widget.services, f.path);
+      case 'mark':
+        await openEditor(this.context, widget.services, f.path, mark: true);
       case 'ocr':
         await openOcrBox(this.context, widget.services, f.path);
       case 'print':

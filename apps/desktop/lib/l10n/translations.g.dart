@@ -2723,6 +2723,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'This page\'s words are scrambled in the file (it has no letter table — usually made by “print to PDF”), so they can\'t be clicked and changed. Drag a box where you want to change: Keepnear reads the words and puts your new ones over them.',
     'pdfedit.garbled_word': 'To Word (text recognition)',
     'pdfedit.garbled_word_busy': 'Making a Word file by text recognition…',
+    'ink.tool_delete': 'Delete',
+    'ink.clear_ask': 'Clear all marks on this page? You can undo it.',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5444,6 +5446,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': '这一页的字在文件里是乱码（文件没有存字的对照表，通常是“打印成 PDF”生成的），不能直接点字修改。可以在要改的地方拖一个框：Keepnear 会认出原字，改好后盖上去。',
     'pdfedit.garbled_word': '转成 Word（文字识别）',
     'pdfedit.garbled_word_busy': '正在用文字识别转成 Word…',
+    'ink.tool_delete': '删除',
+    'ink.clear_ask': '清除这一页上的全部标注吗？可以撤销。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8165,6 +8169,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': '這一頁的字在檔案裡是亂碼（檔案沒有存字的對照表，通常是“列印成 PDF”生成的），不能直接點字修改。可以在要改的地方拖一個框：Keepnear 會認出原字，改好後蓋上去。',
     'pdfedit.garbled_word': '轉成 Word（文字識別）',
     'pdfedit.garbled_word_busy': '正在用文字識別轉成 Word…',
+    'ink.tool_delete': '刪除',
+    'ink.clear_ask': '清除這一頁上的全部標註嗎？可以撤銷。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -10886,6 +10892,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'このページの文字はファイル内で文字化けしています（文字の対応表がなく、多くは「PDF に印刷」で作られたもの）。直接クリックして直せません。直したい所を枠で囲むと、元の文字を読み取り、直した文字を重ねます。',
     'pdfedit.garbled_word': 'Word に変換（文字認識）',
     'pdfedit.garbled_word_busy': '文字認識で Word に変換中…',
+    'ink.tool_delete': '削除',
+    'ink.clear_ask': 'このページの注釈をすべて消去しますか？元に戻せます。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -13607,6 +13615,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': '이 페이지의 글자는 파일 안에서 깨져 있습니다(글자 대응표가 없음, 보통 “PDF로 인쇄”로 만든 파일). 바로 클릭해 고칠 수 없습니다. 고칠 곳에 상자를 그리면 원래 글자를 읽고 고친 글자를 덮어 씁니다.',
     'pdfedit.garbled_word': 'Word로 변환(문자 인식)',
     'pdfedit.garbled_word_busy': '문자 인식으로 Word 만드는 중…',
+    'ink.tool_delete': '삭제',
+    'ink.clear_ask': '이 페이지의 표시를 모두 지울까요? 실행 취소할 수 있습니다.',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -16328,6 +16338,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Las palabras de esta página están desordenadas en el archivo (sin tabla de letras; suele venir de «Imprimir a PDF»). No se pueden cambiar con un clic. Dibuja un recuadro donde quieras cambiar: Keepnear lee las palabras y pone las nuevas encima.',
     'pdfedit.garbled_word': 'A Word (reconocimiento)',
     'pdfedit.garbled_word_busy': 'Creando Word con reconocimiento de texto…',
+    'ink.tool_delete': 'Eliminar',
+    'ink.clear_ask': '¿Borrar todas las marcas de esta página? Se puede deshacer.',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -19049,6 +19061,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Les mots de cette page sont illisibles dans le fichier (pas de table des lettres — souvent « Imprimer en PDF »). On ne peut pas cliquer dessus pour les changer. Tracez un cadre à l’endroit voulu : Keepnear lit les mots et pose les nouveaux par-dessus.',
     'pdfedit.garbled_word': 'Vers Word (reconnaissance)',
     'pdfedit.garbled_word_busy': 'Word par reconnaissance de texte…',
+    'ink.tool_delete': 'Supprimer',
+    'ink.clear_ask': 'Effacer toutes les annotations de cette page ? Vous pourrez annuler.',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -21770,6 +21784,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Die Wörter dieser Seite sind in der Datei unlesbar (keine Zeichentabelle – meist durch „Als PDF drucken“). Sie lassen sich nicht direkt anklicken und ändern. Ziehen Sie einen Rahmen um die Stelle: Keepnear liest die Wörter und legt Ihre neuen darüber.',
     'pdfedit.garbled_word': 'In Word (Texterkennung)',
     'pdfedit.garbled_word_busy': 'Word-Datei per Texterkennung…',
+    'ink.tool_delete': 'Löschen',
+    'ink.clear_ask': 'Alle Markierungen auf dieser Seite löschen? Rückgängig möglich.',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -24491,6 +24507,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'As palavras desta página estão embaralhadas no arquivo (sem tabela de letras — geralmente de “Imprimir em PDF”). Não dá para clicar e alterar. Desenhe um quadro onde quer mudar: o Keepnear lê as palavras e põe as novas por cima.',
     'pdfedit.garbled_word': 'Para Word (reconhecimento)',
     'pdfedit.garbled_word_busy': 'Criando Word com reconhecimento de texto…',
+    'ink.tool_delete': 'Excluir',
+    'ink.clear_ask': 'Apagar todas as marcações desta página? Dá para desfazer.',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -27212,6 +27230,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Слова на этой странице в файле искажены (нет таблицы букв — обычно после «Печать в PDF»). Их нельзя изменить щелчком. Обведите рамкой нужное место: Keepnear прочитает слова и наложит новые.',
     'pdfedit.garbled_word': 'В Word (распознавание)',
     'pdfedit.garbled_word_busy': 'Создаю Word с распознаванием текста…',
+    'ink.tool_delete': 'Удалить',
+    'ink.clear_ask': 'Очистить все пометки на этой странице? Можно отменить.',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -29933,6 +29953,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Le parole di questa pagina sono illeggibili nel file (manca la tabella delle lettere — di solito da “Stampa in PDF”). Non si possono cambiare con un clic. Traccia un riquadro dove vuoi cambiare: Keepnear legge le parole e mette sopra le nuove.',
     'pdfedit.garbled_word': 'In Word (riconoscimento)',
     'pdfedit.garbled_word_busy': 'Creo Word con riconoscimento del testo…',
+    'ink.tool_delete': 'Elimina',
+    'ink.clear_ask': 'Cancellare tutti i segni di questa pagina? Si può annullare.',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -32654,6 +32676,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'كلمات هذه الصفحة مشوهة داخل الملف (لا يوجد جدول للحروف — غالبًا من «الطباعة إلى PDF»)، فلا يمكن النقر عليها لتعديلها. ارسم مربعًا حيث تريد التعديل: يقرأ Keepnear الكلمات ويضع الجديدة فوقها.',
     'pdfedit.garbled_word': 'إلى Word (التعرف على النص)',
     'pdfedit.garbled_word_busy': 'جارٍ إنشاء Word بالتعرف على النص…',
+    'ink.tool_delete': 'حذف',
+    'ink.clear_ask': 'مسح كل العلامات في هذه الصفحة؟ يمكن التراجع.',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -35375,6 +35399,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'इस पेज के शब्द फ़ाइल में बिगड़े हुए हैं (अक्षर तालिका नहीं — अक्सर “PDF में प्रिंट” से)। इन्हें क्लिक करके नहीं बदला जा सकता। बदलने की जगह पर बॉक्स बनाएँ: Keepnear शब्द पढ़कर नए शब्द ऊपर रख देगा।',
     'pdfedit.garbled_word': 'Word में (टेक्स्ट पहचान)',
     'pdfedit.garbled_word_busy': 'टेक्स्ट पहचान से Word बना रहे हैं…',
+    'ink.tool_delete': 'हटाएँ',
+    'ink.clear_ask': 'इस पेज के सभी निशान साफ़ करें? पूर्ववत किया जा सकता है।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -38096,6 +38122,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Kata di halaman ini rusak dalam file (tidak ada tabel huruf — biasanya dari “Cetak ke PDF”), jadi tidak bisa diklik dan diubah. Tarik kotak di bagian yang mau diubah: Keepnear membaca katanya lalu menimpa dengan yang baru.',
     'pdfedit.garbled_word': 'Ke Word (pengenalan teks)',
     'pdfedit.garbled_word_busy': 'Membuat Word dengan pengenalan teks…',
+    'ink.tool_delete': 'Hapus',
+    'ink.clear_ask': 'Hapus semua tanda di halaman ini? Bisa dibatalkan.',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -40817,6 +40845,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Chữ trên trang này trong tệp bị lỗi (không có bảng chữ — thường do “In ra PDF”), nên không bấm vào sửa được. Hãy kéo một khung ở chỗ muốn sửa: Keepnear đọc chữ cũ và đặt chữ mới lên trên.',
     'pdfedit.garbled_word': 'Sang Word (nhận dạng chữ)',
     'pdfedit.garbled_word_busy': 'Đang tạo Word bằng nhận dạng chữ…',
+    'ink.tool_delete': 'Xóa',
+    'ink.clear_ask': 'Xóa mọi đánh dấu trên trang này? Có thể hoàn tác.',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -43538,6 +43568,8 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'คำในหน้านี้ในไฟล์อ่านไม่ได้ (ไม่มีตารางตัวอักษร มักมาจาก “พิมพ์เป็น PDF”) จึงคลิกแก้ไม่ได้ ลากกรอบตรงที่ต้องการแก้: Keepnear จะอ่านคำเดิมและวางคำใหม่ทับ',
     'pdfedit.garbled_word': 'เป็น Word (รู้จำข้อความ)',
     'pdfedit.garbled_word_busy': 'กำลังทำ Word ด้วยการรู้จำข้อความ…',
+    'ink.tool_delete': 'ลบ',
+    'ink.clear_ask': 'ล้างเครื่องหมายทั้งหมดในหน้านี้? เลิกทำได้',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -46259,5 +46291,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfedit.garbled': 'Bu sayfanın sözcükleri dosyada bozuk (harf tablosu yok — genelde “PDF olarak yazdır” ile). Tıklayıp değiştirilemez. Değiştirmek istediğiniz yere bir çerçeve çizin: Keepnear sözcükleri okur ve yenilerini üstüne koyar.',
     'pdfedit.garbled_word': 'Word\'e (metin tanıma)',
     'pdfedit.garbled_word_busy': 'Metin tanımayla Word yapılıyor…',
+    'ink.tool_delete': 'Sil',
+    'ink.clear_ask': 'Bu sayfadaki tüm işaretler silinsin mi? Geri alınabilir.',
   },
 };

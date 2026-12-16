@@ -2717,5 +2717,7 @@
   "ink.words_auto": "Igual à borda",
   "pdfedit.garbled": "As palavras desta página estão embaralhadas no arquivo (sem tabela de letras — geralmente de “Imprimir em PDF”). Não dá para clicar e alterar. Desenhe um quadro onde quer mudar: o Keepnear lê as palavras e põe as novas por cima.",
   "pdfedit.garbled_word": "Para Word (reconhecimento)",
-  "pdfedit.garbled_word_busy": "Criando Word com reconhecimento de texto…"
+  "pdfedit.garbled_word_busy": "Criando Word com reconhecimento de texto…",
+  "ink.tool_delete": "Excluir",
+  "ink.clear_ask": "Apagar todas as marcações desta página? Dá para desfazer."
 }

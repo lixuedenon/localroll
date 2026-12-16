@@ -248,6 +248,12 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                 onPressed: () => unawaited(openOcrBox(context, s, widget.path)),
                 icon: const Icon(Icons.document_scanner_outlined),
               ),
+              // Drawing on it straight away (beta.198).
+              TextButton.icon(
+                onPressed: () => unawaited(openEditor(context, s, widget.path, mark: true)),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: Text(tr('ann.title')),
+              ),
               IconButton(
                 tooltip: tr('edit.title'),
                 onPressed: () => unawaited(openEditor(context, s, widget.path)),

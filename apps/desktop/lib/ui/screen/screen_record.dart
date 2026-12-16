@@ -461,19 +461,15 @@ class ScreenRecorder extends ChangeNotifier {
     final o = PenOverlay.instance;
     PenSession.prepareHelper(recording: true);
     usesOverlay = PenOverlay.available && (o.running || await o.start());
-    // The floating panel: LocalRoll's window stays as it is — it can be
-    // recorded, shown and drawn on like any other.
-    _floating = usesOverlay && (fromFloating || FloatPanel.wanted);
+    // beta.198: the pen helper's own toolbar is the recording bar too (one
+    // toolbar for drawing on the screen, with a red part for recording);
+    // LocalRoll's window stays as it is — it can be recorded like any other.
+    if (fromFloating) await FloatPanel.instance.stop();
+    _floating = usesOverlay;
     if (_floating) {
-      final panel = FloatPanel.instance;
-      panel.onGone = () {
-        if (armed) {
-          unawaited(cancel());
-        } else if (recording) {
-          unawaited(stop());
-        }
-      };
-      if (!await panel.start('record')) _floating = false;
+      await PenSession.instance.attachRecordingBar();
+      removeListener(_tellBar);
+      addListener(_tellBar);
     }
     if (_floating) {
       _savedWindow = null;
@@ -515,6 +511,7 @@ class ScreenRecorder extends ChangeNotifier {
     await CameraBubble.instance.begin(s.player, camArea, su.screen.scale);
     // Ready: the bar shows a breathing "Start" until it is clicked.
     armed = true;
+    _told = '';
     notifyListeners();
     return true;
   }
@@ -610,6 +607,34 @@ class ScreenRecorder extends ChangeNotifier {
     clock.start();
   }
 
+  /// The red part of the pen's toolbar told how things are.
+  String _told = '';
+  void _tellBar() {
+    if (!_floating) return;
+    final o = PenOverlay.instance;
+    final String what;
+    if (countdown > 0) {
+      what = 'count $countdown';
+    } else if (armed) {
+      what = 'ready';
+    } else if (recording) {
+      what = 'on $paused ${elapsedMs ~/ 1000}';
+    } else {
+      what = 'off';
+    }
+    if (what == _told) return;
+    _told = what;
+    if (countdown > 0) {
+      o.barRec('count', a: countdown);
+    } else if (armed) {
+      o.barRec('ready');
+    } else if (recording) {
+      o.barRec('on', a: elapsedMs, paused: paused);
+    } else {
+      o.barRec('off');
+    }
+  }
+
   void _placeBar() {
     if (_floating) return;
     final scr = setup!.screen;
@@ -635,7 +660,7 @@ class ScreenRecorder extends ChangeNotifier {
     final l = WinScreen.down(0x01), r = WinScreen.down(0x02);
     if (!pen && ((l && !_left) || (r && !_right))) {
       final at = WinScreen.cursor();
-      final own = _floating ? FloatPanel.instance.rect : WinScreen.ownRect();
+      final own = _floating ? PenOverlay.instance.barRect : WinScreen.ownRect();
       if (own == null || !own.contains(at)) _clicks.add(_Click(t, at, r && !_right));
     }
     _left = l;
@@ -653,7 +678,7 @@ class ScreenRecorder extends ChangeNotifier {
       }
       // The window in use (LocalRoll's own bar / pen screen does not count).
       final fg = WinScreen.foreground();
-      final own = _floating ? FloatPanel.instance.hwnd : _own;
+      final own = _floating ? 0 : _own;
       // Recording one window: its marks only (as the pen helper does).
       if (fg != 0 && fg != own && !pen && fg != _page && su.mode != ScreenMode.window) {
         _page = fg;
@@ -973,7 +998,8 @@ class ScreenRecorder extends ChangeNotifier {
   Future<void> _restore() async {
     if (_floating) {
       _floating = false;
-      await FloatPanel.instance.stop();
+      removeListener(_tellBar);
+      PenSession.instance.detachRecordingBar();
       return;
     }
     WinScreen.excludeFromCapture(false);

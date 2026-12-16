@@ -39,6 +39,9 @@ abstract class InkGroupHost implements Listenable {
 
   /// A mark is chosen (colour, size, fill then go onto it).
   bool get selected;
+
+  /// The chosen mark deleted (the delete group's button with one chosen).
+  void deleteSelected();
   void clearAll();
 
   /// The whole stamp library; the one chosen is used and put among the
@@ -104,7 +107,7 @@ class InkGroups {
         5 => tr('ink.tool_text'),
         6 => tr('pen.marks'),
         7 => tr('ink.tool_stamp'),
-        _ => tr('ink.tool_eraser'),
+        _ => tr('ink.tool_delete'),
       };
 }
 
@@ -253,13 +256,28 @@ class InkGroupBar extends StatelessWidget {
     );
   }
 
-  /// [id] used: counted, and shown on its group.
+  /// [id] used: counted, and shown on its group. The delete tool with a
+  /// mark chosen: that mark goes at once (beta.198).
   Future<void> pick(String id) async {
+    if (id == 'eraser' && host.selected) {
+      host.deleteSelected();
+      return;
+    }
     final slots = PenSlots.instance;
     slots.used(id);
     final g = InkGroups.of(id);
     if (g >= 0) slots.setFace(g, id);
     await host.use(id);
+  }
+
+  /// 全部清除: asked first (it can be undone, but it is a lot at once).
+  Future<void> askClear(BuildContext context) async {
+    Future<void> ask() async {
+      if (await askClearInk(context)) host.clearAll();
+    }
+
+    final g = grow;
+    g == null ? await ask() : await g(ask);
   }
 
   /// A list under (or over) [at].
@@ -366,7 +384,7 @@ class _GroupButton extends StatelessWidget {
           for (final id in r) (inkItemIcon(id, id == current ? look.onInk : look.ink), inkItemName(id), () => unawaited(bar.pick(id)), id == current),
         ]),
       if (group == InkGroups.stamp) _InkTiles.item<void>(Icons.apps_rounded, tr('pen.more_stamps'), look, () => unawaited(host.moreStamps())),
-      if (group == InkGroups.eraser) _InkTiles.item<void>(Icons.delete_sweep_rounded, tr('ink.clear'), look, host.clearAll),
+      if (group == InkGroups.eraser) _InkTiles.item<void>(Icons.delete_sweep_rounded, tr('ink.clear'), look, () => unawaited(bar.askClear(context))),
       if (group == InkGroups.mark)
         _InkTiles.item<void>(slots.noteAll ? Icons.toggle_on_rounded : Icons.toggle_off_rounded, tr('pen.note_all'), look, () {
           slots.setNoteAll(!slots.noteAll);
@@ -613,6 +631,8 @@ class EditorGroupHost extends ChangeNotifier implements InkGroupHost {
   void setFill(int f) => editor.setFill(f);
   @override
   bool get selected => editor.selected != null;
+  @override
+  void deleteSelected() => editor.deleteSelected();
   @override
   void clearAll() {
     if (!editor.isEmpty) editor.clear();

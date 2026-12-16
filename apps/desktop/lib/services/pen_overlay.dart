@@ -102,6 +102,13 @@ class PenOverlay extends ChangeNotifier implements PenControls {
 
   static String _clean(String s) => s.replaceAll('\t', ' ').replaceAll('\n', ' ').replaceAll('|', '/');
 
+  /// The toolbar on the screen (screen pixels), when shown.
+  Rect? barRect;
+
+  /// The recording's part of the toolbar (beta.198): off, ready, count
+  /// [a] (seconds), on [a] ms recorded, [paused].
+  void barRec(String what, {int a = 0, bool paused = false}) => _send('bar rec $what $a ${paused ? 1 : 0}');
+
   void hideBar() {
     barShown = false;
     onBar = null;
@@ -141,7 +148,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
   static List<String> _labels() => [
         tr('ink.tool_pen'), tr('ink.tool_marker'), tr('ink.tool_line'), tr('ink.tool_arrow'), tr('ink.tool_arrow2'), tr('ink.tool_text'),
         tr('ink.tool_number'), tr('ink.tool_check'), tr('ink.tool_cross'), tr('ink.tool_rect'), tr('ink.tool_ellipse'),
-        tr('ink.tool_select'), tr('ink.tool_eraser'), tr('ink.tool_stamp'), tr('ink.tool_candle'),
+        tr('ink.tool_select'), tr('ink.tool_delete'), tr('ink.tool_stamp'), tr('ink.tool_candle'),
         tr('ink.bubble_square'), tr('ink.bubble_round'), tr('ink.bubble_cloud'), tr('ink.bubble_oval'), tr('ink.bubble_thought'),
         tr('ink.color'), tr('ink.size_small'), tr('ink.size_medium'), tr('ink.size_large'),
         tr('ink.fill_none'), tr('ink.fill_half'), tr('ink.fill_solid'),
@@ -156,6 +163,7 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         tr('pen.hold_more'), tr('pen.note_all'), tr('pen.slot_keep'), tr('pen.slot_unkeep'),
         tr('ink.edge'), tr('ink.words'), tr('ink.words_auto'),
         tr('panel.small'), tr('panel.flat'), tr('panel.upright'),
+        tr('panel.start'), tr('panel.stop'), tr('panel.pause'), tr('panel.resume'), tr('common.cancel'), tr('ink.clear_ask'),
       ];
 
   /// The text tool was clicked here (screen pixels): words are asked for.
@@ -387,6 +395,11 @@ class PenOverlay extends ChangeNotifier implements PenControls {
         }
         notifyListeners();
       case 'bar':
+        // Where the toolbar is (clicks on it are not recorded).
+        if (parts.length >= 6 && parts[1] == 'rect') {
+          final v = [for (final x in parts.sublist(2, 6)) double.tryParse(x) ?? 0];
+          barRect = Rect.fromLTRB(v[0], v[1], v[2], v[3]);
+        }
         onBar?.call(parts.sublist(1));
       case 'error':
         DiagLog.log('pen', line.trim());

@@ -2717,5 +2717,7 @@
   "ink.words_auto": "跟边框",
   "pdfedit.garbled": "这一页的字在文件里是乱码（文件没有存字的对照表，通常是“打印成 PDF”生成的），不能直接点字修改。可以在要改的地方拖一个框：Keepnear 会认出原字，改好后盖上去。",
   "pdfedit.garbled_word": "转成 Word（文字识别）",
-  "pdfedit.garbled_word_busy": "正在用文字识别转成 Word…"
+  "pdfedit.garbled_word_busy": "正在用文字识别转成 Word…",
+  "ink.tool_delete": "删除",
+  "ink.clear_ask": "清除这一页上的全部标注吗？可以撤销。"
 }
