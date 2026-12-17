@@ -11,10 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:localroll_ink/localroll_ink.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
@@ -57,8 +55,13 @@ enum PhoneTool {
   pdfTools(Icons.draw_rounded, Color(0xFF7B4DEB)),
   editImage(Icons.auto_fix_high_rounded, Color(0xFFD64545)),
   compressPhoto(Icons.photo_size_select_small_rounded, Color(0xFF1F5FD6)),
-  qr(Icons.qr_code_2_rounded, Color(0xFF3C4A63)),
-  officePdf(Icons.slideshow_rounded, Color(0xFFD9541E));
+  officePdf(Icons.slideshow_rounded, Color(0xFFD9541E)),
+  // Photos or a video made smaller (one tile; it asks which).
+  compress(Icons.compress_rounded, Color(0xFF1F5FD6));
+
+  /// On Home (beta.200): the rest are offered where they fit (a selection's
+  /// "More"), or the phone does them itself (trimming a video).
+  static const List<PhoneTool> onHome = [photosPdf, pdfTools, compress, editImage, officePdf];
 
   const PhoneTool(this.icon, this.color);
 
@@ -94,7 +97,7 @@ class PhoneToolsGrid extends StatelessWidget {
             crossAxisSpacing: 10,
             childAspectRatio: 1.05,
             children: [
-              for (final t in PhoneTool.values)
+              for (final t in PhoneTool.onHome)
                 Material(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -197,8 +200,20 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
             ];
         if (paths.isEmpty || !context.mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PdfToolPage(settings: settings, discovery: discovery, files: paths)));
-      case PhoneTool.qr:
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _QrPage()));
+      case PhoneTool.compress:
+        // Photos or a video: asked, then that tool.
+        final video = await showModalBottomSheet<bool>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(leading: const Icon(Icons.photo_rounded), title: Text(tr('ptool.compressPhoto')), subtitle: Text(tr('ptool.compressPhoto_sub')), onTap: () => Navigator.pop(c, false)),
+              ListTile(leading: const Icon(Icons.movie_rounded), title: Text(tr('ptool.compressVideo')), subtitle: Text(tr('ptool.compressVideo_sub')), onTap: () => Navigator.pop(c, true)),
+            ]),
+          ),
+        );
+        if (video == null || !context.mounted) return;
+        await openPhoneTool(context, settings, discovery, video ? PhoneTool.compressVideo : PhoneTool.compressPhoto);
       case PhoneTool.officePdf:
         await _officePdf(context, settings, discovery, given: given?.firstOrNull);
     }
@@ -965,115 +980,6 @@ class _PlaceSignState extends State<_PlaceSign> {
             ]),
     );
   }
-}
-
-// ------------------------------------------------------------- QR
-
-class _QrPage extends StatefulWidget {
-  const _QrPage();
-
-  @override
-  State<_QrPage> createState() => _QrPageState();
-}
-
-class _QrPageState extends State<_QrPage> {
-  bool _make = false;
-  String? _found;
-  final TextEditingController _text = TextEditingController();
-  final MobileScannerController _cam = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
-
-  @override
-  void dispose() {
-    _text.dispose();
-    unawaited(_cam.dispose());
-    super.dispose();
-  }
-
-  Future<void> _share(BuildContext c) async {
-    final p = QrPainter(data: _text.text, version: QrVersions.auto, gapless: true, eyeStyle: const QrEyeStyle(color: Colors.black), dataModuleStyle: const QrDataModuleStyle(color: Colors.black));
-    final d = await p.toImageData(1024, format: ui.ImageByteFormat.png);
-    if (d == null) return;
-    final dir = await _outDir();
-    final f = File('${dir.path}/QR.png');
-    await f.writeAsBytes(d.buffer.asUint8List());
-    if (!c.mounted) return;
-    final box = c.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size));
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(PhoneTool.qr.title)),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(value: false, label: Text(tr('ptool.qr_scan')), icon: const Icon(Icons.qr_code_scanner_rounded)),
-                ButtonSegment(value: true, label: Text(tr('ptool.qr_make')), icon: const Icon(Icons.qr_code_rounded)),
-              ],
-              selected: {_make},
-              onSelectionChanged: (v) => setState(() => _make = v.first),
-            ),
-          ),
-          Expanded(
-            child: _make
-                ? ListView(padding: const EdgeInsets.all(16), children: [
-                    TextField(
-                      controller: _text,
-                      minLines: 2,
-                      maxLines: 5,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(hintText: tr('ptool.qr_hint'), border: const OutlineInputBorder()),
-                    ),
-                    const SizedBox(height: 16),
-                    if (_text.text.isNotEmpty)
-                      Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(12), child: QrImageView(data: _text.text, size: 240))),
-                    const SizedBox(height: 12),
-                    Builder(
-                      builder: (c) => FilledButton.icon(
-                        onPressed: _text.text.isEmpty ? null : () => _share(c),
-                        icon: const Icon(Icons.ios_share_rounded),
-                        label: Text(tr('ptool.share')),
-                      ),
-                    ),
-                  ])
-                : Column(children: [
-                    Expanded(
-                      child: MobileScanner(
-                        controller: _cam,
-                        onDetect: (cap) {
-                          final v = cap.barcodes.firstOrNull?.rawValue;
-                          if (v != null && v != _found) setState(() => _found = v);
-                        },
-                      ),
-                    ),
-                    if (_found != null)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        color: Colors.white,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          SelectableText(_found!, maxLines: 4),
-                          Row(children: [
-                            TextButton.icon(
-                              onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: _found!))),
-                              icon: const Icon(Icons.copy_rounded),
-                              label: Text(tr('ptool.copy')),
-                            ),
-                            if (RegExp(r'^https?://').hasMatch(_found!))
-                              TextButton.icon(
-                                onPressed: () => unawaited(FileOpener.openUrl(_found!)),
-                                icon: const Icon(Icons.open_in_new_rounded),
-                                label: Text(tr('ptool.open')),
-                              ),
-                          ]),
-                        ]),
-                      ),
-                  ]),
-          ),
-        ]),
-      );
 }
 
 // ------------------------------------------------------------- PDF form

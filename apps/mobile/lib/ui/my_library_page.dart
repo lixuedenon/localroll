@@ -17,7 +17,7 @@ import '../services/pdf_pages.dart';
 import 'cleanup_page.dart' show formatSize;
 import 'first_page_view.dart';
 import 'open_file.dart';
-import 'send_files_page.dart';
+import 'send_flow.dart';
 import 'lr_video.dart';
 import 'theme.dart';
 import 'select_actions.dart';
@@ -149,10 +149,10 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
   }
 
   Future<void> _sendFiles(List<File> files, {bool clearSelection = false}) async {
-    final sender = await pickFileTarget(context, widget.settings, widget.discovery, files);
-    if (sender == null || !mounted) return;
-    if (clearSelection) setState(_selected.clear);
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SendFilesPage(sender: sender)));
+    // What first: "Send to…", several can be ticked (beta.200).
+    final done = await sendFilesChoosing(context, widget.settings, widget.discovery, files);
+    if (done == null || !mounted) return;
+    if (clearSelection && done.isNotEmpty) setState(_selected.clear);
   }
 
   Future<void> _delete() async {
@@ -368,7 +368,7 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
     final canRename = sel.length == 1 && !sel.first.isAsset;
     // The same bar as everywhere a selection is made; renaming is in 更多.
     return SelectionBar(
-      sendLabel: tr('sel.send'),
+      sendLabel: tr('send.to_dots'),
       onSend: _send,
       onShare: _share,
       onDelete: _delete,

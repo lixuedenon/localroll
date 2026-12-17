@@ -350,6 +350,31 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     notifyListeners();
   }
 
+  /// Where things were sent last (ids of PCs / phones): ticked first in
+  /// "Send to…" (beta.200).
+  List<String> get lastSendTo => _prefs.getStringList('lastSendTo') ?? const [];
+  Future<void> setLastSendTo(List<String> ids) => _prefs.setStringList('lastSendTo', ids);
+
+  /// Photos / videos waiting for a PC that was not on when they were sent
+  /// to it (asset ids): sent by themselves when it is reachable again.
+  List<String> pendingFor(String desktopId) => _prefs.getStringList('pending_$desktopId') ?? const [];
+
+  Future<void> addPending(String desktopId, Iterable<String> assetIds) async {
+    final now = {...pendingFor(desktopId), ...assetIds};
+    await _prefs.setStringList('pending_$desktopId', now.toList());
+    notifyListeners();
+  }
+
+  Future<void> clearPending(String desktopId, [Iterable<String>? ids]) async {
+    if (ids == null) {
+      await _prefs.remove('pending_$desktopId');
+    } else {
+      final left = pendingFor(desktopId).where((x) => !ids.contains(x)).toList();
+      left.isEmpty ? await _prefs.remove('pending_$desktopId') : await _prefs.setStringList('pending_$desktopId', left);
+    }
+    notifyListeners();
+  }
+
   /// Simple mode also switches auto-send on: nothing to remember.
 
   Future<void> setSimpleMode(bool on) async {

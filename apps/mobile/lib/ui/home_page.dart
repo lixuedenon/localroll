@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart' show FilePicker, PlatformFile;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -37,7 +36,8 @@ import 'document_scan_page.dart';
 import 'send_files_page.dart';
 import 'pc_library_page.dart';
 import 'presence_toasts.dart';
-import 'send_target.dart';
+import 'send_flow.dart';
+import '../services/pending_sends.dart';
 import 'settings_page.dart';
 import 'simple_home.dart';
 import 'theme.dart';
@@ -118,6 +118,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_firstName()));
     widget.discovery.addListener(_onDiscovery);
     widget.settings.addListener(_onSettings);
+    _pending.start();
     _liveEvents = _live.events.listen((e) {
       if (mounted) _note(e.id, e.name, pc: e.pc, online: e.online);
     });
@@ -225,10 +226,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _receivedSub?.cancel();
     unawaited(_server.stop());
     _auto.dispose();
+    _pending.stop();
     super.dispose();
   }
 
   late final AutoSender _auto = AutoSender(widget.settings, widget.discovery);
+
+  /// Photos sent to a PC that was off: they go when it is on (beta.200).
+  late final PendingSends _pending = PendingSends(widget.settings, widget.discovery, onSent: (name, n) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('send.waiting_sent', {'n': n, 'name': name}))));
+  });
 
   /// A paired PC showed up on the Wi-Fi: refresh its name / icon / picture,
   /// and send waiting photos if auto-send is on.
@@ -688,10 +696,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _selectTab(int i) {
-    setState(() {
-      _tab = i;
-      if (i != 1) _sendTarget = null; // a chosen target is for this one visit
-    });
+    setState(() => _tab = i);
     if (i == 0) unawaited(_refreshHome());
   }
 
@@ -783,50 +788,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ));
   }
 
+  /// What first: the chosen photos → "Send to…" (several can be ticked).
   Future<void> _send() async {
-    var desktop = widget.settings.current;
     final chosen = _assets.where((a) => _selected.contains(a.id)).toList();
     if (chosen.isEmpty) return;
-    NearbyPhone? phone;
-    final preset = _sendTarget;
-    if (preset is PairedDesktop) {
-      desktop = preset;
-    } else if (preset is NearbyPhone) {
-      phone = preset;
-      desktop = PairedDesktop(id: preset.id, name: preset.name, hosts: preset.hosts, port: preset.port, token: '');
-    } else if (widget.discovery.phones.isNotEmpty || desktop == null || widget.settings.desktops.length > 1) {
-      // Phones nearby, two PCs (or no PC yet): ask where to.
-      if (desktop == null && widget.discovery.phones.isEmpty) {
-        await _openConnect();
-        return;
-      }
-      final target = await chooseSendTarget(context, widget.settings, widget.discovery);
-      if (!mounted || target == null) return;
-      if (target is NearbyPhone) {
-        phone = target;
-        desktop = PairedDesktop(id: target.id, name: target.name, hosts: target.hosts, port: target.port, token: '');
-      } else if (target is PairedDesktop) {
-        desktop = target;
-      }
+    if (widget.settings.desktops.isEmpty && widget.discovery.phones.isEmpty) {
+      await _openConnect();
+      return;
     }
-    if (desktop == null) return;
-    final to = desktop;
-    final finished = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => TransferPage(
-        settings: widget.settings,
-        discovery: widget.discovery,
-        desktop: to,
-        assets: chosen,
-        phone: phone,
-      ),
-    ));
-    if (finished == true && mounted) {
+    final ts = await chooseTargets(context, widget.settings, widget.discovery,
+        what: assetsWhat(chosen), files: false, onAdd: () => unawaited(_openConnect()));
+    if (ts == null || ts.isEmpty || !mounted) return;
+    final ok = await sendAssets(context, widget.settings, widget.discovery, ts, chosen);
+    if (ok && mounted) {
       setState(() {
         _selected.clear();
-        _sendTarget = null;
+        _choosing = false;
       });
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -983,7 +964,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               children: [
                 Text(widget.settings.simpleMode ? appName : tr('photos.title')),
                 // Simple mode picks photos to send: where to stays in sight.
-                if (widget.settings.simpleMode || _sendTarget != null) Row(
+                if (widget.settings.simpleMode) Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (desktop != null) ...[
@@ -997,11 +978,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ],
                     Flexible(
                       child: Text(
-                        switch (_sendTarget) {
-                          PairedDesktop p => tr('home.send_to', {'name': p.name}),
-                          NearbyPhone p => tr('home.send_to', {'name': p.name}),
-                          _ => desktop == null ? tr('home.not_connected') : tr('home.send_to', {'name': desktop.name}),
-                        },
+                        desktop == null ? tr('home.not_connected') : tr('home.send_to', {'name': desktop.name}),
                         style: Theme.of(context).textTheme.bodySmall,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1434,9 +1411,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final target = dev.pc ?? dev.phone;
     switch (a) {
       case DeviceAction.sendPhotos:
-        _sendPhotosTo(target);
+        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.photos);
       case DeviceAction.sendFiles:
-        if (target != null) await _sendFilesTo(target);
+        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.files);
       case DeviceAction.browse:
         final pc = dev.pc;
         if (pc == null) break;
@@ -1463,56 +1440,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final (kind, target) = r;
     switch (kind) {
       case SendKind.photos:
-        _sendPhotosTo(target);
+        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.photos);
       case SendKind.files:
-        if (target != null) await _sendFilesTo(target);
+        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.files);
       case SendKind.scan:
         await _openScan();
     }
   }
-
-  /// To the photo grid, ready to pick; "Send" there goes to [target].
-  void _sendPhotosTo(Object? target) {
-    setState(() {
-      _sendTarget = target;
-      _selected.clear();
-      if (widget.settings.simpleMode) {
-        _browse = true;
-        _onlyUnsent = false;
-      }
-    });
-    if (!widget.settings.simpleMode) _selectTab(1);
-    final name = switch (target) {
-      PairedDesktop p => p.name,
-      NearbyPhone p => p.name,
-      _ => null,
-    };
-    if (name != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('home.pick_for', {'name': name}))));
-    }
-  }
-
-  /// Pick files, send them to [target] (a PC or a phone).
-  Future<void> _sendFilesTo(Object target) async {
-    final picked = await FilePicker.platform.pickFiles(allowMultiple: true);
-    final files = [
-      for (final f in picked?.files ?? const <PlatformFile>[])
-        if (f.path != null) File(f.path!),
-    ];
-    if (files.isEmpty || !mounted) return;
-    final sender = FileSender(
-      settings: widget.settings,
-      discovery: widget.discovery,
-      files: files,
-      desktop: target is PairedDesktop ? target : null,
-      phone: target is NearbyPhone ? target : null,
-    );
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SendFilesPage(sender: sender)));
-  }
-
-  /// Chosen from a device card or the Send sheet: where the photo grid's
-  /// "Send" goes (once).
-  Object? _sendTarget;
 
   /// The PC shown in the "PC" tab (null: the backup PC).
   String? _pcTab;
@@ -1679,7 +1613,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _selected.clear();
           _choosing = false;
         }),
-        sendLabel: _targetName() == null ? tr('sel.send') : tr('sel.send_to', {'name': _targetName()!}),
+        sendLabel: tr('send.to_dots'),
         onSend: none ? null : _send,
         onShare: none ? null : _sharePhotos,
         onDelete: none ? null : () => _deletePhotos(_selected.toList()),
@@ -1727,9 +1661,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               icon: const Icon(Icons.send),
               label: Text(_selected.isEmpty
                   ? tr('home.pick')
-                  : _targetName() == null
-                      ? tr('home.send_n', {'count': _selected.length})
-                      : tr('photos.send_n_to', {'count': _selected.length, 'name': _targetName()!})),
+                  : tr('send.to_dots_n', {'n': _selected.length})),
             ),
           ],
         ),
@@ -1750,8 +1682,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _sharePhotos() async {
-    final paths = await _chosenFiles();
+    var paths = await _chosenFiles();
     if (paths.isEmpty || !mounted) return;
+    // HEIC (iPhone photos) many apps can't open: offer JPG (beta.200).
+    bool heic(String p) => p.toLowerCase().endsWith('.heic') || p.toLowerCase().endsWith('.heif');
+    if (paths.any(heic)) {
+      final jpg = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(tr('share.heic_ask'))),
+            ListTile(leading: const Icon(Icons.image_outlined), title: Text(tr('share.as_is')), onTap: () => Navigator.pop(c, false)),
+            ListTile(leading: const Icon(Icons.transform_rounded), title: Text(tr('share.as_jpg')), onTap: () => Navigator.pop(c, true)),
+          ]),
+        ),
+      );
+      if (jpg == null || !mounted) return;
+      if (jpg) {
+        final dir = await Directory.systemTemp.createTemp('share');
+        final out = <String>[];
+        for (final p in paths) {
+          if (!heic(p)) {
+            out.add(p);
+            continue;
+          }
+          final bytes = await phoneJpeg(p);
+          if (bytes == null) {
+            out.add(p);
+            continue;
+          }
+          final base = p.split(Platform.pathSeparator).last;
+          final f = File('${dir.path}${Platform.pathSeparator}${base.substring(0, base.lastIndexOf('.'))}.jpg');
+          await f.writeAsBytes(bytes);
+          out.add(f.path);
+        }
+        paths = out;
+      }
+    }
+    if (!mounted) return;
     await SharePlus.instance.share(ShareParams(files: [for (final p in paths) XFile(p)]));
   }
 
@@ -1768,12 +1737,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ]);
   }
 
-  /// Where "Send" goes now (the PC, or the phone chosen for this visit).
-  String? _targetName() => switch (_sendTarget) {
-        PairedDesktop p => p.name,
-        NearbyPhone p => p.name,
-        _ => widget.settings.current?.name,
-      };
 
   static String _duration(Duration d) {
     final m = d.inMinutes;

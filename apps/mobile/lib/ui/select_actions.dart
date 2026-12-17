@@ -184,7 +184,6 @@ List<(String, List<MoreItem>)> phoneToolSections(
     ]),
     (tr('sel.videos', {'count': videos}), [
       if (videos == 1) tool(PhoneTool.compressVideo, PickKind.video),
-      if (videos == 1) tool(PhoneTool.cutVideo, PickKind.video),
     ]),
     (tr('sel.pdfs', {'count': pdfs}), [
       if (pdfs > 0) tool(PhoneTool.pdfTools, PickKind.pdf),

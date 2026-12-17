@@ -22,7 +22,11 @@ class TransferPage extends StatefulWidget {
     required this.assets,
     this.limits = UploadLimits.none,
     this.phone,
+    this.step,
   });
+
+  /// "2 / 3" when sending to several, one after the other (beta.200).
+  final String? step;
 
   /// Sending to a nearby phone instead of a PC ([desktop] then just names it).
   final NearbyPhone? phone;
@@ -126,7 +130,9 @@ class _TransferPageState extends State<TransferPage> {
   Widget _scaffold(Uploader? up) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('transfer.title', {'name': widget.desktop.name})),
+        title: Text(widget.step == null
+            ? tr('transfer.title', {'name': widget.desktop.name})
+            : '${tr('transfer.title', {'name': widget.desktop.name})}  ${widget.step}'),
         actions: [
           if (up != null)
             ListenableBuilder(
