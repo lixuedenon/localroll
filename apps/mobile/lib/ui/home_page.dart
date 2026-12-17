@@ -118,7 +118,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_firstName()));
     widget.discovery.addListener(_onDiscovery);
     widget.settings.addListener(_onSettings);
-    _pending.start();
+    _waiting.start();
     _liveEvents = _live.events.listen((e) {
       if (mounted) _note(e.id, e.name, pc: e.pc, online: e.online);
     });
@@ -226,14 +226,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _receivedSub?.cancel();
     unawaited(_server.stop());
     _auto.dispose();
-    _pending.stop();
+    _waiting.stop();
     super.dispose();
   }
 
   late final AutoSender _auto = AutoSender(widget.settings, widget.discovery);
 
   /// Photos sent to a PC that was off: they go when it is on (beta.200).
-  late final PendingSends _pending = PendingSends(widget.settings, widget.discovery, onSent: (name, n) {
+  late final PendingSends _waiting = PendingSends(widget.settings, widget.discovery, onSent: (name, n) {
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('send.waiting_sent', {'n': n, 'name': name}))));
   });
