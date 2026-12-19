@@ -404,6 +404,10 @@ Future<void> openReceivedFile(BuildContext context, AppServices services, String
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PdfViewerPage(path: path, services: services)));
   } else if (googleShortcutKinds.containsKey(extensionOf(name))) {
     await _openGoogle(context, path, size);
+  } else if (OfficeViewPage.isTable(name)) {
+    // CSV / TSV: Keepnear's own table view (beta.201); "Open with" on it
+    // hands it to Excel when wanted.
+    previewOffice(context, path, services: services);
   } else if (OfficeViewPage.canShow(name)) {
     if (await hasProgramFor(extensionOf(name))) {
       await Process.run('explorer.exe', [path]);

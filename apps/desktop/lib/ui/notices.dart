@@ -12,10 +12,14 @@ import '../server/transfer_server.dart';
 import '../services/network.dart';
 import '../services/peers.dart';
 import '../services/receive_hub.dart';
+import '../services/converter.dart' show ConvertJob, JobState;
 import '../services/update_inbox.dart';
 import 'app_nav.dart';
 import 'device_badge.dart';
+import 'files_view.dart' show openReceivedFile;
 import 'format.dart';
+import 'player/player_entry.dart';
+import 'player/player_page.dart' show openInPlayer;
 import 'presence_toasts.dart';
 import 'reasons.dart';
 import 'send_page.dart' show peerErrorText;
@@ -36,6 +40,7 @@ class Notices {
     s.hub.addListener(_onHub);
     s.sender.addListener(_onSender);
     s.library.addListener(_onLibrary);
+    s.converter.onIdle = _onConverted;
     for (final j in s.sender.jobs) {
       if (j.over) _announced.add(j.id);
     }
@@ -53,6 +58,114 @@ class Notices {
     _quiet?.cancel();
     _doneTimer?.cancel();
     _doneNote?.remove();
+    s.converter.onIdle = null;
+    _convTimer?.cancel();
+    _convNote?.remove();
+  }
+
+  // ------------------------------------------------------- conversions done
+
+  OverlayEntry? _convNote;
+  Timer? _convTimer;
+
+  /// The conversion queue ran empty (beta.201): a note in the corner —
+  /// what was made, play / open it, show it in its folder; failures named.
+  void _onConverted(List<ConvertJob> jobs) {
+    final outs = [
+      for (final j in jobs)
+        if (j.state == JobState.done && j.outputPath != null) j.outputPath!,
+    ];
+    final failed = [for (final j in jobs) if (j.state == JobState.failed) j.item.name];
+    if (outs.isEmpty && failed.isEmpty) return;
+    final overlay = AppNav.instance.navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+    _convTimer?.cancel();
+    _convNote?.remove();
+    void close() {
+      _convTimer?.cancel();
+      _convNote?.remove();
+      _convNote = null;
+    }
+
+    String nameOf(String p) => p.split(Platform.pathSeparator).last;
+    final ok = failed.isEmpty;
+    final title = ok
+        ? tr('conv.done_title', {'count': outs.length})
+        : outs.isEmpty
+            ? tr('conv.done_failed', {'count': failed.length})
+            : tr('conv.done_partly', {'ok': outs.length, 'failed': failed.length});
+    final names = outs.take(3).map(nameOf).join('、') + (outs.length > 3 ? ' …' : '');
+    final playable = outs.isNotEmpty && outs.every(PlayerEntry.playable);
+    final color = ok ? LrColors.verified : LrColors.danger;
+    _convNote = OverlayEntry(
+      builder: (c) => Positioned(
+        right: 20,
+        bottom: 24,
+        width: 420,
+        child: Material(
+          color: LrColors.raised,
+          elevation: 8,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 6, 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withValues(alpha: 0.7)),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, color: color, size: 22),
+                const SizedBox(width: 10),
+                Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: close, icon: const Icon(Icons.close_rounded, size: 18)),
+              ]),
+              if (names.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 32, bottom: 4),
+                  child: Text(names, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                ),
+              if (failed.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 32, bottom: 4),
+                  child: Text(tr('conv.failed', {'names': failed.take(3).join('、')}),
+                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: LrColors.danger)),
+                ),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                if (failed.isNotEmpty)
+                  TextButton(
+                    onPressed: () {
+                      close();
+                      AppNav.instance.selectTab(AppNav.convert);
+                    },
+                    child: Text(tr('conv.done_view')),
+                  ),
+                if (outs.isNotEmpty)
+                  TextButton(
+                    onPressed: () {
+                      close();
+                      revealInExplorer(outs.first);
+                    },
+                    child: Text(tr('common.show_in_folder')),
+                  ),
+                if (outs.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () {
+                      close();
+                      final ctx = _ctx;
+                      if (ctx == null || !ctx.mounted) return;
+                      unawaited(playable ? openInPlayer(ctx, s, outs) : openReceivedFile(ctx, s, outs.first));
+                    },
+                    icon: Icon(playable ? Icons.play_arrow_rounded : Icons.open_in_new_rounded, size: 18),
+                    label: Text(playable ? tr('conv.done_play') : tr('conv.done_open')),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_convNote!);
+    _convTimer = Timer(Duration(seconds: ok ? 10 : 20), close);
   }
 
   BuildContext? get _ctx => AppNav.instance.navigatorKey.currentContext;

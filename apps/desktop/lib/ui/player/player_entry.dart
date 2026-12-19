@@ -15,6 +15,9 @@ const Set<String> playerVideoExtensions = {
   'wmv', 'asf', 'flv', 'f4v', 'mpg', 'mpeg', 'vob', 'ts', 'ogv', 'rm', 'rmvb', 'divx',
 };
 
+/// Sound files the player plays (beta.201): a music card instead of a picture.
+const Set<String> playerAudioExtensions = {'mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'oga', 'opus', 'wma', 'amr', 'aiff', 'aif', 'ape', 'mka'};
+
 /// One thing the player shows: a library item, or a file anywhere on this PC.
 class PlayerEntry {
   PlayerEntry._({
@@ -37,6 +40,9 @@ class PlayerEntry {
   final MediaItem? item;
 
   String get extension => extensionOf(name);
+
+  /// A sound file ([video] is true too: it plays like one).
+  bool get audio => isAudioName(name);
 
   /// Remembered under this (where it was in a video…).
   String get key => item != null ? 'lib:${item!.relPath}' : 'file:${path.toLowerCase()}|$size';
@@ -72,7 +78,7 @@ class PlayerEntry {
       return PlayerEntry._(
         path: path,
         name: name,
-        video: isVideoName(name),
+        video: isVideoName(name) || isAudioName(name),
         size: st.size,
         modifiedMs: st.modified.millisecondsSinceEpoch,
       );
@@ -83,18 +89,21 @@ class PlayerEntry {
 
   static bool isVideoName(String name) => playerVideoExtensions.contains(extensionOf(name));
 
-  /// A photo or video the player can show.
+  static bool isAudioName(String name) => playerAudioExtensions.contains(extensionOf(name));
+
+  /// A photo, video or sound file the player can show / play.
   static bool playable(String name) {
     final e = extensionOf(name);
-    return playerImageExtensions.contains(e) || playerVideoExtensions.contains(e);
+    return playerImageExtensions.contains(e) || playerVideoExtensions.contains(e) || playerAudioExtensions.contains(e);
   }
 
-  /// The photos and videos in [folder], by name (at most [max]).
-  static List<String> inFolder(String folder, {int max = 5000}) {
+  /// The photos and videos in [folder] (with [audio]: the sound files
+  /// instead), by name (at most [max]).
+  static List<String> inFolder(String folder, {int max = 5000, bool audio = false}) {
     final out = <String>[];
     try {
       for (final e in Directory(folder).listSync(followLinks: false)) {
-        if (e is File && playable(e.path)) out.add(e.path);
+        if (e is File && playable(e.path) && isAudioName(e.path) == audio) out.add(e.path);
         if (out.length >= max) break;
       }
     } catch (_) {}

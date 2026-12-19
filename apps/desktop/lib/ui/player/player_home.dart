@@ -33,7 +33,7 @@ class PlayerHome extends StatelessWidget {
     final paths = await WinDialogs.pickFiles(
       title: tr('player.open_files'),
       typeLabel: tr('player.file_types'),
-      extensions: [...playerImageExtensions, ...playerVideoExtensions],
+      extensions: [...playerImageExtensions, ...playerVideoExtensions, ...playerAudioExtensions],
     );
     if (paths.isEmpty || !context.mounted) return;
     await openInPlayer(context, services, paths);

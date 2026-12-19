@@ -68,7 +68,13 @@ Future<void> openInPlayer(BuildContext context, AppServices s, List<String> path
   var range = wanted;
   var start = wanted.first;
   var source = tr('player.src_files');
-  if (wanted.length == 1) {
+  if (wanted.length == 1 && PlayerEntry.isAudioName(start)) {
+    // A sound file: the others of its folder, or the library's (beta.201).
+    final r = await audioRange(s, start);
+    if (!context.mounted) return;
+    range = r.paths;
+    source = r.source;
+  } else if (wanted.length == 1) {
     final all = PlayerEntry.inFolder(File(start).parent.path);
     if (all.any((p) => p.toLowerCase() == start.toLowerCase())) {
       range = all;
@@ -91,6 +97,25 @@ Future<void> openInPlayer(BuildContext context, AppServices s, List<String> path
   }
   if (!context.mounted) return;
   await openPlayer(context, s, entries, at, startMs: startMs, record: record, source: source, remake: remake, edit: edit);
+}
+
+/// The sound files to go through from [start]: the same folder's (by
+/// name) or the library's (newest first) — [from], else as chosen last,
+/// else the library's when [start] is in it.
+Future<({List<String> paths, String source})> audioRange(AppServices s, String start, {String? from}) async {
+  final lower = start.toLowerCase();
+  var lib = <String>[];
+  try {
+    lib = [for (final f in await s.server.files.list()) if (PlayerEntry.isAudioName(f.path)) f.path];
+  } catch (_) {}
+  final inLib = lib.any((p) => p.toLowerCase() == lower);
+  final mode = from ?? s.player.audioFrom ?? (inLib ? 'library' : 'folder');
+  s.player.audioNow = mode;
+  if (mode == 'library' && inLib) return (paths: lib, source: tr('player.audio_lib'));
+  if (mode == 'library' && lib.isNotEmpty) return (paths: [start, ...lib], source: tr('player.audio_lib'));
+  final folder = File(start).parent.path;
+  final all = PlayerEntry.inFolder(folder, audio: true);
+  return all.any((p) => p.toLowerCase() == lower) ? (paths: all, source: folder) : (paths: [start], source: tr('player.src_files'));
 }
 
 /// Files asked for from outside the window (Explorer's "Open with", a
@@ -529,7 +554,27 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// A video ended: on to the next one if asked to.
   void _ended() {
-    if (_slideshow || _memory.endMode == EndMode.next) _go(1);
+    // Sound files: on to the next one, like a music player.
+    if (_slideshow || _memory.endMode == EndMode.next || (_entry.audio && _index < _entries.length - 1)) _go(1);
+  }
+
+  /// The music card's "From: folder / library" (beta.201): kept, and the
+  /// list made again around the sound file playing now.
+  Future<void> _audioFrom(String from) async {
+    _memory.setAudioFrom(from);
+    final now = _entry;
+    final r = await audioRange(widget.services, now.path, from: from);
+    if (!mounted) return;
+    final entries = <PlayerEntry>[];
+    var at = 0;
+    for (final p in r.paths) {
+      final e = PlayerEntry.fromPath(p, library: widget.services.library);
+      if (e == null) continue;
+      if (p.toLowerCase() == now.path.toLowerCase()) at = entries.length;
+      entries.add(e);
+    }
+    if (entries.isEmpty) return;
+    _swapList(entries, at, r.source);
   }
 
   Future<void> _setFullscreen(bool on) async {
@@ -657,7 +702,7 @@ class _PlayerPageState extends State<PlayerPage> {
     } else if (k == LogicalKeyboardKey.keyR && !ctrl) {
       // (Photos: R turns the picture; the record button starts there.)
       _armed ? unawaited(_goRecord()) : _arm();
-    } else if (k == LogicalKeyboardKey.keyC && !ctrl && _entry.video) {
+    } else if (k == LogicalKeyboardKey.keyC && !ctrl && _entry.video && !_entry.audio) {
       _active?.clipStep();
     } else if (k == LogicalKeyboardKey.keyS && !ctrl) {
       unawaited(_shoot(withInk: true));
@@ -1175,7 +1220,7 @@ class _PlayerPageState extends State<PlayerPage> {
               final files = await WinDialogs.pickFiles(
                 title: tr('player.open_files'),
                 typeLabel: tr('player.file_types'),
-                extensions: [...playerImageExtensions, ...playerVideoExtensions],
+                extensions: [...playerImageExtensions, ...playerVideoExtensions, ...playerAudioExtensions],
               );
               if (files.isNotEmpty && ctx.mounted) Navigator.pop(ctx, files);
             },
@@ -1764,6 +1809,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   startMs: _startAt.remove(it),
                   onEnded: _ended,
                   onClip: (a, b) => unawaited(_clip(fromMs: a, toMs: b)),
+                  onAudioFrom: (f) => unawaited(_audioFrom(f)),
                   onFullscreen: () => _setFullscreen(!_fullscreen),
                   onChanged: () {
                     if (mounted) setState(() {});

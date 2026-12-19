@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Étoile",
   "screen.mouse": "Afficher la souris dans la vidéo",
   "screen.mouse_tip": "Désactivé : ni pointeur ni cercles de clic dans la vidéo",
-  "update.old_cleared": "{n} ancien(s) installateur(s) envoyé(s) par vos PC déplacé(s) dans Récemment supprimés"
+  "update.old_cleared": "{n} ancien(s) installateur(s) envoyé(s) par vos PC déplacé(s) dans Récemment supprimés",
+  "conv.done_title": "{count} converti(s)",
+  "conv.done_failed": "{count} non converti(s)",
+  "conv.done_partly": "{ok} converti(s), {failed} échec(s)",
+  "conv.done_play": "Lire",
+  "conv.done_open": "Ouvrir",
+  "conv.done_view": "Voir",
+  "player.audio_lib": "Fichiers audio de la bibliothèque",
+  "player.audio_from": "Suivant / précédent depuis",
+  "player.audio_folder": "Même dossier"
 }

@@ -17,11 +17,11 @@ class OpenWith {
   static const String progId = 'LocalRoll.Media';
 
   /// Bumped when what is written changes.
-  static const String _version = '5';
+  static const String _version = '6';
 
   /// What Keepnear shows itself besides photos and videos: PDF, Office
-  /// (the ZIP kinds it reads), plain text.
-  static Set<String> get documentExtensions => {'pdf', ...OfficeDoc.extensions, 'txt', 'md', 'log', ...legacyExtensions};
+  /// (the ZIP kinds it reads), plain text, CSV / TSV tables (beta.201).
+  static Set<String> get documentExtensions => {'pdf', ...OfficeDoc.extensions, 'txt', 'md', 'log', 'csv', 'tsv', ...legacyExtensions};
 
   /// Older Office / WPS / OpenDocument files: shown after Office, WPS or
   /// LibreOffice on this PC makes them a PDF.
@@ -89,7 +89,7 @@ class OpenWith {
           docVerb: docVerb,
           editVerb: editVerb,
           copyVerb: copyVerb,
-          extensions: [...playerImageExtensions, ...playerVideoExtensions],
+          extensions: [...playerImageExtensions, ...playerVideoExtensions, ...playerAudioExtensions],
           documents: documentExtensions);
       final units = text.codeUnits;
       final bytes = <int>[0xFF, 0xFE];

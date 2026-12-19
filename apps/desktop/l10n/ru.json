@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Звезда",
   "screen.mouse": "Показывать мышь в видео",
   "screen.mouse_tip": "Выкл.: в видео нет указателя и кругов от щелчков",
-  "update.old_cleared": "Старые установщики от ваших ПК ({n}) перемещены в «Недавно удалённые»"
+  "update.old_cleared": "Старые установщики от ваших ПК ({n}) перемещены в «Недавно удалённые»",
+  "conv.done_title": "Преобразовано: {count}",
+  "conv.done_failed": "Не преобразовано: {count}",
+  "conv.done_partly": "Готово: {ok}, ошибок: {failed}",
+  "conv.done_play": "Воспроизвести",
+  "conv.done_open": "Открыть",
+  "conv.done_view": "Посмотреть",
+  "player.audio_lib": "Аудио в медиатеке",
+  "player.audio_from": "Следующий / предыдущий из",
+  "player.audio_folder": "Та же папка"
 }

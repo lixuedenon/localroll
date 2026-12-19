@@ -2727,5 +2727,14 @@
   "ink.tool_star": "五角星",
   "screen.mouse": "录制时显示鼠标",
   "screen.mouse_tip": "关掉后视频里没有鼠标箭头，也不显示点击的圆圈",
-  "update.old_cleared": "已把配对电脑以前发来的 {n} 个安装包移到「最近删除」"
+  "update.old_cleared": "已把配对电脑以前发来的 {n} 个安装包移到「最近删除」",
+  "conv.done_title": "转换完成 {count} 个",
+  "conv.done_failed": "{count} 个没有转换成功",
+  "conv.done_partly": "转换完成 {ok} 个，{failed} 个失败",
+  "conv.done_play": "播放",
+  "conv.done_open": "打开",
+  "conv.done_view": "查看",
+  "player.audio_lib": "媒体库里的音频",
+  "player.audio_from": "上一首 / 下一首来自",
+  "player.audio_folder": "同一文件夹"
 }

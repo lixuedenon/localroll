@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../l10n/l10n.dart';
+import 'text_window.dart' show decodeText;
 import 'theme.dart';
 
 /// A simple look inside a Word / Excel / PowerPoint file, without Office:
@@ -21,7 +22,13 @@ class OfficeViewPage extends StatefulWidget {
   /// Can this file be shown here (by its name)?
   static bool canShow(String name) {
     final i = name.lastIndexOf('.');
-    return i >= 0 && OfficeDoc.canRead(name.substring(i + 1));
+    return i >= 0 && (OfficeDoc.canRead(name.substring(i + 1)) || isTable(name));
+  }
+
+  /// A CSV / TSV table: always shown here (beta.201), never handed on.
+  static bool isTable(String name) {
+    final n = name.toLowerCase();
+    return n.endsWith('.csv') || n.endsWith('.tsv');
   }
 
   @override
@@ -73,7 +80,7 @@ class _OfficeViewPageState extends State<OfficeViewPage> {
           : d == null
               ? const Center(child: CircularProgressIndicator())
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Container(
+                  if (!OfficeViewPage.isTable(widget.name)) Container(
                     color: LrColors.surface,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     child: Text(tr('office.simple_note'), style: const TextStyle(color: LrColors.muted, fontSize: 12)),
@@ -262,6 +269,72 @@ class _OfficeRead {
     final f = File(path);
     if (f.lengthSync() > 80 * 1024 * 1024) return null;
     final i = name.lastIndexOf('.');
+    if (OfficeViewPage.isTable(name)) {
+      final rows = csvRows(decodeText(f.readAsBytesSync()), tab: name.toLowerCase().endsWith('.tsv'));
+      return OfficeDoc.excel([OfficeSheet(i < 0 ? name : name.substring(0, i), rows)], null);
+    }
     return OfficeDoc.read(f.readAsBytesSync(), i < 0 ? '' : name.substring(i + 1));
   }
+}
+
+/// A CSV table's rows: commas, semicolons (Europe) or tabs — whichever
+/// the first line has most of; "quoted, cells" and "" inside quotes.
+List<List<String>> csvRows(String raw, {bool tab = false}) {
+  final text = raw.startsWith('\uFEFF') ? raw.substring(1) : raw;
+  var sep = '\t';
+  if (!tab) {
+    final nl = text.indexOf('\n');
+    final first = nl < 0 ? text : text.substring(0, nl);
+    int count(String c) {
+      var n = 0;
+      var quoted = false;
+      for (var k = 0; k < first.length; k++) {
+        final ch = first[k];
+        if (ch == '"') quoted = !quoted;
+        if (!quoted && ch == c) n++;
+      }
+      return n;
+    }
+
+    final comma = count(','), semi = count(';'), tabs = count('\t');
+    sep = tabs > comma && tabs > semi ? '\t' : (semi > comma ? ';' : ',');
+  }
+  final rows = <List<String>>[];
+  var row = <String>[];
+  final cell = StringBuffer();
+  var quoted = false;
+  for (var k = 0; k < text.length; k++) {
+    final ch = text[k];
+    if (quoted) {
+      if (ch == '"') {
+        if (k + 1 < text.length && text[k + 1] == '"') {
+          cell.write('"');
+          k++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell.write(ch);
+      }
+    } else if (ch == '"' && cell.isEmpty) {
+      quoted = true;
+    } else if (ch == sep) {
+      row.add(cell.toString());
+      cell.clear();
+    } else if (ch == '\n' || ch == '\r') {
+      if (ch == '\r' && k + 1 < text.length && text[k + 1] == '\n') k++;
+      row.add(cell.toString());
+      cell.clear();
+      rows.add(row);
+      row = <String>[];
+      if (rows.length >= 200000) return rows;
+    } else {
+      cell.write(ch);
+    }
+  }
+  if (cell.isNotEmpty || row.isNotEmpty) {
+    row.add(cell.toString());
+    rows.add(row);
+  }
+  return rows;
 }

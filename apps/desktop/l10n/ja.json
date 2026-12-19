@@ -2727,5 +2727,14 @@
   "ink.tool_star": "星",
   "screen.mouse": "録画にマウスを表示",
   "screen.mouse_tip": "オフ：動画にポインターもクリックの輪も出ません",
-  "update.old_cleared": "ペアの PC から届いた古いインストーラー {n} 個を「最近削除」へ移しました"
+  "update.old_cleared": "ペアの PC から届いた古いインストーラー {n} 個を「最近削除」へ移しました",
+  "conv.done_title": "{count} 個の変換が完了",
+  "conv.done_failed": "{count} 個を変換できませんでした",
+  "conv.done_partly": "{ok} 個完了、{failed} 個失敗",
+  "conv.done_play": "再生",
+  "conv.done_open": "開く",
+  "conv.done_view": "表示",
+  "player.audio_lib": "ライブラリの音声",
+  "player.audio_from": "前 / 次の曲の範囲",
+  "player.audio_folder": "同じフォルダー"
 }

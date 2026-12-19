@@ -21,6 +21,7 @@ class _VideoView extends StatefulWidget {
     this.startMs,
     required this.onEnded,
     required this.onClip,
+    this.onAudioFrom,
     required this.onFullscreen,
     required this.onChanged,
   });
@@ -53,6 +54,9 @@ class _VideoView extends StatefulWidget {
 
   /// Cut the clip chosen (ms).
   final void Function(int startMs, int endMs) onClip;
+
+  /// A sound file's "From: folder / library".
+  final void Function(String from)? onAudioFrom;
   final VoidCallback onFullscreen;
   final VoidCallback onChanged;
 
@@ -506,7 +510,59 @@ class _VideoViewState extends State<_VideoView> implements _ViewHandle {
 
   // ------------------------------------------------------------------ view
 
+  /// A sound file: a music card instead of a picture (beta.201).
+  Widget _audioCard() {
+    final e = widget.entry;
+    final from = widget.services.player.audioNow;
+    Widget pick(String key, IconData icon, String label) {
+      final on = from == key;
+      return TextButton.icon(
+        onPressed: on || widget.onAudioFrom == null ? null : () => widget.onAudioFrom!(key),
+        style: TextButton.styleFrom(
+          foregroundColor: Colors.white70,
+          disabledForegroundColor: Colors.white,
+          backgroundColor: on ? Colors.white.withValues(alpha: 0.16) : null,
+        ),
+        icon: Icon(icon, size: 16),
+        label: Text(label),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => unawaited(_player.playOrPause()),
+      onDoubleTap: widget.onFullscreen,
+      child: Container(
+        color: Colors.black,
+        alignment: Alignment.center,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 120,
+            height: 120,
+            decoration: const BoxDecoration(color: Color(0xFF2A2A2A), shape: BoxShape.circle),
+            child: const Icon(Icons.music_note_rounded, color: Colors.white70, size: 60),
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(e.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18)),
+          ),
+          const SizedBox(height: 4),
+          Text('${e.extension.toUpperCase()} · ${formatBytes(e.size)}', style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          const SizedBox(height: 22),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(tr('player.audio_from'), style: const TextStyle(color: Colors.white54, fontSize: 13)),
+            const SizedBox(width: 8),
+            pick('folder', Icons.folder_outlined, tr('player.audio_folder')),
+            const SizedBox(width: 4),
+            pick('library', Icons.photo_library_outlined, tr('player.src_library')),
+          ]),
+        ]),
+      ),
+    );
+  }
+
   Widget _picture() {
+    if (widget.entry.audio) return _audioCard();
     final drawing = widget.editor != null;
     final sz = _size;
     final video = Video(controller: _controller, controls: NoVideoControls, fill: Colors.black);

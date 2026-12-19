@@ -2727,5 +2727,14 @@
   "ink.tool_star": "نجمة",
   "screen.mouse": "إظهار الماوس في الفيديو",
   "screen.mouse_tip": "عند الإيقاف: لا مؤشر ولا دوائر نقر في الفيديو",
-  "update.old_cleared": "نُقل {n} من برامج التثبيت القديمة من أجهزتك إلى المحذوفة مؤخرًا"
+  "update.old_cleared": "نُقل {n} من برامج التثبيت القديمة من أجهزتك إلى المحذوفة مؤخرًا",
+  "conv.done_title": "تم تحويل {count}",
+  "conv.done_failed": "لم يتم تحويل {count}",
+  "conv.done_partly": "تم تحويل {ok}، وفشل {failed}",
+  "conv.done_play": "تشغيل",
+  "conv.done_open": "فتح",
+  "conv.done_view": "عرض",
+  "player.audio_lib": "الملفات الصوتية في المكتبة",
+  "player.audio_from": "التالي / السابق من",
+  "player.audio_folder": "المجلد نفسه"
 }

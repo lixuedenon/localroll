@@ -113,6 +113,10 @@ class ConverterService extends ChangeNotifier {
   /// A conversion finished: [out] made from [src].
   void Function(String src, String out)? onDone;
 
+  /// The queue ran empty: the jobs done in this run (done and failed),
+  /// for one note "3 converted" (beta.201).
+  void Function(List<ConvertJob> jobs)? onIdle;
+
   int get pending => jobs.where((j) => j.state == JobState.queued || j.state == JobState.running).length;
 
   void enqueue(Iterable<MediaItem> items, ConvertPreset preset, {ConvertFormat? format}) {
@@ -200,15 +204,18 @@ class ConverterService extends ChangeNotifier {
   Future<void> _pump() async {
     if (_pumping) return;
     _pumping = true;
+    final ran = <ConvertJob>[];
     try {
       while (true) {
         final next = jobs.lastWhere((j) => j.state == JobState.queued, orElse: () => _none);
         if (identical(next, _none)) break;
         await _run(next);
+        ran.add(next);
       }
     } finally {
       _pumping = false;
     }
+    if (ran.isNotEmpty) onIdle?.call(ran);
   }
 
   static final ConvertJob _none = ConvertJob(

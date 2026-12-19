@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Stern",
   "screen.mouse": "Maus im Video zeigen",
   "screen.mouse_tip": "Aus: kein Zeiger und keine Klickringe im Video",
-  "update.old_cleared": "{n} alte Installer Ihrer PCs nach „Zuletzt gelöscht“ verschoben"
+  "update.old_cleared": "{n} alte Installer Ihrer PCs nach „Zuletzt gelöscht“ verschoben",
+  "conv.done_title": "{count} umgewandelt",
+  "conv.done_failed": "{count} nicht umgewandelt",
+  "conv.done_partly": "{ok} umgewandelt, {failed} fehlgeschlagen",
+  "conv.done_play": "Abspielen",
+  "conv.done_open": "Öffnen",
+  "conv.done_view": "Ansehen",
+  "player.audio_lib": "Audiodateien der Mediathek",
+  "player.audio_from": "Weiter / zurück aus",
+  "player.audio_folder": "Gleicher Ordner"
 }

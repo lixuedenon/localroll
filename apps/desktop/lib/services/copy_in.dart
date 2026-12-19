@@ -48,7 +48,7 @@ class CopyIn {
         final f = File(src);
         final size = await f.length();
         final ext = extensionOf(name);
-        final media = PlayerEntry.playable(name);
+        final media = PlayerEntry.playable(name) && !PlayerEntry.isAudioName(name);
         if (media) {
           // The same photo / video is here already: kept once.
           final same = lib.findSame(size, await sha256OfFile(f));

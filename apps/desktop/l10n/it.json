@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Stella",
   "screen.mouse": "Mostra il mouse nel video",
   "screen.mouse_tip": "Spento: niente puntatore né cerchi dei clic nel video",
-  "update.old_cleared": "{n} vecchi installer inviati dai tuoi PC spostati in Eliminati di recente"
+  "update.old_cleared": "{n} vecchi installer inviati dai tuoi PC spostati in Eliminati di recente",
+  "conv.done_title": "{count} convertiti",
+  "conv.done_failed": "{count} non convertiti",
+  "conv.done_partly": "{ok} convertiti, {failed} non riusciti",
+  "conv.done_play": "Riproduci",
+  "conv.done_open": "Apri",
+  "conv.done_view": "Vedi",
+  "player.audio_lib": "Audio della libreria",
+  "player.audio_from": "Successivo / precedente da",
+  "player.audio_folder": "Stessa cartella"
 }

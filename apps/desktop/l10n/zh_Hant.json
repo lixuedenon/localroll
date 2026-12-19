@@ -2727,5 +2727,14 @@
   "ink.tool_star": "五角星",
   "screen.mouse": "錄製時顯示滑鼠",
   "screen.mouse_tip": "關掉後影片裡沒有滑鼠箭頭，也不顯示點選的圓圈",
-  "update.old_cleared": "已把配對電腦以前發來的 {n} 個安裝包移到「最近刪除」"
+  "update.old_cleared": "已把配對電腦以前發來的 {n} 個安裝包移到「最近刪除」",
+  "conv.done_title": "轉換完成 {count} 個",
+  "conv.done_failed": "{count} 個沒有轉換成功",
+  "conv.done_partly": "轉換完成 {ok} 個，{failed} 個失敗",
+  "conv.done_play": "播放",
+  "conv.done_open": "開啟",
+  "conv.done_view": "檢視",
+  "player.audio_lib": "媒體庫裡的音訊",
+  "player.audio_from": "上一首 / 下一首來自",
+  "player.audio_folder": "同一資料夾"
 }

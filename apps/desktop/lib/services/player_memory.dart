@@ -92,6 +92,18 @@ class PlayerMemory extends ChangeNotifier {
     _save();
   }
 
+  /// Sound files: the next / previous one from the same 'folder' or from
+  /// the 'library' (null: by where it was opened). Chosen once, kept.
+  String? audioFrom;
+
+  /// Where the sound files playing now come from (not kept).
+  String audioNow = 'folder';
+
+  void setAudioFrom(String from) {
+    audioFrom = from;
+    _save();
+  }
+
   /// The camera bubble: which camera (its name), on, round (else a rounded
   /// square), size (0 small, 1 medium, 2 large), mirrored.
   String? camera;
@@ -173,6 +185,7 @@ class PlayerMemory extends ChangeNotifier {
       screenSysVol = ((j['screenSysVol'] as num?)?.toDouble() ?? 1).clamp(0.0, 2.0);
       screenDuck = j['screenDuck'] != false;
       screenMouse = j['screenMouse'] != false;
+      audioFrom = j['audioFrom'] as String?;
       camera = j['camera'] as String?;
       cameraOn = j['cameraOn'] == true;
       cameraRound = j['cameraRound'] != false;
@@ -392,6 +405,7 @@ class PlayerMemory extends ChangeNotifier {
         'screenSysVol': screenSysVol,
         'screenDuck': screenDuck,
         'screenMouse': screenMouse,
+        'audioFrom': ?audioFrom,
         'camera': ?camera,
         'cameraOn': cameraOn,
         'cameraRound': cameraRound,

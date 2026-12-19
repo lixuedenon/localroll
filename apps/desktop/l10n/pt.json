@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Estrela",
   "screen.mouse": "Mostrar o mouse no vídeo",
   "screen.mouse_tip": "Desligado: sem ponteiro nem círculos de clique no vídeo",
-  "update.old_cleared": "{n} instalador(es) antigo(s) dos seus PCs movido(s) para Excluídos recentemente"
+  "update.old_cleared": "{n} instalador(es) antigo(s) dos seus PCs movido(s) para Excluídos recentemente",
+  "conv.done_title": "{count} convertido(s)",
+  "conv.done_failed": "{count} não convertido(s)",
+  "conv.done_partly": "{ok} convertido(s), {failed} com falha",
+  "conv.done_play": "Reproduzir",
+  "conv.done_open": "Abrir",
+  "conv.done_view": "Ver",
+  "player.audio_lib": "Áudios da biblioteca",
+  "player.audio_from": "Próximo / anterior de",
+  "player.audio_folder": "Mesma pasta"
 }

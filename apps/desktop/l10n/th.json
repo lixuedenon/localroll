@@ -2727,5 +2727,14 @@
   "ink.tool_star": "ดาว",
   "screen.mouse": "แสดงเมาส์ในวิดีโอ",
   "screen.mouse_tip": "ปิด: ไม่มีตัวชี้และวงคลิกในวิดีโอ",
-  "update.old_cleared": "ย้ายตัวติดตั้งเก่าจากพีซีของคุณ {n} ไฟล์ไปที่ลบล่าสุด"
+  "update.old_cleared": "ย้ายตัวติดตั้งเก่าจากพีซีของคุณ {n} ไฟล์ไปที่ลบล่าสุด",
+  "conv.done_title": "แปลงเสร็จ {count} ไฟล์",
+  "conv.done_failed": "แปลงไม่สำเร็จ {count} ไฟล์",
+  "conv.done_partly": "สำเร็จ {ok} ไฟล์ ล้มเหลว {failed} ไฟล์",
+  "conv.done_play": "เล่น",
+  "conv.done_open": "เปิด",
+  "conv.done_view": "ดู",
+  "player.audio_lib": "ไฟล์เสียงในคลัง",
+  "player.audio_from": "ถัดไป / ก่อนหน้า จาก",
+  "player.audio_folder": "โฟลเดอร์เดียวกัน"
 }

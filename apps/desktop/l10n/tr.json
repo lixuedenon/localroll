@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Yıldız",
   "screen.mouse": "Videoda fareyi göster",
   "screen.mouse_tip": "Kapalı: videoda işaretçi ve tıklama halkası yok",
-  "update.old_cleared": "PC'lerinizden gelen {n} eski yükleyici Son silinenlere taşındı"
+  "update.old_cleared": "PC'lerinizden gelen {n} eski yükleyici Son silinenlere taşındı",
+  "conv.done_title": "{count} dönüştürüldü",
+  "conv.done_failed": "{count} dönüştürülemedi",
+  "conv.done_partly": "{ok} dönüştürüldü, {failed} başarısız",
+  "conv.done_play": "Oynat",
+  "conv.done_open": "Aç",
+  "conv.done_view": "Görüntüle",
+  "player.audio_lib": "Kitaplıktaki ses dosyaları",
+  "player.audio_from": "Sonraki / önceki kaynağı",
+  "player.audio_folder": "Aynı klasör"
 }

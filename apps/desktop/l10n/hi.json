@@ -2727,5 +2727,14 @@
   "ink.tool_star": "तारा",
   "screen.mouse": "वीडियो में माउस दिखाएँ",
   "screen.mouse_tip": "बंद: वीडियो में पॉइंटर और क्लिक घेरे नहीं",
-  "update.old_cleared": "आपके PC से आए {n} पुराने इंस्टॉलर हाल ही में हटाए गए में भेजे गए"
+  "update.old_cleared": "आपके PC से आए {n} पुराने इंस्टॉलर हाल ही में हटाए गए में भेजे गए",
+  "conv.done_title": "{count} कन्वर्ट हुए",
+  "conv.done_failed": "{count} कन्वर्ट नहीं हुए",
+  "conv.done_partly": "{ok} कन्वर्ट हुए, {failed} विफल",
+  "conv.done_play": "चलाएँ",
+  "conv.done_open": "खोलें",
+  "conv.done_view": "देखें",
+  "player.audio_lib": "लाइब्रेरी की ऑडियो फ़ाइलें",
+  "player.audio_from": "अगला / पिछला यहाँ से",
+  "player.audio_folder": "वही फ़ोल्डर"
 }

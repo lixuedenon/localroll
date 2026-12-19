@@ -2727,5 +2727,14 @@
   "ink.tool_star": "별",
   "screen.mouse": "녹화에 마우스 표시",
   "screen.mouse_tip": "끄면 영상에 포인터와 클릭 원이 나오지 않습니다",
-  "update.old_cleared": "연결된 PC가 보낸 오래된 설치 파일 {n}개를 최근 삭제로 옮겼습니다"
+  "update.old_cleared": "연결된 PC가 보낸 오래된 설치 파일 {n}개를 최근 삭제로 옮겼습니다",
+  "conv.done_title": "{count}개 변환 완료",
+  "conv.done_failed": "{count}개 변환 실패",
+  "conv.done_partly": "{ok}개 완료, {failed}개 실패",
+  "conv.done_play": "재생",
+  "conv.done_open": "열기",
+  "conv.done_view": "보기",
+  "player.audio_lib": "라이브러리의 오디오",
+  "player.audio_from": "이전 / 다음 곡 범위",
+  "player.audio_folder": "같은 폴더"
 }

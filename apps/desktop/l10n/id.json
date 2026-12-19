@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Bintang",
   "screen.mouse": "Tampilkan mouse di video",
   "screen.mouse_tip": "Mati: tanpa penunjuk dan lingkaran klik di video",
-  "update.old_cleared": "{n} penginstal lama dari PC Anda dipindah ke Baru dihapus"
+  "update.old_cleared": "{n} penginstal lama dari PC Anda dipindah ke Baru dihapus",
+  "conv.done_title": "{count} dikonversi",
+  "conv.done_failed": "{count} gagal dikonversi",
+  "conv.done_partly": "{ok} dikonversi, {failed} gagal",
+  "conv.done_play": "Putar",
+  "conv.done_open": "Buka",
+  "conv.done_view": "Lihat",
+  "player.audio_lib": "Audio di pustaka",
+  "player.audio_from": "Berikut / sebelumnya dari",
+  "player.audio_folder": "Folder yang sama"
 }

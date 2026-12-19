@@ -2727,5 +2727,14 @@
   "ink.tool_star": "Ngôi sao",
   "screen.mouse": "Hiện chuột trong video",
   "screen.mouse_tip": "Tắt: video không có con trỏ và vòng nhấp",
-  "update.old_cleared": "Đã chuyển {n} bộ cài cũ do máy tính của bạn gửi vào Đã xóa gần đây"
+  "update.old_cleared": "Đã chuyển {n} bộ cài cũ do máy tính của bạn gửi vào Đã xóa gần đây",
+  "conv.done_title": "Đã chuyển đổi {count}",
+  "conv.done_failed": "{count} chưa chuyển đổi được",
+  "conv.done_partly": "Xong {ok}, lỗi {failed}",
+  "conv.done_play": "Phát",
+  "conv.done_open": "Mở",
+  "conv.done_view": "Xem",
+  "player.audio_lib": "Âm thanh trong thư viện",
+  "player.audio_from": "Bài trước / sau từ",
+  "player.audio_folder": "Cùng thư mục"
 }
