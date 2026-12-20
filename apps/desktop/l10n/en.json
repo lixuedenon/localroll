@@ -2791,5 +2791,11 @@
   "nh.as_is": "As it is (fastest)",
   "nh.best": "Best quality",
   "nh.as_is_note": "Not re-encoded: fastest, same sound quality; the format is the site’s (usually M4A or Opus).",
-  "nh.stuck": "Seems stuck: no progress for 2 minutes; you can cancel"
+  "nh.stuck": "Seems stuck: no progress for 2 minutes; you can cancel",
+  "nh.all_new": "The helper, yt-dlp and Deno are all up to date",
+  "nh.got_new": "Updated: {what}",
+  "nh.auto_updated": "Updated itself to {v} ({when})",
+  "nh.check_now": "Check now",
+  "nh.from_file": "Install from a file…",
+  "nh.failed_latest": "Did not work: {why} (the reading tools are the newest; likely this address or site)"
 }

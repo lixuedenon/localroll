@@ -2791,5 +2791,11 @@
   "nh.as_is": "原样（最快）",
   "nh.best": "最高画质",
   "nh.as_is_note": "不重新压缩，最快、音质不变；格式由网站决定（通常是 M4A 或 Opus）。",
-  "nh.stuck": "好像卡住了：2 分钟没有进展，可以取消"
+  "nh.stuck": "好像卡住了：2 分钟没有进展，可以取消",
+  "nh.all_new": "联网助手、yt-dlp、Deno 都是最新",
+  "nh.got_new": "已更新：{what}",
+  "nh.auto_updated": "已自动更新到 {v}（{when}）",
+  "nh.check_now": "立即检查",
+  "nh.from_file": "从文件安装…",
+  "nh.failed_latest": "没有成功：{why}（读取工具已是最新，可能是这个网址或网站的问题）"
 }

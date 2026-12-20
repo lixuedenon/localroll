@@ -2791,5 +2791,11 @@
   "nh.as_is": "Unverändert (am schnellsten)",
   "nh.best": "Beste Qualität",
   "nh.as_is_note": "Nicht neu kodiert: am schnellsten, gleiche Tonqualität; das Format bestimmt die Seite (meist M4A oder Opus).",
-  "nh.stuck": "Scheint zu hängen: 2 Minuten kein Fortschritt; abbrechen möglich"
+  "nh.stuck": "Scheint zu hängen: 2 Minuten kein Fortschritt; abbrechen möglich",
+  "nh.all_new": "Helfer, yt-dlp und Deno sind aktuell",
+  "nh.got_new": "Aktualisiert: {what}",
+  "nh.auto_updated": "Selbst aktualisiert auf {v} ({when})",
+  "nh.check_now": "Jetzt prüfen",
+  "nh.from_file": "Aus Datei installieren…",
+  "nh.failed_latest": "Hat nicht geklappt: {why} (die Lesewerkzeuge sind aktuell; eher liegt es an dieser Adresse oder Seite)"
 }

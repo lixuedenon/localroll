@@ -2791,5 +2791,11 @@
   "nh.as_is": "Como está (mais rápido)",
   "nh.best": "Melhor qualidade",
   "nh.as_is_note": "Sem recodificar: mais rápido, mesma qualidade; o formato é o do site (geralmente M4A ou Opus).",
-  "nh.stuck": "Parece travado: 2 minutos sem progresso; dá para cancelar"
+  "nh.stuck": "Parece travado: 2 minutos sem progresso; dá para cancelar",
+  "nh.all_new": "O assistente, o yt-dlp e o Deno estão atualizados",
+  "nh.got_new": "Atualizado: {what}",
+  "nh.auto_updated": "Atualizou-se sozinho para {v} ({when})",
+  "nh.check_now": "Verificar agora",
+  "nh.from_file": "Instalar de um arquivo…",
+  "nh.failed_latest": "Não funcionou: {why} (as ferramentas estão atualizadas; provavelmente é este endereço ou site)"
 }

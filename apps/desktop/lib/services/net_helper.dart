@@ -37,6 +37,127 @@ class NetHelper extends ChangeNotifier {
   /// The newest times it went online ({t, k, s, w}).
   List<Map<String, Object?>> recent = const [];
 
+  // ------------------------------------------------------------ keeping up
+  //
+  // On: the helper, yt-dlp and Deno kept at their newest without asking —
+  // looked at once a day (Keepnear starts the helper for it when it has
+  // not run), at once when a read / download fails (the helper does that),
+  // or with "立即检查". The helper fetches its own new ZIP; Keepnear puts it
+  // in when nothing is running, and goes back to the old one if the new
+  // one does not answer (that version is then skipped).
+
+  File get _lastCheck => File('${dir.path}${Platform.pathSeparator}checked');
+  File get _updatedNote => File('${dir.path}${Platform.pathSeparator}updated');
+  File get _bad => File('${dir.path}${Platform.pathSeparator}bad');
+
+  /// "1.0.3|<ms>": the last update put in by itself, for Settings.
+  (String, DateTime)? get lastUpdate {
+    try {
+      final p = _updatedNote.readAsStringSync().trim().split('|');
+      return (p[0], DateTime.fromMillisecondsSinceEpoch(int.parse(p[1])));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A new version fetched while something ran: put in when idle.
+  (String, String)? _waiting;
+  Timer? _daily;
+
+  void start() {
+    _daily?.cancel();
+    // A while after start (not to slow it), then every few hours.
+    Timer(const Duration(seconds: 40), () => unawaited(autoCheck()));
+    _daily = Timer.periodic(const Duration(hours: 4), (_) => unawaited(autoCheck()));
+  }
+
+  bool get _dueToday {
+    try {
+      return DateTime.now().difference(_lastCheck.lastModifiedSync()).inHours >= 24;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Once a day, quietly.
+  Future<void> autoCheck() async {
+    if (!enabled || !_dueToday) return;
+    final wasRunning = _p != null;
+    try {
+      await _check(force: false);
+    } catch (e) {
+      DiagLog.log('net', 'daily check: $e');
+    }
+    // Started only for this: closed again.
+    if (!wasRunning && _calls.isEmpty) await stop();
+  }
+
+  /// "立即检查": what changed (for the user), or null when all is newest.
+  Future<List<String>> checkNow() => _check(force: true);
+
+  Future<List<String>> _check({required bool force}) async {
+    final before = (version, ytdlp, deno);
+    final r = await call('update', {'force': force});
+    try {
+      _lastCheck.writeAsStringSync(DateTime.now().toIso8601String());
+    } catch (_) {}
+    if (r['error'] != null) DiagLog.log('net', 'check: ${r['error']}');
+    final changed = <String>[
+      if (r['ytdlp'] != null && r['ytdlp'] != before.$2) 'yt-dlp ${r['ytdlp']}',
+      if (r['deno'] != null && r['deno'] != before.$3) 'Deno ${r['deno']}',
+    ];
+    final mine = r['self'];
+    if (mine is Map) {
+      final v = '${mine['version']}', zip = '${mine['zip']}';
+      _waiting = (v, zip);
+      if (await _putInWaiting()) changed.add('keepnear-net $v');
+    }
+    await refresh();
+    return changed;
+  }
+
+  /// Puts in the fetched new version when nothing runs. True: done.
+  Future<bool> _putInWaiting() async {
+    final w = _waiting;
+    if (w == null || _calls.isNotEmpty) return false;
+    _waiting = null;
+    final (v, zip) = w;
+    final old = File('${dir.path}${Platform.pathSeparator}keepnear-net.old.exe');
+    try {
+      exe.copySync(old.path);
+    } catch (_) {}
+    final err = await installZip(zip);
+    var ok = err == null;
+    if (ok) {
+      try {
+        final h = await call('hello');
+        ok = h['version'] == v;
+      } catch (_) {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      // Back to the one that worked; this version is not tried again.
+      await stop();
+      try {
+        if (old.existsSync()) {
+          if (exe.existsSync()) exe.deleteSync();
+          old.renameSync(exe.path);
+        }
+        _bad.writeAsStringSync('$v\n', mode: FileMode.append);
+      } catch (_) {}
+      DiagLog.log('net', 'helper $v did not start (${err ?? 'no answer'}); back to the old one');
+      await refresh();
+      return false;
+    }
+    try {
+      if (old.existsSync()) old.deleteSync();
+      _updatedNote.writeAsStringSync('$v|${DateTime.now().millisecondsSinceEpoch}');
+    } catch (_) {}
+    DiagLog.log('net', 'helper updated to $v');
+    return true;
+  }
+
   Process? _p;
   int _next = 1;
   final Map<int, _Call> _calls = {};
@@ -132,12 +253,13 @@ class NetHelper extends ChangeNotifier {
     started?.call(id);
     p.stdin.writeln(jsonEncode({'id': id, 'op': op, ...args}));
     final r = await c.done.future;
+    if (_waiting != null && _calls.isEmpty) unawaited(Future(_putInWaiting));
     if (r['ok'] == true) {
       if (op != 'hello' && op != 'log') unawaited(_afterOnline());
       return r;
     }
     if (r['cancelled'] == true) throw const NetError('cancelled');
-    throw NetError('${r['error'] ?? 'failed'}');
+    throw NetError('${r['error'] ?? 'failed'}', latest: r['latest'] == true);
   }
 
   /// Stops call [id]: Keepnear stops waiting at once (whatever the helper
@@ -214,8 +336,11 @@ class _Call {
 }
 
 class NetError implements Exception {
-  const NetError(this.message);
+  const NetError(this.message, {this.latest = false});
   final String message;
+
+  /// Failed although yt-dlp / Deno are the newest.
+  final bool latest;
   bool get cancelled => message == 'cancelled';
   @override
   String toString() => message;

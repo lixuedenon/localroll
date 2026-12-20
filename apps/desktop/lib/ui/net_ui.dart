@@ -53,9 +53,8 @@ class _NetHelperCardState extends State<NetHelperCard> {
       _note = null;
     });
     try {
-      await net.call('update');
-      await net.refresh();
-      _note = tr('nh.updated');
+      final changed = await net.checkNow();
+      _note = changed.isEmpty ? tr('nh.all_new') : tr('nh.got_new', {'what': changed.join(' · ')});
     } catch (e) {
       _note = tr('nh.failed', {'why': '$e'});
     }
@@ -139,13 +138,24 @@ class _NetHelperCardState extends State<NetHelperCard> {
                     style: small,
                   ),
               ],
+              if (net.lastUpdate case (final v, final when))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(tr('nh.auto_updated', {'v': v, 'when': _when(when.millisecondsSinceEpoch)}), style: small),
+                ),
               if (_note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_note!, style: small)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                OutlinedButton(onPressed: _busy || !net.enabled ? null : _update, child: Text(_busy ? tr('nh.updating') : tr('nh.update'))),
-                OutlinedButton(onPressed: _install, child: Text(tr('nh.install_new'))),
+                OutlinedButton(onPressed: _busy || !net.enabled ? null : _update, child: Text(_busy ? tr('nh.updating') : tr('nh.check_now'))),
                 OutlinedButton(onPressed: () => unawaited(revealInExplorer(net.exe.path)), child: Text(tr('common.show_in_folder'))),
                 TextButton(onPressed: _remove, style: TextButton.styleFrom(foregroundColor: LrColors.danger), child: Text(tr('nh.remove'))),
+                // Without a network: a ZIP downloaded elsewhere.
+                PopupMenuButton<String>(
+                  tooltip: '',
+                  icon: const Icon(Icons.more_horiz_rounded),
+                  onSelected: (_) => unawaited(_install()),
+                  itemBuilder: (_) => [PopupMenuItem(value: 'zip', child: Text(tr('nh.from_file')))],
+                ),
               ]),
             ]),
           );
@@ -260,7 +270,7 @@ Future<void> openFromWeb(BuildContext context, AppServices s, {bool forPlayer = 
     );
   } on NetError catch (e) {
     if (!e.cancelled && context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('nh.failed', {'why': e.message}))));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(netFailText(e))));
     }
     return;
   } catch (e) {
@@ -371,7 +381,7 @@ class _WebDialogState extends State<_WebDialog> {
       _heights = [for (final h in (r['heights'] as List? ?? const [])) (h as num).toInt()];
       if (_heights.isEmpty) _audio = true;
     } catch (e) {
-      _error = tr('nh.failed', {'why': '$e'});
+      _error = e is NetError ? netFailText(e) : tr('nh.failed', {'why': '$e'});
     }
     if (mounted) setState(() => _reading = false);
   }
@@ -465,3 +475,7 @@ class _WebDialogState extends State<_WebDialog> {
     );
   }
 }
+
+/// What went wrong, and when yt-dlp / Deno were already the newest: that
+/// it is not a matter of versions (the site or the address).
+String netFailText(NetError e) => e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});

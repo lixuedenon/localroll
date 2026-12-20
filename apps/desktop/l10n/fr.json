@@ -2791,5 +2791,11 @@
   "nh.as_is": "Tel quel (le plus rapide)",
   "nh.best": "Meilleure qualité",
   "nh.as_is_note": "Pas de réencodage : le plus rapide, même qualité ; format choisi par le site (souvent M4A ou Opus).",
-  "nh.stuck": "Semble bloqué : aucun progrès depuis 2 minutes ; vous pouvez annuler"
+  "nh.stuck": "Semble bloqué : aucun progrès depuis 2 minutes ; vous pouvez annuler",
+  "nh.all_new": "L’assistant, yt-dlp et Deno sont à jour",
+  "nh.got_new": "Mis à jour : {what}",
+  "nh.auto_updated": "Mis à jour tout seul en {v} ({when})",
+  "nh.check_now": "Vérifier maintenant",
+  "nh.from_file": "Installer depuis un fichier…",
+  "nh.failed_latest": "Échec : {why} (les outils sont à jour ; plutôt cette adresse ou ce site)"
 }

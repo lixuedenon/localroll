@@ -2791,5 +2791,11 @@
   "nh.as_is": "Olduğu gibi (en hızlı)",
   "nh.best": "En iyi kalite",
   "nh.as_is_note": "Yeniden kodlanmaz: en hızlı, aynı kalite; biçimi site belirler (genelde M4A veya Opus).",
-  "nh.stuck": "Takılmış görünüyor: 2 dakikadır ilerleme yok; iptal edebilirsiniz"
+  "nh.stuck": "Takılmış görünüyor: 2 dakikadır ilerleme yok; iptal edebilirsiniz",
+  "nh.all_new": "Yardımcı, yt-dlp ve Deno güncel",
+  "nh.got_new": "Güncellendi: {what}",
+  "nh.auto_updated": "Kendini {v} sürümüne güncelledi ({when})",
+  "nh.check_now": "Şimdi denetle",
+  "nh.from_file": "Dosyadan yükle…",
+  "nh.failed_latest": "Olmadı: {why} (okuma araçları güncel; büyük olasılıkla bu adres ya da site)"
 }

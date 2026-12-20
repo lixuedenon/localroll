@@ -2791,5 +2791,11 @@
   "nh.as_is": "Apa adanya (tercepat)",
   "nh.best": "Kualitas terbaik",
   "nh.as_is_note": "Tanpa encode ulang: tercepat, kualitas sama; format ditentukan situs (biasanya M4A atau Opus).",
-  "nh.stuck": "Sepertinya macet: 2 menit tanpa kemajuan; bisa dibatalkan"
+  "nh.stuck": "Sepertinya macet: 2 menit tanpa kemajuan; bisa dibatalkan",
+  "nh.all_new": "Asisten, yt-dlp, dan Deno sudah terbaru",
+  "nh.got_new": "Diperbarui: {what}",
+  "nh.auto_updated": "Memperbarui diri ke {v} ({when})",
+  "nh.check_now": "Cek sekarang",
+  "nh.from_file": "Pasang dari file…",
+  "nh.failed_latest": "Gagal: {why} (alat baca sudah terbaru; kemungkinan alamat atau situsnya)"
 }

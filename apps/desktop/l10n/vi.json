@@ -2791,5 +2791,11 @@
   "nh.as_is": "Giữ nguyên (nhanh nhất)",
   "nh.best": "Chất lượng cao nhất",
   "nh.as_is_note": "Không mã hoá lại: nhanh nhất, chất lượng như cũ; định dạng do trang quyết định (thường M4A hoặc Opus).",
-  "nh.stuck": "Có vẻ bị kẹt: 2 phút không tiến triển; có thể huỷ"
+  "nh.stuck": "Có vẻ bị kẹt: 2 phút không tiến triển; có thể huỷ",
+  "nh.all_new": "Trợ lý, yt-dlp và Deno đều mới nhất",
+  "nh.got_new": "Đã cập nhật: {what}",
+  "nh.auto_updated": "Đã tự cập nhật lên {v} ({when})",
+  "nh.check_now": "Kiểm tra ngay",
+  "nh.from_file": "Cài từ tệp…",
+  "nh.failed_latest": "Không thành công: {why} (công cụ đã mới nhất; có lẽ do địa chỉ hoặc trang này)"
 }
