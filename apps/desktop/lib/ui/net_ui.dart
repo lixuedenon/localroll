@@ -138,10 +138,10 @@ class _NetHelperCardState extends State<NetHelperCard> {
                     style: small,
                   ),
               ],
-              if (net.lastUpdate case (final v, final when))
+              if (net.lastUpdate case (final v, final at))
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(tr('nh.auto_updated', {'v': v, 'when': _when(when.millisecondsSinceEpoch)}), style: small),
+                  child: Text(tr('nh.auto_updated', {'v': v, 'when': _when(at.millisecondsSinceEpoch)}), style: small),
                 ),
               if (_note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_note!, style: small)),
               const SizedBox(height: 8),
