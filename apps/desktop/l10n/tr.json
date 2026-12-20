@@ -2736,5 +2736,13 @@
   "conv.done_view": "Görüntüle",
   "player.audio_lib": "Kitaplıktaki ses dosyaları",
   "player.audio_from": "Sonraki / önceki kaynağı",
-  "player.audio_folder": "Aynı klasör"
+  "player.audio_folder": "Aynı klasör",
+  "slide.duck": "Videonun sesi varken müzik",
+  "slide.duck_lower": "kısılır",
+  "slide.duck_pause": "duraklar, sonra devam eder",
+  "slide.music_vol": "Müzik %{n}",
+  "slide.music_panel": "Müzik ve ses",
+  "slide.video_sound": "Video sesi",
+  "slide.music_next": "Sonraki şarkı",
+  "slide.vol_keys": "- / = tuşları %10 değiştirir"
 }

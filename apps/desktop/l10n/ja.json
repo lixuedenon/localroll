@@ -2736,5 +2736,13 @@
   "conv.done_view": "表示",
   "player.audio_lib": "ライブラリの音声",
   "player.audio_from": "前 / 次の曲の範囲",
-  "player.audio_folder": "同じフォルダー"
+  "player.audio_folder": "同じフォルダー",
+  "slide.duck": "動画に音があるとき、音楽は",
+  "slide.duck_lower": "音量を下げる",
+  "slide.duck_pause": "一時停止し、終わったら再開",
+  "slide.music_vol": "音楽 {n}%",
+  "slide.music_panel": "音楽と音量",
+  "slide.video_sound": "動画の音",
+  "slide.music_next": "次の曲",
+  "slide.vol_keys": "キー - / = で 10% ずつ"
 }

@@ -2736,5 +2736,13 @@
   "conv.done_view": "ดู",
   "player.audio_lib": "ไฟล์เสียงในคลัง",
   "player.audio_from": "ถัดไป / ก่อนหน้า จาก",
-  "player.audio_folder": "โฟลเดอร์เดียวกัน"
+  "player.audio_folder": "โฟลเดอร์เดียวกัน",
+  "slide.duck": "เมื่อวิดีโอมีเสียง เพลงจะ",
+  "slide.duck_lower": "เบาลง",
+  "slide.duck_pause": "หยุดชั่วคราวแล้วเล่นต่อ",
+  "slide.music_vol": "เพลง {n}%",
+  "slide.music_panel": "เพลงและระดับเสียง",
+  "slide.video_sound": "เสียงวิดีโอ",
+  "slide.music_next": "เพลงถัดไป",
+  "slide.vol_keys": "ปุ่ม - / = ปรับทีละ 10%"
 }

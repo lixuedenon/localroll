@@ -2736,5 +2736,13 @@
   "conv.done_view": "檢視",
   "player.audio_lib": "媒體庫裡的音訊",
   "player.audio_from": "上一首 / 下一首來自",
-  "player.audio_folder": "同一資料夾"
+  "player.audio_folder": "同一資料夾",
+  "slide.duck": "影片有聲音時，音樂",
+  "slide.duck_lower": "降低音量",
+  "slide.duck_pause": "暫停，影片完了接著放",
+  "slide.music_vol": "音樂 {n}%",
+  "slide.music_panel": "音樂和音量",
+  "slide.video_sound": "影片聲音",
+  "slide.music_next": "下一首",
+  "slide.vol_keys": "鍵盤 - / = 每次 10%"
 }

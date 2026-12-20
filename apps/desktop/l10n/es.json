@@ -2736,5 +2736,13 @@
   "conv.done_view": "Ver",
   "player.audio_lib": "Audio de la biblioteca",
   "player.audio_from": "Siguiente / anterior de",
-  "player.audio_folder": "Misma carpeta"
+  "player.audio_folder": "Misma carpeta",
+  "slide.duck": "Cuando un vídeo tiene sonido, la música",
+  "slide.duck_lower": "baja el volumen",
+  "slide.duck_pause": "se pausa y luego sigue",
+  "slide.music_vol": "Música {n} %",
+  "slide.music_panel": "Música y volumen",
+  "slide.video_sound": "Sonido del vídeo",
+  "slide.music_next": "Siguiente canción",
+  "slide.vol_keys": "Teclas - / = cambian un 10 %"
 }

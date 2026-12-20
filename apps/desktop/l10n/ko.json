@@ -2736,5 +2736,13 @@
   "conv.done_view": "보기",
   "player.audio_lib": "라이브러리의 오디오",
   "player.audio_from": "이전 / 다음 곡 범위",
-  "player.audio_folder": "같은 폴더"
+  "player.audio_folder": "같은 폴더",
+  "slide.duck": "동영상에 소리가 있을 때 음악은",
+  "slide.duck_lower": "볼륨 낮추기",
+  "slide.duck_pause": "일시 정지, 끝나면 이어서",
+  "slide.music_vol": "음악 {n}%",
+  "slide.music_panel": "음악과 볼륨",
+  "slide.video_sound": "동영상 소리",
+  "slide.music_next": "다음 곡",
+  "slide.vol_keys": "키 - / = 로 10%씩"
 }

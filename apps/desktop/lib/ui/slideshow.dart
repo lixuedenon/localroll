@@ -105,6 +105,12 @@ class _Prefs {
   int docPages = 3; // 0: all
   bool music = false;
   String? musicDir;
+
+  /// Volumes 0–100 (beta.202), kept; and what music does while a video's
+  /// own sound is on: [duckPause] pauses it, else it goes to a quarter.
+  int musicVol = 60;
+  int videoVol = 100;
+  bool duckPause = false;
   _Fit fit = _Fit.contain;
   _Info info = _Info.date;
   bool loop = true;
@@ -132,6 +138,9 @@ class _Prefs {
         'docPages': docPages,
         'music': music,
         'musicDir': musicDir,
+        'musicVol': musicVol,
+        'videoVol': videoVol,
+        'duckPause': duckPause,
         'fit': fit.name,
         'info': info.name,
         'loop': loop,
@@ -163,6 +172,9 @@ class _Prefs {
     p.docPages = (j['docPages'] as num?)?.toInt() ?? 3;
     p.music = j['music'] == true;
     p.musicDir = j['musicDir'] as String?;
+    p.musicVol = ((j['musicVol'] as num?)?.toInt() ?? 60).clamp(0, 100);
+    p.videoVol = ((j['videoVol'] as num?)?.toInt() ?? 100).clamp(0, 100);
+    p.duckPause = j['duckPause'] == true;
     p.fit = _e(_Fit.values, j['fit'], _Fit.contain);
     p.info = _e(_Info.values, j['info'], _Info.date);
     p.loop = j['loop'] != false;
@@ -541,6 +553,10 @@ class _SetupState extends State<_Setup> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(tr('slide.music_note'), style: const TextStyle(fontSize: 11.5, color: LrColors.muted)),
         ),
+      if (p.music && p.musicDir != null) ...[
+        _label(tr('slide.duck')),
+        _chips<bool>(p.duckPause, [(false, tr('slide.duck_lower')), (true, tr('slide.duck_pause'))], (v) => p.duckPause = v),
+      ],
       _label(tr('slide.fit')),
       _chips<_Fit>(p.fit, [(_Fit.contain, tr('slide.f_contain')), (_Fit.cover, tr('slide.f_cover'))], (v) => p.fit = v),
       _label(tr('slide.info')),
@@ -653,6 +669,18 @@ class _SlideshowPageState extends State<_SlideshowPage> {
   Player? _music;
   bool _musicOn = false;
 
+  /// Paused only because a video's sound is on (not by the user).
+  bool _ducked = false;
+  StreamSubscription<Playlist>? _songSub;
+  String? _song;
+
+  /// The volume panel open above the bar: 'music' / 'video' / null.
+  String? _panel;
+
+  /// "Music 70%" for a moment in the middle.
+  String? _osd;
+  Timer? _osdTimer;
+
   // Documents: opened ones (the one shown and the next).
   final Map<String, Future<DocPages?>> _docs = {};
   final Map<String, int> _pageCount = {};
@@ -679,6 +707,8 @@ class _SlideshowPageState extends State<_SlideshowPage> {
     _hide?.cancel();
     unawaited(_ended?.cancel());
     unawaited(_player.dispose());
+    unawaited(_songSub?.cancel());
+    _osdTimer?.cancel();
     unawaited(_music?.dispose());
     for (final d in _docs.values) {
       unawaited(d.then((x) => x?.dispose()));
@@ -713,15 +743,59 @@ class _SlideshowPageState extends State<_SlideshowPage> {
     songs.shuffle(_rnd);
     final m = Player();
     _music = m;
+    _songSub = m.stream.playlist.listen((pl) {
+      if (!mounted || pl.medias.isEmpty) return;
+      final uri = pl.medias[pl.index.clamp(0, pl.medias.length - 1)].uri;
+      setState(() => _song = uri.split(RegExp(r'[\\/]')).last);
+    });
     await m.setPlaylistMode(PlaylistMode.loop);
-    await m.setVolume(_videoLoud ? 15 : 60);
-    await m.open(Playlist([for (final s in songs) Media(s)]));
+    await m.setVolume(_musicLevel.toDouble());
+    await m.open(Playlist([for (final s in songs) Media(s)]), play: !(_videoLoud && p.duckPause));
+    _ducked = _videoLoud && p.duckPause;
     if (mounted) setState(() => _musicOn = true);
     DiagLog.log('ui', 'slideshow music: ${songs.length} songs');
   }
 
   /// A video with its sound on now: the music steps back.
-  bool get _videoLoud => _cur.kind == SlideKind.video && !p.mute;
+  bool get _videoLoud => _cur.kind == SlideKind.video && !p.mute && p.videoVol > 0;
+
+  /// The music's volume now: the user's, a quarter of it under a video.
+  int get _musicLevel => _videoLoud && !p.duckPause ? (p.musicVol / 4).round() : p.musicVol;
+
+  /// Volumes after a change (slide, sound on / off, volume): the video's,
+  /// and the music's — lower, or paused and then on again.
+  void _levels() {
+    unawaited(_player.setVolume(p.mute ? 0 : p.videoVol.toDouble()));
+    final m = _music;
+    if (m == null) return;
+    unawaited(m.setVolume(_musicLevel.toDouble()));
+    if (_videoLoud && p.duckPause) {
+      if (_musicOn && !_ducked) {
+        _ducked = true;
+        unawaited(m.pause());
+      }
+    } else if (_ducked) {
+      _ducked = false;
+      if (_musicOn) unawaited(m.play());
+    }
+  }
+
+  void _say(String text) {
+    _osdTimer?.cancel();
+    setState(() => _osd = text);
+    _osdTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _osd = null);
+    });
+  }
+
+  /// Music louder / quieter by [by] (keys - and =).
+  void _musicBy(int by) {
+    if (_music == null) return;
+    setState(() => p.musicVol = (p.musicVol + by).clamp(0, 100));
+    _levels();
+    p.save(widget.s);
+    _say(tr('slide.music_vol', {'n': p.musicVol}));
+  }
 
   Future<void> _toggleMusic() async {
     final m = _music;
@@ -734,7 +808,7 @@ class _SlideshowPageState extends State<_SlideshowPage> {
     }
     if (_musicOn) {
       await m.pause();
-    } else {
+    } else if (!_ducked) {
       await m.play();
     }
     if (mounted) setState(() => _musicOn = !_musicOn);
@@ -788,11 +862,10 @@ class _SlideshowPageState extends State<_SlideshowPage> {
     if (!samePlace) {
       if (it.kind == SlideKind.video) {
         unawaited(_player.open(Media(it.path), play: !_paused));
-        unawaited(_player.setVolume(p.mute ? 0 : 100));
       } else {
         unawaited(_player.stop());
       }
-      unawaited(_music?.setVolume(_videoLoud ? 15 : 60));
+      _levels();
     }
     if (!_paused) _arm();
     _prepare((_i + 1) % items.length);
@@ -854,8 +927,13 @@ class _SlideshowPageState extends State<_SlideshowPage> {
   void _poke() {
     _hide?.cancel();
     if (!_chrome) setState(() => _chrome = true);
-    _hide = Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _chrome = false);
+    _hide = Timer(Duration(seconds: _panel == null ? 3 : 6), () {
+      if (mounted) {
+        setState(() {
+          _chrome = false;
+          _panel = null;
+        });
+      }
     });
   }
 
@@ -878,6 +956,10 @@ class _SlideshowPageState extends State<_SlideshowPage> {
       setState(() => _infoOn = !_infoOn);
     } else if (k == LogicalKeyboardKey.keyM) {
       unawaited(_toggleMusic());
+    } else if (k == LogicalKeyboardKey.minus || k == LogicalKeyboardKey.numpadSubtract) {
+      _musicBy(-10);
+    } else if (k == LogicalKeyboardKey.equal || k == LogicalKeyboardKey.numpadAdd) {
+      _musicBy(10);
     } else {
       return KeyEventResult.ignored;
     }
@@ -1034,6 +1116,88 @@ class _SlideshowPageState extends State<_SlideshowPage> {
     }
   }
 
+  /// The volume panel above the bar (beta.202): music — song, on / off,
+  /// next, volume; video — sound on / off, volume. Clicks stay in it.
+  Widget _volumePanel() {
+    final music = _panel == 'music';
+    final vol = music ? p.musicVol : p.videoVol;
+    final off = music ? !_musicOn : p.mute;
+    const white = TextStyle(color: Colors.white, fontSize: 13);
+    return GestureDetector(
+      onTap: _poke,
+      onDoubleTap: () {},
+      child: Container(
+        width: 340,
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 6),
+        decoration: BoxDecoration(color: const Color(0xEE2A2A2A), borderRadius: BorderRadius.circular(12)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Icon(music ? Icons.music_note_rounded : Icons.movie_outlined, color: Colors.white70, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(music ? (_song ?? tr('slide.music')) : tr('slide.video_sound'), maxLines: 1, overflow: TextOverflow.ellipsis, style: white),
+            ),
+            if (music)
+              IconButton(
+                tooltip: tr('slide.music_next'),
+                onPressed: () {
+                  unawaited(_music?.next());
+                  _poke();
+                },
+                icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 20),
+              ),
+          ]),
+          Row(children: [
+            IconButton(
+              tooltip: music ? tr('slide.music_toggle') : tr('slide.sound'),
+              onPressed: () {
+                if (music) {
+                  unawaited(_toggleMusic());
+                } else {
+                  setState(() => p.mute = !p.mute);
+                  _levels();
+                  p.save(widget.s);
+                }
+                _poke();
+              },
+              icon: Icon(
+                music ? (off ? Icons.music_off_rounded : Icons.music_note_rounded) : (off ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            Expanded(
+              child: Slider(
+                value: vol.toDouble(),
+                max: 100,
+                divisions: 20,
+                onChanged: (v) {
+                  setState(() {
+                    if (music) {
+                      p.musicVol = v.round();
+                    } else {
+                      p.videoVol = v.round();
+                      if (p.mute && v > 0) p.mute = false;
+                    }
+                  });
+                  _levels();
+                  _poke();
+                },
+                onChangeEnd: (_) => p.save(widget.s),
+              ),
+            ),
+            SizedBox(width: 40, child: Text('$vol%', style: white)),
+          ]),
+          if (music)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(tr('slide.vol_keys'), style: const TextStyle(color: Colors.white38, fontSize: 11)),
+            ),
+        ]),
+      ),
+    );
+  }
+
   Widget _btn(IconData i, String tip, VoidCallback on, {bool lit = false}) => IconButton(
         tooltip: tip,
         onPressed: () {
@@ -1103,14 +1267,13 @@ class _SlideshowPageState extends State<_SlideshowPage> {
                     _btn(Icons.add_rounded, tr('slide.longer'), () => _changeDelay(1)),
                     const SizedBox(width: 10),
                     if (p.musicDir != null)
-                      _btn(_musicOn ? Icons.music_note_rounded : Icons.music_off_rounded, tr('slide.music_toggle'), () => unawaited(_toggleMusic()),
-                          lit: _musicOn),
+                      _btn(_musicOn ? Icons.music_note_rounded : Icons.music_off_rounded, tr('slide.music_panel'),
+                          () => _music == null ? unawaited(_toggleMusic()) : setState(() => _panel = _panel == 'music' ? null : 'music'),
+                          lit: _musicOn || _panel == 'music'),
                     if (it.kind == SlideKind.video)
-                      _btn(p.mute ? Icons.volume_off_rounded : Icons.volume_up_rounded, tr('slide.sound'), () {
-                        setState(() => p.mute = !p.mute);
-                        unawaited(_player.setVolume(p.mute ? 0 : 100));
-                        unawaited(_music?.setVolume(_videoLoud ? 15 : 60));
-                      }),
+                      _btn(p.mute ? Icons.volume_off_rounded : Icons.volume_up_rounded, tr('slide.sound'),
+                          () => setState(() => _panel = _panel == 'video' ? null : 'video'),
+                          lit: _panel == 'video'),
                     const Spacer(),
                     _btn(Icons.info_outline_rounded, tr('slide.info_toggle'), () => setState(() => _infoOn = !_infoOn), lit: _infoOn),
                     _btn(Icons.folder_open_rounded, tr('common.show_in_folder'), () {
@@ -1121,13 +1284,22 @@ class _SlideshowPageState extends State<_SlideshowPage> {
                   ]),
                 ),
               ),
-              if (_chrome)
+              if (_chrome && _panel == null)
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 62,
                   child: Center(
                     child: Text(tr('slide.keys'), style: const TextStyle(color: Colors.white38, fontSize: 11.5)),
+                  ),
+                ),
+              if (_chrome && (_panel == 'music' || (_panel == 'video' && it.kind == SlideKind.video))) Positioned(left: 0, right: 0, bottom: 66, child: Center(child: _volumePanel())),
+              if (_osd != null)
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(color: const Color(0xCC222222), borderRadius: BorderRadius.circular(10)),
+                    child: Text(_osd!, style: const TextStyle(color: Colors.white, fontSize: 18)),
                   ),
                 ),
             ]),

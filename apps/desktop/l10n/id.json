@@ -2736,5 +2736,13 @@
   "conv.done_view": "Lihat",
   "player.audio_lib": "Audio di pustaka",
   "player.audio_from": "Berikut / sebelumnya dari",
-  "player.audio_folder": "Folder yang sama"
+  "player.audio_folder": "Folder yang sama",
+  "slide.duck": "Saat video bersuara, musik",
+  "slide.duck_lower": "dikecilkan",
+  "slide.duck_pause": "dijeda lalu lanjut",
+  "slide.music_vol": "Musik {n}%",
+  "slide.music_panel": "Musik dan volume",
+  "slide.video_sound": "Suara video",
+  "slide.music_next": "Lagu berikutnya",
+  "slide.vol_keys": "Tombol - / = ubah 10%"
 }

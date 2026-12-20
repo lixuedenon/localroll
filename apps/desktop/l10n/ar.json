@@ -2736,5 +2736,13 @@
   "conv.done_view": "عرض",
   "player.audio_lib": "الملفات الصوتية في المكتبة",
   "player.audio_from": "التالي / السابق من",
-  "player.audio_folder": "المجلد نفسه"
+  "player.audio_folder": "المجلد نفسه",
+  "slide.duck": "عندما يكون للفيديو صوت، الموسيقى",
+  "slide.duck_lower": "تنخفض",
+  "slide.duck_pause": "تتوقف ثم تستأنف",
+  "slide.music_vol": "الموسيقى {n}%",
+  "slide.music_panel": "الموسيقى ومستوى الصوت",
+  "slide.video_sound": "صوت الفيديو",
+  "slide.music_next": "الأغنية التالية",
+  "slide.vol_keys": "المفتاحان - / = يغيّران 10%"
 }

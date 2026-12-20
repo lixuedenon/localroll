@@ -2736,5 +2736,13 @@
   "conv.done_view": "देखें",
   "player.audio_lib": "लाइब्रेरी की ऑडियो फ़ाइलें",
   "player.audio_from": "अगला / पिछला यहाँ से",
-  "player.audio_folder": "वही फ़ोल्डर"
+  "player.audio_folder": "वही फ़ोल्डर",
+  "slide.duck": "वीडियो में आवाज़ हो तो संगीत",
+  "slide.duck_lower": "धीमा हो",
+  "slide.duck_pause": "रुके, फिर चले",
+  "slide.music_vol": "संगीत {n}%",
+  "slide.music_panel": "संगीत और आवाज़",
+  "slide.video_sound": "वीडियो की आवाज़",
+  "slide.music_next": "अगला गाना",
+  "slide.vol_keys": "कुंजी - / = से 10% बदलें"
 }

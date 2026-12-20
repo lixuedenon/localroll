@@ -2736,5 +2736,13 @@
   "conv.done_view": "Посмотреть",
   "player.audio_lib": "Аудио в медиатеке",
   "player.audio_from": "Следующий / предыдущий из",
-  "player.audio_folder": "Та же папка"
+  "player.audio_folder": "Та же папка",
+  "slide.duck": "Когда у видео есть звук, музыка",
+  "slide.duck_lower": "становится тише",
+  "slide.duck_pause": "ставится на паузу, потом продолжается",
+  "slide.music_vol": "Музыка {n}%",
+  "slide.music_panel": "Музыка и громкость",
+  "slide.video_sound": "Звук видео",
+  "slide.music_next": "Следующая песня",
+  "slide.vol_keys": "Клавиши - / = меняют на 10%"
 }

@@ -2736,5 +2736,13 @@
   "conv.done_view": "View",
   "player.audio_lib": "Sound files in the library",
   "player.audio_from": "Next / previous from",
-  "player.audio_folder": "Same folder"
+  "player.audio_folder": "Same folder",
+  "slide.duck": "While a video has sound, music",
+  "slide.duck_lower": "Gets quieter",
+  "slide.duck_pause": "Pauses, then goes on",
+  "slide.music_vol": "Music {n}%",
+  "slide.music_panel": "Music and volume",
+  "slide.video_sound": "Video sound",
+  "slide.music_next": "Next song",
+  "slide.vol_keys": "Keys - / = change by 10%"
 }

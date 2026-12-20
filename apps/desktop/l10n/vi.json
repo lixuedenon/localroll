@@ -2736,5 +2736,13 @@
   "conv.done_view": "Xem",
   "player.audio_lib": "Âm thanh trong thư viện",
   "player.audio_from": "Bài trước / sau từ",
-  "player.audio_folder": "Cùng thư mục"
+  "player.audio_folder": "Cùng thư mục",
+  "slide.duck": "Khi video có tiếng, nhạc sẽ",
+  "slide.duck_lower": "nhỏ lại",
+  "slide.duck_pause": "tạm dừng rồi phát tiếp",
+  "slide.music_vol": "Nhạc {n}%",
+  "slide.music_panel": "Nhạc và âm lượng",
+  "slide.video_sound": "Tiếng video",
+  "slide.music_next": "Bài tiếp",
+  "slide.vol_keys": "Phím - / = đổi 10%"
 }

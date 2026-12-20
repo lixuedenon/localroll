@@ -2736,5 +2736,13 @@
   "conv.done_view": "Ansehen",
   "player.audio_lib": "Audiodateien der Mediathek",
   "player.audio_from": "Weiter / zurück aus",
-  "player.audio_folder": "Gleicher Ordner"
+  "player.audio_folder": "Gleicher Ordner",
+  "slide.duck": "Wenn ein Video Ton hat, wird Musik",
+  "slide.duck_lower": "leiser",
+  "slide.duck_pause": "pausiert und läuft danach weiter",
+  "slide.music_vol": "Musik {n} %",
+  "slide.music_panel": "Musik und Lautstärke",
+  "slide.video_sound": "Videoton",
+  "slide.music_next": "Nächstes Lied",
+  "slide.vol_keys": "Tasten - / = ändern um 10 %"
 }
