@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Aggiornato da solo a {v} ({when})",
   "nh.check_now": "Controlla ora",
   "nh.from_file": "Installa da file…",
-  "nh.failed_latest": "Non riuscito: {why} (gli strumenti sono aggiornati; probabilmente è questo indirizzo o sito)"
+  "nh.failed_latest": "Non riuscito: {why} (gli strumenti sono aggiornati; probabilmente è questo indirizzo o sito)",
+  "nh.out_title": "Raggiungibile anche da fuori",
+  "nh.out_why": "I telefoni associati raggiungono questo PC anche fuori casa (dati mobili o altro Wi-Fi). Solo dispositivi associati; associazione e controllo del PC solo a casa.",
+  "nh.out_no_public": "Indirizzo pubblico non ancora noto",
+  "nh.out_public": "Indirizzo pubblico {ip} · porta {port}",
+  "nh.out_upnp_ok": "Il router ha aperto la porta da solo",
+  "nh.out_upnp_no": "Il router non ha aperto la porta da solo",
+  "nh.out_steps": "Aprirla passo passo",
+  "nh.out_test": "Prova: spegni il Wi-Fi del telefono e apri Keepnear con i dati; «fuori» accanto al nome del PC = funziona",
+  "nh.out_recent": "Recenti da fuori",
+  "nh.steps_title": "Aprire una porta sul router",
+  "nh.steps_body": "Una volta sola.\n\nGateway AT&T:\n1 Apri 192.168.1.254 (pulsante sotto)\n2 Firewall → NAT/Gaming; se richiesto, inserisci il Device Access Code dell’etichetta\n3 Custom Services → Add: nome Keepnear, Global Port Range e Base Host Port entrambi {port}, Protocol TCP\n4 Needed by Device: questo PC «{pc}» ({lan}) → Add\n\nAltri router: apri 192.168.1.1 o 192.168.0.1, cerca «Inoltro porte», inoltra la porta esterna {port} (TCP) a {lan} porta {port}.\n\nLa prima volta Windows può chiedere se keepnear-net può passare il firewall: scegli Consenti."
 }

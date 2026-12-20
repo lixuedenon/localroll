@@ -102,6 +102,10 @@ class LrProtocol {
 
   /// A phone controlling this PC (after the PC allowed it): its pages.
   static const String pathRemote = '/api/v1/remote';
+
+  /// A paired phone asks (at home) where this PC can be reached from
+  /// outside: {host, port}, or {} when that is off (beta.206).
+  static const String pathOutside = '/api/v1/outside';
   static const String pathLibraryThumb = '/api/v1/library/thumb';
   static const String pathLibraryView = '/api/v1/library/view';
   static const String pathLibraryFile = '/api/v1/library/file';

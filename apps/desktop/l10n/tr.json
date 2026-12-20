@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Kendini {v} sürümüne güncelledi ({when})",
   "nh.check_now": "Şimdi denetle",
   "nh.from_file": "Dosyadan yükle…",
-  "nh.failed_latest": "Olmadı: {why} (okuma araçları güncel; büyük olasılıkla bu adres ya da site)"
+  "nh.failed_latest": "Olmadı: {why} (okuma araçları güncel; büyük olasılıkla bu adres ya da site)",
+  "nh.out_title": "Dışarıdan da bağlan",
+  "nh.out_why": "Eşlenmiş telefonlar evden uzaktayken de (mobil veri ya da başka Wi-Fi) bu PC’ye ulaşabilir. Yalnızca eşlenmiş cihazlar; eşleme ve PC denetimi yalnızca evde.",
+  "nh.out_no_public": "Evin genel adresi henüz bilinmiyor",
+  "nh.out_public": "Genel adres {ip} · bağlantı noktası {port}",
+  "nh.out_upnp_ok": "Yönlendirici bağlantı noktasını kendisi açtı",
+  "nh.out_upnp_no": "Yönlendirici bağlantı noktasını kendisi açmadı",
+  "nh.out_steps": "Adım adım aç",
+  "nh.out_test": "Deneyin: telefonda Wi-Fi’ı kapatıp Keepnear’ı mobil veriyle açın; PC adının yanında «dışarıda» görünüyorsa çalışıyor",
+  "nh.out_recent": "Son dış bağlantılar",
+  "nh.steps_title": "Yönlendiricide bağlantı noktası aç",
+  "nh.steps_body": "Yalnızca bir kez.\n\nAT&T ağ geçidi:\n1 Tarayıcıda 192.168.1.254’ü açın (aşağıdaki düğme)\n2 Firewall → NAT/Gaming; sorulursa etiketteki Device Access Code’u girin\n3 Custom Services → Add: ad Keepnear, Global Port Range ve Base Host Port {port}, Protocol TCP\n4 Needed by Device: bu PC «{pc}» ({lan}) → Add\n\nDiğer yönlendiriciler: 192.168.1.1 ya da 192.168.0.1’i açın, «Port Yönlendirme»de dış bağlantı noktası {port}’u (TCP) {lan} {port}’a yönlendirin.\n\nİlk seferde Windows keepnear-net’in güvenlik duvarından geçmesine izin verilsin mi diye sorabilir: İzin ver’i seçin."
 }

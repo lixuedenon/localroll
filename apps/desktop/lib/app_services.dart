@@ -335,6 +335,7 @@ class AppServices {
     };
     server.onlineNow = () => s.onlineDevices;
     unawaited(s._startVault());
+    s.net.server = server;
     s.net.start();
     s.sender.phoneTarget = s.phoneTarget;
     s.sender.formatter = PhoneFormatter(ffmpeg);

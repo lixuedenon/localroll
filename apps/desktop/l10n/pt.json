@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Atualizou-se sozinho para {v} ({when})",
   "nh.check_now": "Verificar agora",
   "nh.from_file": "Instalar de um arquivo…",
-  "nh.failed_latest": "Não funcionou: {why} (as ferramentas estão atualizadas; provavelmente é este endereço ou site)"
+  "nh.failed_latest": "Não funcionou: {why} (as ferramentas estão atualizadas; provavelmente é este endereço ou site)",
+  "nh.out_title": "Acessível também de fora",
+  "nh.out_why": "Celulares pareados alcançam este PC fora de casa (dados móveis ou outro Wi-Fi). Só dispositivos pareados; parear e controlar o PC só em casa.",
+  "nh.out_no_public": "O endereço público ainda não é conhecido",
+  "nh.out_public": "Endereço público {ip} · porta {port}",
+  "nh.out_upnp_ok": "O roteador abriu a porta sozinho",
+  "nh.out_upnp_no": "O roteador não abriu a porta sozinho",
+  "nh.out_steps": "Abrir passo a passo",
+  "nh.out_test": "Teste: desligue o Wi-Fi do celular e abra o Keepnear com dados; “fora” ao lado do nome do PC = funciona",
+  "nh.out_recent": "Recentes de fora",
+  "nh.steps_title": "Abrir uma porta no roteador",
+  "nh.steps_body": "Só uma vez.\n\nGateway AT&T:\n1 Abra 192.168.1.254 (botão abaixo)\n2 Firewall → NAT/Gaming; se pedir, digite o Device Access Code da etiqueta\n3 Custom Services → Add: nome Keepnear, Global Port Range e Base Host Port ambos {port}, Protocol TCP\n4 Needed by Device: este PC “{pc}” ({lan}) → Add\n\nOutros roteadores: abra 192.168.1.1 ou 192.168.0.1, procure “Redirecionamento de portas”, encaminhe a porta externa {port} (TCP) para {lan} porta {port}.\n\nNa primeira vez o Windows pode perguntar se o keepnear-net pode passar pelo firewall: escolha Permitir."
 }

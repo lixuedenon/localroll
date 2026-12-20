@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Đã tự cập nhật lên {v} ({when})",
   "nh.check_now": "Kiểm tra ngay",
   "nh.from_file": "Cài từ tệp…",
-  "nh.failed_latest": "Không thành công: {why} (công cụ đã mới nhất; có lẽ do địa chỉ hoặc trang này)"
+  "nh.failed_latest": "Không thành công: {why} (công cụ đã mới nhất; có lẽ do địa chỉ hoặc trang này)",
+  "nh.out_title": "Kết nối được cả từ bên ngoài",
+  "nh.out_why": "Điện thoại đã ghép nối có thể vào PC này khi ở ngoài (dữ liệu di động hoặc Wi-Fi khác). Chỉ thiết bị đã ghép nối; ghép nối và điều khiển PC chỉ ở nhà.",
+  "nh.out_no_public": "Chưa biết địa chỉ công khai của nhà",
+  "nh.out_public": "Địa chỉ công khai {ip} · cổng {port}",
+  "nh.out_upnp_ok": "Bộ định tuyến đã tự mở cổng",
+  "nh.out_upnp_no": "Bộ định tuyến không tự mở cổng",
+  "nh.out_steps": "Mở theo từng bước",
+  "nh.out_test": "Thử: tắt Wi-Fi điện thoại, mở Keepnear bằng dữ liệu di động; thấy «bên ngoài» cạnh tên PC là được",
+  "nh.out_recent": "Kết nối từ ngoài gần đây",
+  "nh.steps_title": "Mở cổng trên bộ định tuyến",
+  "nh.steps_body": "Chỉ một lần.\n\nGateway AT&T:\n1 Mở 192.168.1.254 trong trình duyệt (nút bên dưới)\n2 Firewall → NAT/Gaming; nếu hỏi, nhập Device Access Code trên nhãn máy\n3 Custom Services → Add: tên Keepnear, Global Port Range và Base Host Port đều {port}, Protocol TCP\n4 Needed by Device: PC này «{pc}» ({lan}) → Add\n\nBộ định tuyến khác: mở 192.168.1.1 hoặc 192.168.0.1, tìm «Chuyển tiếp cổng», chuyển cổng ngoài {port} (TCP) tới {lan} cổng {port}.\n\nLần đầu Windows có thể hỏi có cho keepnear-net qua tường lửa không: chọn Cho phép."
 }

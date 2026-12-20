@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Selbst aktualisiert auf {v} ({when})",
   "nh.check_now": "Jetzt prüfen",
   "nh.from_file": "Aus Datei installieren…",
-  "nh.failed_latest": "Hat nicht geklappt: {why} (die Lesewerkzeuge sind aktuell; eher liegt es an dieser Adresse oder Seite)"
+  "nh.failed_latest": "Hat nicht geklappt: {why} (die Lesewerkzeuge sind aktuell; eher liegt es an dieser Adresse oder Seite)",
+  "nh.out_title": "Auch von unterwegs erreichbar",
+  "nh.out_why": "Gekoppelte Handys erreichen diesen PC auch unterwegs (mobile Daten oder anderes WLAN). Nur gekoppelte Geräte; Koppeln und PC-Steuerung nur zu Hause.",
+  "nh.out_no_public": "Die öffentliche Adresse ist noch nicht bekannt",
+  "nh.out_public": "Öffentliche Adresse {ip} · Port {port}",
+  "nh.out_upnp_ok": "Der Router hat den Port selbst geöffnet",
+  "nh.out_upnp_no": "Der Router hat den Port nicht selbst geöffnet",
+  "nh.out_steps": "Schritt für Schritt öffnen",
+  "nh.out_test": "Testen: WLAN am Handy aus, Keepnear mit mobilen Daten öffnen; „unterwegs“ neben dem PC-Namen heißt, es klappt",
+  "nh.out_recent": "Zuletzt von außen",
+  "nh.steps_title": "Port am Router öffnen",
+  "nh.steps_body": "Nur einmal.\n\nAT&T-Gateway:\n1 192.168.1.254 im Browser öffnen (Knopf unten)\n2 Firewall → NAT/Gaming; bei Nachfrage den Device Access Code vom Geräteaufkleber eingeben\n3 Custom Services → Add: Name Keepnear, Global Port Range und Base Host Port beide {port}, Protocol TCP\n4 Needed by Device: dieser PC „{pc}“ ({lan}) → Add\n\nAndere Router: 192.168.1.1 oder 192.168.0.1 öffnen, „Portweiterleitung“ suchen, externen Port {port} (TCP) an {lan} Port {port} weiterleiten.\n\nBeim ersten Mal fragt Windows evtl., ob keepnear-net die Firewall passieren darf: Zulassen wählen."
 }

@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Mis à jour tout seul en {v} ({when})",
   "nh.check_now": "Vérifier maintenant",
   "nh.from_file": "Installer depuis un fichier…",
-  "nh.failed_latest": "Échec : {why} (les outils sont à jour ; plutôt cette adresse ou ce site)"
+  "nh.failed_latest": "Échec : {why} (les outils sont à jour ; plutôt cette adresse ou ce site)",
+  "nh.out_title": "Joignable aussi de l’extérieur",
+  "nh.out_why": "Les téléphones associés peuvent joindre ce PC hors de chez vous (données mobiles ou autre Wi-Fi). Appareils associés seulement ; association et contrôle du PC à la maison uniquement.",
+  "nh.out_no_public": "L’adresse publique n’est pas encore connue",
+  "nh.out_public": "Adresse publique {ip} · port {port}",
+  "nh.out_upnp_ok": "Le routeur a ouvert le port tout seul",
+  "nh.out_upnp_no": "Le routeur n’a pas ouvert le port tout seul",
+  "nh.out_steps": "L’ouvrir pas à pas",
+  "nh.out_test": "Essai : coupez le Wi-Fi du téléphone et ouvrez Keepnear en données mobiles ; « à l’extérieur » près du nom du PC = ça marche",
+  "nh.out_recent": "Récemment de l’extérieur",
+  "nh.steps_title": "Ouvrir un port sur le routeur",
+  "nh.steps_body": "Une seule fois.\n\nPasserelle AT&T :\n1 Ouvrez 192.168.1.254 (bouton ci-dessous)\n2 Firewall → NAT/Gaming ; si demandé, saisissez le Device Access Code de l’étiquette\n3 Custom Services → Add : nom Keepnear, Global Port Range et Base Host Port à {port}, Protocol TCP\n4 Needed by Device : ce PC « {pc} » ({lan}) → Add\n\nAutres routeurs : ouvrez 192.168.1.1 ou 192.168.0.1, cherchez « Redirection de port », redirigez le port externe {port} (TCP) vers {lan} port {port}.\n\nLa première fois, Windows peut demander si keepnear-net peut passer le pare-feu : choisissez Autoriser."
 }

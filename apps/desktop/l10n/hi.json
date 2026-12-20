@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "अपने-आप {v} पर अपडेट हुआ ({when})",
   "nh.check_now": "अभी जाँचें",
   "nh.from_file": "फ़ाइल से इंस्टॉल करें…",
-  "nh.failed_latest": "नहीं हुआ: {why} (टूल नवीनतम हैं; शायद यह पता या साइट की समस्या है)"
+  "nh.failed_latest": "नहीं हुआ: {why} (टूल नवीनतम हैं; शायद यह पता या साइट की समस्या है)",
+  "nh.out_title": "बाहर से भी जुड़ें",
+  "nh.out_why": "जोड़े गए फ़ोन घर से बाहर (मोबाइल डेटा या दूसरे Wi-Fi) से भी इस PC से जुड़ सकते हैं। सिर्फ़ जोड़े गए डिवाइस; जोड़ना और PC नियंत्रण सिर्फ़ घर पर।",
+  "nh.out_no_public": "घर का सार्वजनिक पता अभी पता नहीं",
+  "nh.out_public": "सार्वजनिक पता {ip} · पोर्ट {port}",
+  "nh.out_upnp_ok": "राउटर ने पोर्ट अपने-आप खोला",
+  "nh.out_upnp_no": "राउटर ने पोर्ट अपने-आप नहीं खोला",
+  "nh.out_steps": "चरण-दर-चरण खोलें",
+  "nh.out_test": "आज़माएँ: फ़ोन का Wi-Fi बंद करके मोबाइल डेटा पर Keepnear खोलें; PC नाम के पास «बाहर» दिखे तो काम कर रहा है",
+  "nh.out_recent": "हाल में बाहर से",
+  "nh.steps_title": "राउटर पर पोर्ट खोलें",
+  "nh.steps_body": "सिर्फ़ एक बार।\n\nAT&T गेटवे:\n1 ब्राउज़र में 192.168.1.254 खोलें (नीचे बटन)\n2 Firewall → NAT/Gaming; पूछे तो लेबल पर लिखा Device Access Code डालें\n3 Custom Services → Add: नाम Keepnear, Global Port Range और Base Host Port दोनों {port}, Protocol TCP\n4 Needed by Device: यह PC «{pc}» ({lan}) → Add\n\nदूसरे राउटर: 192.168.1.1 या 192.168.0.1 खोलें, «Port Forwarding» में बाहरी पोर्ट {port} (TCP) को {lan} के {port} पर भेजें।\n\nपहली बार Windows पूछ सकता है कि keepnear-net को फ़ायरवॉल से जाने दें या नहीं: «Allow» चुनें।"
 }

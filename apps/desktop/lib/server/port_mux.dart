@@ -84,6 +84,88 @@ class PortMux {
   }
 }
 
+/// Connections from outside, handed over by the network helper on this
+/// PC only (127.0.0.1): each starts with one line "KN <address>\n" (who
+/// it really is, for limits and the log), then TLS — nothing else is taken.
+class OutsideMux {
+  OutsideMux._(this._server, this._context) {
+    secure = SocketSource._(_server);
+    _server.listen(_accept, onError: (Object _) {}, onDone: secure._close);
+  }
+
+  static Future<OutsideMux> bind(SecurityContext context) async =>
+      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context);
+
+  final ServerSocket _server;
+  final SecurityContext _context;
+  late final SocketSource secure;
+
+  /// The real address of a connection, by the helper's side port.
+  final Map<int, String> _who = {};
+
+  int get port => _server.port;
+
+  String? addressOf(int remotePort) => _who[remotePort];
+
+  Future<void> close() async {
+    await _server.close();
+    secure._close();
+  }
+
+  void _accept(Socket s) {
+    var decided = false;
+    final head = <int>[];
+    late final StreamSubscription<Uint8List> sub;
+    final timer = Timer(const Duration(seconds: 15), () {
+      if (decided) return;
+      decided = true;
+      sub.cancel();
+      s.destroy();
+    });
+    void drop() {
+      if (decided) return;
+      decided = true;
+      timer.cancel();
+      s.destroy();
+    }
+
+    sub = s.listen(
+      (data) {
+        if (decided) return;
+        head.addAll(data);
+        final nl = head.indexOf(10);
+        if (nl < 0) {
+          if (head.length > 80) drop();
+          return;
+        }
+        final line = ascii.decode(head.sublist(0, nl), allowInvalid: true).trim();
+        final rest = Uint8List.fromList(head.sublist(nl + 1));
+        final who = line.startsWith('KN ') ? line.substring(3).trim() : '';
+        if (who.isEmpty || (rest.isNotEmpty && rest[0] != 0x16)) return drop();
+        decided = true;
+        timer.cancel();
+        sub.pause();
+        final port = s.remotePort;
+        _who[port] = who;
+        unawaited(s.done.whenComplete(() => _who.remove(port)).catchError((Object _) => null));
+        if (rest.isEmpty) {
+          // The TLS hello comes in the next piece: resume to get it.
+          sub
+            ..onData((d) {
+              sub.pause();
+              SecureSocket.secureServer(s, _context, bufferedData: d).then(secure._add, onError: (Object _) => s.destroy());
+            })
+            ..resume();
+          return;
+        }
+        SecureSocket.secureServer(s, _context, bufferedData: rest).then(secure._add, onError: (Object _) => s.destroy());
+      },
+      onError: (Object _) => drop(),
+      onDone: drop,
+    );
+  }
+}
+
 /// A stream of accepted connections that HttpServer can listen on.
 class SocketSource extends Stream<Socket> implements ServerSocket {
   SocketSource._(this._server);

@@ -479,3 +479,112 @@ class _WebDialogState extends State<_WebDialog> {
 /// What went wrong, and when yt-dlp / Deno were already the newest: that
 /// it is not a matter of versions (the site or the address).
 String netFailText(NetError e) => e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});
+
+/// Settings → 联网功能 → 在外面也能连 (beta.206): paired phones away
+/// from home reach this PC through the network helper.
+class OutsideCard extends StatefulWidget {
+  const OutsideCard({super.key, required this.services});
+
+  final AppServices services;
+
+  @override
+  State<OutsideCard> createState() => _OutsideCardState();
+}
+
+class _OutsideCardState extends State<OutsideCard> {
+  NetHelper get net => widget.services.net;
+  bool _busy = false;
+
+  Future<void> _toggle(bool on) async {
+    if (on && !await ensureNetHelper(context, widget.services)) return;
+    setState(() => _busy = true);
+    await net.setOutside(on);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _steps() async {
+    final o = net.outside;
+    final port = net.outsidePort;
+    final lan = o['lan'] as String?;
+    final pc = widget.services.settings.deviceName;
+    await showLrDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('nh.steps_title')),
+        content: SizedBox(
+          width: 480,
+          child: SelectableText(tr('nh.steps_body', {'port': port, 'pc': pc, 'lan': lan ?? '?'}), style: const TextStyle(height: 1.6)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.254'])),
+            child: const Text('192.168.1.254'),
+          ),
+          TextButton(
+            onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.1'])),
+            child: const Text('192.168.1.1'),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
+        ],
+      ),
+    );
+  }
+
+  static String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Widget _line(bool ok, String text, {Widget? trailing}) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(children: [
+          Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 17, color: ok ? LrColors.verified : LrColors.safelight),
+          const SizedBox(width: 8),
+          Flexible(child: Text(text, style: const TextStyle(fontSize: 13))),
+          ?trailing,
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: net,
+        builder: (context, _) {
+          final small = Theme.of(context).textTheme.bodySmall;
+          final on = net.outsideOn;
+          final o = net.outside;
+          final listening = o['listening'] == true;
+          final pub = o['public'] as String?;
+          final upnpOk = o['upnp'] == 'ok';
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.travel_explore_rounded),
+                const SizedBox(width: 12),
+                Text(tr('nh.out_title'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                const Spacer(),
+                if (_busy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                Switch(value: on, onChanged: _busy ? null : (v) => unawaited(_toggle(v))),
+              ]),
+              Text(tr('nh.out_why'), style: small),
+              if (on) ...[
+                const SizedBox(height: 6),
+                if (o['error'] != null || o['listenError'] != null)
+                  _line(false, tr('nh.failed', {'why': '${o['error'] ?? o['listenError']}'}))
+                else ...[
+                  _line(listening && pub != null, pub == null ? tr('nh.out_no_public') : tr('nh.out_public', {'ip': pub, 'port': net.outsidePort})),
+                  _line(
+                    upnpOk,
+                    upnpOk ? tr('nh.out_upnp_ok') : tr('nh.out_upnp_no'),
+                    trailing: upnpOk ? null : TextButton(onPressed: _steps, child: Text(tr('nh.out_steps'))),
+                  ),
+                  _line(true, tr('nh.out_test')),
+                ],
+                if (net.outsideEvents.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(tr('nh.out_recent'), style: const TextStyle(fontSize: 13)),
+                  for (final (t, what) in net.outsideEvents.take(6)) Text('${_hm(t)}  $what', style: small),
+                ],
+              ],
+            ]),
+          );
+        },
+      );
+}

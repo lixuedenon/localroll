@@ -2,10 +2,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
+import '../server/transfer_server.dart';
 import 'child_procs.dart';
 
 /// The network helper (beta.203): Keepnear itself never goes online; what
@@ -60,6 +62,98 @@ class NetHelper extends ChangeNotifier {
     }
   }
 
+  // ---------------------------------------------------------- from outside
+  //
+  // Paired phones away from home (beta.206): on here, the helper listens on
+  // a port of its own choosing (kept), asks the router for it (UPnP, where
+  // allowed), finds the home's public address, and hands connections to
+  // Keepnear's entry on 127.0.0.1 (see TransferServer.openOutside).
+
+  /// Set by AppServices.
+  TransferServer? server;
+
+  File get _outsideFile => File('${dir.path}${Platform.pathSeparator}outside');
+
+  /// On (the file holds the port used outside).
+  bool get outsideOn => enabled && _outsideFile.existsSync();
+
+  int get outsidePort {
+    try {
+      final p = int.parse(_outsideFile.readAsStringSync().trim());
+      if (p >= 1024 && p < 65536) return p;
+    } catch (_) {}
+    return 0;
+  }
+
+  /// From the helper: listening, port, public, lan, upnp, listenError.
+  Map<String, Object?> outside = const {};
+
+  /// What happened from outside, newest first (this run).
+  final List<(DateTime, String)> outsideEvents = [];
+
+  Future<void> setOutside(bool on) async {
+    if (on) {
+      var port = outsidePort;
+      if (port == 0) port = 40000 + Random.secure().nextInt(20000);
+      dir.createSync(recursive: true);
+      _outsideFile.writeAsStringSync('$port');
+      await startOutside();
+    } else {
+      try {
+        if (_outsideFile.existsSync()) _outsideFile.deleteSync();
+      } catch (_) {}
+      try {
+        if (_p != null) await call('outside_stop');
+      } catch (_) {}
+      await server?.closeOutside();
+      outside = const {};
+      notifyListeners();
+    }
+  }
+
+  bool _startingOutside = false;
+
+  /// Opens Keepnear's entry, has the helper listen and pass it on.
+  Future<void> startOutside() async {
+    final srv = server;
+    if (!outsideOn || srv == null || _startingOutside) return;
+    _startingOutside = true;
+    try {
+      final to = await srv.openOutside();
+      if (to == null) throw const NetError('no certificate');
+      srv.onOutsideBlocked = (a) => unawaited(call('ban', {'address': a, 'minutes': 60}).catchError((Object _) => <String, Object?>{}));
+      srv.onOutsideEvent = (what) {
+        outsideEvents.insert(0, (DateTime.now(), what));
+        if (outsideEvents.length > 20) outsideEvents.removeLast();
+        notifyListeners();
+      };
+      outside = await call('outside_start', {'ext': outsidePort, 'to': to});
+      _endpoint();
+      DiagLog.log('net', 'outside: ${outside['listening']} port ${outside['port']} upnp ${outside['upnp']} public ${outside['public'] != null}');
+    } catch (e) {
+      outside = {'listening': false, 'error': '$e'};
+      DiagLog.log('net', 'outside: $e');
+    } finally {
+      _startingOutside = false;
+    }
+    notifyListeners();
+  }
+
+  /// The public address may change: looked at again (every few hours).
+  Future<void> _refreshOutside() async {
+    if (!outsideOn || _p == null) return;
+    try {
+      outside = await call('outside_status', {'refresh': true});
+      _endpoint();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  void _endpoint() {
+    final pub = outside['public'] as String?;
+    server?.outsideEndpoint = outside['listening'] == true && pub != null ? (host: pub, port: outsidePort) : null;
+  }
+
   /// A new version fetched while something ran: put in when idle.
   (String, String)? _waiting;
   Timer? _daily;
@@ -68,7 +162,12 @@ class NetHelper extends ChangeNotifier {
     _daily?.cancel();
     // A while after start (not to slow it), then every few hours.
     Timer(const Duration(seconds: 40), () => unawaited(autoCheck()));
-    _daily = Timer.periodic(const Duration(hours: 4), (_) => unawaited(autoCheck()));
+    _daily = Timer.periodic(const Duration(hours: 4), (_) {
+      unawaited(autoCheck());
+      unawaited(_refreshOutside());
+    });
+    // From outside was on: on again (the helper starts with it).
+    if (outsideOn) Timer(const Duration(seconds: 8), () => unawaited(startOutside()));
   }
 
   bool get _dueToday {
@@ -89,7 +188,7 @@ class NetHelper extends ChangeNotifier {
       DiagLog.log('net', 'daily check: $e');
     }
     // Started only for this: closed again.
-    if (!wasRunning && _calls.isEmpty) await stop();
+    if (!wasRunning && _calls.isEmpty && !outsideOn) await stop();
   }
 
   /// "立即检查": what changed (for the user), or null when all is newest.
@@ -288,6 +387,8 @@ class NetHelper extends ChangeNotifier {
     final p = await ChildProcs.start(exe.path, const []);
     _p = p;
     DiagLog.log('net', 'helper started');
+    // A new helper (after an update or a crash): from outside again.
+    if (outsideOn && !_startingOutside) Timer(const Duration(milliseconds: 300), () => unawaited(startOutside()));
     p.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()).listen((line) {
       Map<String, Object?> m;
       try {

@@ -239,6 +239,60 @@ class TransferServer extends ChangeNotifier {
   HttpServer? _plainHttp;
   HttpServer? _secureHttp;
 
+  // ------------------------------------------------------- from outside
+  //
+  // Paired devices away from home (beta.206). Keepnear itself never faces
+  // the internet: the network helper listens on the router's port and
+  // hands each connection over on this PC only (127.0.0.1), saying who it
+  // really is. Here: TLS only, paired devices only, no pairing, no
+  // controlling this PC, a few wrong tries and that address is stopped.
+
+  OutsideMux? _outMux;
+  HttpServer? _outHttp;
+
+  /// Where this PC can be reached from outside (told to paired phones at
+  /// home), or null.
+  ({String host, int port})? outsideEndpoint;
+
+  /// An address that tried wrongly too often: the helper stops it.
+  void Function(String address)? onOutsideBlocked;
+
+  /// What happened from outside, for Settings ("山岚平原 · connected").
+  void Function(String what)? onOutsideEvent;
+
+  /// The port on 127.0.0.1 the helper hands connections to.
+  Future<int?> openOutside() async {
+    final ctx = tls?.context;
+    if (ctx == null) return null;
+    if (_outMux != null) return _outMux!.port;
+    final mux = await OutsideMux.bind(ctx);
+    final http = HttpServer.listenOn(mux.secure)..idleTimeout = const Duration(minutes: 2);
+    http.listen((r) => _handle(r, secure: true, outside: true), onError: (Object e) => debugPrint('outside error: $e'));
+    _outMux = mux;
+    _outHttp = http;
+    DiagLog.log('server', 'outside entry on 127.0.0.1:${mux.port}');
+    return mux.port;
+  }
+
+  Future<void> closeOutside() async {
+    await _outHttp?.close(force: true);
+    await _outMux?.close();
+    _outHttp = null;
+    _outMux = null;
+    outsideEndpoint = null;
+  }
+
+  final Map<String, DateTime> _outsideSaid = {};
+
+  /// Once in a while per device, not every request.
+  void _outsideSeen(TrustedDevice d, String address) {
+    final last = _outsideSaid[d.id];
+    if (last != null && DateTime.now().difference(last) < const Duration(minutes: 10)) return;
+    _outsideSaid[d.id] = DateTime.now();
+    DiagLog.log('server', 'outside: ${d.name} from $address');
+    onOutsideEvent?.call('${d.name} · $address');
+  }
+
   /// Auto-receive off: devices accepted (until) / declined (until).
   final Map<String, DateTime> _acceptedUntil = {};
   final Map<String, DateTime> _declinedUntil = {};
@@ -782,6 +836,7 @@ class TransferServer extends ChangeNotifier {
       files.changes.removeListener(_announceLibrary);
     }
     stop();
+    unawaited(closeOutside());
     pin.dispose();
     super.dispose();
   }
@@ -802,17 +857,48 @@ class TransferServer extends ChangeNotifier {
     if (_failures.length > 1000) _failures.remove(_failures.keys.first);
   }
 
-  Future<void> _handle(HttpRequest req, {required bool secure}) async {
+  Future<void> _handle(HttpRequest req, {required bool secure, bool outside = false}) async {
     final res = req.response;
     try {
       final path = req.uri.path;
       final segs = req.uri.pathSegments;
       final remote = req.connectionInfo?.remoteAddress;
-      final ip = remote?.address ?? '';
+      var ip = remote?.address ?? '';
 
-      // Home / office networks only: a port forwarded from the internet
-      // must not expose the library.
-      if (remote == null || !isLanAddress(remote)) {
+      if (outside) {
+        // Handed over by the helper: who it really is.
+        ip = 'o:${_outMux?.addressOf(req.connectionInfo?.remotePort ?? -1) ?? '?'}';
+        // What only home may do: pairing, this PC's own requests.
+        if (path.startsWith('/local/') ||
+            path == LrProtocol.pathPair && req.method != 'DELETE' ||
+            path.startsWith(LrProtocol.pathPairRequest) ||
+            path == LrProtocol.pathOutside) {
+          await req.drain<void>();
+          return _json(res, 403, {'error': 'home_only'});
+        }
+        if (_blocked(ip)) {
+          await req.drain<void>();
+          return _json(res, 429, {'error': 'too_many_attempts'});
+        }
+        if (!(req.method == 'GET' && path == LrProtocol.pathInfo)) {
+          final device = await _authenticate(req);
+          if (device == null || !device.secure) {
+            _failed(ip);
+            // A few wrong tries from outside: the helper stops that address.
+            if ((_failures[ip]?.length ?? 0) >= 5) onOutsideBlocked?.call(ip.substring(2));
+            await req.drain<void>();
+            return _json(res, 401, {'error': 'not_paired'});
+          }
+          // Controlling this PC: not from outside (for now).
+          if (path.startsWith('${LrProtocol.pathRemote}/')) {
+            await req.drain<void>();
+            return _json(res, 403, {'error': 'home_only'});
+          }
+          _outsideSeen(device, ip.substring(2));
+        }
+      } else if (remote == null || !isLanAddress(remote)) {
+        // Home / office networks only: a port forwarded from the internet
+        // must not expose the library (outside goes through the helper).
         await req.drain<void>();
         return _json(res, 403, {'error': 'not_lan'});
       }
@@ -882,7 +968,7 @@ class TransferServer extends ChangeNotifier {
       }
       final wasOnline = isOnline(device.id);
       lastSeen[device.id] = DateTime.now();
-      _followPort(device.id, req.headers.value(LrProtocol.headerPort), ip);
+      if (!outside) _followPort(device.id, req.headers.value(LrProtocol.headerPort), ip);
       if (!wasOnline && !(path == LrProtocol.pathLive)) notifyListeners(); // came online
       try {
         return await _signedIn(req, res, device, path, segs, secure: secure, wasOnline: wasOnline);
@@ -948,6 +1034,12 @@ class TransferServer extends ChangeNotifier {
 
       if (req.method == 'POST' && path == LrProtocol.pathSessions) {
         return await _createSession(req, device);
+      }
+      // At home: where to find this PC when away.
+      if (req.method == 'GET' && path == LrProtocol.pathOutside) {
+        await req.drain<void>();
+        final e = outsideEndpoint;
+        return _json(res, 200, e == null ? <String, Object?>{} : {'host': e.host, 'port': e.port});
       }
       // The phone chose "Forget this PC": stop trusting it here too.
       if (req.method == 'DELETE' && path == LrProtocol.pathPair) {

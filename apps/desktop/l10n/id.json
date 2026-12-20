@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Memperbarui diri ke {v} ({when})",
   "nh.check_now": "Cek sekarang",
   "nh.from_file": "Pasang dari file…",
-  "nh.failed_latest": "Gagal: {why} (alat baca sudah terbaru; kemungkinan alamat atau situsnya)"
+  "nh.failed_latest": "Gagal: {why} (alat baca sudah terbaru; kemungkinan alamat atau situsnya)",
+  "nh.out_title": "Bisa dihubungi dari luar juga",
+  "nh.out_why": "Ponsel yang dipasangkan bisa menjangkau PC ini dari luar rumah (data seluler atau Wi-Fi lain). Hanya perangkat terpasang; pemasangan dan kendali PC hanya di rumah.",
+  "nh.out_no_public": "Alamat publik rumah belum diketahui",
+  "nh.out_public": "Alamat publik {ip} · port {port}",
+  "nh.out_upnp_ok": "Router membuka port sendiri",
+  "nh.out_upnp_no": "Router tidak membuka port sendiri",
+  "nh.out_steps": "Buka langkah demi langkah",
+  "nh.out_test": "Coba: matikan Wi-Fi ponsel, buka Keepnear dengan data seluler; «di luar» di samping nama PC berarti berhasil",
+  "nh.out_recent": "Terakhir dari luar",
+  "nh.steps_title": "Buka port di router",
+  "nh.steps_body": "Cukup sekali.\n\nGateway AT&T:\n1 Buka 192.168.1.254 di browser (tombol di bawah)\n2 Firewall → NAT/Gaming; jika diminta, masukkan Device Access Code dari label\n3 Custom Services → Add: nama Keepnear, Global Port Range dan Base Host Port {port}, Protocol TCP\n4 Needed by Device: PC ini «{pc}» ({lan}) → Add\n\nRouter lain: buka 192.168.1.1 atau 192.168.0.1, cari «Port Forwarding», teruskan port luar {port} (TCP) ke {lan} port {port}.\n\nPertama kali Windows mungkin bertanya apakah keepnear-net boleh melewati firewall: pilih Izinkan."
 }

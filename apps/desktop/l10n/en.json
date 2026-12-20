@@ -2797,5 +2797,16 @@
   "nh.auto_updated": "Updated itself to {v} ({when})",
   "nh.check_now": "Check now",
   "nh.from_file": "Install from a file…",
-  "nh.failed_latest": "Did not work: {why} (the reading tools are the newest; likely this address or site)"
+  "nh.failed_latest": "Did not work: {why} (the reading tools are the newest; likely this address or site)",
+  "nh.out_title": "Reach it from outside too",
+  "nh.out_why": "Paired phones away from home (mobile data or another Wi-Fi) can reach this PC too. Only paired devices; pairing and controlling the PC stay home-only.",
+  "nh.out_no_public": "The home’s public address is not known yet",
+  "nh.out_public": "Public address {ip} · port {port}",
+  "nh.out_upnp_ok": "The router opened the port by itself",
+  "nh.out_upnp_no": "The router did not open the port by itself",
+  "nh.out_steps": "Open it step by step",
+  "nh.out_test": "Try it: turn off Wi-Fi on the phone, open Keepnear on mobile data; “away” next to the PC name means it works",
+  "nh.out_recent": "Recently from outside",
+  "nh.steps_title": "Open a port on the router",
+  "nh.steps_body": "Only once.\n\nAT&T gateway:\n1 Open 192.168.1.254 in the browser (button below)\n2 Firewall → NAT/Gaming; if asked, enter the Device Access Code from the gateway’s label\n3 Custom Services → Add: name Keepnear, Global Port Range and Base Host Port both {port}, Protocol TCP\n4 Needed by Device: this PC “{pc}” ({lan}) → Add\n\nOther routers: open 192.168.1.1 or 192.168.0.1, find “Port Forwarding / Virtual Server”, forward outside port {port} (TCP) to {lan} port {port}.\n\nThe first time, Windows may ask whether keepnear-net may pass the firewall: choose Allow."
 }
