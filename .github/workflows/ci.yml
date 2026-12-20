@@ -113,13 +113,6 @@ jobs:
           # The shared marks / stamps package too.
           (cd ../../packages/ink && flutter pub get && flutter analyze --no-fatal-infos) | tee -a ../analyze-desktop.log
           flutter test 2>&1 | tee ../test-desktop.log
-      - name: network helper — analyze & test
-        working-directory: apps/net
-        run: |
-          set -o pipefail
-          dart pub get
-          dart analyze --fatal-warnings | tee ../analyze-net.log
-          dart test 2>&1 | tee ../test-net.log
       - name: mobile — analyze & test
         working-directory: apps/mobile
         run: |
@@ -361,21 +354,6 @@ jobs:
         with:
           name: LocalRoll-Windows
           path: apps/desktop/build/windows/x64/runner/Release
-      - name: Build the network helper (Keepnear-Net.zip)
-        working-directory: apps/net
-        shell: pwsh
-        run: |
-          dart pub get
-          New-Item -ItemType Directory -Force out | Out-Null
-          dart compile exe bin/keepnear_net.dart -o out/keepnear-net.exe
-          if ($LASTEXITCODE -ne 0) { Write-Output "::error::network helper did not compile"; exit 1 }
-          Copy-Item README.md out/
-          $v = & out/keepnear-net.exe --version
-          Write-Output "::notice::keepnear-net $v $([math]::Round((Get-Item out/keepnear-net.exe).Length / 1MB, 1)) MB"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Keepnear-Net
-          path: apps/net/out
       - name: Build the installer (Keepnear-Setup.exe)
         shell: pwsh
         run: |
@@ -505,7 +483,6 @@ jobs:
           mv LocalRoll-Android/app-release.apk LocalRoll-Android.apk
           mv LocalRoll-iOS-unsigned/LocalRoll-unsigned.ipa LocalRoll-iOS-unsigned.ipa
           mv Keepnear-Setup/Keepnear-Setup.exe Keepnear-Setup.exe
-          (cd Keepnear-Net && zip -qr ../Keepnear-Net.zip .)
           ls -la
       - name: Publish
         env:
@@ -525,4 +502,4 @@ jobs:
           NOTES
           gh release create "${TAG}" -R "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
             --title "LocalRoll ${TAG}" --notes-file notes.md --latest \
-            dist/LocalRoll-Windows.zip dist/Keepnear-Setup.exe dist/LocalRoll-Android.apk dist/LocalRoll-iOS-unsigned.ipa dist/Keepnear-Net.zip
+            dist/LocalRoll-Windows.zip dist/Keepnear-Setup.exe dist/LocalRoll-Android.apk dist/LocalRoll-iOS-unsigned.ipa

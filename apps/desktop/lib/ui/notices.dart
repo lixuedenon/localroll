@@ -32,7 +32,11 @@ import 'title_bar.dart';
 ///  * "Received everything from X" once incoming files stop arriving;
 ///  * "Sent everything to X" when a PC → PC job ends.
 class Notices {
+  /// The one living now (for notes from elsewhere, e.g. web downloads).
+  static Notices? current;
+
   Notices(this.s) {
+    current = this;
     // Who is online: one note per change.
     _presence = s.presenceEvents.listen(_onPresence);
     s.server.incomingAsks.addListener(_onAsks);
@@ -59,6 +63,7 @@ class Notices {
     _doneTimer?.cancel();
     _doneNote?.remove();
     s.converter.onIdle = null;
+    if (identical(current, this)) current = null;
     _convTimer?.cancel();
     _convNote?.remove();
   }
@@ -70,12 +75,16 @@ class Notices {
 
   /// The conversion queue ran empty (beta.201): a note in the corner —
   /// what was made, play / open it, show it in its folder; failures named.
-  void _onConverted(List<ConvertJob> jobs) {
-    final outs = [
-      for (final j in jobs)
-        if (j.state == JobState.done && j.outputPath != null) j.outputPath!,
-    ];
-    final failed = [for (final j in jobs) if (j.state == JobState.failed) j.item.name];
+  void _onConverted(List<ConvertJob> jobs) => showMade(
+        [
+          for (final j in jobs)
+            if (j.state == JobState.done && j.outputPath != null) j.outputPath!,
+        ],
+        [for (final j in jobs) if (j.state == JobState.failed) j.item.name],
+      );
+
+  /// "N made": what was made ([outs]) and what failed ([failed]).
+  void showMade(List<String> outs, List<String> failed) {
     if (outs.isEmpty && failed.isEmpty) return;
     final overlay = AppNav.instance.navigatorKey.currentState?.overlay;
     if (overlay == null) return;

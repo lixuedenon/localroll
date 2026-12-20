@@ -42,6 +42,7 @@ import 'services/tls_identity.dart';
 import 'ui/pdf_thumb.dart';
 import 'services/temp_files.dart';
 import 'services/update_inbox.dart';
+import 'services/net_helper.dart';
 import 'ui/app_nav.dart';
 
 /// A paired device came online / went offline.
@@ -104,6 +105,9 @@ class AppServices {
 
   /// What the tools made (and from what); puts results into the library.
   late final ToolRecords tools = ToolRecords(this);
+
+  /// The network helper (separate, optional): all that goes online.
+  late final NetHelper net = NetHelper(settings.dataDir);
 
   /// Phones controlling this PC (allowed once on this PC).
   late final RemoteControl remote = RemoteControl(this);
@@ -519,6 +523,7 @@ class AppServices {
   /// when this runs, so the user never waits on it. The library index is
   /// saved first (a pending save must not be lost on exit).
   Future<void> shutdown() async {
+    await net.stop();
     Future<void> capped(Future<void> Function() f, int ms) async {
       try {
         await f().timeout(Duration(milliseconds: ms));

@@ -21,6 +21,7 @@ import '../send_page.dart' show baseNameOf;
 import 'convert_run.dart';
 import 'office_edit.dart';
 import 'tools.dart';
+import '../net_ui.dart' show openFromWeb;
 
 /// Format conversion: pick the kind of file, turn the left wheel to what it
 /// is and the right wheel to what it should become, add the files, start.
@@ -312,6 +313,13 @@ class _ConvertPageState extends State<ConvertPage> {
           foregroundColor: LightLook.text,
           title: Text(tr('tool.convert')),
           actions: [
+            // A video / its sound from a web address (network helper).
+            TextButton.icon(
+              onPressed: () => unawaited(openFromWeb(context, s)),
+              icon: const Icon(Icons.link_rounded, size: 18),
+              label: Text(tr('nh.from_url')),
+            ),
+            const SizedBox(width: 8),
             // Several office programs here: which does the Office work.
             if (_apps.isNotEmpty) _engineMenu(),
             const SizedBox(width: 8),

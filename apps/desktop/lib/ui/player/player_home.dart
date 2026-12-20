@@ -19,6 +19,7 @@ import '../theme.dart';
 import 'player_entry.dart';
 import 'player_page.dart';
 import '../lr_dialog.dart';
+import '../net_ui.dart' show openFromWeb;
 
 /// "Player" on the left: continue where you left off, open photos and
 /// videos from anywhere on this PC (or drop them on the window), recent.
@@ -192,6 +193,14 @@ class _PlayerHomeBodyState extends State<_PlayerHomeBody> {
         title: tr('player.open_folder'),
         sub: tr('player.folder_sub'),
         onTap: () => h._openFolder(context),
+      ),
+      // A video from a web address (the network helper; beta.203).
+      _Kind(
+        icon: Icons.link_rounded,
+        colors: const [Color(0xFF66BB6A), Color(0xFF2E7D32)],
+        title: tr('nh.open_url'),
+        sub: tr('nh.open_url_sub'),
+        onTap: () => unawaited(openFromWeb(context, services, forPlayer: true)),
       ),
     ];
     return Row(children: [

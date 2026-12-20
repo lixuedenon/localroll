@@ -23,6 +23,7 @@ import 'lr_dialog.dart';
 import 'send_update.dart';
 import '../services/firewall_guard.dart';
 import 'firewall_prompt.dart';
+import 'net_ui.dart' show NetHelperCard;
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.services});
@@ -296,6 +297,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       },
                     ),
                   ]),
+                  _group(theme, tr('nh.group'), [NetHelperCard(services: s)]),
                   _group(theme, tr('settings.g_about'), [
                     _row(Icons.description_outlined, tr('settings.log_title'), sub: tr('settings.log_hint')),
                     Padding(
