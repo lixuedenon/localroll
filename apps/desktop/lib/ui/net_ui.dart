@@ -229,13 +229,33 @@ Future<void> openFromWeb(BuildContext context, AppServices s, {bool forPlayer = 
           final id = callId;
           if (id != null) unawaited(s.net.cancel(id));
         });
-        final r = await s.net.call(
-          'fetch',
-          {'url': choice.url, 'what': choice.audio ? 'audio' : 'video', 'fmt': choice.fmt, 'height': choice.height, 'dir': dir, 'ffmpeg': ffmpeg},
-          (pct, text) => t.setProgress(pct / 100),
-          (id) => callId = id,
-        );
-        return '${r['path']}';
+        // No word from the helper for 2 minutes: said on the card (it can
+        // still be cancelled).
+        Timer? quiet;
+        void heard() {
+          quiet?.cancel();
+          if (t.still) {
+            t.still = false;
+            t.note = null;
+          }
+          quiet = Timer(const Duration(minutes: 2), () => t.waitForUser(tr('nh.stuck')));
+        }
+
+        heard();
+        try {
+          final r = await s.net.call(
+            'fetch',
+            {'url': choice.url, 'what': choice.audio ? 'audio' : 'video', 'fmt': choice.fmt, 'height': choice.height, 'dir': dir, 'ffmpeg': ffmpeg},
+            (pct, text) {
+              heard();
+              t.setProgress(pct / 100);
+            },
+            (id) => callId = id,
+          );
+          return '${r['path']}';
+        } finally {
+          quiet?.cancel();
+        }
       },
     );
   } on NetError catch (e) {

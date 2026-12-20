@@ -2790,5 +2790,6 @@
   "nh.video_mp4": "Video MP4",
   "nh.as_is": "Giữ nguyên (nhanh nhất)",
   "nh.best": "Chất lượng cao nhất",
-  "nh.as_is_note": "Không mã hoá lại: nhanh nhất, chất lượng như cũ; định dạng do trang quyết định (thường M4A hoặc Opus)."
+  "nh.as_is_note": "Không mã hoá lại: nhanh nhất, chất lượng như cũ; định dạng do trang quyết định (thường M4A hoặc Opus).",
+  "nh.stuck": "Có vẻ bị kẹt: 2 phút không tiến triển; có thể huỷ"
 }

@@ -2790,5 +2790,6 @@
   "nh.video_mp4": "Video MP4",
   "nh.as_is": "Olduğu gibi (en hızlı)",
   "nh.best": "En iyi kalite",
-  "nh.as_is_note": "Yeniden kodlanmaz: en hızlı, aynı kalite; biçimi site belirler (genelde M4A veya Opus)."
+  "nh.as_is_note": "Yeniden kodlanmaz: en hızlı, aynı kalite; biçimi site belirler (genelde M4A veya Opus).",
+  "nh.stuck": "Takılmış görünüyor: 2 dakikadır ilerleme yok; iptal edebilirsiniz"
 }

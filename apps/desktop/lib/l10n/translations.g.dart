@@ -2796,6 +2796,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'As it is (fastest)',
     'nh.best': 'Best quality',
     'nh.as_is_note': 'Not re-encoded: fastest, same sound quality; the format is the site’s (usually M4A or Opus).',
+    'nh.stuck': 'Seems stuck: no progress for 2 minutes; you can cancel',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5590,6 +5591,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': '原样（最快）',
     'nh.best': '最高画质',
     'nh.as_is_note': '不重新压缩，最快、音质不变；格式由网站决定（通常是 M4A 或 Opus）。',
+    'nh.stuck': '好像卡住了：2 分钟没有进展，可以取消',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8384,6 +8386,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': '原樣（最快）',
     'nh.best': '最高畫質',
     'nh.as_is_note': '不重新壓縮，最快、音質不變；格式由網站決定（通常是 M4A 或 Opus）。',
+    'nh.stuck': '好像卡住了：2 分鐘沒有進展，可以取消',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11178,6 +11181,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'そのまま（最速）',
     'nh.best': '最高画質',
     'nh.as_is_note': '再エンコードしないので最速・音質そのまま。形式はサイト次第（通常 M4A か Opus）。',
+    'nh.stuck': '止まっているようです：2 分間進展なし。キャンセルできます',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -13972,6 +13976,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': '원본 그대로(가장 빠름)',
     'nh.best': '최고 화질',
     'nh.as_is_note': '다시 인코딩하지 않아 가장 빠르고 음질 그대로. 형식은 사이트에 따라 다름(보통 M4A 또는 Opus).',
+    'nh.stuck': '멈춘 것 같습니다: 2분째 진행 없음, 취소할 수 있습니다',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -16766,6 +16771,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Tal cual (lo más rápido)',
     'nh.best': 'Máxima calidad',
     'nh.as_is_note': 'Sin recodificar: lo más rápido, misma calidad; el formato lo decide el sitio (normalmente M4A u Opus).',
+    'nh.stuck': 'Parece atascado: 2 minutos sin avanzar; puedes cancelar',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -19560,6 +19566,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Tel quel (le plus rapide)',
     'nh.best': 'Meilleure qualité',
     'nh.as_is_note': 'Pas de réencodage : le plus rapide, même qualité ; format choisi par le site (souvent M4A ou Opus).',
+    'nh.stuck': 'Semble bloqué : aucun progrès depuis 2 minutes ; vous pouvez annuler',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -22354,6 +22361,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Unverändert (am schnellsten)',
     'nh.best': 'Beste Qualität',
     'nh.as_is_note': 'Nicht neu kodiert: am schnellsten, gleiche Tonqualität; das Format bestimmt die Seite (meist M4A oder Opus).',
+    'nh.stuck': 'Scheint zu hängen: 2 Minuten kein Fortschritt; abbrechen möglich',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -25148,6 +25156,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Como está (mais rápido)',
     'nh.best': 'Melhor qualidade',
     'nh.as_is_note': 'Sem recodificar: mais rápido, mesma qualidade; o formato é o do site (geralmente M4A ou Opus).',
+    'nh.stuck': 'Parece travado: 2 minutos sem progresso; dá para cancelar',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -27942,6 +27951,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Как есть (быстрее всего)',
     'nh.best': 'Лучшее качество',
     'nh.as_is_note': 'Без перекодирования: быстрее всего, то же качество; формат выбирает сайт (обычно M4A или Opus).',
+    'nh.stuck': 'Похоже, зависло: 2 минуты без прогресса; можно отменить',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -30736,6 +30746,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Così com’è (più veloce)',
     'nh.best': 'Qualità massima',
     'nh.as_is_note': 'Non ricodificato: più veloce, stessa qualità; il formato lo decide il sito (di solito M4A o Opus).',
+    'nh.stuck': 'Sembra bloccato: nessun progresso da 2 minuti; puoi annullare',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -33530,6 +33541,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'كما هو (الأسرع)',
     'nh.best': 'أفضل جودة',
     'nh.as_is_note': 'دون إعادة ترميز: الأسرع وبنفس الجودة؛ الصيغة يحددها الموقع (عادة M4A أو Opus).',
+    'nh.stuck': 'يبدو أنه متوقف: لا تقدّم منذ دقيقتين؛ يمكنك الإلغاء',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -36324,6 +36336,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'जैसा है (सबसे तेज़)',
     'nh.best': 'सबसे अच्छी गुणवत्ता',
     'nh.as_is_note': 'दोबारा एन्कोड नहीं: सबसे तेज़, वही गुणवत्ता; फ़ॉर्मैट साइट तय करती है (आमतौर पर M4A या Opus)।',
+    'nh.stuck': 'अटका लगता है: 2 मिनट से कोई प्रगति नहीं; रद्द कर सकते हैं',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -39118,6 +39131,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Apa adanya (tercepat)',
     'nh.best': 'Kualitas terbaik',
     'nh.as_is_note': 'Tanpa encode ulang: tercepat, kualitas sama; format ditentukan situs (biasanya M4A atau Opus).',
+    'nh.stuck': 'Sepertinya macet: 2 menit tanpa kemajuan; bisa dibatalkan',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -41912,6 +41926,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Giữ nguyên (nhanh nhất)',
     'nh.best': 'Chất lượng cao nhất',
     'nh.as_is_note': 'Không mã hoá lại: nhanh nhất, chất lượng như cũ; định dạng do trang quyết định (thường M4A hoặc Opus).',
+    'nh.stuck': 'Có vẻ bị kẹt: 2 phút không tiến triển; có thể huỷ',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -44706,6 +44721,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'ตามต้นฉบับ (เร็วที่สุด)',
     'nh.best': 'คุณภาพสูงสุด',
     'nh.as_is_note': 'ไม่เข้ารหัสใหม่: เร็วที่สุด คุณภาพเท่าเดิม รูปแบบขึ้นกับเว็บ (มักเป็น M4A หรือ Opus)',
+    'nh.stuck': 'ดูเหมือนค้าง: ไม่คืบหน้า 2 นาทีแล้ว ยกเลิกได้',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -47500,5 +47516,6 @@ const Map<String, Map<String, String>> translations = {
     'nh.as_is': 'Olduğu gibi (en hızlı)',
     'nh.best': 'En iyi kalite',
     'nh.as_is_note': 'Yeniden kodlanmaz: en hızlı, aynı kalite; biçimi site belirler (genelde M4A veya Opus).',
+    'nh.stuck': 'Takılmış görünüyor: 2 dakikadır ilerleme yok; iptal edebilirsiniz',
   },
 };

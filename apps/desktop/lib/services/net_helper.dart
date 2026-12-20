@@ -140,10 +140,16 @@ class NetHelper extends ChangeNotifier {
     throw NetError('${r['error'] ?? 'failed'}');
   }
 
+  /// Stops call [id]: Keepnear stops waiting at once (whatever the helper
+  /// does), and the helper is told to stop it.
   Future<void> cancel(int id) async {
+    final c = _calls.remove(id);
+    if (c != null && !c.done.isCompleted) c.done.complete({'ok': false, 'cancelled': true});
     final p = _p;
     if (p == null) return;
-    p.stdin.writeln(jsonEncode({'id': _next++, 'op': 'cancel', 'target': id}));
+    try {
+      p.stdin.writeln(jsonEncode({'id': _next++, 'op': 'cancel', 'target': id}));
+    } catch (_) {}
   }
 
   Future<void> _afterOnline() async {

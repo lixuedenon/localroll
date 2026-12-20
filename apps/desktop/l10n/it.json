@@ -2790,5 +2790,6 @@
   "nh.video_mp4": "Video MP4",
   "nh.as_is": "Così com’è (più veloce)",
   "nh.best": "Qualità massima",
-  "nh.as_is_note": "Non ricodificato: più veloce, stessa qualità; il formato lo decide il sito (di solito M4A o Opus)."
+  "nh.as_is_note": "Non ricodificato: più veloce, stessa qualità; il formato lo decide il sito (di solito M4A o Opus).",
+  "nh.stuck": "Sembra bloccato: nessun progresso da 2 minuti; puoi annullare"
 }

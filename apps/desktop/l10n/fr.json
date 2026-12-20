@@ -2790,5 +2790,6 @@
   "nh.video_mp4": "Vidéo MP4",
   "nh.as_is": "Tel quel (le plus rapide)",
   "nh.best": "Meilleure qualité",
-  "nh.as_is_note": "Pas de réencodage : le plus rapide, même qualité ; format choisi par le site (souvent M4A ou Opus)."
+  "nh.as_is_note": "Pas de réencodage : le plus rapide, même qualité ; format choisi par le site (souvent M4A ou Opus).",
+  "nh.stuck": "Semble bloqué : aucun progrès depuis 2 minutes ; vous pouvez annuler"
 }

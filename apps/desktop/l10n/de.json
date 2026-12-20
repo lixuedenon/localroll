@@ -2790,5 +2790,6 @@
   "nh.video_mp4": "Video MP4",
   "nh.as_is": "Unverändert (am schnellsten)",
   "nh.best": "Beste Qualität",
-  "nh.as_is_note": "Nicht neu kodiert: am schnellsten, gleiche Tonqualität; das Format bestimmt die Seite (meist M4A oder Opus)."
+  "nh.as_is_note": "Nicht neu kodiert: am schnellsten, gleiche Tonqualität; das Format bestimmt die Seite (meist M4A oder Opus).",
+  "nh.stuck": "Scheint zu hängen: 2 Minuten kein Fortschritt; abbrechen möglich"
 }
