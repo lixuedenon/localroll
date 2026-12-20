@@ -653,7 +653,16 @@ Future<DesktopClient> connectToDesktop(
   ];
   final tried = <String>[];
   final seen = <String>{};
-  for (final (host, port) in endpoints) {
+  // On mobile data the home addresses can't answer: outside first, and
+  // only outside (beta.208).
+  final cell = await Outside.onCellular();
+  OutsideFail? outFail;
+  if (cell) {
+    final r = await _tryOutside(settings, d, tried);
+    if (r.$1 != null) return r.$1!;
+    outFail = r.$2;
+  }
+  for (final (host, port) in cell ? const <(String, int)>[] : endpoints) {
     if (!seen.add('$host:$port')) continue;
     final probe = DesktopClient(host: host, port: port);
     final DeviceInfo info;
@@ -679,31 +688,63 @@ Future<DesktopClient> connectToDesktop(
     // Certificate changed: stop here (the message says to pair again).
     return openDesktop(settings, d, host, port, info);
   }
-  // Not on this Wi-Fi: from outside, through the PC's network helper
-  // (beta.206) — HTTPS with the PC's own certificate only.
-  final oh = d.outHost, op = d.outPort, pin = d.fingerprint;
-  if (oh != null && op != null && pin != null) {
-    final cert = await OutsideCert.load();
-    final probe = DesktopClient(host: oh, port: op, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert);
-    try {
-      final info = await probe.info(timeout: const Duration(seconds: 6));
-      if (info.id == d.id) {
-        // There: the owner, once a day, before anything else (a lost phone
-        // opens nothing from outside). Asked only when the PC is reachable.
-        if (!await outsideOwnerCheck()) {
-          probe.close();
-          throw Exception(tr('out.auth_needed'));
-        }
-        Outside.instance.mark(d.id, true);
-        return probe;
-      }
-      tried.add('$oh:$op other PC');
-    } catch (e) {
-      tried.add('outside ${_short(e)}');
-    }
-    probe.close();
+  if (!cell) {
+    final r = await _tryOutside(settings, d, tried);
+    if (r.$1 != null) return r.$1!;
+    outFail = r.$2;
   }
-  throw Exception('${tr('err.pc_not_found', {'name': d.name})}\n\n${tried.join('\n')}');
+  throw Exception('${_notFoundText(d, cell, outFail)}\n\n${tried.join('\n')}');
+}
+
+/// The message when [d] could not be reached: on this Wi-Fi, or from
+/// outside with the reason (beta.208).
+String _notFoundText(PairedDesktop d, bool cell, OutsideFail? fail) {
+  final canOut = d.outHost != null && d.outPort != null;
+  if (!canOut) return tr(cell ? 'out.fail_noaddr' : 'err.pc_not_found', {'name': d.name});
+  if (fail == null) return tr('err.pc_not_found', {'name': d.name});
+  return switch (fail) {
+    OutsideFail.noAnswer => tr('out.fail_noanswer', {'name': d.name, 'port': '${d.outPort}'}),
+    OutsideFail.refusedCert || OutsideFail.refusedSignIn => tr('out.fail_refused', {'name': d.name}),
+    OutsideFail.wrongPc || OutsideFail.other => tr('out.fail_other', {'name': d.name}),
+  };
+}
+
+/// One try from outside, through the PC's network helper (beta.206):
+/// HTTPS with the PC's own certificate only, this phone's certificate shown.
+/// Null client + the reason when it failed; (null, null) when there is no
+/// outside address for [d].
+Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, PairedDesktop d, List<String> tried) async {
+  final oh = d.outHost, op = d.outPort, pin = d.fingerprint;
+  if (oh == null || op == null || pin == null) {
+    DiagLog.log('outside', 'no outside address for ${d.name}');
+    return (null, null);
+  }
+  final cert = await OutsideCert.load();
+  final probe = DesktopClient(host: oh, port: op, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert);
+  try {
+    final info = await probe.info(timeout: const Duration(seconds: 6));
+    if (info.id == d.id) {
+      // There: the owner, once a day, before anything else (a lost phone
+      // opens nothing from outside). Asked only when the PC is reachable.
+      if (!await outsideOwnerCheck()) {
+        probe.close();
+        throw Exception(tr('out.auth_needed'));
+      }
+      Outside.instance.mark(d.id, true);
+      DiagLog.log('outside', '${d.name} reached at $oh:$op');
+      return (probe, null);
+    }
+    tried.add('$oh:$op other PC');
+    probe.close();
+    DiagLog.log('outside', '${d.name}: $oh:$op is another PC');
+    return (null, OutsideFail.wrongPc);
+  } catch (e) {
+    probe.close();
+    if (e.toString().contains(tr('out.auth_needed'))) rethrow;
+    tried.add('outside $oh:$op ${_short(e)}');
+    DiagLog.log('outside', '${d.name} via $oh:$op failed: ${outsideReason(e)}');
+    return (null, outsideKind(e));
+  }
 }
 
 String _short(Object e) {

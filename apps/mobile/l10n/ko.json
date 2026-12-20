@@ -742,5 +742,12 @@
   "out.data_title": "모바일 데이터 사용 중",
   "out.data_body": "모바일 데이터로 인터넷을 거쳐 「{name}」에 연결 중입니다. {what}을(를) 보낼까요? 데이터가 사용됩니다.",
   "out.auth_reason": "밖에서 PC에 연결",
-  "out.auth_needed": "확인되지 않아 밖에서 연결할 수 없습니다"
+  "out.auth_needed": "확인되지 않아 밖에서 연결할 수 없습니다",
+  "out.fail_noaddr": "「{name}」을(를) 찾을 수 없습니다. 아직 밖에서 연결하는 방법을 모릅니다: PC에서 「밖에서도 연결」을 켜고 집 Wi-Fi에서 한 번 연결하세요.",
+  "out.fail_noanswer": "밖에서 「{name}」에 연결할 수 없습니다: PC가 꺼져 있거나 공유기가 포트 {port}을(를) 이 PC로 전달하지 않습니다.",
+  "out.fail_refused": "「{name}」이(가) 이 휴대폰을 받아들이지 않았습니다: PC의 「밖에서도 연결」에서 이 휴대폰을 체크하고 집에서 한 번 연결한 뒤 다시 시도하세요.",
+  "out.fail_other": "밖에서 「{name}」에 연결할 수 없습니다.",
+  "out.can_reach": "밖에서 연결 가능",
+  "out.home_only": "집에서만",
+  "out.cell_note": "모바일 데이터 사용 중 — 밖에서 이 PC에 연결합니다"
 }

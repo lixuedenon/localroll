@@ -742,5 +742,12 @@
   "out.data_title": "On mobile data",
   "out.data_body": "The phone is on mobile data, reaching “{name}” through the internet. Send {what}? It uses your data.",
   "out.auth_reason": "Reach your PC from outside",
-  "out.auth_needed": "Not verified: cannot connect from outside"
+  "out.auth_needed": "Not verified: cannot connect from outside",
+  "out.fail_noaddr": "Can’t find “{name}”. This phone doesn’t know how to reach it from outside yet: turn on “reach from outside” on the PC, then connect once on the home Wi-Fi.",
+  "out.fail_noanswer": "Can’t reach “{name}” from outside: the PC may be off, or the home router doesn’t forward port {port} to it.",
+  "out.fail_refused": "“{name}” didn’t accept this phone: tick this phone under “reach from outside” on the PC, connect once at home, then try again.",
+  "out.fail_other": "Can’t reach “{name}” from outside.",
+  "out.can_reach": "Reachable from outside",
+  "out.home_only": "Home only",
+  "out.cell_note": "You’re on mobile data — connecting to this PC from outside"
 }

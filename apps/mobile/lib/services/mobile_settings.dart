@@ -40,6 +40,9 @@ class PairedDesktop {
   String? outHost;
   int? outPort;
 
+  /// Can be tried from outside (its address there is known; beta.208).
+  bool get outsideKnown => outHost != null && outPort != null && fingerprint != null;
+
   final String id;
 
   /// Id of the PC's library last time we asked. When it changes the PC's

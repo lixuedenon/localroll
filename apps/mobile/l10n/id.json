@@ -742,5 +742,12 @@
   "out.data_title": "Data seluler",
   "out.data_body": "Ponsel memakai data seluler, terhubung ke “{name}” lewat internet. Kirim {what}? Ini memakai kuota Anda.",
   "out.auth_reason": "Menjangkau PC dari luar",
-  "out.auth_needed": "Belum terverifikasi: tidak bisa terhubung dari luar"
+  "out.auth_needed": "Belum terverifikasi: tidak bisa terhubung dari luar",
+  "out.fail_noaddr": "“{name}” tidak ditemukan. Ponsel belum tahu cara terhubung dari luar: nyalakan “akses dari luar” di PC, lalu sambungkan sekali di Wi-Fi rumah.",
+  "out.fail_noanswer": "Tidak bisa menjangkau “{name}” dari luar: PC mungkin mati, atau router tidak meneruskan port {port} ke PC ini.",
+  "out.fail_refused": "“{name}” tidak menerima ponsel ini: centang ponsel ini di “akses dari luar” pada PC, sambungkan sekali di rumah, lalu coba lagi.",
+  "out.fail_other": "Tidak bisa menjangkau “{name}” dari luar.",
+  "out.can_reach": "Bisa dari luar",
+  "out.home_only": "Hanya di rumah",
+  "out.cell_note": "Anda memakai data seluler — menyambung ke PC ini dari luar"
 }

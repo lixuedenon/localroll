@@ -273,10 +273,20 @@ class TransferServer extends ChangeNotifier {
   final List<DateTime> _outsideFails = [];
   DateTime? _brakeUntil;
 
-  void _outsideFailed(String address) {
+  void _outsideFailed(String address, [String why = 'no accepted device certificate']) {
     _failed('o:$address');
+    // In the log (beta.208), once per address and reason per 10 minutes.
+    final key = '$address|$why';
+    final last = _outsideFailSaid[key];
+    if (last == null || DateTime.now().difference(last) > const Duration(minutes: 10)) {
+      _outsideFailSaid[key] = DateTime.now();
+      DiagLog.log('server', 'outside: refused $address — $why');
+    }
     // A few wrong tries from one address: the helper stops it.
-    if ((_failures['o:$address']?.length ?? 0) >= 5) onOutsideBlocked?.call(address);
+    if ((_failures['o:$address']?.length ?? 0) >= 5) {
+      DiagLog.log('server', 'outside: $address stopped for 60 min after repeated failed tries');
+      onOutsideBlocked?.call(address);
+    }
     final now = DateTime.now();
     _outsideFails
       ..removeWhere((t) => now.difference(t) > const Duration(minutes: 10))
@@ -289,6 +299,8 @@ class TransferServer extends ChangeNotifier {
       onOutsideEvent?.call('!brake');
     }
   }
+
+  final Map<String, DateTime> _outsideFailSaid = {};
 
   /// The TLS setup for outside: this PC's certificate, and as the only
   /// trusted ones the certificates of devices allowed from outside.
@@ -966,7 +978,11 @@ class TransferServer extends ChangeNotifier {
           final device = await _authenticate(req);
           // The sign-in and the certificate must be the same device.
           if (device == null || !device.secure || device.id != certDevice || !device.outsideOn) {
-            _outsideFailed(ip.substring(2));
+            _outsideFailed(ip.substring(2), device == null
+                ? 'sign-in not accepted'
+                : !device.outsideOn
+                    ? '${device.name} not allowed from outside'
+                    : 'certificate and sign-in are different devices');
             await req.drain<void>();
             return _json(res, 401, {'error': 'not_paired'});
           }

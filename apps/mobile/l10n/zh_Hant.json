@@ -742,5 +742,12 @@
   "out.data_title": "正在用流量",
   "out.data_body": "手機正在用流量，經網路連到「{name}」。要傳送{what}嗎？會用掉你的流量。",
   "out.auth_reason": "從外面連到你的電腦",
-  "out.auth_needed": "沒有透過驗證，不能從外面連線"
+  "out.auth_needed": "沒有透過驗證，不能從外面連線",
+  "out.fail_noaddr": "找不到「{name}」。手機還不知道從外面怎麼連它：請在電腦上開啟「在外面也能連」，再回家連一次 Wi-Fi。",
+  "out.fail_noanswer": "從外面連不上「{name}」：電腦可能沒開，或者家裡路由器沒有把埠 {port} 轉到這臺電腦。",
+  "out.fail_refused": "「{name}」沒有接受這部手機：請在電腦「在外面也能連」裡勾選這部手機，回家連一次 Wi-Fi 後再試。",
+  "out.fail_other": "從外面連不上「{name}」。",
+  "out.can_reach": "在外面可連",
+  "out.home_only": "只能在家連",
+  "out.cell_note": "你現在用的是流量，會從外面連到這臺電腦"
 }

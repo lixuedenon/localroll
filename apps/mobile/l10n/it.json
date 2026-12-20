@@ -742,5 +742,12 @@
   "out.data_title": "Dati mobili",
   "out.data_body": "Il telefono usa i dati mobili e raggiunge «{name}» via Internet. Inviare {what}? Consuma i tuoi dati.",
   "out.auth_reason": "Raggiungere il PC da fuori",
-  "out.auth_needed": "Non verificato: impossibile collegarsi da fuori"
+  "out.auth_needed": "Non verificato: impossibile collegarsi da fuori",
+  "out.fail_noaddr": "Impossibile trovare «{name}». Il telefono non sa ancora raggiungerlo da fuori: attiva «accesso da fuori» sul PC e collegati una volta al Wi-Fi di casa.",
+  "out.fail_noanswer": "Impossibile raggiungere «{name}» da fuori: il PC potrebbe essere spento o il router non inoltra la porta {port} verso di esso.",
+  "out.fail_refused": "«{name}» non ha accettato questo telefono: spuntalo in «accesso da fuori» sul PC, collegati una volta a casa e riprova.",
+  "out.fail_other": "Impossibile raggiungere «{name}» da fuori.",
+  "out.can_reach": "Raggiungibile da fuori",
+  "out.home_only": "Solo a casa",
+  "out.cell_note": "Sei su dati mobili: collegamento a questo PC da fuori"
 }

@@ -742,5 +742,12 @@
   "out.data_title": "Dữ liệu di động",
   "out.data_body": "Điện thoại đang dùng dữ liệu di động, kết nối “{name}” qua internet. Gửi {what}? Sẽ tốn dữ liệu của bạn.",
   "out.auth_reason": "Kết nối PC từ bên ngoài",
-  "out.auth_needed": "Chưa xác minh: không thể kết nối từ ngoài"
+  "out.auth_needed": "Chưa xác minh: không thể kết nối từ ngoài",
+  "out.fail_noaddr": "Không tìm thấy “{name}”. Điện thoại chưa biết cách kết nối từ bên ngoài: bật “kết nối từ bên ngoài” trên máy tính, rồi kết nối Wi-Fi nhà một lần.",
+  "out.fail_noanswer": "Không kết nối được “{name}” từ bên ngoài: máy tính có thể đang tắt, hoặc router chưa chuyển cổng {port} tới máy này.",
+  "out.fail_refused": "“{name}” không chấp nhận điện thoại này: đánh dấu điện thoại trong “kết nối từ bên ngoài” trên máy tính, kết nối ở nhà một lần rồi thử lại.",
+  "out.fail_other": "Không kết nối được “{name}” từ bên ngoài.",
+  "out.can_reach": "Kết nối được từ ngoài",
+  "out.home_only": "Chỉ ở nhà",
+  "out.cell_note": "Đang dùng dữ liệu di động — kết nối máy này từ bên ngoài"
 }

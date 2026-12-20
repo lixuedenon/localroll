@@ -19,6 +19,13 @@ class StripDevice {
   final PairedDesktop? pc;
   final NearbyPhone? phone;
   final bool isPc;
+
+  /// Not seen here, but its address from outside is known (beta.208): it
+  /// can be tried (sending, browsing) — the reason is said if it fails.
+  bool get outside => !online && (pc?.outsideKnown ?? false);
+
+  /// Something can be done with it now (or at least tried).
+  bool get usable => online || outside;
 }
 
 /// Everything Home lists: our PCs (the backup PC first), then phones nearby.
@@ -127,7 +134,7 @@ class DeviceStrip extends StatelessWidget {
                                   ? '● ${tr('home.backup_pc')}'
                                   : d.online
                                       ? '● ${tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone')}'
-                                      : tr('home.pc_offline')) +
+                                      : tr(d.outside ? 'out.can_reach' : 'home.pc_offline')) +
                               // Reached through the internet (beta.206).
                               (d.online && Outside.instance.away(d.id) ? ' · ${tr('out.away')}' : ''),
                           style: TextStyle(
@@ -191,18 +198,35 @@ Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {requ
                 subtitle: Text(
                   [
                     tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone'),
-                    tr(d.online ? 'home.pc_online' : 'home.pc_offline'),
+                    tr(d.online ? 'home.pc_online' : d.outside ? 'out.can_reach' : 'home.pc_offline'),
                     if (d.online && Outside.instance.away(d.id)) tr('out.away'),
                     if (isBackupPc) tr('home.backup_pc'),
                   ].join(' · '),
                   style: TextStyle(color: d.online ? onlineGlow : LrColors.muted),
                 ),
               ),
+              // On mobile data with a PC reachable from outside: say so.
+              if (d.outside)
+                FutureBuilder<bool>(
+                  future: Outside.onCellular(),
+                  builder: (_, snap) => snap.data == true
+                      ? Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: LrColors.safelight.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(tr('out.cell_note'), style: const TextStyle(color: LrColors.safelight, fontSize: 13)),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               const Divider(),
-              item(DeviceAction.sendPhotos, Icons.photo_library_rounded, tr('dev.send_photos'), tr('dev.send_photos_sub'), enabled: d.online),
-              item(DeviceAction.sendFiles, Icons.insert_drive_file_rounded, tr('dev.send_files'), tr('dev.send_files_sub'), enabled: d.online),
+              item(DeviceAction.sendPhotos, Icons.photo_library_rounded, tr('dev.send_photos'), tr('dev.send_photos_sub'), enabled: d.usable),
+              item(DeviceAction.sendFiles, Icons.insert_drive_file_rounded, tr('dev.send_files'), tr('dev.send_files_sub'), enabled: d.usable),
               if (d.pc != null) ...[
-                item(DeviceAction.browse, Icons.photo_rounded, tr('dev.browse'), tr('dev.browse_sub'), enabled: d.online),
+                item(DeviceAction.browse, Icons.photo_rounded, tr('dev.browse'), tr('dev.browse_sub'), enabled: d.usable),
                 if (!isBackupPc) item(DeviceAction.makeBackup, Icons.backup_rounded, tr('dev.make_backup'), tr('dev.make_backup_sub')),
                 item(DeviceAction.settings, Icons.settings_rounded, tr('dev.settings'), tr('dev.settings_sub')),
               ],
@@ -246,7 +270,10 @@ class _SendSheetState extends State<_SendSheet> {
       listenable: widget.discovery,
       builder: (context, _) {
         final all = stripDevices(widget.settings, widget.discovery);
-        final online = all.where((d) => d.online).toList();
+        // On this Wi-Fi first, then those reachable from outside (beta.208);
+        // the rest are listed greyed ("home only").
+        final online = [...all.where((d) => d.online), ...all.where((d) => d.outside)];
+        final homeOnly = all.where((d) => d.isPc && !d.usable).toList();
         _to ??= online.isEmpty ? null : online.first.id;
         final target = online.where((d) => d.id == _to).firstOrNull;
         Widget kind(SendKind k, IconData icon, String label) => Expanded(
@@ -308,14 +335,24 @@ class _SendSheetState extends State<_SendSheet> {
                         subtitle: Text(
                           [
                             tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone'),
+                            if (d.outside) tr('out.can_reach'),
                             if (d.id == widget.settings.current?.id) tr('home.backup_pc'),
                           ].join(' · '),
-                          style: const TextStyle(color: onlineGlow),
+                          style: TextStyle(color: d.outside ? LrColors.safelight : onlineGlow),
                         ),
                         trailing: Icon(_to == d.id ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                             color: _to == d.id ? LrColors.safelight : LrColors.muted),
                         onTap: () => setState(() => _to = d.id),
                       ),
+                    if (online.isNotEmpty)
+                      for (final d in homeOnly)
+                        ListTile(
+                          enabled: false,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                          leading: DeviceStrip._avatar(d, 40),
+                          title: Text(d.name),
+                          subtitle: Text('${tr('home.kind_pc')} · ${tr('out.home_only')}'),
+                        ),
                   ]),
                 ),
               ],

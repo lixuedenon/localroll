@@ -30,7 +30,10 @@ enum SendWhat { photos, files }
 String targetId(Object t) => t is PairedDesktop ? t.id : (t as NearbyPhone).id;
 String targetName(Object t) => t is PairedDesktop ? t.name : (t as NearbyPhone).name;
 
-bool _online(DesktopDiscovery d, Object t) => t is NearbyPhone || d.isOnline((t as PairedDesktop).id);
+/// Can be sent to now: on this Wi-Fi, or (beta.208) reachable from outside
+/// — tried when sending; the message says why if it can't be reached.
+bool _online(DesktopDiscovery d, Object t) =>
+    t is NearbyPhone || d.isOnline((t as PairedDesktop).id) || t.outsideKnown;
 
 /// Who things can go to now: this phone's PCs, then phones nearby.
 List<Object> sendTargets(MobileSettings s, DesktopDiscovery d) => [...s.desktops, ...d.phones];

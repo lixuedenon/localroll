@@ -2813,5 +2813,6 @@
   "nh.not_me": "Ben değilim — durdur",
   "nh.out_devices": "Dışarıdan izinli cihazlar",
   "nh.out_needs_home": "Bu Wi-Fi’a bir kez bağlandıktan sonra kullanılabilir",
-  "nh.out_braked": "Çok sayıda yabancı başarısız: 30 dakika sıkılaştırıldı (cihazlarınız etkilenmez)"
+  "nh.out_braked": "Çok sayıda yabancı başarısız: 30 dakika sıkılaştırıldı (cihazlarınız etkilenmez)",
+  "nh.steps_pc": "Ağ geçidinin cihaz listesinde bu bilgisayarın adı “{host}”, ev adresi {lan}. Açılacak port: {port} (TCP)."
 }

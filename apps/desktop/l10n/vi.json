@@ -2813,5 +2813,6 @@
   "nh.not_me": "Không phải tôi — chặn máy này",
   "nh.out_devices": "Thiết bị được phép từ ngoài",
   "nh.out_needs_home": "Dùng được sau khi vào Wi-Fi này một lần",
-  "nh.out_braked": "Nhiều kết nối lạ thất bại: siết chặt 30 phút (thiết bị của bạn không ảnh hưởng)"
+  "nh.out_braked": "Nhiều kết nối lạ thất bại: siết chặt 30 phút (thiết bị của bạn không ảnh hưởng)",
+  "nh.steps_pc": "Trong danh sách thiết bị của gateway, máy này tên là “{host}”, địa chỉ trong nhà {lan}. Cổng cần mở: {port} (TCP)."
 }

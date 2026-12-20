@@ -742,5 +742,12 @@
   "out.data_title": "モバイル通信中",
   "out.data_body": "モバイル通信でインターネット経由で「{name}」に接続中です。{what}を送りますか？通信量を使います。",
   "out.auth_reason": "外出先から PC に接続",
-  "out.auth_needed": "確認できなかったため外出先から接続できません"
+  "out.auth_needed": "確認できなかったため外出先から接続できません",
+  "out.fail_noaddr": "「{name}」が見つかりません。外からの接続先をまだ知りません：PC で「外からも接続」をオンにし、家の Wi-Fi で一度つないでください。",
+  "out.fail_noanswer": "外から「{name}」につながりません：PC が起動していないか、家のルーターがポート {port} をこの PC へ転送していません。",
+  "out.fail_refused": "「{name}」がこのスマホを受け入れませんでした：PC の「外からも接続」でこのスマホにチェックを入れ、家で一度つないでから再試行してください。",
+  "out.fail_other": "外から「{name}」につながりません。",
+  "out.can_reach": "外から接続可",
+  "out.home_only": "家でのみ",
+  "out.cell_note": "モバイル通信中：外からこの PC につなぎます"
 }

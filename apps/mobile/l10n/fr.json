@@ -742,5 +742,12 @@
   "out.data_title": "Données mobiles",
   "out.data_body": "Le téléphone utilise les données mobiles et joint « {name} » par Internet. Envoyer {what} ? Cela consomme vos données.",
   "out.auth_reason": "Joindre votre PC de l’extérieur",
-  "out.auth_needed": "Non vérifié : connexion de l’extérieur impossible"
+  "out.auth_needed": "Non vérifié : connexion de l’extérieur impossible",
+  "out.fail_noaddr": "« {name} » introuvable. Le téléphone ne sait pas encore le joindre de l’extérieur : activez « accès de l’extérieur » sur le PC, puis connectez-vous une fois au Wi-Fi de la maison.",
+  "out.fail_noanswer": "Impossible de joindre « {name} » de l’extérieur : le PC est peut-être éteint, ou le routeur ne redirige pas le port {port} vers lui.",
+  "out.fail_refused": "« {name} » n’a pas accepté ce téléphone : cochez-le dans « accès de l’extérieur » sur le PC, connectez-vous une fois à la maison, puis réessayez.",
+  "out.fail_other": "Impossible de joindre « {name} » de l’extérieur.",
+  "out.can_reach": "Joignable de l’extérieur",
+  "out.home_only": "Maison uniquement",
+  "out.cell_note": "Données mobiles : connexion à ce PC depuis l’extérieur"
 }

@@ -2819,6 +2819,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Devices allowed from outside',
     'nh.out_needs_home': 'Usable after it joins this Wi-Fi once',
     'nh.out_braked': 'Many strangers failed: tightened for 30 minutes (your devices are not affected)',
+    'nh.steps_pc': 'In the gateway’s device list this PC is called “{host}”, home address {lan}. Port to open: {port} (TCP).',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5636,6 +5637,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': '哪些设备可以在外面连',
     'nh.out_needs_home': '回家连一次 Wi-Fi 后可用',
     'nh.out_braked': '很多陌生连接失败，已收紧 30 分钟（你的设备不受影响）',
+    'nh.steps_pc': '在网关的设备列表里，这台电脑叫「{host}」，家里的地址是 {lan}。要打开的端口：{port}（TCP）。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8453,6 +8455,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': '哪些裝置可以在外面連',
     'nh.out_needs_home': '回家連一次 Wi-Fi 後可用',
     'nh.out_braked': '很多陌生連線失敗，已收緊 30 分鐘（你的裝置不受影響）',
+    'nh.steps_pc': '在閘道器的裝置列表裡，這臺電腦叫「{host}」，家裡的地址是 {lan}。要開啟的埠：{port}（TCP）。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11270,6 +11273,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': '外出先から接続できる機器',
     'nh.out_needs_home': '一度この Wi-Fi につなぐと使えます',
     'nh.out_braked': '知らない接続の失敗が多いため 30 分間制限中（あなたの機器は影響なし）',
+    'nh.steps_pc': 'ゲートウェイの機器一覧では、この PC は「{host}」、家の中のアドレスは {lan} です。開くポート：{port}（TCP）。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14087,6 +14091,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': '밖에서 연결할 수 있는 기기',
     'nh.out_needs_home': '이 Wi-Fi에 한 번 연결한 뒤 사용 가능',
     'nh.out_braked': '낯선 연결 실패가 많아 30분간 강화됨(내 기기는 영향 없음)',
+    'nh.steps_pc': '게이트웨이 기기 목록에서 이 PC 이름은 「{host}」, 집 안 주소는 {lan}입니다. 열 포트: {port}(TCP).',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -16904,6 +16909,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Dispositivos permitidos desde fuera',
     'nh.out_needs_home': 'Disponible tras conectarse una vez a este Wi-Fi',
     'nh.out_braked': 'Muchos desconocidos fallaron: reforzado 30 minutos (tus dispositivos no se ven afectados)',
+    'nh.steps_pc': 'En la lista de dispositivos del gateway este PC se llama «{host}», dirección en casa {lan}. Puerto a abrir: {port} (TCP).',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -19721,6 +19727,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Appareils autorisés de l’extérieur',
     'nh.out_needs_home': 'Utilisable après une connexion à ce Wi-Fi',
     'nh.out_braked': 'Beaucoup d’inconnus en échec : renforcé 30 minutes (vos appareils ne sont pas touchés)',
+    'nh.steps_pc': 'Dans la liste des appareils de la passerelle, ce PC s’appelle « {host} », adresse locale {lan}. Port à ouvrir : {port} (TCP).',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -22538,6 +22545,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Geräte, die von außen dürfen',
     'nh.out_needs_home': 'Nutzbar, nachdem es einmal in diesem WLAN war',
     'nh.out_braked': 'Viele Fremde gescheitert: 30 Minuten verschärft (Ihre Geräte nicht betroffen)',
+    'nh.steps_pc': 'In der Geräteliste des Gateways heißt dieser PC „{host}“, Heimadresse {lan}. Zu öffnender Port: {port} (TCP).',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -25355,6 +25363,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Dispositivos permitidos de fora',
     'nh.out_needs_home': 'Disponível depois de entrar uma vez neste Wi-Fi',
     'nh.out_braked': 'Muitos desconhecidos falharam: reforçado por 30 minutos (seus dispositivos não são afetados)',
+    'nh.steps_pc': 'Na lista de dispositivos do gateway este PC se chama “{host}”, endereço em casa {lan}. Porta a abrir: {port} (TCP).',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -28172,6 +28181,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Устройства, которым можно извне',
     'nh.out_needs_home': 'Доступно после одного подключения к этой сети Wi-Fi',
     'nh.out_braked': 'Много чужих неудачных попыток: ограничено на 30 минут (ваши устройства не затронуты)',
+    'nh.steps_pc': 'В списке устройств шлюза этот ПК называется «{host}», домашний адрес {lan}. Открыть порт: {port} (TCP).',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -30989,6 +30999,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Dispositivi ammessi da fuori',
     'nh.out_needs_home': 'Utilizzabile dopo essersi collegato una volta a questo Wi-Fi',
     'nh.out_braked': 'Molti sconosciuti falliti: più restrittivo per 30 minuti (i tuoi dispositivi non sono interessati)',
+    'nh.steps_pc': 'Nell’elenco dispositivi del gateway questo PC si chiama «{host}», indirizzo di casa {lan}. Porta da aprire: {port} (TCP).',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -33806,6 +33817,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'الأجهزة المسموح لها من الخارج',
     'nh.out_needs_home': 'متاح بعد اتصاله بهذه الشبكة مرة',
     'nh.out_braked': 'فشل كثير من الغرباء: تشديد لمدة 30 دقيقة (أجهزتك غير متأثرة)',
+    'nh.steps_pc': 'في قائمة أجهزة البوابة يُسمّى هذا الحاسوب «{host}»، وعنوانه في المنزل {lan}. المنفذ المطلوب فتحه: {port} (TCP).',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -36623,6 +36635,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'बाहर से अनुमति वाले डिवाइस',
     'nh.out_needs_home': 'इस Wi-Fi से एक बार जुड़ने के बाद',
     'nh.out_braked': 'कई अजनबी विफल: 30 मिनट के लिए सख़्त (आपके डिवाइस प्रभावित नहीं)',
+    'nh.steps_pc': 'गेटवे की डिवाइस सूची में इस PC का नाम “{host}” है, घर का पता {lan}। खोलने वाला पोर्ट: {port} (TCP)।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -39440,6 +39453,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Perangkat yang boleh dari luar',
     'nh.out_needs_home': 'Bisa dipakai setelah sekali masuk Wi-Fi ini',
     'nh.out_braked': 'Banyak orang asing gagal: diperketat 30 menit (perangkat Anda tidak terpengaruh)',
+    'nh.steps_pc': 'Di daftar perangkat gateway, PC ini bernama “{host}”, alamat rumah {lan}. Port yang dibuka: {port} (TCP).',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -42257,6 +42271,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Thiết bị được phép từ ngoài',
     'nh.out_needs_home': 'Dùng được sau khi vào Wi-Fi này một lần',
     'nh.out_braked': 'Nhiều kết nối lạ thất bại: siết chặt 30 phút (thiết bị của bạn không ảnh hưởng)',
+    'nh.steps_pc': 'Trong danh sách thiết bị của gateway, máy này tên là “{host}”, địa chỉ trong nhà {lan}. Cổng cần mở: {port} (TCP).',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -45074,6 +45089,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'อุปกรณ์ที่เชื่อมจากข้างนอกได้',
     'nh.out_needs_home': 'ใช้ได้หลังเชื่อม Wi-Fi นี้หนึ่งครั้ง',
     'nh.out_braked': 'การเชื่อมต่อแปลกหน้าล้มเหลวมาก: เข้มงวด 30 นาที (อุปกรณ์ของคุณไม่กระทบ)',
+    'nh.steps_pc': 'ในรายการอุปกรณ์ของเกตเวย์ พีซีเครื่องนี้ชื่อ “{host}” ที่อยู่ในบ้าน {lan} พอร์ตที่ต้องเปิด: {port} (TCP)',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -47891,5 +47907,6 @@ const Map<String, Map<String, String>> translations = {
     'nh.out_devices': 'Dışarıdan izinli cihazlar',
     'nh.out_needs_home': 'Bu Wi-Fi’a bir kez bağlandıktan sonra kullanılabilir',
     'nh.out_braked': 'Çok sayıda yabancı başarısız: 30 dakika sıkılaştırıldı (cihazlarınız etkilenmez)',
+    'nh.steps_pc': 'Ağ geçidinin cihaz listesinde bu bilgisayarın adı “{host}”, ev adresi {lan}. Açılacak port: {port} (TCP).',
   },
 };

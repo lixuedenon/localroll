@@ -2813,5 +2813,6 @@
   "nh.not_me": "Not me — stop this one",
   "nh.out_devices": "Devices allowed from outside",
   "nh.out_needs_home": "Usable after it joins this Wi-Fi once",
-  "nh.out_braked": "Many strangers failed: tightened for 30 minutes (your devices are not affected)"
+  "nh.out_braked": "Many strangers failed: tightened for 30 minutes (your devices are not affected)",
+  "nh.steps_pc": "In the gateway’s device list this PC is called “{host}”, home address {lan}. Port to open: {port} (TCP)."
 }

@@ -2813,5 +2813,6 @@
   "nh.not_me": "Nicht ich – dieses stoppen",
   "nh.out_devices": "Geräte, die von außen dürfen",
   "nh.out_needs_home": "Nutzbar, nachdem es einmal in diesem WLAN war",
-  "nh.out_braked": "Viele Fremde gescheitert: 30 Minuten verschärft (Ihre Geräte nicht betroffen)"
+  "nh.out_braked": "Viele Fremde gescheitert: 30 Minuten verschärft (Ihre Geräte nicht betroffen)",
+  "nh.steps_pc": "In der Geräteliste des Gateways heißt dieser PC „{host}“, Heimadresse {lan}. Zu öffnender Port: {port} (TCP)."
 }

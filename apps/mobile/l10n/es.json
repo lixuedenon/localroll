@@ -742,5 +742,12 @@
   "out.data_title": "Datos móviles",
   "out.data_body": "El móvil usa datos y llega a «{name}» por internet. ¿Enviar {what}? Gastará tus datos.",
   "out.auth_reason": "Conectar con tu PC desde fuera",
-  "out.auth_needed": "Sin verificar: no se puede conectar desde fuera"
+  "out.auth_needed": "Sin verificar: no se puede conectar desde fuera",
+  "out.fail_noaddr": "No se encuentra «{name}». El teléfono aún no sabe llegar desde fuera: activa «acceso desde fuera» en el PC y conéctate una vez en el Wi-Fi de casa.",
+  "out.fail_noanswer": "No se puede llegar a «{name}» desde fuera: el PC puede estar apagado o el router no reenvía el puerto {port} a él.",
+  "out.fail_refused": "«{name}» no aceptó este teléfono: márcalo en «acceso desde fuera» en el PC, conéctate una vez en casa y vuelve a intentarlo.",
+  "out.fail_other": "No se puede llegar a «{name}» desde fuera.",
+  "out.can_reach": "Accesible desde fuera",
+  "out.home_only": "Solo en casa",
+  "out.cell_note": "Estás con datos móviles: se conecta a este PC desde fuera"
 }

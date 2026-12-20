@@ -742,5 +742,12 @@
   "out.data_title": "Dados móveis",
   "out.data_body": "O celular está nos dados móveis, acessando “{name}” pela internet. Enviar {what}? Isso usa seus dados.",
   "out.auth_reason": "Acessar seu PC de fora",
-  "out.auth_needed": "Não verificado: não é possível conectar de fora"
+  "out.auth_needed": "Não verificado: não é possível conectar de fora",
+  "out.fail_noaddr": "Não foi possível encontrar “{name}”. O telefone ainda não sabe alcançá-lo de fora: ative “acesso de fora” no PC e conecte-se uma vez no Wi-Fi de casa.",
+  "out.fail_noanswer": "Não é possível alcançar “{name}” de fora: o PC pode estar desligado ou o roteador não encaminha a porta {port} para ele.",
+  "out.fail_refused": "“{name}” não aceitou este telefone: marque-o em “acesso de fora” no PC, conecte-se uma vez em casa e tente de novo.",
+  "out.fail_other": "Não é possível alcançar “{name}” de fora.",
+  "out.can_reach": "Acessível de fora",
+  "out.home_only": "Só em casa",
+  "out.cell_note": "Você está nos dados móveis — conectando a este PC de fora"
 }

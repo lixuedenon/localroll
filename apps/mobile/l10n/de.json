@@ -742,5 +742,12 @@
   "out.data_title": "Mobile Daten",
   "out.data_body": "Das Handy nutzt mobile Daten und erreicht „{name}“ über das Internet. {what} senden? Das verbraucht Datenvolumen.",
   "out.auth_reason": "Ihren PC von unterwegs erreichen",
-  "out.auth_needed": "Nicht bestätigt: keine Verbindung von außen"
+  "out.auth_needed": "Nicht bestätigt: keine Verbindung von außen",
+  "out.fail_noaddr": "„{name}“ nicht gefunden. Das Telefon weiß noch nicht, wie es ihn von außen erreicht: „Von außen erreichbar“ am PC einschalten und einmal im Heim-WLAN verbinden.",
+  "out.fail_noanswer": "„{name}“ von außen nicht erreichbar: Der PC ist evtl. aus, oder der Router leitet Port {port} nicht an ihn weiter.",
+  "out.fail_refused": "„{name}“ hat dieses Telefon nicht angenommen: Telefon am PC unter „Von außen erreichbar“ ankreuzen, einmal zu Hause verbinden, dann erneut versuchen.",
+  "out.fail_other": "„{name}“ von außen nicht erreichbar.",
+  "out.can_reach": "Von außen erreichbar",
+  "out.home_only": "Nur zu Hause",
+  "out.cell_note": "Mobile Daten – Verbindung zu diesem PC von außen"
 }

@@ -506,14 +506,31 @@ class _OutsideCardState extends State<OutsideCard> {
     final o = net.outside;
     final port = net.outsidePort;
     final lan = o['lan'] as String?;
-    final pc = widget.services.settings.deviceName;
     await showLrDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('nh.steps_title')),
         content: SizedBox(
           width: 480,
-          child: SelectableText(tr('nh.steps_body', {'port': port, 'pc': pc, 'lan': lan ?? '?'}), style: const TextStyle(height: 1.6)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // What the router's device list calls this PC (its Windows
+              // name, not the Keepnear name) and its home address (beta.208).
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(color: Theme.of(c).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(8)),
+                child: SelectableText(
+                  tr('nh.steps_pc', {'host': Platform.localHostname, 'lan': lan ?? '?', 'port': port}),
+                  style: TextStyle(height: 1.5, fontWeight: FontWeight.w600, color: Theme.of(c).colorScheme.onPrimaryContainer),
+                ),
+              ),
+              SelectableText(tr('nh.steps_body', {'port': port, 'pc': Platform.localHostname, 'lan': lan ?? '?'}), style: const TextStyle(height: 1.6)),
+            ],
+          ),
         ),
         actions: [
           TextButton(

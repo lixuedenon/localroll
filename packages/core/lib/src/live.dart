@@ -96,6 +96,9 @@ class LiveLink {
   /// Connected (true) / lost (false). Called on every change.
   final void Function(bool connected) onConnected;
 
+  /// An attempt failed, with the target it tried (for the log).
+  void Function(LiveTarget target, Object error)? onError;
+
   WebSocket? _ws;
   bool _running = false;
   Timer? _retry;
@@ -149,8 +152,9 @@ class LiveLink {
   Future<void> _connect() async {
     if (_connecting || !_running || _ws != null) return;
     _connecting = true;
+    LiveTarget? t;
     try {
-      final t = await target?.call();
+      t = await target?.call();
       if (t == null) {
         _scheduleRetry();
         return;
@@ -185,7 +189,8 @@ class LiveLink {
         onError: (_) => _lost(ws),
         cancelOnError: true,
       );
-    } catch (_) {
+    } catch (e) {
+      if (t != null) onError?.call(t, e);
       _scheduleRetry();
     } finally {
       _connecting = false;

@@ -55,3 +55,32 @@ Future<bool> outsideOwnerCheck() async {
 
 /// On mobile data: 'photos' (only photos go without asking), 'all', 'ask'.
 enum CellPolicy { photos, all, ask }
+
+/// Why a try from outside failed, in a few words for the log.
+String outsideReason(Object e) {
+  final s = e.toString();
+  return switch (outsideKind(e)) {
+    OutsideFail.noAnswer => 'no answer (router port not forwarded to the PC, the PC is off, or this address was stopped)',
+    OutsideFail.refusedCert => 'the PC did not accept this phone\'s certificate',
+    OutsideFail.refusedSignIn => 'the PC refused this phone (not allowed from outside)',
+    OutsideFail.wrongPc => 'another PC answered',
+    OutsideFail.other => s.length > 120 ? s.substring(0, 120) : s,
+  };
+}
+
+enum OutsideFail { noAnswer, refusedCert, refusedSignIn, wrongPc, other }
+
+OutsideFail outsideKind(Object e) {
+  final s = e.toString();
+  if (s.contains('TimeoutException') || s.contains('timed out') || s.contains('Connection refused') ||
+      s.contains('No route to host') || s.contains('Network is unreachable') || s.contains('Connection reset')) {
+    return OutsideFail.noAnswer;
+  }
+  if (s.contains('HandshakeException') || s.contains('CERTIFICATE') || s.contains('Connection terminated during handshake') ||
+      s.contains('closed before full header')) {
+    return OutsideFail.refusedCert;
+  }
+  if (s.contains('not_paired') || s.contains('401') || s.contains('403')) return OutsideFail.refusedSignIn;
+  if (s.contains('other PC')) return OutsideFail.wrongPc;
+  return OutsideFail.other;
+}

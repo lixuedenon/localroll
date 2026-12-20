@@ -2813,5 +2813,6 @@
   "nh.not_me": "Não fui eu — bloquear este",
   "nh.out_devices": "Dispositivos permitidos de fora",
   "nh.out_needs_home": "Disponível depois de entrar uma vez neste Wi-Fi",
-  "nh.out_braked": "Muitos desconhecidos falharam: reforçado por 30 minutos (seus dispositivos não são afetados)"
+  "nh.out_braked": "Muitos desconhecidos falharam: reforçado por 30 minutos (seus dispositivos não são afetados)",
+  "nh.steps_pc": "Na lista de dispositivos do gateway este PC se chama “{host}”, endereço em casa {lan}. Porta a abrir: {port} (TCP)."
 }

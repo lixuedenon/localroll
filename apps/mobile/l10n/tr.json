@@ -742,5 +742,12 @@
   "out.data_title": "Mobil veri",
   "out.data_body": "Telefon mobil veride, “{name}” cihazına internet üzerinden bağlı. {what} gönderilsin mi? Verinizi kullanır.",
   "out.auth_reason": "PC’nize dışarıdan ulaşın",
-  "out.auth_needed": "Doğrulanmadı: dışarıdan bağlanılamaz"
+  "out.auth_needed": "Doğrulanmadı: dışarıdan bağlanılamaz",
+  "out.fail_noaddr": "“{name}” bulunamadı. Telefon dışarıdan nasıl bağlanacağını henüz bilmiyor: PC’de “dışarıdan erişim”i açın, ardından ev Wi-Fi’ında bir kez bağlanın.",
+  "out.fail_noanswer": "“{name}” dışarıdan erişilemiyor: PC kapalı olabilir ya da modem {port} portunu bu PC’ye yönlendirmiyor.",
+  "out.fail_refused": "“{name}” bu telefonu kabul etmedi: PC’de “dışarıdan erişim” altında bu telefonu işaretleyin, evde bir kez bağlanıp tekrar deneyin.",
+  "out.fail_other": "“{name}” dışarıdan erişilemiyor.",
+  "out.can_reach": "Dışarıdan erişilebilir",
+  "out.home_only": "Yalnızca evde",
+  "out.cell_note": "Mobil veridesiniz — bu PC’ye dışarıdan bağlanılıyor"
 }

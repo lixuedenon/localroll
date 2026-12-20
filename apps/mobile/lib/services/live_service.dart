@@ -130,6 +130,10 @@ class LiveService extends ChangeNotifier {
         onMessage: (m) => _onMessage(id, m),
         onConnected: (up) => _onConnected(id, up),
       )
+        ..onError = ((t, e) {
+          if (_viaOutside[id] != true) return;
+          _note(id, 'outside ${settings.byId(id)?.name ?? id} via ${t.host}:${t.port} failed: ${outsideReason(e)}');
+        })
         ..session = _session
         ..extraQuery = (() => receiveInfo?.call(id) ?? const <String, String>{})
         ..target = () async {
@@ -137,10 +141,15 @@ class LiveService extends ChangeNotifier {
           if (pc == null || pc.token.isEmpty) return null;
           final seen = discovery.found.where((f) => f.id == id).firstOrNull;
           final host = pc.lastHost ?? seen?.hosts.firstOrNull ?? pc.hosts.firstOrNull;
-          // Not on this Wi-Fi: every other try from outside (beta.206).
+          // Not reached at home: every other try from outside (beta.206);
+          // on mobile data always from outside (beta.208 — a PC the Wi-Fi
+          // search saw earlier is no reason to skip it).
           final tries = _tries[id] = (_tries[id] ?? 0) + 1;
           final oh = pc.outHost, op = pc.outPort;
-          final out = seen == null && oh != null && op != null && pc.fingerprint != null && (host == null || tries.isEven);
+          final cell = await Outside.onCellular();
+          final canOut = oh != null && op != null && pc.fingerprint != null;
+          if (cell && !canOut) _note(id, 'no outside address for ${pc.name} (connect once at home with the PC\'s "reach from outside" on)');
+          final out = canOut && (cell || host == null || tries.isEven);
           _viaOutside[id] = out;
           if (out) return LiveTarget(host: oh, port: op, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load());
           if (host == null) return null;
@@ -165,6 +174,17 @@ class LiveService extends ChangeNotifier {
   }
 
   final Map<String, int> _tries = {};
+
+  /// Log lines about outside, each said again only when it changes or after
+  /// 10 minutes (the link retries every few seconds).
+  final Map<String, (String, DateTime)> _noted = {};
+
+  void _note(String id, String line) {
+    final was = _noted[id];
+    if (was != null && was.$1 == line && DateTime.now().difference(was.$2) < const Duration(minutes: 10)) return;
+    _noted[id] = (line, DateTime.now());
+    DiagLog.log('outside', line);
+  }
   final Map<String, bool> _viaOutside = {};
 
   /// At home: ask the PC where it is reached from outside (kept for later).
@@ -180,11 +200,14 @@ class LiveService extends ChangeNotifier {
           pc.outHost = e?.$1;
           pc.outPort = e?.$2;
           await settings.saveDesktop();
+          DiagLog.log('outside', e == null ? '${pc.name}: not reachable from outside (off on the PC)' : '${pc.name}: from outside at ${e.$1}:${e.$2}');
         }
       } finally {
         c.close();
       }
-    } catch (_) {}
+    } catch (e) {
+      DiagLog.log('outside', 'could not ask ${pc.name} for its outside address: ${outsideReason(e)}');
+    }
   }
 
   void _onConnected(String pcId, bool up) {

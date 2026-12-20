@@ -2813,5 +2813,6 @@
   "nh.not_me": "Ce n’est pas moi : l’arrêter",
   "nh.out_devices": "Appareils autorisés de l’extérieur",
   "nh.out_needs_home": "Utilisable après une connexion à ce Wi-Fi",
-  "nh.out_braked": "Beaucoup d’inconnus en échec : renforcé 30 minutes (vos appareils ne sont pas touchés)"
+  "nh.out_braked": "Beaucoup d’inconnus en échec : renforcé 30 minutes (vos appareils ne sont pas touchés)",
+  "nh.steps_pc": "Dans la liste des appareils de la passerelle, ce PC s’appelle « {host} », adresse locale {lan}. Port à ouvrir : {port} (TCP)."
 }
