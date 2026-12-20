@@ -132,6 +132,8 @@ class LiveService extends ChangeNotifier {
       )
         ..onError = ((t, e) {
           if (_viaOutside[id] != true) return;
+          final k = outsideKind(e);
+          if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) _refusedAt[id] = DateTime.now();
           _note(id, 'outside ${settings.byId(id)?.name ?? id} via ${t.host}:${t.port} failed: ${outsideReason(e)}');
         })
         ..session = _session
@@ -149,7 +151,12 @@ class LiveService extends ChangeNotifier {
           final cell = await Outside.onCellular();
           final canOut = oh != null && op != null && pc.fingerprint != null;
           if (cell && !canOut) _note(id, 'no outside address for ${pc.name} (connect once at home with the PC\'s "reach from outside" on)');
-          final out = canOut && (cell || host == null || tries.isEven);
+          // Refused by the PC a moment ago: wait 5 minutes (beta.209) —
+          // trying every few seconds would get this phone's address stopped.
+          final refused = _refusedAt[id];
+          final rest = refused != null && DateTime.now().difference(refused) < const Duration(minutes: 5);
+          final out = canOut && !rest && (cell || host == null || tries.isEven);
+          if (cell && rest) return null;
           _viaOutside[id] = out;
           if (out) return LiveTarget(host: oh, port: op, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load());
           if (host == null) return null;
@@ -174,6 +181,7 @@ class LiveService extends ChangeNotifier {
   }
 
   final Map<String, int> _tries = {};
+  final Map<String, DateTime> _refusedAt = {};
 
   /// Log lines about outside, each said again only when it changes or after
   /// 10 minutes (the link retries every few seconds).
@@ -196,10 +204,12 @@ class LiveService extends ChangeNotifier {
       try {
         if (c.outside) return;
         final e = await c.outsideEndpoint((await OutsideCert.load()).$1);
+        _refusedAt.remove(pcId); // certificate handed over again: may try now
         if (e?.$1 != pc.outHost || e?.$2 != pc.outPort) {
           pc.outHost = e?.$1;
           pc.outPort = e?.$2;
           await settings.saveDesktop();
+          _refusedAt.remove(pcId);
           DiagLog.log('outside', e == null ? '${pc.name}: not reachable from outside (off on the PC)' : '${pc.name}: from outside at ${e.$1}:${e.$2}');
         }
       } finally {

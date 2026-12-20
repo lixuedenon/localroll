@@ -104,20 +104,28 @@ class OutsideMux {
   static Future<OutsideMux> bind(
     SecurityContext Function() context,
     String? Function(String fingerprint) deviceOf,
-    void Function(String address) failed,
+    void Function(String address, String why) failed,
   ) async =>
       OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context, deviceOf, failed);
 
   final ServerSocket _server;
   final SecurityContext Function() _context;
   final String? Function(String fingerprint) _deviceOf;
-  final void Function(String address) _failed;
+  final void Function(String address, String why) _failed;
   late final SocketSource secure;
 
   /// By the helper's side port: the real address, the device the
   /// certificate proved.
   final Map<int, String> _who = {};
   final Map<int, String> _device = {};
+  final Map<int, SecureSocket> _open = {};
+
+  /// Cuts the open connections of devices no longer allowed (beta.209).
+  void cut(bool Function(String deviceId) keep) {
+    for (final e in _device.entries.toList()) {
+      if (!keep(e.value)) _open[e.key]?.destroy();
+    }
+  }
 
   int get port => _server.port;
 
@@ -152,21 +160,26 @@ class OutsideMux {
           .timeout(const Duration(seconds: 15))
           .then((t) {
         final cert = t.peerCertificate;
-        final id = cert == null ? null : _deviceOf(certFingerprint(cert.der));
+        final fp = cert == null ? null : certFingerprint(cert.der);
+        final id = fp == null ? null : _deviceOf(fp);
         if (id == null) {
-          _failed(who);
+          _failed(who, fp == null ? 'no certificate shown' : 'certificate ${fp.substring(0, 12)} not on the list');
           t.destroy();
           return;
         }
         _who[port] = who;
         _device[port] = id;
+        _open[port] = t;
         unawaited(t.done.whenComplete(() {
           _who.remove(port);
           _device.remove(port);
+          _open.remove(port);
         }).catchError((Object _) => null));
         secure._add(t);
-      }, onError: (Object _) {
-        _failed(who);
+      }, onError: (Object e) {
+        // The TLS library's own words (beta.209): which check failed.
+        final m = e.toString().replaceAll('\n', ' ');
+        _failed(who, 'handshake: ${m.length > 200 ? m.substring(0, 200) : m}');
         s.destroy();
       });
     }

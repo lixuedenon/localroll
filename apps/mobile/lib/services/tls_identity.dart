@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:basic_utils/basic_utils.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -89,12 +90,16 @@ class OutsideCert {
   static Future<(String, String)> _load() async {
     final dir = await getApplicationSupportDirectory();
     final sep = Platform.pathSeparator;
-    final certFile = File('${dir.path}${sep}outside_cert.pem');
-    final keyFile = File('${dir.path}${sep}outside_key.pem');
+    // v2 (beta.209): each phone's own name and a random serial — all phones
+    // used to be "Keepnear phone" serial 1, which a PC trusting several
+    // could mix up. Made anew once; sent to the PC at home by itself.
+    final certFile = File('${dir.path}${sep}outside_cert2.pem');
+    final keyFile = File('${dir.path}${sep}outside_key2.pem');
     if (await certFile.exists() && await keyFile.exists()) {
       try {
         final v = (await certFile.readAsString(), await keyFile.readAsString());
         _check(v);
+        _say(v.$1);
         return v;
       } catch (_) {}
     }
@@ -109,8 +114,17 @@ class OutsideCert {
       }
       await keyFile.writeAsString(v.$2, flush: true);
       await certFile.writeAsString(v.$1, flush: true);
+      _say(v.$1);
       return v;
     }
+  }
+
+  /// Which certificate this phone shows from outside (the log; the PC's log
+  /// names the ones it trusts the same way).
+  static void _say(String pem) {
+    try {
+      DiagLog.log('outside', 'this phone shows certificate ${certFingerprint(pemToDer(pem)).substring(0, 12)}');
+    } catch (_) {}
   }
 
   static void _check((String, String) v) => SecurityContext(withTrustedRoots: false)
@@ -121,8 +135,17 @@ class OutsideCert {
     final pair = CryptoUtils.generateRSAKeyPair(keySize: 2048);
     final priv = pair.privateKey as RSAPrivateKey;
     final pub = pair.publicKey as RSAPublicKey;
-    final csr = X509Utils.generateRsaCsrPem({'CN': 'Keepnear phone'}, priv, pub);
-    return (X509Utils.generateSelfSignedCertificate(priv, csr, 3650), CryptoUtils.encodeRSAPrivateKeyToPem(priv));
+    final rnd = Random.secure();
+    final tag = List.generate(6, (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    final serial = BigInt.parse(List.generate(16, (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join(), radix: 16) >> 1;
+    final csr = X509Utils.generateRsaCsrPem({'CN': 'Keepnear phone $tag'}, priv, pub);
+    return (
+      X509Utils.generateSelfSignedCertificate(priv, csr, 3650,
+          serialNumber: '${serial + BigInt.one}',
+          // A day back: a PC whose clock is a little behind still takes it.
+          notBefore: DateTime.now().toUtc().subtract(const Duration(days: 1))),
+      CryptoUtils.encodeRSAPrivateKeyToPem(priv),
+    );
   }
 }
 

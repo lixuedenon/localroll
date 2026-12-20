@@ -325,6 +325,7 @@ class TransferServer extends ChangeNotifier {
         DiagLog.log('server', 'outside cert of ${d.name} unusable: $e');
       }
     }
+    DiagLog.log('server', 'outside trusts: ${allowed.isEmpty ? 'nobody' : allowed.map((d) => '${d.name} ${(d.outsideFingerprint ?? '?').padRight(12).substring(0, 12)}').join(', ')}');
     _outCtx = c;
     _outCtxKey = key;
     return c;
@@ -339,14 +340,16 @@ class TransferServer extends ChangeNotifier {
 
   /// A device's outside access changed: connections from outside start
   /// again (one just stopped is cut off at once).
+  /// Who may come from outside changed: new connections use the new list
+  /// (the TLS setup is asked per connection); open ones of devices no longer
+  /// allowed are cut. (Before beta.209 the entry was reopened here, which
+  /// closed its socket source for good — outside then took nothing.)
   Future<void> outsideChanged() async {
     _outCtx = null;
-    final mux = _outMux;
-    if (mux == null) return;
-    await _outHttp?.close(force: true);
-    final http = HttpServer.listenOn(mux.secure)..idleTimeout = const Duration(minutes: 2);
-    http.listen((r) => _handle(r, secure: true, outside: true), onError: (Object e) => debugPrint('outside error: $e'));
-    _outHttp = http;
+    _outMux?.cut((id) {
+      final d = settings.trusted[id];
+      return d != null && d.outsideOn && d.secure && d.outsideCert != null;
+    });
   }
 
   /// The port on 127.0.0.1 the helper hands connections to.
