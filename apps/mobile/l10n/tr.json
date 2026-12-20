@@ -733,5 +733,12 @@
   "send.waiting_sent": "Sıradaki {n} fotoğraf/video “{name}” cihazına gönderildi",
   "share.heic_ask": "Bazı fotoğraflar HEIC; bazı uygulamalar açamaz",
   "share.as_is": "Olduğu gibi paylaş",
-  "share.as_jpg": "JPG yapıp paylaş"
+  "share.as_jpg": "JPG yapıp paylaş",
+  "out.away": "dışarıda",
+  "out.data_setting": "Dışarıda mobil veriyle",
+  "out.data_photos": "Yalnızca fotoğraflar",
+  "out.data_all": "Hepsi",
+  "out.data_ask": "Önce sor",
+  "out.data_title": "Mobil veri",
+  "out.data_body": "Telefon mobil veride, “{name}” cihazına internet üzerinden bağlı. {what} gönderilsin mi? Verinizi kullanır."
 }

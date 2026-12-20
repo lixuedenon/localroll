@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../services/outside.dart';
 import '../services/discovery.dart';
 import '../services/mobile_settings.dart';
 import 'breathing.dart';
@@ -122,11 +123,13 @@ class DeviceStrip extends StatelessWidget {
                       Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(d.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: big ? 16 : 14, color: light ? Colors.white : null)),
                         Text(
-                          d.id == cur
-                              ? '● ${tr('home.backup_pc')}'
-                              : d.online
-                                  ? '● ${tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone')}'
-                                  : tr('home.pc_offline'),
+                          (d.id == cur
+                                  ? '● ${tr('home.backup_pc')}'
+                                  : d.online
+                                      ? '● ${tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone')}'
+                                      : tr('home.pc_offline')) +
+                              // Reached through the internet (beta.206).
+                              (d.online && Outside.instance.away(d.id) ? ' · ${tr('out.away')}' : ''),
                           style: TextStyle(
                               fontSize: big ? 13 : 11,
                               color: light ? (d.online ? const Color(0xFF8CF5B5) : Colors.white70) : (d.online ? onlineGlow : LrColors.muted)),
@@ -189,6 +192,7 @@ Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {requ
                   [
                     tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone'),
                     tr(d.online ? 'home.pc_online' : 'home.pc_offline'),
+                    if (d.online && Outside.instance.away(d.id)) tr('out.away'),
                     if (isBackupPc) tr('home.backup_pc'),
                   ].join(' · '),
                   style: TextStyle(color: d.online ? onlineGlow : LrColors.muted),

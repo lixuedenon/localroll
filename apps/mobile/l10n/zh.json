@@ -733,5 +733,12 @@
   "send.waiting_sent": "已把 {n} 个排队的照片和视频发到「{name}」",
   "share.heic_ask": "有 HEIC 格式的照片，有些 App 打不开",
   "share.as_is": "原样分享",
-  "share.as_jpg": "转成 JPG 再分享"
+  "share.as_jpg": "转成 JPG 再分享",
+  "out.away": "在外面",
+  "out.data_setting": "在外面用流量时",
+  "out.data_photos": "只传照片",
+  "out.data_all": "都传",
+  "out.data_ask": "先问我",
+  "out.data_title": "正在用流量",
+  "out.data_body": "手机正在用流量，经网络连到「{name}」。要发送{what}吗？会用掉你的流量。"
 }

@@ -1,4 +1,5 @@
 // apps/mobile/lib/ui/settings_page.dart
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../l10n/l10n.dart';
+import '../services/outside.dart';
 import '../services/discovery.dart';
 import '../services/media_saver.dart';
 import '../services/mobile_settings.dart';
@@ -165,6 +167,24 @@ class SettingsPage extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: Text(tr('family.visibility_hint'), style: theme.textTheme.bodySmall),
+                    ),
+                    const Divider(height: 1),
+                    // Away from home on mobile data (beta.206).
+                    ListTile(
+                      leading: const Icon(Icons.signal_cellular_alt_rounded),
+                      title: Text(tr('out.data_setting')),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: SegmentedButton<CellPolicy>(
+                          segments: [
+                            ButtonSegment(value: CellPolicy.photos, label: Text(tr('out.data_photos'))),
+                            ButtonSegment(value: CellPolicy.all, label: Text(tr('out.data_all'))),
+                            ButtonSegment(value: CellPolicy.ask, label: Text(tr('out.data_ask'))),
+                          ],
+                          selected: {settings.cellPolicy},
+                          onSelectionChanged: (v) => unawaited(settings.setCellPolicy(v.first)),
+                        ),
+                      ),
                     ),
                     const Divider(height: 1),
                     SwitchListTile(

@@ -7,6 +7,7 @@ import 'package:photo_manager/photo_manager.dart';
 import 'desktop_client.dart';
 import 'discovery.dart';
 import 'mobile_settings.dart';
+import 'outside.dart';
 import 'uploader.dart';
 
 enum AutoState {
@@ -71,7 +72,24 @@ class AutoSender extends ChangeNotifier {
         _set(AutoState.waiting, fresh.length);
         return;
       }
-      final up = Uploader(client: client, settings: settings, desktop: d, assets: fresh);
+      // Away from home on mobile data (beta.206): as chosen in Settings.
+      var assets = fresh;
+      if (Outside.instance.away(d.id) && await Outside.onCellular()) {
+        switch (settings.cellPolicy) {
+          case CellPolicy.all:
+            break;
+          case CellPolicy.photos:
+            assets = [for (final a in fresh) if (a.type == AssetType.image) a];
+          case CellPolicy.ask:
+            assets = const [];
+        }
+        if (assets.isEmpty) {
+          client.close();
+          _set(AutoState.waiting, fresh.length);
+          return;
+        }
+      }
+      final up = Uploader(client: client, settings: settings, desktop: d, assets: assets);
       uploader = up;
       _set(AutoState.sending, fresh.length);
       try {

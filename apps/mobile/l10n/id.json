@@ -733,5 +733,12 @@
   "send.waiting_sent": "{n} foto/video antrean terkirim ke “{name}”",
   "share.heic_ask": "Ada foto HEIC yang tidak bisa dibuka sebagian aplikasi",
   "share.as_is": "Bagikan apa adanya",
-  "share.as_jpg": "Ubah ke JPG lalu bagikan"
+  "share.as_jpg": "Ubah ke JPG lalu bagikan",
+  "out.away": "di luar",
+  "out.data_setting": "Di luar rumah dengan data seluler",
+  "out.data_photos": "Foto saja",
+  "out.data_all": "Semua",
+  "out.data_ask": "Tanya dulu",
+  "out.data_title": "Data seluler",
+  "out.data_body": "Ponsel memakai data seluler, terhubung ke “{name}” lewat internet. Kirim {what}? Ini memakai kuota Anda."
 }

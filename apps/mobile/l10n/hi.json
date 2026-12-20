@@ -733,5 +733,12 @@
   "send.waiting_sent": "कतार की {n} फ़ोटो/वीडियो “{name}” को भेजी गईं",
   "share.heic_ask": "कुछ फ़ोटो HEIC हैं, जिन्हें कुछ ऐप नहीं खोलते",
   "share.as_is": "जैसी हैं वैसी शेयर करें",
-  "share.as_jpg": "JPG में बदलकर शेयर करें"
+  "share.as_jpg": "JPG में बदलकर शेयर करें",
+  "out.away": "बाहर",
+  "out.data_setting": "घर से बाहर मोबाइल डेटा पर",
+  "out.data_photos": "सिर्फ़ फ़ोटो",
+  "out.data_all": "सब कुछ",
+  "out.data_ask": "पहले पूछें",
+  "out.data_title": "मोबाइल डेटा",
+  "out.data_body": "फ़ोन मोबाइल डेटा पर इंटरनेट से «{name}» से जुड़ा है। {what} भेजें? आपका डेटा खर्च होगा।"
 }

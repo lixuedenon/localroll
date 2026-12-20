@@ -88,6 +88,18 @@ class DesktopClient {
   Future<DeviceInfo> info({Duration timeout = const Duration(seconds: 3)}) async =>
       DeviceInfo.fromJson(await _send('GET', LrProtocol.pathInfo, timeout: timeout));
 
+  /// At home: where the PC is reached from outside ({host, port}; empty
+  /// when that is off or the PC is older).
+  Future<(String, int)?> outside() async {
+    try {
+      final j = await _send('GET', LrProtocol.pathOutside, timeout: const Duration(seconds: 5));
+      final h = j['host'], p = j['port'];
+      return h is String && p is num ? (h, p.toInt()) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<PairResponse> pair(DeviceInfo me, String pin) async =>
       PairResponse.fromJson(await _send('POST', LrProtocol.pathPair,
           json: PairRequest(device: me, pin: pin).toJson()));

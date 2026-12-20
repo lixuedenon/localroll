@@ -733,5 +733,12 @@
   "send.waiting_sent": "Sent {n} queued photo(s)/video(s) to “{name}”",
   "share.heic_ask": "Some photos are HEIC, which some apps can’t open",
   "share.as_is": "Share as they are",
-  "share.as_jpg": "Convert to JPG and share"
+  "share.as_jpg": "Convert to JPG and share",
+  "out.away": "away",
+  "out.data_setting": "On mobile data away from home",
+  "out.data_photos": "Photos only",
+  "out.data_all": "Everything",
+  "out.data_ask": "Ask me",
+  "out.data_title": "On mobile data",
+  "out.data_body": "The phone is on mobile data, reaching “{name}” through the internet. Send {what}? It uses your data."
 }

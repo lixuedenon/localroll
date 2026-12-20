@@ -733,5 +733,12 @@
   "send.waiting_sent": "{n} wartende Fotos/Videos an „{name}“ gesendet",
   "share.heic_ask": "Einige Fotos sind HEIC, das manche Apps nicht öffnen",
   "share.as_is": "So teilen",
-  "share.as_jpg": "Als JPG teilen"
+  "share.as_jpg": "Als JPG teilen",
+  "out.away": "unterwegs",
+  "out.data_setting": "Unterwegs mit mobilen Daten",
+  "out.data_photos": "Nur Fotos",
+  "out.data_all": "Alles",
+  "out.data_ask": "Erst fragen",
+  "out.data_title": "Mobile Daten",
+  "out.data_body": "Das Handy nutzt mobile Daten und erreicht „{name}“ über das Internet. {what} senden? Das verbraucht Datenvolumen."
 }

@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../services/discovery.dart';
 import '../services/file_sender.dart';
 import '../services/mobile_settings.dart';
+import '../services/outside.dart';
 import 'breathing.dart' show onlineGlow;
 import 'device_badge.dart';
 import 'send_files_page.dart';
@@ -269,6 +270,27 @@ String assetsWhat(List<AssetEntity> assets) {
   ].join(tr('send.and'));
 }
 
+/// Away from home on mobile data (beta.206): asked first unless Settings
+/// says it may go ([onlyPhotos]: nothing but photos). True: go.
+Future<bool> okOnMobileData(BuildContext context, MobileSettings settings, Object target, {required String what, required bool onlyPhotos}) async {
+  if (target is! PairedDesktop || !Outside.instance.away(target.id) || !await Outside.onCellular()) return true;
+  final p = settings.cellPolicy;
+  if (p == CellPolicy.all || (p == CellPolicy.photos && onlyPhotos)) return true;
+  if (!context.mounted) return false;
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(tr('out.data_title')),
+      content: Text(tr('out.data_body', {'what': what, 'name': target.name})),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('send.go'))),
+      ],
+    ),
+  );
+  return go == true;
+}
+
 /// [assets] to [targets], one after the other. A PC that is off: they wait
 /// for it (sent by themselves later). True: all sent (or waiting).
 Future<bool> sendAssets(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<Object> targets, List<AssetEntity> assets) async {
@@ -282,9 +304,12 @@ Future<bool> sendAssets(BuildContext context, MobileSettings settings, DesktopDi
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('send.waiting', {'names': later.map((p) => p.name).join('、')}))));
   }
   var all = true;
+  final onlyPhotos = assets.every((a) => a.type == AssetType.image);
   for (var i = 0; i < now.length; i++) {
     if (!context.mounted) return false;
     final t = now[i];
+    if (!await okOnMobileData(context, settings, t, what: assetsWhat(assets), onlyPhotos: onlyPhotos)) continue;
+    if (!context.mounted) return false;
     final phone = t is NearbyPhone ? t : null;
     final desktop = t is PairedDesktop ? t : PairedDesktop(id: phone!.id, name: phone.name, hosts: phone.hosts, port: phone.port, token: '');
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
@@ -316,6 +341,8 @@ Future<List<String>> sendFilesTo(BuildContext context, MobileSettings settings, 
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('send.off_skipped', {'name': targetName(t)}))));
       continue;
     }
+    if (!await okOnMobileData(context, settings, t, what: tr('send.n_files', {'n': files.length}), onlyPhotos: false)) continue;
+    if (!context.mounted) break;
     final sender = FileSender(
       settings: settings,
       discovery: discovery,

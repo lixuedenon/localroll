@@ -10,6 +10,7 @@ import 'package:nsd/nsd.dart' as nsd;
 import '../l10n/l10n.dart';
 import 'desktop_client.dart';
 import 'mobile_settings.dart';
+import 'outside.dart';
 
 /// Another phone nearby with LocalRoll open (it can receive).
 class NearbyPhone {
@@ -673,8 +674,26 @@ Future<DesktopClient> connectToDesktop(
       if (!d.hosts.contains(host)) d.hosts = [host, ...d.hosts];
       await settings.rememberHost(d, host);
     }
+    Outside.instance.mark(d.id, false);
     // Certificate changed: stop here (the message says to pair again).
     return openDesktop(settings, d, host, port, info);
+  }
+  // Not on this Wi-Fi: from outside, through the PC's network helper
+  // (beta.206) — HTTPS with the PC's own certificate only.
+  final oh = d.outHost, op = d.outPort, pin = d.fingerprint;
+  if (oh != null && op != null && pin != null) {
+    final probe = DesktopClient(host: oh, port: op, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token);
+    try {
+      final info = await probe.info(timeout: const Duration(seconds: 6));
+      if (info.id == d.id) {
+        Outside.instance.mark(d.id, true);
+        return probe;
+      }
+      tried.add('$oh:$op other PC');
+    } catch (e) {
+      tried.add('outside ${_short(e)}');
+    }
+    probe.close();
   }
   throw Exception('${tr('err.pc_not_found', {'name': d.name})}\n\n${tried.join('\n')}');
 }

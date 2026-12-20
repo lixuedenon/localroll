@@ -9,6 +9,8 @@ environment:
   flutter: '>=3.32.0'
 
 dependencies:
+  # Mobile data or Wi-Fi (sending from outside on mobile data asks first).
+  connectivity_plus: ^6.1.0
   flutter:
     sdk: flutter
   flutter_localizations:

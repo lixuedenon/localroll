@@ -733,5 +733,12 @@
   "send.waiting_sent": "Enviadas {n} fotos/vídeos en cola a «{name}»",
   "share.heic_ask": "Hay fotos HEIC, que algunas apps no abren",
   "share.as_is": "Compartir tal cual",
-  "share.as_jpg": "Convertir a JPG y compartir"
+  "share.as_jpg": "Convertir a JPG y compartir",
+  "out.away": "fuera",
+  "out.data_setting": "Fuera de casa con datos móviles",
+  "out.data_photos": "Solo fotos",
+  "out.data_all": "Todo",
+  "out.data_ask": "Preguntarme",
+  "out.data_title": "Datos móviles",
+  "out.data_body": "El móvil usa datos y llega a «{name}» por internet. ¿Enviar {what}? Gastará tus datos."
 }

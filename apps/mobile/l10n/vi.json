@@ -733,5 +733,12 @@
   "send.waiting_sent": "Đã gửi {n} ảnh/video đang chờ đến “{name}”",
   "share.heic_ask": "Có ảnh HEIC mà một số ứng dụng không mở được",
   "share.as_is": "Chia sẻ nguyên bản",
-  "share.as_jpg": "Đổi sang JPG rồi chia sẻ"
+  "share.as_jpg": "Đổi sang JPG rồi chia sẻ",
+  "out.away": "bên ngoài",
+  "out.data_setting": "Ở ngoài dùng dữ liệu di động",
+  "out.data_photos": "Chỉ ảnh",
+  "out.data_all": "Tất cả",
+  "out.data_ask": "Hỏi tôi",
+  "out.data_title": "Dữ liệu di động",
+  "out.data_body": "Điện thoại đang dùng dữ liệu di động, kết nối “{name}” qua internet. Gửi {what}? Sẽ tốn dữ liệu của bạn."
 }

@@ -733,5 +733,12 @@
   "send.waiting_sent": "待機中の写真・動画 {n} 個を「{name}」に送りました",
   "share.heic_ask": "HEIC の写真があります。開けないアプリもあります",
   "share.as_is": "そのまま共有",
-  "share.as_jpg": "JPG に変換して共有"
+  "share.as_jpg": "JPG に変換して共有",
+  "out.away": "外出先",
+  "out.data_setting": "外出先でモバイル通信のとき",
+  "out.data_photos": "写真だけ",
+  "out.data_all": "すべて",
+  "out.data_ask": "毎回確認",
+  "out.data_title": "モバイル通信中",
+  "out.data_body": "モバイル通信でインターネット経由で「{name}」に接続中です。{what}を送りますか？通信量を使います。"
 }

@@ -6,6 +6,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import 'discovery.dart';
 import 'mobile_settings.dart';
+import 'outside.dart';
 import 'visibility_sync.dart';
 
 /// Someone came online / went offline (as this phone sees it).
@@ -135,6 +136,12 @@ class LiveService extends ChangeNotifier {
           if (pc == null || pc.token.isEmpty) return null;
           final seen = discovery.found.where((f) => f.id == id).firstOrNull;
           final host = pc.lastHost ?? seen?.hosts.firstOrNull ?? pc.hosts.firstOrNull;
+          // Not on this Wi-Fi: every other try from outside (beta.206).
+          final tries = _tries[id] = (_tries[id] ?? 0) + 1;
+          final oh = pc.outHost, op = pc.outPort;
+          final out = seen == null && oh != null && op != null && pc.fingerprint != null && (host == null || tries.isEven);
+          _viaOutside[id] = out;
+          if (out) return LiveTarget(host: oh, port: op, token: pc.token, secure: true, pin: pc.fingerprint);
           if (host == null) return null;
           return LiveTarget(
             host: host,
@@ -156,7 +163,35 @@ class LiveService extends ChangeNotifier {
     }
   }
 
+  final Map<String, int> _tries = {};
+  final Map<String, bool> _viaOutside = {};
+
+  /// At home: ask the PC where it is reached from outside (kept for later).
+  Future<void> _learnOutside(String pcId) async {
+    final pc = settings.byId(pcId);
+    if (pc == null) return;
+    try {
+      final c = await connectToDesktop(settings, pc, discovered: discovery.found);
+      try {
+        final e = await c.outside();
+        if (e?.$1 != pc.outHost || e?.$2 != pc.outPort) {
+          pc.outHost = e?.$1;
+          pc.outPort = e?.$2;
+          await settings.saveDesktop();
+        }
+      } finally {
+        c.close();
+      }
+    } catch (_) {}
+  }
+
   void _onConnected(String pcId, bool up) {
+    if (up) {
+      final out = _viaOutside[pcId] ?? false;
+      Outside.instance.mark(pcId, out);
+      _tries[pcId] = 0;
+      if (!out) unawaited(_learnOutside(pcId));
+    }
     final name = settings.byId(pcId)?.name ?? '';
     final was = discovery.isOnline(pcId);
     discovery.live(pcId, up);

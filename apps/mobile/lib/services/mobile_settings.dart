@@ -9,6 +9,8 @@ import 'package:localroll_core/localroll_core.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'outside.dart';
+
 import 'backup_plan.dart';
 import 'secure_store.dart';
 import 'phone_server.dart' show PhoneIdentity;
@@ -29,7 +31,14 @@ class PairedDesktop {
     this.fingerprint,
     this.family,
     this.libraryId,
+    this.outHost,
+    this.outPort,
   });
+
+  /// Where this PC is reached from outside (told by it at home; beta.206),
+  /// or null.
+  String? outHost;
+  int? outPort;
 
   final String id;
 
@@ -83,6 +92,8 @@ class PairedDesktop {
         if (fingerprint != null) 'fingerprint': fingerprint,
         if (family != null) 'family': family,
         if (libraryId != null) 'libraryId': libraryId,
+        if (outHost != null) 'outHost': outHost,
+        if (outPort != null) 'outPort': outPort,
       };
 
   factory PairedDesktop.fromJson(Map<String, dynamic> j) => PairedDesktop(
@@ -98,6 +109,8 @@ class PairedDesktop {
         avatar: (j['avatar'] as num?)?.toInt() ?? 0,
         changesSinceMs: (j['changesSinceMs'] as num?)?.toInt() ?? 0,
         fingerprint: j['fingerprint'] as String?,
+        outHost: j['outHost'] as String?,
+        outPort: (j['outPort'] as num?)?.toInt(),
         family: j['family'] as bool?,
         libraryId: j['libraryId'] as String?,
       );
@@ -347,6 +360,13 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
       'lastBackup_$desktopId',
       jsonEncode({'t': DateTime.now().millisecondsSinceEpoch, 'n': count}),
     );
+    notifyListeners();
+  }
+
+  /// On mobile data away from home: what goes without asking (beta.206).
+  CellPolicy get cellPolicy => CellPolicy.values.where((v) => v.name == _prefs.getString('cellPolicy')).firstOrNull ?? CellPolicy.ask;
+  Future<void> setCellPolicy(CellPolicy p) async {
+    await _prefs.setString('cellPolicy', p.name);
     notifyListeners();
   }
 
