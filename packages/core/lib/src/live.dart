@@ -162,7 +162,7 @@ class LiveLink {
         path: LrProtocol.pathLive,
         queryParameters: {'session': session, ...?extraQuery?.call()},
       );
-      final client = t.secure ? lrHttpClient(pin: t.pin) : (HttpClient()..connectionTimeout = const Duration(seconds: 4));
+      final client = t.secure ? lrHttpClient(pin: t.pin, clientCert: t.clientCert) : (HttpClient()..connectionTimeout = const Duration(seconds: 4));
       final ws = await WebSocket.connect(
         uri.toString(),
         headers: {LrProtocol.headerDeviceId: deviceId, LrProtocol.headerToken: t.token},
@@ -209,11 +209,14 @@ class LiveLink {
 }
 
 class LiveTarget {
-  const LiveTarget({required this.host, required this.port, required this.token, this.secure = false, this.pin});
+  const LiveTarget({required this.host, required this.port, required this.token, this.secure = false, this.pin, this.clientCert});
 
   final String host;
   final int port;
   final String token;
   final bool secure;
   final String? pin;
+
+  /// Certificate + key shown to the PC (from outside).
+  final (String, String)? clientCert;
 }

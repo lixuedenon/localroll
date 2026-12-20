@@ -2808,5 +2808,10 @@
   "nh.out_test": "ลองดู: ปิด Wi-Fi โทรศัพท์แล้วเปิด Keepnear ด้วยเน็ตมือถือ ถ้ามี «นอกบ้าน» ข้างชื่อพีซีแปลว่าใช้ได้",
   "nh.out_recent": "เชื่อมต่อจากข้างนอกล่าสุด",
   "nh.steps_title": "เปิดพอร์ตที่เราเตอร์",
-  "nh.steps_body": "ทำครั้งเดียว\n\nเกตเวย์ AT&T:\n1 เปิด 192.168.1.254 ในเบราว์เซอร์ (ปุ่มด้านล่าง)\n2 Firewall → NAT/Gaming ถ้าถามให้ใส่ Device Access Code จากฉลากตัวเครื่อง\n3 Custom Services → Add: ชื่อ Keepnear, Global Port Range และ Base Host Port เป็น {port}, Protocol TCP\n4 Needed by Device: พีซีนี้ «{pc}» ({lan}) → Add\n\nเราเตอร์อื่น: เปิด 192.168.1.1 หรือ 192.168.0.1 หา «Port Forwarding» ส่งต่อพอร์ตภายนอก {port} (TCP) ไปยัง {lan} พอร์ต {port}\n\nครั้งแรก Windows อาจถามว่าให้ keepnear-net ผ่านไฟร์วอลล์ไหม ให้เลือก «อนุญาต»"
+  "nh.steps_body": "ทำครั้งเดียว\n\nเกตเวย์ AT&T:\n1 เปิด 192.168.1.254 ในเบราว์เซอร์ (ปุ่มด้านล่าง)\n2 Firewall → NAT/Gaming ถ้าถามให้ใส่ Device Access Code จากฉลากตัวเครื่อง\n3 Custom Services → Add: ชื่อ Keepnear, Global Port Range และ Base Host Port เป็น {port}, Protocol TCP\n4 Needed by Device: พีซีนี้ «{pc}» ({lan}) → Add\n\nเราเตอร์อื่น: เปิด 192.168.1.1 หรือ 192.168.0.1 หา «Port Forwarding» ส่งต่อพอร์ตภายนอก {port} (TCP) ไปยัง {lan} พอร์ต {port}\n\nครั้งแรก Windows อาจถามว่าให้ keepnear-net ผ่านไฟร์วอลล์ไหม ให้เลือก «อนุญาต»",
+  "nh.arrived": "“{name}” เชื่อมต่อจากข้างนอก",
+  "nh.not_me": "ไม่ใช่ฉัน — หยุดเครื่องนี้",
+  "nh.out_devices": "อุปกรณ์ที่เชื่อมจากข้างนอกได้",
+  "nh.out_needs_home": "ใช้ได้หลังเชื่อม Wi-Fi นี้หนึ่งครั้ง",
+  "nh.out_braked": "การเชื่อมต่อแปลกหน้าล้มเหลวมาก: เข้มงวด 30 นาที (อุปกรณ์ของคุณไม่กระทบ)"
 }

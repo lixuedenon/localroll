@@ -2808,5 +2808,10 @@
   "nh.out_test": "Prueba: apaga el Wi-Fi del móvil y abre Keepnear con datos; «fuera» junto al nombre del PC = funciona",
   "nh.out_recent": "Recientes desde fuera",
   "nh.steps_title": "Abrir un puerto en el router",
-  "nh.steps_body": "Solo una vez.\n\nGateway de AT&T:\n1 Abre 192.168.1.254 (botón abajo)\n2 Firewall → NAT/Gaming; si lo pide, escribe el Device Access Code de la etiqueta\n3 Custom Services → Add: nombre Keepnear, Global Port Range y Base Host Port ambos {port}, Protocol TCP\n4 Needed by Device: este PC «{pc}» ({lan}) → Add\n\nOtros routers: abre 192.168.1.1 o 192.168.0.1, busca «Reenvío de puertos», reenvía el puerto externo {port} (TCP) a {lan} puerto {port}.\n\nLa primera vez Windows puede preguntar si keepnear-net puede pasar el cortafuegos: elige Permitir."
+  "nh.steps_body": "Solo una vez.\n\nGateway de AT&T:\n1 Abre 192.168.1.254 (botón abajo)\n2 Firewall → NAT/Gaming; si lo pide, escribe el Device Access Code de la etiqueta\n3 Custom Services → Add: nombre Keepnear, Global Port Range y Base Host Port ambos {port}, Protocol TCP\n4 Needed by Device: este PC «{pc}» ({lan}) → Add\n\nOtros routers: abre 192.168.1.1 o 192.168.0.1, busca «Reenvío de puertos», reenvía el puerto externo {port} (TCP) a {lan} puerto {port}.\n\nLa primera vez Windows puede preguntar si keepnear-net puede pasar el cortafuegos: elige Permitir.",
+  "nh.arrived": "«{name}» se conectó desde fuera",
+  "nh.not_me": "No fui yo: bloquear este",
+  "nh.out_devices": "Dispositivos permitidos desde fuera",
+  "nh.out_needs_home": "Disponible tras conectarse una vez a este Wi-Fi",
+  "nh.out_braked": "Muchos desconocidos fallaron: reforzado 30 minutos (tus dispositivos no se ven afectados)"
 }

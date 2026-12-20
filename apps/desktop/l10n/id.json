@@ -2808,5 +2808,10 @@
   "nh.out_test": "Coba: matikan Wi-Fi ponsel, buka Keepnear dengan data seluler; «di luar» di samping nama PC berarti berhasil",
   "nh.out_recent": "Terakhir dari luar",
   "nh.steps_title": "Buka port di router",
-  "nh.steps_body": "Cukup sekali.\n\nGateway AT&T:\n1 Buka 192.168.1.254 di browser (tombol di bawah)\n2 Firewall → NAT/Gaming; jika diminta, masukkan Device Access Code dari label\n3 Custom Services → Add: nama Keepnear, Global Port Range dan Base Host Port {port}, Protocol TCP\n4 Needed by Device: PC ini «{pc}» ({lan}) → Add\n\nRouter lain: buka 192.168.1.1 atau 192.168.0.1, cari «Port Forwarding», teruskan port luar {port} (TCP) ke {lan} port {port}.\n\nPertama kali Windows mungkin bertanya apakah keepnear-net boleh melewati firewall: pilih Izinkan."
+  "nh.steps_body": "Cukup sekali.\n\nGateway AT&T:\n1 Buka 192.168.1.254 di browser (tombol di bawah)\n2 Firewall → NAT/Gaming; jika diminta, masukkan Device Access Code dari label\n3 Custom Services → Add: nama Keepnear, Global Port Range dan Base Host Port {port}, Protocol TCP\n4 Needed by Device: PC ini «{pc}» ({lan}) → Add\n\nRouter lain: buka 192.168.1.1 atau 192.168.0.1, cari «Port Forwarding», teruskan port luar {port} (TCP) ke {lan} port {port}.\n\nPertama kali Windows mungkin bertanya apakah keepnear-net boleh melewati firewall: pilih Izinkan.",
+  "nh.arrived": "“{name}” terhubung dari luar",
+  "nh.not_me": "Bukan saya — hentikan",
+  "nh.out_devices": "Perangkat yang boleh dari luar",
+  "nh.out_needs_home": "Bisa dipakai setelah sekali masuk Wi-Fi ini",
+  "nh.out_braked": "Banyak orang asing gagal: diperketat 30 menit (perangkat Anda tidak terpengaruh)"
 }

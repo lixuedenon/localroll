@@ -577,10 +577,27 @@ class _OutsideCardState extends State<OutsideCard> {
                   ),
                   _line(true, tr('nh.out_test')),
                 ],
+                // Which devices may (default: yes, once they have their
+                // certificate — they send it at home by themselves).
+                const SizedBox(height: 8),
+                Text(tr('nh.out_devices'), style: const TextStyle(fontSize: 13)),
+                for (final d in widget.services.settings.trusted.values.where((d) => d.secure && !isDesktopPlatform(d.platform)))
+                  Row(children: [
+                    Checkbox(
+                      value: d.outsideCert != null && d.outsideOn,
+                      onChanged: d.outsideCert == null ? null : (v) => unawaited(net.allowFromOutside(d, v == true)),
+                    ),
+                    Flexible(child: Text(d.name, style: const TextStyle(fontSize: 13))),
+                    if (d.outsideCert == null) ...[
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(tr('nh.out_needs_home'), style: small)),
+                    ],
+                  ]),
                 if (net.outsideEvents.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(tr('nh.out_recent'), style: const TextStyle(fontSize: 13)),
-                  for (final (t, what) in net.outsideEvents.take(6)) Text('${_hm(t)}  $what', style: small),
+                  for (final (t, what) in net.outsideEvents.take(6))
+                    Text('${_hm(t)}  ${what == '!brake' ? tr('nh.out_braked') : what}', style: small),
                 ],
               ],
             ]),

@@ -2808,5 +2808,10 @@
   "nh.out_test": "جرّب: أطفئ Wi-Fi في الهاتف وافتح Keepnear عبر بيانات الجوال؛ ظهور «خارج المنزل» بجانب اسم الحاسوب يعني أنه يعمل",
   "nh.out_recent": "آخر الاتصالات من الخارج",
   "nh.steps_title": "فتح منفذ في الموجّه",
-  "nh.steps_body": "مرة واحدة فقط.\n\nبوابة AT&T:\n1 افتح 192.168.1.254 في المتصفح (الزر أدناه)\n2 Firewall ← NAT/Gaming؛ عند الطلب أدخل Device Access Code من ملصق الجهاز\n3 Custom Services ← Add: الاسم Keepnear، Global Port Range وBase Host Port كلاهما {port}، Protocol TCP\n4 Needed by Device: هذا الحاسوب «{pc}» ({lan}) ← Add\n\nموجّهات أخرى: افتح 192.168.1.1 أو 192.168.0.1، ابحث عن «إعادة توجيه المنافذ»، ووجّه المنفذ الخارجي {port} (TCP) إلى {lan} المنفذ {port}.\n\nفي المرة الأولى قد يسأل Windows عن السماح لـ keepnear-net بعبور الجدار الناري: اختر «سماح»."
+  "nh.steps_body": "مرة واحدة فقط.\n\nبوابة AT&T:\n1 افتح 192.168.1.254 في المتصفح (الزر أدناه)\n2 Firewall ← NAT/Gaming؛ عند الطلب أدخل Device Access Code من ملصق الجهاز\n3 Custom Services ← Add: الاسم Keepnear، Global Port Range وBase Host Port كلاهما {port}، Protocol TCP\n4 Needed by Device: هذا الحاسوب «{pc}» ({lan}) ← Add\n\nموجّهات أخرى: افتح 192.168.1.1 أو 192.168.0.1، ابحث عن «إعادة توجيه المنافذ»، ووجّه المنفذ الخارجي {port} (TCP) إلى {lan} المنفذ {port}.\n\nفي المرة الأولى قد يسأل Windows عن السماح لـ keepnear-net بعبور الجدار الناري: اختر «سماح».",
+  "nh.arrived": "«{name}» اتصل من الخارج",
+  "nh.not_me": "لستُ أنا — أوقفه",
+  "nh.out_devices": "الأجهزة المسموح لها من الخارج",
+  "nh.out_needs_home": "متاح بعد اتصاله بهذه الشبكة مرة",
+  "nh.out_braked": "فشل كثير من الغرباء: تشديد لمدة 30 دقيقة (أجهزتك غير متأثرة)"
 }

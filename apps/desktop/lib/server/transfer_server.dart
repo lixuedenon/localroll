@@ -260,12 +260,88 @@ class TransferServer extends ChangeNotifier {
   /// What happened from outside, for Settings ("山岚平原 · connected").
   void Function(String what)? onOutsideEvent;
 
+  /// A device connected from outside (now and then): the PC says so.
+  void Function(TrustedDevice d, String address)? onOutsideArrived;
+
+  /// Paused for strangers (many failed tries from many addresses): the
+  /// helper lets known addresses through and few new ones.
+  void Function(Duration d)? onOutsideBrake;
+
+  /// A device got through from [address]: the helper remembers it as good.
+  void Function(String address)? onOutsideGood;
+
+  final List<DateTime> _outsideFails = [];
+  DateTime? _brakeUntil;
+
+  void _outsideFailed(String address) {
+    _failed('o:$address');
+    // A few wrong tries from one address: the helper stops it.
+    if ((_failures['o:$address']?.length ?? 0) >= 5) onOutsideBlocked?.call(address);
+    final now = DateTime.now();
+    _outsideFails
+      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 10))
+      ..add(now);
+    // Many, from anywhere: the brake (said once).
+    if (_outsideFails.length >= 30 && (_brakeUntil == null || now.isAfter(_brakeUntil!))) {
+      _brakeUntil = now.add(const Duration(minutes: 30));
+      DiagLog.log('server', 'outside: ${_outsideFails.length} failed tries in 10 min — brake for 30 min');
+      onOutsideBrake?.call(const Duration(minutes: 30));
+      onOutsideEvent?.call('!brake');
+    }
+  }
+
+  /// The TLS setup for outside: this PC's certificate, and as the only
+  /// trusted ones the certificates of devices allowed from outside.
+  SecurityContext? _outCtx;
+  String _outCtxKey = '';
+
+  SecurityContext _outsideContext() {
+    final t = tls!;
+    final allowed = [
+      for (final d in settings.trusted.values)
+        if (d.outsideOn && d.secure && d.outsideCert != null) d,
+    ];
+    final key = allowed.map((d) => '${d.id}:${d.outsideFingerprint}').join(',');
+    if (_outCtx != null && key == _outCtxKey) return _outCtx!;
+    final c = SecurityContext(withTrustedRoots: false)
+      ..useCertificateChainBytes(utf8.encode(t.certPem))
+      ..usePrivateKeyBytes(utf8.encode(t.keyPem));
+    for (final d in allowed) {
+      try {
+        c.setTrustedCertificatesBytes(utf8.encode(d.outsideCert!));
+      } catch (e) {
+        DiagLog.log('server', 'outside cert of ${d.name} unusable: $e');
+      }
+    }
+    _outCtx = c;
+    _outCtxKey = key;
+    return c;
+  }
+
+  String? _outsideDevice(String fingerprint) {
+    for (final d in settings.trusted.values) {
+      if (d.outsideOn && d.secure && d.outsideFingerprint == fingerprint) return d.id;
+    }
+    return null;
+  }
+
+  /// A device's outside access changed: connections from outside start
+  /// again (one just stopped is cut off at once).
+  Future<void> outsideChanged() async {
+    _outCtx = null;
+    final mux = _outMux;
+    if (mux == null) return;
+    await _outHttp?.close(force: true);
+    final http = HttpServer.listenOn(mux.secure)..idleTimeout = const Duration(minutes: 2);
+    http.listen((r) => _handle(r, secure: true, outside: true), onError: (Object e) => debugPrint('outside error: $e'));
+    _outHttp = http;
+  }
+
   /// The port on 127.0.0.1 the helper hands connections to.
   Future<int?> openOutside() async {
-    final ctx = tls?.context;
-    if (ctx == null) return null;
+    if (tls == null) return null;
     if (_outMux != null) return _outMux!.port;
-    final mux = await OutsideMux.bind(ctx);
+    final mux = await OutsideMux.bind(_outsideContext, _outsideDevice, _outsideFailed);
     final http = HttpServer.listenOn(mux.secure)..idleTimeout = const Duration(minutes: 2);
     http.listen((r) => _handle(r, secure: true, outside: true), onError: (Object e) => debugPrint('outside error: $e'));
     _outMux = mux;
@@ -286,11 +362,14 @@ class TransferServer extends ChangeNotifier {
 
   /// Once in a while per device, not every request.
   void _outsideSeen(TrustedDevice d, String address) {
-    final last = _outsideSaid[d.id];
+    final key = '${d.id}|$address';
+    final last = _outsideSaid[key];
     if (last != null && DateTime.now().difference(last) < const Duration(minutes: 10)) return;
-    _outsideSaid[d.id] = DateTime.now();
+    _outsideSaid[key] = DateTime.now();
+    onOutsideGood?.call(address);
     DiagLog.log('server', 'outside: ${d.name} from $address');
     onOutsideEvent?.call('${d.name} · $address');
+    onOutsideArrived?.call(d, address);
   }
 
   /// Auto-receive off: devices accepted (until) / declined (until).
@@ -866,8 +945,11 @@ class TransferServer extends ChangeNotifier {
       var ip = remote?.address ?? '';
 
       if (outside) {
-        // Handed over by the helper: who it really is.
-        ip = 'o:${_outMux?.addressOf(req.connectionInfo?.remotePort ?? -1) ?? '?'}';
+        // Handed over by the helper: who it really is, and which device
+        // its certificate proved.
+        final rp = req.connectionInfo?.remotePort ?? -1;
+        ip = 'o:${_outMux?.addressOf(rp) ?? '?'}';
+        final certDevice = _outMux?.deviceOf(rp);
         // What only home may do: pairing, this PC's own requests.
         if (path.startsWith('/local/') ||
             path == LrProtocol.pathPair && req.method != 'DELETE' ||
@@ -882,10 +964,9 @@ class TransferServer extends ChangeNotifier {
         }
         if (!(req.method == 'GET' && path == LrProtocol.pathInfo)) {
           final device = await _authenticate(req);
-          if (device == null || !device.secure) {
-            _failed(ip);
-            // A few wrong tries from outside: the helper stops that address.
-            if ((_failures[ip]?.length ?? 0) >= 5) onOutsideBlocked?.call(ip.substring(2));
+          // The sign-in and the certificate must be the same device.
+          if (device == null || !device.secure || device.id != certDevice || !device.outsideOn) {
+            _outsideFailed(ip.substring(2));
             await req.drain<void>();
             return _json(res, 401, {'error': 'not_paired'});
           }
@@ -1035,11 +1116,35 @@ class TransferServer extends ChangeNotifier {
       if (req.method == 'POST' && path == LrProtocol.pathSessions) {
         return await _createSession(req, device);
       }
-      // At home: where to find this PC when away.
-      if (req.method == 'GET' && path == LrProtocol.pathOutside) {
-        await req.drain<void>();
+      // At home: where to find this PC when away; POST also hands over
+      // the device's certificate for outside (beta.207).
+      if ((req.method == 'GET' || req.method == 'POST') && path == LrProtocol.pathOutside) {
+        if (req.method == 'POST') {
+          final body = await _readJson(req);
+          final pem = body['cert'];
+          if (pem is String && pem.contains('BEGIN CERTIFICATE') && pem.length < 8000) {
+            try {
+              SecurityContext(withTrustedRoots: false).setTrustedCertificatesBytes(utf8.encode(pem));
+              if (device.outsideCert != pem) {
+                device.outsideCert = pem;
+                await settings.save();
+                DiagLog.log('server', 'outside certificate from ${device.name}');
+                unawaited(outsideChanged());
+              }
+            } catch (e) {
+              DiagLog.log('server', 'outside certificate from ${device.name} unusable: $e');
+            }
+          }
+        } else {
+          await req.drain<void>();
+        }
         final e = outsideEndpoint;
-        return _json(res, 200, e == null ? <String, Object?>{} : {'host': e.host, 'port': e.port});
+        return _json(res, 200, {
+          if (e != null) 'host': e.host,
+          if (e != null) 'port': e.port,
+          'allowed': device.outsideOn,
+          'registered': device.outsideCert != null,
+        });
       }
       // The phone chose "Forget this PC": stop trusting it here too.
       if (req.method == 'DELETE' && path == LrProtocol.pathPair) {

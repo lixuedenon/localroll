@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../server/transfer_server.dart';
+import 'settings.dart' show TrustedDevice;
 import 'child_procs.dart';
 
 /// The network helper (beta.203): Keepnear itself never goes online; what
@@ -88,6 +89,26 @@ class NetHelper extends ChangeNotifier {
   /// From the helper: listening, port, public, lan, upnp, listenError.
   Map<String, Object?> outside = const {};
 
+  /// A device connected from outside: the corner note (Notices).
+  void Function(TrustedDevice d, String address)? onArrived;
+
+  /// Stops [d] from outside at once (its connections cut).
+  Future<void> stopFromOutside(TrustedDevice d) async {
+    d.outsideOn = false;
+    await server?.settings.save();
+    await server?.outsideChanged();
+    DiagLog.log('net', 'outside: ${d.name} stopped');
+    notifyListeners();
+  }
+
+  Future<void> allowFromOutside(TrustedDevice d, bool on) async {
+    if (!on) return stopFromOutside(d);
+    d.outsideOn = true;
+    await server?.settings.save();
+    await server?.outsideChanged();
+    notifyListeners();
+  }
+
   /// What happened from outside, newest first (this run).
   final List<(DateTime, String)> outsideEvents = [];
 
@@ -122,11 +143,14 @@ class NetHelper extends ChangeNotifier {
       final to = await srv.openOutside();
       if (to == null) throw const NetError('no certificate');
       srv.onOutsideBlocked = (a) => unawaited(call('ban', {'address': a, 'minutes': 60}).catchError((Object _) => <String, Object?>{}));
+      srv.onOutsideGood = (a) => unawaited(call('good', {'address': a}).catchError((Object _) => <String, Object?>{}));
+      srv.onOutsideBrake = (d) => unawaited(call('brake', {'minutes': d.inMinutes}).catchError((Object _) => <String, Object?>{}));
       srv.onOutsideEvent = (what) {
         outsideEvents.insert(0, (DateTime.now(), what));
         if (outsideEvents.length > 20) outsideEvents.removeLast();
         notifyListeners();
       };
+      srv.onOutsideArrived = (d, address) => onArrived?.call(d, address);
       outside = await call('outside_start', {'ext': outsidePort, 'to': to});
       _endpoint();
       DiagLog.log('net', 'outside: ${outside['listening']} port ${outside['port']} upnp ${outside['upnp']} public ${outside['public'] != null}');

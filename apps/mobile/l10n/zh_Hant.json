@@ -740,5 +740,7 @@
   "out.data_all": "都傳",
   "out.data_ask": "先問我",
   "out.data_title": "正在用流量",
-  "out.data_body": "手機正在用流量，經網路連到「{name}」。要傳送{what}嗎？會用掉你的流量。"
+  "out.data_body": "手機正在用流量，經網路連到「{name}」。要傳送{what}嗎？會用掉你的流量。",
+  "out.auth_reason": "從外面連到你的電腦",
+  "out.auth_needed": "沒有透過驗證，不能從外面連線"
 }

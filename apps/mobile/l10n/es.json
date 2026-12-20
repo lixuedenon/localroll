@@ -740,5 +740,7 @@
   "out.data_all": "Todo",
   "out.data_ask": "Preguntarme",
   "out.data_title": "Datos móviles",
-  "out.data_body": "El móvil usa datos y llega a «{name}» por internet. ¿Enviar {what}? Gastará tus datos."
+  "out.data_body": "El móvil usa datos y llega a «{name}» por internet. ¿Enviar {what}? Gastará tus datos.",
+  "out.auth_reason": "Conectar con tu PC desde fuera",
+  "out.auth_needed": "Sin verificar: no se puede conectar desde fuera"
 }

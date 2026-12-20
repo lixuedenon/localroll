@@ -2808,5 +2808,10 @@
   "nh.out_test": "試一下：手機關掉 Wi-Fi 用流量開啟 Keepnear，電腦名字旁顯示「在外面」就通了",
   "nh.out_recent": "最近從外面連線",
   "nh.steps_title": "在路由器裡開啟埠",
-  "nh.steps_body": "只要做一次。\n\nAT&T 閘道器：\n1 瀏覽器開啟 192.168.1.254（按下面的按鈕）\n2 Firewall → NAT/Gaming；要密碼時輸入閘道器機身標籤上的 Device Access Code\n3 Custom Services → Add：名字 Keepnear，Global Port Range 和 Base Host Port 都填 {port}，Protocol 選 TCP\n4 Needed by Device 選這臺電腦「{pc}」（地址 {lan}）→ Add\n\n其他路由器：開啟 192.168.1.1 或 192.168.0.1，找「埠轉發 / Port Forwarding / 虛擬伺服器」，把外部埠 {port}（TCP）轉到 {lan} 的 {port}。\n\n第一次開啟時 Windows 可能會問是否允許 keepnear-net 透過防火牆，選「允許」。"
+  "nh.steps_body": "只要做一次。\n\nAT&T 閘道器：\n1 瀏覽器開啟 192.168.1.254（按下面的按鈕）\n2 Firewall → NAT/Gaming；要密碼時輸入閘道器機身標籤上的 Device Access Code\n3 Custom Services → Add：名字 Keepnear，Global Port Range 和 Base Host Port 都填 {port}，Protocol 選 TCP\n4 Needed by Device 選這臺電腦「{pc}」（地址 {lan}）→ Add\n\n其他路由器：開啟 192.168.1.1 或 192.168.0.1，找「埠轉發 / Port Forwarding / 虛擬伺服器」，把外部埠 {port}（TCP）轉到 {lan} 的 {port}。\n\n第一次開啟時 Windows 可能會問是否允許 keepnear-net 透過防火牆，選「允許」。",
+  "nh.arrived": "「{name}」從外面連上了",
+  "nh.not_me": "不是我，攔住這臺",
+  "nh.out_devices": "哪些裝置可以在外面連",
+  "nh.out_needs_home": "回家連一次 Wi-Fi 後可用",
+  "nh.out_braked": "很多陌生連線失敗，已收緊 30 分鐘（你的裝置不受影響）"
 }

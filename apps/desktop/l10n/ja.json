@@ -2808,5 +2808,10 @@
   "nh.out_test": "試す：スマホの Wi-Fi を切り、モバイル通信で Keepnear を開く。PC 名の横に「外出先」と出れば OK",
   "nh.out_recent": "最近の外部からの接続",
   "nh.steps_title": "ルーターでポートを開く",
-  "nh.steps_body": "一度だけです。\n\nAT&T ゲートウェイ：\n1 ブラウザで 192.168.1.254 を開く（下のボタン）\n2 Firewall → NAT/Gaming。求められたら本体ラベルの Device Access Code を入力\n3 Custom Services → Add：名前 Keepnear、Global Port Range と Base Host Port に {port}、Protocol は TCP\n4 Needed by Device でこの PC「{pc}」（{lan}）→ Add\n\nその他のルーター：192.168.1.1 か 192.168.0.1 を開き、「ポート転送 / Port Forwarding」で外部ポート {port}（TCP）を {lan} の {port} へ。\n\n初回、Windows が keepnear-net のファイアウォール通過を確認したら「許可」を選んでください。"
+  "nh.steps_body": "一度だけです。\n\nAT&T ゲートウェイ：\n1 ブラウザで 192.168.1.254 を開く（下のボタン）\n2 Firewall → NAT/Gaming。求められたら本体ラベルの Device Access Code を入力\n3 Custom Services → Add：名前 Keepnear、Global Port Range と Base Host Port に {port}、Protocol は TCP\n4 Needed by Device でこの PC「{pc}」（{lan}）→ Add\n\nその他のルーター：192.168.1.1 か 192.168.0.1 を開き、「ポート転送 / Port Forwarding」で外部ポート {port}（TCP）を {lan} の {port} へ。\n\n初回、Windows が keepnear-net のファイアウォール通過を確認したら「許可」を選んでください。",
+  "nh.arrived": "「{name}」が外出先から接続しました",
+  "nh.not_me": "自分ではない：止める",
+  "nh.out_devices": "外出先から接続できる機器",
+  "nh.out_needs_home": "一度この Wi-Fi につなぐと使えます",
+  "nh.out_braked": "知らない接続の失敗が多いため 30 分間制限中（あなたの機器は影響なし）"
 }

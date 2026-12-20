@@ -2808,5 +2808,10 @@
   "nh.out_test": "Essai : coupez le Wi-Fi du téléphone et ouvrez Keepnear en données mobiles ; « à l’extérieur » près du nom du PC = ça marche",
   "nh.out_recent": "Récemment de l’extérieur",
   "nh.steps_title": "Ouvrir un port sur le routeur",
-  "nh.steps_body": "Une seule fois.\n\nPasserelle AT&T :\n1 Ouvrez 192.168.1.254 (bouton ci-dessous)\n2 Firewall → NAT/Gaming ; si demandé, saisissez le Device Access Code de l’étiquette\n3 Custom Services → Add : nom Keepnear, Global Port Range et Base Host Port à {port}, Protocol TCP\n4 Needed by Device : ce PC « {pc} » ({lan}) → Add\n\nAutres routeurs : ouvrez 192.168.1.1 ou 192.168.0.1, cherchez « Redirection de port », redirigez le port externe {port} (TCP) vers {lan} port {port}.\n\nLa première fois, Windows peut demander si keepnear-net peut passer le pare-feu : choisissez Autoriser."
+  "nh.steps_body": "Une seule fois.\n\nPasserelle AT&T :\n1 Ouvrez 192.168.1.254 (bouton ci-dessous)\n2 Firewall → NAT/Gaming ; si demandé, saisissez le Device Access Code de l’étiquette\n3 Custom Services → Add : nom Keepnear, Global Port Range et Base Host Port à {port}, Protocol TCP\n4 Needed by Device : ce PC « {pc} » ({lan}) → Add\n\nAutres routeurs : ouvrez 192.168.1.1 ou 192.168.0.1, cherchez « Redirection de port », redirigez le port externe {port} (TCP) vers {lan} port {port}.\n\nLa première fois, Windows peut demander si keepnear-net peut passer le pare-feu : choisissez Autoriser.",
+  "nh.arrived": "« {name} » s’est connecté de l’extérieur",
+  "nh.not_me": "Ce n’est pas moi : l’arrêter",
+  "nh.out_devices": "Appareils autorisés de l’extérieur",
+  "nh.out_needs_home": "Utilisable après une connexion à ce Wi-Fi",
+  "nh.out_braked": "Beaucoup d’inconnus en échec : renforcé 30 minutes (vos appareils ne sont pas touchés)"
 }

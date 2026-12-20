@@ -2808,5 +2808,10 @@
   "nh.out_test": "Testen: WLAN am Handy aus, Keepnear mit mobilen Daten öffnen; „unterwegs“ neben dem PC-Namen heißt, es klappt",
   "nh.out_recent": "Zuletzt von außen",
   "nh.steps_title": "Port am Router öffnen",
-  "nh.steps_body": "Nur einmal.\n\nAT&T-Gateway:\n1 192.168.1.254 im Browser öffnen (Knopf unten)\n2 Firewall → NAT/Gaming; bei Nachfrage den Device Access Code vom Geräteaufkleber eingeben\n3 Custom Services → Add: Name Keepnear, Global Port Range und Base Host Port beide {port}, Protocol TCP\n4 Needed by Device: dieser PC „{pc}“ ({lan}) → Add\n\nAndere Router: 192.168.1.1 oder 192.168.0.1 öffnen, „Portweiterleitung“ suchen, externen Port {port} (TCP) an {lan} Port {port} weiterleiten.\n\nBeim ersten Mal fragt Windows evtl., ob keepnear-net die Firewall passieren darf: Zulassen wählen."
+  "nh.steps_body": "Nur einmal.\n\nAT&T-Gateway:\n1 192.168.1.254 im Browser öffnen (Knopf unten)\n2 Firewall → NAT/Gaming; bei Nachfrage den Device Access Code vom Geräteaufkleber eingeben\n3 Custom Services → Add: Name Keepnear, Global Port Range und Base Host Port beide {port}, Protocol TCP\n4 Needed by Device: dieser PC „{pc}“ ({lan}) → Add\n\nAndere Router: 192.168.1.1 oder 192.168.0.1 öffnen, „Portweiterleitung“ suchen, externen Port {port} (TCP) an {lan} Port {port} weiterleiten.\n\nBeim ersten Mal fragt Windows evtl., ob keepnear-net die Firewall passieren darf: Zulassen wählen.",
+  "nh.arrived": "„{name}“ hat sich von außen verbunden",
+  "nh.not_me": "Nicht ich – dieses stoppen",
+  "nh.out_devices": "Geräte, die von außen dürfen",
+  "nh.out_needs_home": "Nutzbar, nachdem es einmal in diesem WLAN war",
+  "nh.out_braked": "Viele Fremde gescheitert: 30 Minuten verschärft (Ihre Geräte nicht betroffen)"
 }

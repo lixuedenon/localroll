@@ -2808,5 +2808,10 @@
   "nh.out_test": "시험: 휴대폰 Wi-Fi를 끄고 모바일 데이터로 Keepnear를 열면 PC 이름 옆에 「밖에서」가 보이면 됩니다",
   "nh.out_recent": "최근 외부 연결",
   "nh.steps_title": "공유기에서 포트 열기",
-  "nh.steps_body": "한 번만 하면 됩니다.\n\nAT&T 게이트웨이:\n1 브라우저에서 192.168.1.254 열기(아래 버튼)\n2 Firewall → NAT/Gaming, 물으면 기기 라벨의 Device Access Code 입력\n3 Custom Services → Add: 이름 Keepnear, Global Port Range와 Base Host Port 모두 {port}, Protocol TCP\n4 Needed by Device에서 이 PC 「{pc}」({lan}) → Add\n\n다른 공유기: 192.168.1.1 또는 192.168.0.1에서 「포트 포워딩」으로 외부 포트 {port}(TCP)를 {lan}의 {port}로.\n\n처음에 Windows가 keepnear-net 방화벽 허용을 물으면 「허용」을 선택하세요."
+  "nh.steps_body": "한 번만 하면 됩니다.\n\nAT&T 게이트웨이:\n1 브라우저에서 192.168.1.254 열기(아래 버튼)\n2 Firewall → NAT/Gaming, 물으면 기기 라벨의 Device Access Code 입력\n3 Custom Services → Add: 이름 Keepnear, Global Port Range와 Base Host Port 모두 {port}, Protocol TCP\n4 Needed by Device에서 이 PC 「{pc}」({lan}) → Add\n\n다른 공유기: 192.168.1.1 또는 192.168.0.1에서 「포트 포워딩」으로 외부 포트 {port}(TCP)를 {lan}의 {port}로.\n\n처음에 Windows가 keepnear-net 방화벽 허용을 물으면 「허용」을 선택하세요.",
+  "nh.arrived": "「{name}」이(가) 밖에서 연결됨",
+  "nh.not_me": "내가 아님 — 이 기기 막기",
+  "nh.out_devices": "밖에서 연결할 수 있는 기기",
+  "nh.out_needs_home": "이 Wi-Fi에 한 번 연결한 뒤 사용 가능",
+  "nh.out_braked": "낯선 연결 실패가 많아 30분간 강화됨(내 기기는 영향 없음)"
 }

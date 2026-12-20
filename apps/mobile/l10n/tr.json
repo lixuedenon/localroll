@@ -740,5 +740,7 @@
   "out.data_all": "Hepsi",
   "out.data_ask": "Önce sor",
   "out.data_title": "Mobil veri",
-  "out.data_body": "Telefon mobil veride, “{name}” cihazına internet üzerinden bağlı. {what} gönderilsin mi? Verinizi kullanır."
+  "out.data_body": "Telefon mobil veride, “{name}” cihazına internet üzerinden bağlı. {what} gönderilsin mi? Verinizi kullanır.",
+  "out.auth_reason": "PC’nize dışarıdan ulaşın",
+  "out.auth_needed": "Doğrulanmadı: dışarıdan bağlanılamaz"
 }

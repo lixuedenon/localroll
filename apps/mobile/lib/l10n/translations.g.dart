@@ -741,6 +741,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Ask me',
     'out.data_title': 'On mobile data',
     'out.data_body': 'The phone is on mobile data, reaching “{name}” through the internet. Send {what}? It uses your data.',
+    'out.auth_reason': 'Reach your PC from outside',
+    'out.auth_needed': 'Not verified: cannot connect from outside',
   },
   'zh': {
     'common.cancel': '取消',
@@ -1480,6 +1482,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': '先问我',
     'out.data_title': '正在用流量',
     'out.data_body': '手机正在用流量，经网络连到「{name}」。要发送{what}吗？会用掉你的流量。',
+    'out.auth_reason': '从外面连到你的电脑',
+    'out.auth_needed': '没有通过验证，不能从外面连接',
   },
   'zh_Hant': {
     'common.cancel': '取消',
@@ -2219,6 +2223,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': '先問我',
     'out.data_title': '正在用流量',
     'out.data_body': '手機正在用流量，經網路連到「{name}」。要傳送{what}嗎？會用掉你的流量。',
+    'out.auth_reason': '從外面連到你的電腦',
+    'out.auth_needed': '沒有透過驗證，不能從外面連線',
   },
   'ja': {
     'common.cancel': 'キャンセル',
@@ -2958,6 +2964,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': '毎回確認',
     'out.data_title': 'モバイル通信中',
     'out.data_body': 'モバイル通信でインターネット経由で「{name}」に接続中です。{what}を送りますか？通信量を使います。',
+    'out.auth_reason': '外出先から PC に接続',
+    'out.auth_needed': '確認できなかったため外出先から接続できません',
   },
   'ko': {
     'common.cancel': '취소',
@@ -3697,6 +3705,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': '먼저 묻기',
     'out.data_title': '모바일 데이터 사용 중',
     'out.data_body': '모바일 데이터로 인터넷을 거쳐 「{name}」에 연결 중입니다. {what}을(를) 보낼까요? 데이터가 사용됩니다.',
+    'out.auth_reason': '밖에서 PC에 연결',
+    'out.auth_needed': '확인되지 않아 밖에서 연결할 수 없습니다',
   },
   'es': {
     'common.cancel': 'Cancelar',
@@ -4436,6 +4446,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Preguntarme',
     'out.data_title': 'Datos móviles',
     'out.data_body': 'El móvil usa datos y llega a «{name}» por internet. ¿Enviar {what}? Gastará tus datos.',
+    'out.auth_reason': 'Conectar con tu PC desde fuera',
+    'out.auth_needed': 'Sin verificar: no se puede conectar desde fuera',
   },
   'fr': {
     'common.cancel': 'Annuler',
@@ -5175,6 +5187,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Me demander',
     'out.data_title': 'Données mobiles',
     'out.data_body': 'Le téléphone utilise les données mobiles et joint « {name} » par Internet. Envoyer {what} ? Cela consomme vos données.',
+    'out.auth_reason': 'Joindre votre PC de l’extérieur',
+    'out.auth_needed': 'Non vérifié : connexion de l’extérieur impossible',
   },
   'de': {
     'common.cancel': 'Abbrechen',
@@ -5914,6 +5928,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Erst fragen',
     'out.data_title': 'Mobile Daten',
     'out.data_body': 'Das Handy nutzt mobile Daten und erreicht „{name}“ über das Internet. {what} senden? Das verbraucht Datenvolumen.',
+    'out.auth_reason': 'Ihren PC von unterwegs erreichen',
+    'out.auth_needed': 'Nicht bestätigt: keine Verbindung von außen',
   },
   'pt': {
     'common.cancel': 'Cancelar',
@@ -6653,6 +6669,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Perguntar',
     'out.data_title': 'Dados móveis',
     'out.data_body': 'O celular está nos dados móveis, acessando “{name}” pela internet. Enviar {what}? Isso usa seus dados.',
+    'out.auth_reason': 'Acessar seu PC de fora',
+    'out.auth_needed': 'Não verificado: não é possível conectar de fora',
   },
   'ru': {
     'common.cancel': 'Отмена',
@@ -7392,6 +7410,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Спрашивать',
     'out.data_title': 'Мобильный интернет',
     'out.data_body': 'Телефон в мобильной сети и подключён к «{name}» через интернет. Отправить {what}? Будет израсходован трафик.',
+    'out.auth_reason': 'Подключиться к ПК извне',
+    'out.auth_needed': 'Не подтверждено: подключиться извне нельзя',
   },
   'it': {
     'common.cancel': 'Annulla',
@@ -8131,6 +8151,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Chiedimi',
     'out.data_title': 'Dati mobili',
     'out.data_body': 'Il telefono usa i dati mobili e raggiunge «{name}» via Internet. Inviare {what}? Consuma i tuoi dati.',
+    'out.auth_reason': 'Raggiungere il PC da fuori',
+    'out.auth_needed': 'Non verificato: impossibile collegarsi da fuori',
   },
   'ar': {
     'common.cancel': 'إلغاء',
@@ -8870,6 +8892,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'اسألني',
     'out.data_title': 'بيانات الجوال',
     'out.data_body': 'الهاتف يستخدم بيانات الجوال ويتصل بـ«{name}» عبر الإنترنت. إرسال {what}؟ سيستهلك بياناتك.',
+    'out.auth_reason': 'الوصول إلى حاسوبك من الخارج',
+    'out.auth_needed': 'لم يتم التحقق: لا يمكن الاتصال من الخارج',
   },
   'hi': {
     'common.cancel': 'रद्द करें',
@@ -9609,6 +9633,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'पहले पूछें',
     'out.data_title': 'मोबाइल डेटा',
     'out.data_body': 'फ़ोन मोबाइल डेटा पर इंटरनेट से «{name}» से जुड़ा है। {what} भेजें? आपका डेटा खर्च होगा।',
+    'out.auth_reason': 'बाहर से अपने PC तक पहुँचें',
+    'out.auth_needed': 'सत्यापित नहीं: बाहर से नहीं जुड़ सकते',
   },
   'id': {
     'common.cancel': 'Batal',
@@ -10348,6 +10374,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Tanya dulu',
     'out.data_title': 'Data seluler',
     'out.data_body': 'Ponsel memakai data seluler, terhubung ke “{name}” lewat internet. Kirim {what}? Ini memakai kuota Anda.',
+    'out.auth_reason': 'Menjangkau PC dari luar',
+    'out.auth_needed': 'Belum terverifikasi: tidak bisa terhubung dari luar',
   },
   'vi': {
     'common.cancel': 'Hủy',
@@ -11087,6 +11115,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Hỏi tôi',
     'out.data_title': 'Dữ liệu di động',
     'out.data_body': 'Điện thoại đang dùng dữ liệu di động, kết nối “{name}” qua internet. Gửi {what}? Sẽ tốn dữ liệu của bạn.',
+    'out.auth_reason': 'Kết nối PC từ bên ngoài',
+    'out.auth_needed': 'Chưa xác minh: không thể kết nối từ ngoài',
   },
   'th': {
     'common.cancel': 'ยกเลิก',
@@ -11826,6 +11856,8 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'ถามก่อน',
     'out.data_title': 'กำลังใช้เน็ตมือถือ',
     'out.data_body': 'โทรศัพท์กำลังใช้เน็ตมือถือ เชื่อมกับ “{name}” ผ่านอินเทอร์เน็ต ส่ง{what}ไหม จะใช้ดาต้าของคุณ',
+    'out.auth_reason': 'เชื่อมต่อพีซีจากข้างนอก',
+    'out.auth_needed': 'ยืนยันไม่ผ่าน เชื่อมจากข้างนอกไม่ได้',
   },
   'tr': {
     'common.cancel': 'İptal',
@@ -12565,5 +12597,7 @@ const Map<String, Map<String, String>> translations = {
     'out.data_ask': 'Önce sor',
     'out.data_title': 'Mobil veri',
     'out.data_body': 'Telefon mobil veride, “{name}” cihazına internet üzerinden bağlı. {what} gönderilsin mi? Verinizi kullanır.',
+    'out.auth_reason': 'PC’nize dışarıdan ulaşın',
+    'out.auth_needed': 'Doğrulanmadı: dışarıdan bağlanılamaz',
   },
 };

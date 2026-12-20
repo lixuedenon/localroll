@@ -740,5 +740,7 @@
   "out.data_all": "都传",
   "out.data_ask": "先问我",
   "out.data_title": "正在用流量",
-  "out.data_body": "手机正在用流量，经网络连到「{name}」。要发送{what}吗？会用掉你的流量。"
+  "out.data_body": "手机正在用流量，经网络连到「{name}」。要发送{what}吗？会用掉你的流量。",
+  "out.auth_reason": "从外面连到你的电脑",
+  "out.auth_needed": "没有通过验证，不能从外面连接"
 }

@@ -7,6 +7,7 @@ import 'package:localroll_core/localroll_core.dart';
 import 'discovery.dart';
 import 'mobile_settings.dart';
 import 'outside.dart';
+import 'tls_identity.dart' show OutsideCert;
 import 'visibility_sync.dart';
 
 /// Someone came online / went offline (as this phone sees it).
@@ -141,7 +142,7 @@ class LiveService extends ChangeNotifier {
           final oh = pc.outHost, op = pc.outPort;
           final out = seen == null && oh != null && op != null && pc.fingerprint != null && (host == null || tries.isEven);
           _viaOutside[id] = out;
-          if (out) return LiveTarget(host: oh, port: op, token: pc.token, secure: true, pin: pc.fingerprint);
+          if (out) return LiveTarget(host: oh, port: op, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load());
           if (host == null) return null;
           return LiveTarget(
             host: host,
@@ -173,7 +174,8 @@ class LiveService extends ChangeNotifier {
     try {
       final c = await connectToDesktop(settings, pc, discovered: discovery.found);
       try {
-        final e = await c.outside();
+        if (c.outside) return;
+        final e = await c.outsideEndpoint((await OutsideCert.load()).$1);
         if (e?.$1 != pc.outHost || e?.$2 != pc.outPort) {
           pc.outHost = e?.$1;
           pc.outPort = e?.$2;

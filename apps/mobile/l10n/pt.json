@@ -740,5 +740,7 @@
   "out.data_all": "Tudo",
   "out.data_ask": "Perguntar",
   "out.data_title": "Dados móveis",
-  "out.data_body": "O celular está nos dados móveis, acessando “{name}” pela internet. Enviar {what}? Isso usa seus dados."
+  "out.data_body": "O celular está nos dados móveis, acessando “{name}” pela internet. Enviar {what}? Isso usa seus dados.",
+  "out.auth_reason": "Acessar seu PC de fora",
+  "out.auth_needed": "Não verificado: não é possível conectar de fora"
 }

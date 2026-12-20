@@ -31,9 +31,10 @@ class DesktopClient {
     this.token,
     this.secure = false,
     this.pin,
+    this.clientCert,
   }) {
     _http = secure
-        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp)
+        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert)
         : (HttpClient()
           ..connectionTimeout = const Duration(seconds: 4)
           ..idleTimeout = const Duration(seconds: 30));
@@ -45,6 +46,12 @@ class DesktopClient {
   final String? token;
   final bool secure;
   final String? pin;
+
+  /// Shown to the PC (reaching it from outside).
+  final (String, String)? clientCert;
+
+  /// Reached through the internet (not this Wi-Fi).
+  bool get outside => clientCert != null;
 
   /// Certificate the PC showed (HTTPS only).
   String? seenFingerprint;
@@ -88,11 +95,12 @@ class DesktopClient {
   Future<DeviceInfo> info({Duration timeout = const Duration(seconds: 3)}) async =>
       DeviceInfo.fromJson(await _send('GET', LrProtocol.pathInfo, timeout: timeout));
 
-  /// At home: where the PC is reached from outside ({host, port}; empty
-  /// when that is off or the PC is older).
-  Future<(String, int)?> outside() async {
+  /// At home: hands over this phone's certificate for outside, and asks
+  /// where the PC is reached from outside ({host, port}; null when that is
+  /// off or the PC is older).
+  Future<(String, int)?> outsideEndpoint(String certPem) async {
     try {
-      final j = await _send('GET', LrProtocol.pathOutside, timeout: const Duration(seconds: 5));
+      final j = await _send('POST', LrProtocol.pathOutside, json: {'cert': certPem}, timeout: const Duration(seconds: 5));
       final h = j['host'], p = j['port'];
       return h is String && p is num ? (h, p.toInt()) : null;
     } catch (_) {

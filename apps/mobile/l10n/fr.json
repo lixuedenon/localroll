@@ -740,5 +740,7 @@
   "out.data_all": "Tout",
   "out.data_ask": "Me demander",
   "out.data_title": "Données mobiles",
-  "out.data_body": "Le téléphone utilise les données mobiles et joint « {name} » par Internet. Envoyer {what} ? Cela consomme vos données."
+  "out.data_body": "Le téléphone utilise les données mobiles et joint « {name} » par Internet. Envoyer {what} ? Cela consomme vos données.",
+  "out.auth_reason": "Joindre votre PC de l’extérieur",
+  "out.auth_needed": "Non vérifié : connexion de l’extérieur impossible"
 }

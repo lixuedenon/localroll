@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:basic_utils/basic_utils.dart';
 import 'package:localroll_core/localroll_core.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// This phone's own certificate for receiving over HTTPS (made once).
 ///
@@ -66,6 +67,62 @@ class TlsIdentity {
     // Long-lived on purpose: it is pinned, not checked against a date chain.
     final cert = X509Utils.generateSelfSignedCertificate(priv, csr, 365 * 30);
     return (cert, CryptoUtils.encodeRSAPrivateKeyToPem(priv));
+  }
+}
+
+/// This phone's certificate for reaching its PCs from outside (beta.207).
+///
+/// Separate from [TlsIdentity] (which PCs pin): this one the phone shows
+/// to the PC, which lets in from outside only certificates its devices
+/// registered at home. Ten years (the TLS library checks its dates).
+class OutsideCert {
+  static (String, String)? _now;
+  static Future<(String, String)>? _making;
+
+  /// (certificate PEM, key PEM), made the first time.
+  static Future<(String, String)> load() {
+    final now = _now;
+    if (now != null) return Future.value(now);
+    return _making ??= _load().then((v) => _now = v).whenComplete(() => _making = null);
+  }
+
+  static Future<(String, String)> _load() async {
+    final dir = await getApplicationSupportDirectory();
+    final sep = Platform.pathSeparator;
+    final certFile = File('${dir.path}${sep}outside_cert.pem');
+    final keyFile = File('${dir.path}${sep}outside_key.pem');
+    if (await certFile.exists() && await keyFile.exists()) {
+      try {
+        final v = (await certFile.readAsString(), await keyFile.readAsString());
+        _check(v);
+        return v;
+      } catch (_) {}
+    }
+    for (var attempt = 1;; attempt++) {
+      final v = await Isolate.run(_generate);
+      try {
+        _check(v);
+      } catch (e) {
+        DiagLog.log('tls', 'outside certificate unusable (try $attempt): $e');
+        if (attempt >= 5) rethrow;
+        continue;
+      }
+      await keyFile.writeAsString(v.$2, flush: true);
+      await certFile.writeAsString(v.$1, flush: true);
+      return v;
+    }
+  }
+
+  static void _check((String, String) v) => SecurityContext(withTrustedRoots: false)
+    ..useCertificateChainBytes(utf8.encode(v.$1))
+    ..usePrivateKeyBytes(utf8.encode(v.$2));
+
+  static (String, String) _generate() {
+    final pair = CryptoUtils.generateRSAKeyPair(keySize: 2048);
+    final priv = pair.privateKey as RSAPrivateKey;
+    final pub = pair.publicKey as RSAPublicKey;
+    final csr = X509Utils.generateRsaCsrPem({'CN': 'Keepnear phone'}, priv, pub);
+    return (X509Utils.generateSelfSignedCertificate(priv, csr, 3650), CryptoUtils.encodeRSAPrivateKeyToPem(priv));
   }
 }
 

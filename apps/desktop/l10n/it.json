@@ -2808,5 +2808,10 @@
   "nh.out_test": "Prova: spegni il Wi-Fi del telefono e apri Keepnear con i dati; «fuori» accanto al nome del PC = funziona",
   "nh.out_recent": "Recenti da fuori",
   "nh.steps_title": "Aprire una porta sul router",
-  "nh.steps_body": "Una volta sola.\n\nGateway AT&T:\n1 Apri 192.168.1.254 (pulsante sotto)\n2 Firewall → NAT/Gaming; se richiesto, inserisci il Device Access Code dell’etichetta\n3 Custom Services → Add: nome Keepnear, Global Port Range e Base Host Port entrambi {port}, Protocol TCP\n4 Needed by Device: questo PC «{pc}» ({lan}) → Add\n\nAltri router: apri 192.168.1.1 o 192.168.0.1, cerca «Inoltro porte», inoltra la porta esterna {port} (TCP) a {lan} porta {port}.\n\nLa prima volta Windows può chiedere se keepnear-net può passare il firewall: scegli Consenti."
+  "nh.steps_body": "Una volta sola.\n\nGateway AT&T:\n1 Apri 192.168.1.254 (pulsante sotto)\n2 Firewall → NAT/Gaming; se richiesto, inserisci il Device Access Code dell’etichetta\n3 Custom Services → Add: nome Keepnear, Global Port Range e Base Host Port entrambi {port}, Protocol TCP\n4 Needed by Device: questo PC «{pc}» ({lan}) → Add\n\nAltri router: apri 192.168.1.1 o 192.168.0.1, cerca «Inoltro porte», inoltra la porta esterna {port} (TCP) a {lan} porta {port}.\n\nLa prima volta Windows può chiedere se keepnear-net può passare il firewall: scegli Consenti.",
+  "nh.arrived": "«{name}» si è collegato da fuori",
+  "nh.not_me": "Non sono io: bloccalo",
+  "nh.out_devices": "Dispositivi ammessi da fuori",
+  "nh.out_needs_home": "Utilizzabile dopo essersi collegato una volta a questo Wi-Fi",
+  "nh.out_braked": "Molti sconosciuti falliti: più restrittivo per 30 minuti (i tuoi dispositivi non sono interessati)"
 }

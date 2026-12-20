@@ -2808,5 +2808,10 @@
   "nh.out_test": "आज़माएँ: फ़ोन का Wi-Fi बंद करके मोबाइल डेटा पर Keepnear खोलें; PC नाम के पास «बाहर» दिखे तो काम कर रहा है",
   "nh.out_recent": "हाल में बाहर से",
   "nh.steps_title": "राउटर पर पोर्ट खोलें",
-  "nh.steps_body": "सिर्फ़ एक बार।\n\nAT&T गेटवे:\n1 ब्राउज़र में 192.168.1.254 खोलें (नीचे बटन)\n2 Firewall → NAT/Gaming; पूछे तो लेबल पर लिखा Device Access Code डालें\n3 Custom Services → Add: नाम Keepnear, Global Port Range और Base Host Port दोनों {port}, Protocol TCP\n4 Needed by Device: यह PC «{pc}» ({lan}) → Add\n\nदूसरे राउटर: 192.168.1.1 या 192.168.0.1 खोलें, «Port Forwarding» में बाहरी पोर्ट {port} (TCP) को {lan} के {port} पर भेजें।\n\nपहली बार Windows पूछ सकता है कि keepnear-net को फ़ायरवॉल से जाने दें या नहीं: «Allow» चुनें।"
+  "nh.steps_body": "सिर्फ़ एक बार।\n\nAT&T गेटवे:\n1 ब्राउज़र में 192.168.1.254 खोलें (नीचे बटन)\n2 Firewall → NAT/Gaming; पूछे तो लेबल पर लिखा Device Access Code डालें\n3 Custom Services → Add: नाम Keepnear, Global Port Range और Base Host Port दोनों {port}, Protocol TCP\n4 Needed by Device: यह PC «{pc}» ({lan}) → Add\n\nदूसरे राउटर: 192.168.1.1 या 192.168.0.1 खोलें, «Port Forwarding» में बाहरी पोर्ट {port} (TCP) को {lan} के {port} पर भेजें।\n\nपहली बार Windows पूछ सकता है कि keepnear-net को फ़ायरवॉल से जाने दें या नहीं: «Allow» चुनें।",
+  "nh.arrived": "«{name}» बाहर से जुड़ा",
+  "nh.not_me": "मैं नहीं — इसे रोकें",
+  "nh.out_devices": "बाहर से अनुमति वाले डिवाइस",
+  "nh.out_needs_home": "इस Wi-Fi से एक बार जुड़ने के बाद",
+  "nh.out_braked": "कई अजनबी विफल: 30 मिनट के लिए सख़्त (आपके डिवाइस प्रभावित नहीं)"
 }

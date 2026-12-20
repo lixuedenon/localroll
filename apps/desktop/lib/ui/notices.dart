@@ -13,6 +13,7 @@ import '../services/network.dart';
 import '../services/peers.dart';
 import '../services/receive_hub.dart';
 import '../services/converter.dart' show ConvertJob, JobState;
+import '../services/settings.dart' show TrustedDevice;
 import '../services/update_inbox.dart';
 import 'app_nav.dart';
 import 'device_badge.dart';
@@ -45,6 +46,7 @@ class Notices {
     s.sender.addListener(_onSender);
     s.library.addListener(_onLibrary);
     s.converter.onIdle = _onConverted;
+    s.net.onArrived = _onOutside;
     for (final j in s.sender.jobs) {
       if (j.over) _announced.add(j.id);
     }
@@ -63,9 +65,69 @@ class Notices {
     _doneTimer?.cancel();
     _doneNote?.remove();
     s.converter.onIdle = null;
+    s.net.onArrived = null;
+    _outTimer?.cancel();
+    _outNote?.remove();
     if (identical(current, this)) current = null;
     _convTimer?.cancel();
     _convNote?.remove();
+  }
+
+  // ------------------------------------------------------ from outside
+
+  OverlayEntry? _outNote;
+  Timer? _outTimer;
+
+  /// A paired device connected from outside (beta.207): said in the
+  /// corner — nothing to confirm; "stop this one" if it was not you.
+  void _onOutside(TrustedDevice d, String address) {
+    final overlay = AppNav.instance.navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+    _outTimer?.cancel();
+    _outNote?.remove();
+    void close() {
+      _outTimer?.cancel();
+      _outNote?.remove();
+      _outNote = null;
+    }
+
+    _outNote = OverlayEntry(
+      builder: (c) => Positioned(
+        right: 20,
+        bottom: 24,
+        width: 400,
+        child: Material(
+          color: LrColors.raised,
+          elevation: 8,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 6, 8),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.travel_explore_rounded, color: LrColors.verified, size: 22),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('nh.arrived', {'name': d.name}), style: const TextStyle(fontWeight: FontWeight.w700))),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: close, icon: const Icon(Icons.close_rounded, size: 18)),
+              ]),
+              Padding(padding: const EdgeInsets.only(left: 32), child: Text(address, style: const TextStyle(fontSize: 13, color: LrColors.muted))),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(
+                  onPressed: () {
+                    close();
+                    unawaited(s.net.stopFromOutside(d));
+                  },
+                  style: TextButton.styleFrom(foregroundColor: LrColors.danger),
+                  child: Text(tr('nh.not_me')),
+                ),
+                TextButton(onPressed: close, child: Text(tr('common.ok'))),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_outNote!);
+    _outTimer = Timer(const Duration(seconds: 30), close);
   }
 
   // ------------------------------------------------------- conversions done

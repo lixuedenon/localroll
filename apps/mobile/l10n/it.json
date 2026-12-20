@@ -740,5 +740,7 @@
   "out.data_all": "Tutto",
   "out.data_ask": "Chiedimi",
   "out.data_title": "Dati mobili",
-  "out.data_body": "Il telefono usa i dati mobili e raggiunge «{name}» via Internet. Inviare {what}? Consuma i tuoi dati."
+  "out.data_body": "Il telefono usa i dati mobili e raggiunge «{name}» via Internet. Inviare {what}? Consuma i tuoi dati.",
+  "out.auth_reason": "Raggiungere il PC da fuori",
+  "out.auth_needed": "Non verificato: impossibile collegarsi da fuori"
 }

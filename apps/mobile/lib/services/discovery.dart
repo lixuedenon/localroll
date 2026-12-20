@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import 'desktop_client.dart';
 import 'mobile_settings.dart';
 import 'outside.dart';
+import 'tls_identity.dart' show OutsideCert;
 
 /// Another phone nearby with LocalRoll open (it can receive).
 class NearbyPhone {
@@ -682,10 +683,17 @@ Future<DesktopClient> connectToDesktop(
   // (beta.206) — HTTPS with the PC's own certificate only.
   final oh = d.outHost, op = d.outPort, pin = d.fingerprint;
   if (oh != null && op != null && pin != null) {
-    final probe = DesktopClient(host: oh, port: op, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token);
+    final cert = await OutsideCert.load();
+    final probe = DesktopClient(host: oh, port: op, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert);
     try {
       final info = await probe.info(timeout: const Duration(seconds: 6));
       if (info.id == d.id) {
+        // There: the owner, once a day, before anything else (a lost phone
+        // opens nothing from outside). Asked only when the PC is reachable.
+        if (!await outsideOwnerCheck()) {
+          probe.close();
+          throw Exception(tr('out.auth_needed'));
+        }
         Outside.instance.mark(d.id, true);
         return probe;
       }

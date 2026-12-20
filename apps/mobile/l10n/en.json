@@ -740,5 +740,7 @@
   "out.data_all": "Everything",
   "out.data_ask": "Ask me",
   "out.data_title": "On mobile data",
-  "out.data_body": "The phone is on mobile data, reaching “{name}” through the internet. Send {what}? It uses your data."
+  "out.data_body": "The phone is on mobile data, reaching “{name}” through the internet. Send {what}? It uses your data.",
+  "out.auth_reason": "Reach your PC from outside",
+  "out.auth_needed": "Not verified: cannot connect from outside"
 }

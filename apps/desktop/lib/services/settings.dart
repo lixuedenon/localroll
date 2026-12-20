@@ -23,7 +23,30 @@ class TrustedDevice {
     this.secure = false,
     this.familyMember = true,
     this.access,
+    this.outsideCert,
+    this.outsideOn = true,
   }) : _hash = hashed ?? (token.isEmpty ? '' : tokenHash(token));
+
+  /// Its certificate for connecting from outside (PEM; it sends it at home,
+  /// beta.207): a connection from outside must show it, or it is cut off
+  /// before anything is read.
+  String? outsideCert;
+
+  /// Allowed from outside (Settings; default yes once it has a certificate).
+  bool outsideOn;
+
+  /// SHA-256 of [outsideCert] (lower-case hex), or null.
+  String? get outsideFingerprint {
+    final pem = outsideCert;
+    if (pem == null) return null;
+    try {
+      final m = RegExp(r'-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----').firstMatch(pem);
+      if (m == null) return null;
+      return certFingerprint(base64.decode(m.group(1)!.replaceAll(RegExp(r'\s'), '')));
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Only the SHA-256 of its token is kept: enough to check it, useless
   /// to anyone who copies the settings file.
@@ -74,6 +97,8 @@ class TrustedDevice {
         if (secure) 'secure': true,
         if (!familyMember) 'guest': true,
         if (access != null) 'access': access!.name,
+        if (outsideCert != null) 'outsideCert': outsideCert,
+        if (!outsideOn) 'outsideOff': true,
       };
 
   factory TrustedDevice.fromJson(Map<String, dynamic> j) => TrustedDevice(
@@ -90,6 +115,8 @@ class TrustedDevice {
         // Paired before guests existed: family.
         familyMember: j['guest'] != true,
         access: LibraryAccess.parse(j['access']),
+        outsideCert: j['outsideCert'] as String?,
+        outsideOn: j['outsideOff'] != true,
       );
 }
 

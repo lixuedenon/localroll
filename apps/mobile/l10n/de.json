@@ -740,5 +740,7 @@
   "out.data_all": "Alles",
   "out.data_ask": "Erst fragen",
   "out.data_title": "Mobile Daten",
-  "out.data_body": "Das Handy nutzt mobile Daten und erreicht „{name}“ über das Internet. {what} senden? Das verbraucht Datenvolumen."
+  "out.data_body": "Das Handy nutzt mobile Daten und erreicht „{name}“ über das Internet. {what} senden? Das verbraucht Datenvolumen.",
+  "out.auth_reason": "Ihren PC von unterwegs erreichen",
+  "out.auth_needed": "Nicht bestätigt: keine Verbindung von außen"
 }

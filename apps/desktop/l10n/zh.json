@@ -2808,5 +2808,10 @@
   "nh.out_test": "试一下：手机关掉 Wi-Fi 用流量打开 Keepnear，电脑名字旁显示「在外面」就通了",
   "nh.out_recent": "最近从外面连接",
   "nh.steps_title": "在路由器里打开端口",
-  "nh.steps_body": "只要做一次。\n\nAT&T 网关：\n1 浏览器打开 192.168.1.254（按下面的按钮）\n2 Firewall → NAT/Gaming；要密码时输入网关机身标签上的 Device Access Code\n3 Custom Services → Add：名字 Keepnear，Global Port Range 和 Base Host Port 都填 {port}，Protocol 选 TCP\n4 Needed by Device 选这台电脑「{pc}」（地址 {lan}）→ Add\n\n其他路由器：打开 192.168.1.1 或 192.168.0.1，找「端口转发 / Port Forwarding / 虚拟服务器」，把外部端口 {port}（TCP）转到 {lan} 的 {port}。\n\n第一次打开时 Windows 可能会问是否允许 keepnear-net 通过防火墙，选「允许」。"
+  "nh.steps_body": "只要做一次。\n\nAT&T 网关：\n1 浏览器打开 192.168.1.254（按下面的按钮）\n2 Firewall → NAT/Gaming；要密码时输入网关机身标签上的 Device Access Code\n3 Custom Services → Add：名字 Keepnear，Global Port Range 和 Base Host Port 都填 {port}，Protocol 选 TCP\n4 Needed by Device 选这台电脑「{pc}」（地址 {lan}）→ Add\n\n其他路由器：打开 192.168.1.1 或 192.168.0.1，找「端口转发 / Port Forwarding / 虚拟服务器」，把外部端口 {port}（TCP）转到 {lan} 的 {port}。\n\n第一次打开时 Windows 可能会问是否允许 keepnear-net 通过防火墙，选「允许」。",
+  "nh.arrived": "「{name}」从外面连上了",
+  "nh.not_me": "不是我，拦住这台",
+  "nh.out_devices": "哪些设备可以在外面连",
+  "nh.out_needs_home": "回家连一次 Wi-Fi 后可用",
+  "nh.out_braked": "很多陌生连接失败，已收紧 30 分钟（你的设备不受影响）"
 }

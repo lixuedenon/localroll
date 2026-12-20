@@ -2808,5 +2808,10 @@
   "nh.out_test": "Проверка: выключите Wi-Fi на телефоне и откройте Keepnear через мобильный интернет; «вне дома» рядом с именем ПК — значит работает",
   "nh.out_recent": "Недавно извне",
   "nh.steps_title": "Открыть порт на роутере",
-  "nh.steps_body": "Только один раз.\n\nШлюз AT&T:\n1 Откройте 192.168.1.254 (кнопка ниже)\n2 Firewall → NAT/Gaming; при запросе введите Device Access Code с наклейки\n3 Custom Services → Add: имя Keepnear, Global Port Range и Base Host Port — {port}, Protocol TCP\n4 Needed by Device: этот ПК «{pc}» ({lan}) → Add\n\nДругие роутеры: откройте 192.168.1.1 или 192.168.0.1, найдите «Проброс портов», перенаправьте внешний порт {port} (TCP) на {lan} порт {port}.\n\nВ первый раз Windows может спросить, пропускать ли keepnear-net через брандмауэр: выберите «Разрешить»."
+  "nh.steps_body": "Только один раз.\n\nШлюз AT&T:\n1 Откройте 192.168.1.254 (кнопка ниже)\n2 Firewall → NAT/Gaming; при запросе введите Device Access Code с наклейки\n3 Custom Services → Add: имя Keepnear, Global Port Range и Base Host Port — {port}, Protocol TCP\n4 Needed by Device: этот ПК «{pc}» ({lan}) → Add\n\nДругие роутеры: откройте 192.168.1.1 или 192.168.0.1, найдите «Проброс портов», перенаправьте внешний порт {port} (TCP) на {lan} порт {port}.\n\nВ первый раз Windows может спросить, пропускать ли keepnear-net через брандмауэр: выберите «Разрешить».",
+  "nh.arrived": "«{name}» подключился извне",
+  "nh.not_me": "Это не я — остановить",
+  "nh.out_devices": "Устройства, которым можно извне",
+  "nh.out_needs_home": "Доступно после одного подключения к этой сети Wi-Fi",
+  "nh.out_braked": "Много чужих неудачных попыток: ограничено на 30 минут (ваши устройства не затронуты)"
 }

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:localroll_core/localroll_core.dart' show certFingerprint;
+
 /// One TCP port, two protocols: HTTPS and plain HTTP.
 ///
 /// The first byte of a TLS connection is always 0x16 (handshake); an HTTP
@@ -86,26 +88,41 @@ class PortMux {
 
 /// Connections from outside, handed over by the network helper on this
 /// PC only (127.0.0.1): each starts with one line "KN <address>\n" (who
-/// it really is, for limits and the log), then TLS — nothing else is taken.
+/// it really is, for limits and the log), then TLS in which the device
+/// must show its own registered certificate (beta.207) — no certificate, or
+/// one not registered: cut off before a single request is read.
 class OutsideMux {
-  OutsideMux._(this._server, this._context) {
+  OutsideMux._(this._server, this._context, this._deviceOf, this._failed) {
     secure = SocketSource._(_server);
     _server.listen(_accept, onError: (Object _) {}, onDone: secure._close);
   }
 
-  static Future<OutsideMux> bind(SecurityContext context) async =>
-      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context);
+  /// [context]: asked for each connection (registered certificates change).
+  /// [deviceOf]: the device id a certificate fingerprint belongs to (and
+  /// may come from outside), else null. [failed]: an address that did not
+  /// get through (for bans and the brake).
+  static Future<OutsideMux> bind(
+    SecurityContext Function() context,
+    String? Function(String fingerprint) deviceOf,
+    void Function(String address) failed,
+  ) async =>
+      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context, deviceOf, failed);
 
   final ServerSocket _server;
-  final SecurityContext _context;
+  final SecurityContext Function() _context;
+  final String? Function(String fingerprint) _deviceOf;
+  final void Function(String address) _failed;
   late final SocketSource secure;
 
-  /// The real address of a connection, by the helper's side port.
+  /// By the helper's side port: the real address, the device the
+  /// certificate proved.
   final Map<int, String> _who = {};
+  final Map<int, String> _device = {};
 
   int get port => _server.port;
 
   String? addressOf(int remotePort) => _who[remotePort];
+  String? deviceOf(int remotePort) => _device[remotePort];
 
   Future<void> close() async {
     await _server.close();
@@ -129,6 +146,31 @@ class OutsideMux {
       s.destroy();
     }
 
+    void secureIt(String who, Uint8List first) {
+      final port = s.remotePort;
+      SecureSocket.secureServer(s, _context(), bufferedData: first, requestClientCertificate: true, requireClientCertificate: true)
+          .timeout(const Duration(seconds: 15))
+          .then((t) {
+        final cert = t.peerCertificate;
+        final id = cert == null ? null : _deviceOf(certFingerprint(cert.der));
+        if (id == null) {
+          _failed(who);
+          t.destroy();
+          return;
+        }
+        _who[port] = who;
+        _device[port] = id;
+        unawaited(t.done.whenComplete(() {
+          _who.remove(port);
+          _device.remove(port);
+        }).catchError((Object _) => null));
+        secure._add(t);
+      }, onError: (Object _) {
+        _failed(who);
+        s.destroy();
+      });
+    }
+
     sub = s.listen(
       (data) {
         if (decided) return;
@@ -145,20 +187,17 @@ class OutsideMux {
         decided = true;
         timer.cancel();
         sub.pause();
-        final port = s.remotePort;
-        _who[port] = who;
-        unawaited(s.done.whenComplete(() => _who.remove(port)).catchError((Object _) => null));
         if (rest.isEmpty) {
-          // The TLS hello comes in the next piece: resume to get it.
+          // The TLS hello comes in the next piece.
           sub
             ..onData((d) {
               sub.pause();
-              SecureSocket.secureServer(s, _context, bufferedData: d).then(secure._add, onError: (Object _) => s.destroy());
+              secureIt(who, d);
             })
             ..resume();
           return;
         }
-        SecureSocket.secureServer(s, _context, bufferedData: rest).then(secure._add, onError: (Object _) => s.destroy());
+        secureIt(who, rest);
       },
       onError: (Object _) => drop(),
       onDone: drop,

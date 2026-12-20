@@ -2808,5 +2808,10 @@
   "nh.out_test": "Thử: tắt Wi-Fi điện thoại, mở Keepnear bằng dữ liệu di động; thấy «bên ngoài» cạnh tên PC là được",
   "nh.out_recent": "Kết nối từ ngoài gần đây",
   "nh.steps_title": "Mở cổng trên bộ định tuyến",
-  "nh.steps_body": "Chỉ một lần.\n\nGateway AT&T:\n1 Mở 192.168.1.254 trong trình duyệt (nút bên dưới)\n2 Firewall → NAT/Gaming; nếu hỏi, nhập Device Access Code trên nhãn máy\n3 Custom Services → Add: tên Keepnear, Global Port Range và Base Host Port đều {port}, Protocol TCP\n4 Needed by Device: PC này «{pc}» ({lan}) → Add\n\nBộ định tuyến khác: mở 192.168.1.1 hoặc 192.168.0.1, tìm «Chuyển tiếp cổng», chuyển cổng ngoài {port} (TCP) tới {lan} cổng {port}.\n\nLần đầu Windows có thể hỏi có cho keepnear-net qua tường lửa không: chọn Cho phép."
+  "nh.steps_body": "Chỉ một lần.\n\nGateway AT&T:\n1 Mở 192.168.1.254 trong trình duyệt (nút bên dưới)\n2 Firewall → NAT/Gaming; nếu hỏi, nhập Device Access Code trên nhãn máy\n3 Custom Services → Add: tên Keepnear, Global Port Range và Base Host Port đều {port}, Protocol TCP\n4 Needed by Device: PC này «{pc}» ({lan}) → Add\n\nBộ định tuyến khác: mở 192.168.1.1 hoặc 192.168.0.1, tìm «Chuyển tiếp cổng», chuyển cổng ngoài {port} (TCP) tới {lan} cổng {port}.\n\nLần đầu Windows có thể hỏi có cho keepnear-net qua tường lửa không: chọn Cho phép.",
+  "nh.arrived": "“{name}” đã kết nối từ bên ngoài",
+  "nh.not_me": "Không phải tôi — chặn máy này",
+  "nh.out_devices": "Thiết bị được phép từ ngoài",
+  "nh.out_needs_home": "Dùng được sau khi vào Wi-Fi này một lần",
+  "nh.out_braked": "Nhiều kết nối lạ thất bại: siết chặt 30 phút (thiết bị của bạn không ảnh hưởng)"
 }

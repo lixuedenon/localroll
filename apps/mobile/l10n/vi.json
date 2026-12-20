@@ -740,5 +740,7 @@
   "out.data_all": "Tất cả",
   "out.data_ask": "Hỏi tôi",
   "out.data_title": "Dữ liệu di động",
-  "out.data_body": "Điện thoại đang dùng dữ liệu di động, kết nối “{name}” qua internet. Gửi {what}? Sẽ tốn dữ liệu của bạn."
+  "out.data_body": "Điện thoại đang dùng dữ liệu di động, kết nối “{name}” qua internet. Gửi {what}? Sẽ tốn dữ liệu của bạn.",
+  "out.auth_reason": "Kết nối PC từ bên ngoài",
+  "out.auth_needed": "Chưa xác minh: không thể kết nối từ ngoài"
 }

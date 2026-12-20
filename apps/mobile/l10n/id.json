@@ -740,5 +740,7 @@
   "out.data_all": "Semua",
   "out.data_ask": "Tanya dulu",
   "out.data_title": "Data seluler",
-  "out.data_body": "Ponsel memakai data seluler, terhubung ke “{name}” lewat internet. Kirim {what}? Ini memakai kuota Anda."
+  "out.data_body": "Ponsel memakai data seluler, terhubung ke “{name}” lewat internet. Kirim {what}? Ini memakai kuota Anda.",
+  "out.auth_reason": "Menjangkau PC dari luar",
+  "out.auth_needed": "Belum terverifikasi: tidak bisa terhubung dari luar"
 }

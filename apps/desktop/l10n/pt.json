@@ -2808,5 +2808,10 @@
   "nh.out_test": "Teste: desligue o Wi-Fi do celular e abra o Keepnear com dados; “fora” ao lado do nome do PC = funciona",
   "nh.out_recent": "Recentes de fora",
   "nh.steps_title": "Abrir uma porta no roteador",
-  "nh.steps_body": "Só uma vez.\n\nGateway AT&T:\n1 Abra 192.168.1.254 (botão abaixo)\n2 Firewall → NAT/Gaming; se pedir, digite o Device Access Code da etiqueta\n3 Custom Services → Add: nome Keepnear, Global Port Range e Base Host Port ambos {port}, Protocol TCP\n4 Needed by Device: este PC “{pc}” ({lan}) → Add\n\nOutros roteadores: abra 192.168.1.1 ou 192.168.0.1, procure “Redirecionamento de portas”, encaminhe a porta externa {port} (TCP) para {lan} porta {port}.\n\nNa primeira vez o Windows pode perguntar se o keepnear-net pode passar pelo firewall: escolha Permitir."
+  "nh.steps_body": "Só uma vez.\n\nGateway AT&T:\n1 Abra 192.168.1.254 (botão abaixo)\n2 Firewall → NAT/Gaming; se pedir, digite o Device Access Code da etiqueta\n3 Custom Services → Add: nome Keepnear, Global Port Range e Base Host Port ambos {port}, Protocol TCP\n4 Needed by Device: este PC “{pc}” ({lan}) → Add\n\nOutros roteadores: abra 192.168.1.1 ou 192.168.0.1, procure “Redirecionamento de portas”, encaminhe a porta externa {port} (TCP) para {lan} porta {port}.\n\nNa primeira vez o Windows pode perguntar se o keepnear-net pode passar pelo firewall: escolha Permitir.",
+  "nh.arrived": "“{name}” conectou-se de fora",
+  "nh.not_me": "Não fui eu — bloquear este",
+  "nh.out_devices": "Dispositivos permitidos de fora",
+  "nh.out_needs_home": "Disponível depois de entrar uma vez neste Wi-Fi",
+  "nh.out_braked": "Muitos desconhecidos falharam: reforçado por 30 minutos (seus dispositivos não são afetados)"
 }

@@ -740,5 +740,7 @@
   "out.data_all": "모두",
   "out.data_ask": "먼저 묻기",
   "out.data_title": "모바일 데이터 사용 중",
-  "out.data_body": "모바일 데이터로 인터넷을 거쳐 「{name}」에 연결 중입니다. {what}을(를) 보낼까요? 데이터가 사용됩니다."
+  "out.data_body": "모바일 데이터로 인터넷을 거쳐 「{name}」에 연결 중입니다. {what}을(를) 보낼까요? 데이터가 사용됩니다.",
+  "out.auth_reason": "밖에서 PC에 연결",
+  "out.auth_needed": "확인되지 않아 밖에서 연결할 수 없습니다"
 }

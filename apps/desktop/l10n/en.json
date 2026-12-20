@@ -2808,5 +2808,10 @@
   "nh.out_test": "Try it: turn off Wi-Fi on the phone, open Keepnear on mobile data; “away” next to the PC name means it works",
   "nh.out_recent": "Recently from outside",
   "nh.steps_title": "Open a port on the router",
-  "nh.steps_body": "Only once.\n\nAT&T gateway:\n1 Open 192.168.1.254 in the browser (button below)\n2 Firewall → NAT/Gaming; if asked, enter the Device Access Code from the gateway’s label\n3 Custom Services → Add: name Keepnear, Global Port Range and Base Host Port both {port}, Protocol TCP\n4 Needed by Device: this PC “{pc}” ({lan}) → Add\n\nOther routers: open 192.168.1.1 or 192.168.0.1, find “Port Forwarding / Virtual Server”, forward outside port {port} (TCP) to {lan} port {port}.\n\nThe first time, Windows may ask whether keepnear-net may pass the firewall: choose Allow."
+  "nh.steps_body": "Only once.\n\nAT&T gateway:\n1 Open 192.168.1.254 in the browser (button below)\n2 Firewall → NAT/Gaming; if asked, enter the Device Access Code from the gateway’s label\n3 Custom Services → Add: name Keepnear, Global Port Range and Base Host Port both {port}, Protocol TCP\n4 Needed by Device: this PC “{pc}” ({lan}) → Add\n\nOther routers: open 192.168.1.1 or 192.168.0.1, find “Port Forwarding / Virtual Server”, forward outside port {port} (TCP) to {lan} port {port}.\n\nThe first time, Windows may ask whether keepnear-net may pass the firewall: choose Allow.",
+  "nh.arrived": "“{name}” connected from outside",
+  "nh.not_me": "Not me — stop this one",
+  "nh.out_devices": "Devices allowed from outside",
+  "nh.out_needs_home": "Usable after it joins this Wi-Fi once",
+  "nh.out_braked": "Many strangers failed: tightened for 30 minutes (your devices are not affected)"
 }

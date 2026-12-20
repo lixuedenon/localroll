@@ -2808,5 +2808,10 @@
   "nh.out_test": "Deneyin: telefonda Wi-Fi’ı kapatıp Keepnear’ı mobil veriyle açın; PC adının yanında «dışarıda» görünüyorsa çalışıyor",
   "nh.out_recent": "Son dış bağlantılar",
   "nh.steps_title": "Yönlendiricide bağlantı noktası aç",
-  "nh.steps_body": "Yalnızca bir kez.\n\nAT&T ağ geçidi:\n1 Tarayıcıda 192.168.1.254’ü açın (aşağıdaki düğme)\n2 Firewall → NAT/Gaming; sorulursa etiketteki Device Access Code’u girin\n3 Custom Services → Add: ad Keepnear, Global Port Range ve Base Host Port {port}, Protocol TCP\n4 Needed by Device: bu PC «{pc}» ({lan}) → Add\n\nDiğer yönlendiriciler: 192.168.1.1 ya da 192.168.0.1’i açın, «Port Yönlendirme»de dış bağlantı noktası {port}’u (TCP) {lan} {port}’a yönlendirin.\n\nİlk seferde Windows keepnear-net’in güvenlik duvarından geçmesine izin verilsin mi diye sorabilir: İzin ver’i seçin."
+  "nh.steps_body": "Yalnızca bir kez.\n\nAT&T ağ geçidi:\n1 Tarayıcıda 192.168.1.254’ü açın (aşağıdaki düğme)\n2 Firewall → NAT/Gaming; sorulursa etiketteki Device Access Code’u girin\n3 Custom Services → Add: ad Keepnear, Global Port Range ve Base Host Port {port}, Protocol TCP\n4 Needed by Device: bu PC «{pc}» ({lan}) → Add\n\nDiğer yönlendiriciler: 192.168.1.1 ya da 192.168.0.1’i açın, «Port Yönlendirme»de dış bağlantı noktası {port}’u (TCP) {lan} {port}’a yönlendirin.\n\nİlk seferde Windows keepnear-net’in güvenlik duvarından geçmesine izin verilsin mi diye sorabilir: İzin ver’i seçin.",
+  "nh.arrived": "“{name}” dışarıdan bağlandı",
+  "nh.not_me": "Ben değilim — durdur",
+  "nh.out_devices": "Dışarıdan izinli cihazlar",
+  "nh.out_needs_home": "Bu Wi-Fi’a bir kez bağlandıktan sonra kullanılabilir",
+  "nh.out_braked": "Çok sayıda yabancı başarısız: 30 dakika sıkılaştırıldı (cihazlarınız etkilenmez)"
 }

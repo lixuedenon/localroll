@@ -44,10 +44,19 @@ String shortFingerprint(String fp) {
 /// accepted. Without it (first contact while pairing) any certificate is
 /// accepted and reported to [onCertificate], so the caller can show it in
 /// the pairing check and remember it.
-HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCertificate}) {
+///
+/// [clientCert] (certificate PEM, key PEM): shown to the server — a PC
+/// reached from outside lets in only devices with their registered one.
+HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCertificate, (String, String)? clientCert}) {
   // No public roots: every certificate goes through the check below, so a
   // certificate some public authority signed is not taken instead of the pin.
-  final c = HttpClient(context: SecurityContext(withTrustedRoots: false))
+  final ctx = SecurityContext(withTrustedRoots: false);
+  if (clientCert != null) {
+    ctx
+      ..useCertificateChainBytes(utf8.encode(clientCert.$1))
+      ..usePrivateKeyBytes(utf8.encode(clientCert.$2));
+  }
+  final c = HttpClient(context: ctx)
     ..connectionTimeout = const Duration(seconds: 4)
     ..idleTimeout = const Duration(seconds: 30);
   c.badCertificateCallback = (X509Certificate cert, String host, int port) {
