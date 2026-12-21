@@ -47,7 +47,12 @@ String shortFingerprint(String fp) {
 ///
 /// [clientCert] (certificate PEM, key PEM): shown to the server — a PC
 /// reached from outside lets in only devices with their registered one.
-HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCertificate, (String, String)? clientCert}) {
+///
+/// [via] (beta.210, from outside): "lan-ip:port" of a PC at home reached
+/// through another PC of that home — its network helper is told "KNTO
+/// [via]" first and passes the still-encrypted connection on; the
+/// certificate checked is still the one of the PC at [via].
+HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCertificate, (String, String)? clientCert, String? via}) {
   // No public roots: every certificate goes through the check below, so a
   // certificate some public authority signed is not taken instead of the pin.
   final ctx = SecurityContext(withTrustedRoots: false);
@@ -64,6 +69,39 @@ HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCerti
     onCertificate?.call(fp);
     return pin == null ? onCertificate != null : fp == pin.toLowerCase();
   };
+  if (via != null) {
+    bool check(X509Certificate cert) {
+      final fp = certFingerprint(cert.der);
+      onCertificate?.call(fp);
+      return pin != null && fp == pin.toLowerCase();
+    }
+
+    c.connectionFactory = (Uri uri, String? _, int? _) async {
+      Socket? raw;
+      var cancelled = false;
+      Future<Socket> open() async {
+        raw = await Socket.connect(uri.host, uri.port, timeout: const Duration(seconds: 4));
+        if (cancelled) {
+          raw!.destroy();
+          throw const SocketException('cancelled');
+        }
+        try {
+          raw!.add(ascii.encode('KNTO $via\n'));
+          await raw!.flush();
+          return await SecureSocket.secure(raw!, host: uri.host, context: ctx, onBadCertificate: check)
+              .timeout(const Duration(seconds: 8));
+        } catch (_) {
+          raw?.destroy();
+          rethrow;
+        }
+      }
+
+      return ConnectionTask.fromSocket(open(), () {
+        cancelled = true;
+        raw?.destroy();
+      });
+    };
+  }
   return c;
 }
 

@@ -749,5 +749,6 @@
   "out.fail_other": "從外面連不上「{name}」。",
   "out.can_reach": "在外面可連",
   "out.home_only": "只能在家連",
-  "out.cell_note": "你現在用的是流量，會從外面連到這臺電腦"
+  "out.cell_note": "你現在用的是流量，會從外面連到這臺電腦",
+  "out.via": "經「{pc}」轉交（「{pc}」要開著）"
 }

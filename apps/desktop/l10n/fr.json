@@ -2814,5 +2814,6 @@
   "nh.out_devices": "Appareils autorisés de l’extérieur",
   "nh.out_needs_home": "Utilisable après une connexion à ce Wi-Fi",
   "nh.out_braked": "Beaucoup d’inconnus en échec : renforcé 30 minutes (vos appareils ne sont pas touchés)",
-  "nh.steps_pc": "Dans la liste des appareils de la passerelle, ce PC s’appelle « {host} », adresse locale {lan}. Port à ouvrir : {port} (TCP)."
+  "nh.steps_pc": "Dans la liste des appareils de la passerelle, ce PC s’appelle « {host} », adresse locale {lan}. Port à ouvrir : {port} (TCP).",
+  "nh.one_port": "Un seul PC de la maison a besoin d’un port ouvert sur la passerelle. Si un autre PC en a déjà un, ignorez cette étape : le téléphone joint ce PC en passant par lui."
 }

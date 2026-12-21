@@ -2814,5 +2814,6 @@
   "nh.out_devices": "Perangkat yang boleh dari luar",
   "nh.out_needs_home": "Bisa dipakai setelah sekali masuk Wi-Fi ini",
   "nh.out_braked": "Banyak orang asing gagal: diperketat 30 menit (perangkat Anda tidak terpengaruh)",
-  "nh.steps_pc": "Di daftar perangkat gateway, PC ini bernama “{host}”, alamat rumah {lan}. Port yang dibuka: {port} (TCP)."
+  "nh.steps_pc": "Di daftar perangkat gateway, PC ini bernama “{host}”, alamat rumah {lan}. Port yang dibuka: {port} (TCP).",
+  "nh.one_port": "Cukup satu PC di rumah yang perlu port terbuka di gateway. Jika PC lain sudah punya, lewati ini — ponsel menjangkau PC ini melalui PC itu."
 }

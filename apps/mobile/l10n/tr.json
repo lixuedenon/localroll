@@ -749,5 +749,6 @@
   "out.fail_other": "“{name}” dışarıdan erişilemiyor.",
   "out.can_reach": "Dışarıdan erişilebilir",
   "out.home_only": "Yalnızca evde",
-  "out.cell_note": "Mobil veridesiniz — bu PC’ye dışarıdan bağlanılıyor"
+  "out.cell_note": "Mobil veridesiniz — bu PC’ye dışarıdan bağlanılıyor",
+  "out.via": "“{pc}” üzerinden (“{pc}” açık olmalı)"
 }

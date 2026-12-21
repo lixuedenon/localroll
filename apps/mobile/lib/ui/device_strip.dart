@@ -205,6 +205,12 @@ Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {requ
                   style: TextStyle(color: d.online ? onlineGlow : LrColors.muted),
                 ),
               ),
+              // Reached through another PC of the same home (beta.210).
+              if ((d.outside || (d.online && Outside.instance.away(d.id))) && d.pc?.outViaName != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Text(tr('out.via', {'pc': d.pc!.outViaName!}), style: const TextStyle(color: LrColors.muted, fontSize: 13)),
+                ),
               // On mobile data with a PC reachable from outside: say so.
               if (d.outside)
                 FutureBuilder<bool>(

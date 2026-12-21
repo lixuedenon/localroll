@@ -709,42 +709,60 @@ String _notFoundText(PairedDesktop d, bool cell, OutsideFail? fail) {
   };
 }
 
-/// One try from outside, through the PC's network helper (beta.206):
-/// HTTPS with the PC's own certificate only, this phone's certificate shown.
-/// Null client + the reason when it failed; (null, null) when there is no
-/// outside address for [d].
+/// Tries from outside, through the PC's network helper (beta.206): HTTPS
+/// with the PC's own certificate only, this phone's certificate shown. Its
+/// own router port, or through another PC of the same home (beta.210); the
+/// way that works is remembered. Null client + the reason when all failed;
+/// (null, null) when there is no outside address for [d].
 Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, PairedDesktop d, List<String> tried) async {
-  final oh = d.outHost, op = d.outPort, pin = d.fingerprint;
-  if (oh == null || op == null || pin == null) {
+  final pin = d.fingerprint;
+  final routes = outsideRoutes(settings.desktops, d);
+  if (routes.isEmpty || pin == null) {
     DiagLog.log('outside', 'no outside address for ${d.name}');
     return (null, null);
   }
   final cert = await OutsideCert.load();
-  final probe = DesktopClient(host: oh, port: op, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert);
-  try {
-    final info = await probe.info(timeout: const Duration(seconds: 6));
-    if (info.id == d.id) {
-      // There: the owner, once a day, before anything else (a lost phone
-      // opens nothing from outside). Asked only when the PC is reachable.
-      if (!await outsideOwnerCheck()) {
-        probe.close();
-        throw Exception(tr('out.auth_needed'));
+  OutsideFail? fail;
+  for (final r in routes) {
+    final probe = DesktopClient(host: r.host, port: r.port, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert, via: r.lan);
+    try {
+      final info = await probe.info(timeout: const Duration(seconds: 6));
+      if (info.id == d.id) {
+        // There: the owner, once a day, before anything else (a lost phone
+        // opens nothing from outside). Asked only when the PC is reachable.
+        if (!await outsideOwnerCheck()) {
+          probe.close();
+          throw Exception(tr('out.auth_needed'));
+        }
+        Outside.instance.mark(d.id, true);
+        await rememberRoute(settings, d, r);
+        DiagLog.log('outside', '${d.name} reached at ${r.label}');
+        return (probe, null);
       }
-      Outside.instance.mark(d.id, true);
-      DiagLog.log('outside', '${d.name} reached at $oh:$op');
-      return (probe, null);
+      tried.add('${r.label} other PC');
+      probe.close();
+      DiagLog.log('outside', '${d.name}: ${r.label} is another PC');
+      fail ??= OutsideFail.wrongPc;
+    } catch (e) {
+      probe.close();
+      if (e.toString().contains(tr('out.auth_needed'))) rethrow;
+      tried.add('outside ${r.label} ${_short(e)}');
+      DiagLog.log('outside', '${d.name} via ${r.label} failed: ${outsideReason(e)}');
+      final k = outsideKind(e);
+      // The PC itself said no: every way ends at the same PC.
+      if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) return (null, k);
+      if (fail == null || fail == OutsideFail.noAnswer) fail = k;
     }
-    tried.add('$oh:$op other PC');
-    probe.close();
-    DiagLog.log('outside', '${d.name}: $oh:$op is another PC');
-    return (null, OutsideFail.wrongPc);
-  } catch (e) {
-    probe.close();
-    if (e.toString().contains(tr('out.auth_needed'))) rethrow;
-    tried.add('outside $oh:$op ${_short(e)}');
-    DiagLog.log('outside', '${d.name} via $oh:$op failed: ${outsideReason(e)}');
-    return (null, outsideKind(e));
   }
+  return (null, fail);
+}
+
+/// Keeps the way [d] was reached from outside (tried first next time).
+Future<void> rememberRoute(MobileSettings settings, PairedDesktop d, OutsideRoute r) async {
+  if (d.outVia == r.viaId && d.outViaName == r.viaName) return;
+  d.outVia = r.viaId;
+  d.outViaName = r.viaName;
+  await settings.saveDesktop();
 }
 
 String _short(Object e) {

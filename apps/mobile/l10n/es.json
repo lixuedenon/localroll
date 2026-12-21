@@ -749,5 +749,6 @@
   "out.fail_other": "No se puede llegar a «{name}» desde fuera.",
   "out.can_reach": "Accesible desde fuera",
   "out.home_only": "Solo en casa",
-  "out.cell_note": "Estás con datos móviles: se conecta a este PC desde fuera"
+  "out.cell_note": "Estás con datos móviles: se conecta a este PC desde fuera",
+  "out.via": "A través de «{pc}» («{pc}» debe estar encendido)"
 }

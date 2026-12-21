@@ -6,6 +6,7 @@ import 'package:localroll_core/localroll_core.dart' show DiagLog;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
+import 'mobile_settings.dart' show PairedDesktop;
 
 /// Away from home (beta.206): PCs reached through the internet (their
 /// network helper) rather than on this Wi-Fi.
@@ -83,4 +84,52 @@ OutsideFail outsideKind(Object e) {
   if (s.contains('not_paired') || s.contains('401') || s.contains('403')) return OutsideFail.refusedSignIn;
   if (s.contains('other PC')) return OutsideFail.wrongPc;
   return OutsideFail.other;
+}
+
+/// One way to reach a PC from outside (beta.210): its own router port, or
+/// through another PC of the same home ([viaId]) whose network helper
+/// passes the still-encrypted connection on to [lan] ("ip:port" at home).
+class OutsideRoute {
+  const OutsideRoute(this.host, this.port, {this.lan, this.viaId, this.viaName});
+
+  final String host;
+  final int port;
+  final String? lan;
+  final String? viaId;
+  final String? viaName;
+
+  String get label => viaName == null ? '$host:$port' : '$host:$port through $viaName';
+}
+
+/// Ways to reach [pc] from outside, the one that worked last time first.
+/// Another PC qualifies when it is reached at the same public address
+/// (same home) and [pc]'s address at home is known.
+List<OutsideRoute> outsideRoutes(List<PairedDesktop> all, PairedDesktop pc) {
+  final oh = pc.outHost, op = pc.outPort;
+  if (oh == null || op == null || pc.fingerprint == null) return const [];
+  final direct = OutsideRoute(oh, op);
+  final lan = homeAddress(pc);
+  final via = <OutsideRoute>[
+    if (lan != null)
+      for (final e in all)
+        if (e.id != pc.id && e.outHost == oh && e.outPort != null && e.outPort != op)
+          OutsideRoute(oh, e.outPort!, lan: '$lan:$op', viaId: e.id, viaName: e.name),
+  ];
+  final last = via.where((r) => r.viaId == pc.outVia).firstOrNull;
+  if (last != null) return [last, direct, ...via.where((r) => r != last)];
+  return [direct, ...via];
+}
+
+/// [pc]'s address in its home network (the one that worked last there).
+String? homeAddress(PairedDesktop pc) {
+  bool lan(String h) {
+    final m = RegExp(r'^(\d+)\.(\d+)\.\d+\.\d+$').firstMatch(h);
+    if (m == null) return false;
+    final a = int.parse(m.group(1)!), b = int.parse(m.group(2)!);
+    return a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
+  }
+
+  final last = pc.lastHost;
+  if (last != null && lan(last)) return last;
+  return pc.hosts.where(lan).firstOrNull;
 }

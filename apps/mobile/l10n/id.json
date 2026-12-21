@@ -749,5 +749,6 @@
   "out.fail_other": "Tidak bisa menjangkau “{name}” dari luar.",
   "out.can_reach": "Bisa dari luar",
   "out.home_only": "Hanya di rumah",
-  "out.cell_note": "Anda memakai data seluler — menyambung ke PC ini dari luar"
+  "out.cell_note": "Anda memakai data seluler — menyambung ke PC ini dari luar",
+  "out.via": "Melalui “{pc}” (“{pc}” harus menyala)"
 }

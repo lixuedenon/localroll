@@ -749,5 +749,6 @@
   "out.fail_other": "밖에서 「{name}」에 연결할 수 없습니다.",
   "out.can_reach": "밖에서 연결 가능",
   "out.home_only": "집에서만",
-  "out.cell_note": "모바일 데이터 사용 중 — 밖에서 이 PC에 연결합니다"
+  "out.cell_note": "모바일 데이터 사용 중 — 밖에서 이 PC에 연결합니다",
+  "out.via": "「{pc}」을(를) 거쳐 연결(「{pc}」이(가) 켜져 있어야 함)"
 }

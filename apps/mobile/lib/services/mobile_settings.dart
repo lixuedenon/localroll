@@ -33,7 +33,14 @@ class PairedDesktop {
     this.libraryId,
     this.outHost,
     this.outPort,
+    this.outVia,
+    this.outViaName,
   });
+
+  /// Reached from outside through another PC of the same home last time
+  /// (its id and name; beta.210), or null — its own port.
+  String? outVia;
+  String? outViaName;
 
   /// Where this PC is reached from outside (told by it at home; beta.206),
   /// or null.
@@ -97,6 +104,8 @@ class PairedDesktop {
         if (libraryId != null) 'libraryId': libraryId,
         if (outHost != null) 'outHost': outHost,
         if (outPort != null) 'outPort': outPort,
+        if (outVia != null) 'outVia': outVia,
+        if (outViaName != null) 'outViaName': outViaName,
       };
 
   factory PairedDesktop.fromJson(Map<String, dynamic> j) => PairedDesktop(
@@ -114,6 +123,8 @@ class PairedDesktop {
         fingerprint: j['fingerprint'] as String?,
         outHost: j['outHost'] as String?,
         outPort: (j['outPort'] as num?)?.toInt(),
+        outVia: j['outVia'] as String?,
+        outViaName: j['outViaName'] as String?,
         family: j['family'] as bool?,
         libraryId: j['libraryId'] as String?,
       );

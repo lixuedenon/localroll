@@ -2814,5 +2814,6 @@
   "nh.out_devices": "Dispositivos permitidos de fora",
   "nh.out_needs_home": "Disponível depois de entrar uma vez neste Wi-Fi",
   "nh.out_braked": "Muitos desconhecidos falharam: reforçado por 30 minutos (seus dispositivos não são afetados)",
-  "nh.steps_pc": "Na lista de dispositivos do gateway este PC se chama “{host}”, endereço em casa {lan}. Porta a abrir: {port} (TCP)."
+  "nh.steps_pc": "Na lista de dispositivos do gateway este PC se chama “{host}”, endereço em casa {lan}. Porta a abrir: {port} (TCP).",
+  "nh.one_port": "Só um PC da casa precisa de uma porta aberta no gateway. Se outro PC já tem, pule esta etapa: o telefone chega a este PC por meio dele."
 }

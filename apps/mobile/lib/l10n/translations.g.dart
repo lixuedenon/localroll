@@ -750,6 +750,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Reachable from outside',
     'out.home_only': 'Home only',
     'out.cell_note': 'You’re on mobile data — connecting to this PC from outside',
+    'out.via': 'Through “{pc}” (“{pc}” must be on)',
   },
   'zh': {
     'common.cancel': '取消',
@@ -1498,6 +1499,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': '在外面可连',
     'out.home_only': '只能在家连',
     'out.cell_note': '你现在用的是流量，会从外面连到这台电脑',
+    'out.via': '经「{pc}」转交（「{pc}」要开着）',
   },
   'zh_Hant': {
     'common.cancel': '取消',
@@ -2246,6 +2248,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': '在外面可連',
     'out.home_only': '只能在家連',
     'out.cell_note': '你現在用的是流量，會從外面連到這臺電腦',
+    'out.via': '經「{pc}」轉交（「{pc}」要開著）',
   },
   'ja': {
     'common.cancel': 'キャンセル',
@@ -2994,6 +2997,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': '外から接続可',
     'out.home_only': '家でのみ',
     'out.cell_note': 'モバイル通信中：外からこの PC につなぎます',
+    'out.via': '「{pc}」経由（「{pc}」の電源が必要）',
   },
   'ko': {
     'common.cancel': '취소',
@@ -3742,6 +3746,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': '밖에서 연결 가능',
     'out.home_only': '집에서만',
     'out.cell_note': '모바일 데이터 사용 중 — 밖에서 이 PC에 연결합니다',
+    'out.via': '「{pc}」을(를) 거쳐 연결(「{pc}」이(가) 켜져 있어야 함)',
   },
   'es': {
     'common.cancel': 'Cancelar',
@@ -4490,6 +4495,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Accesible desde fuera',
     'out.home_only': 'Solo en casa',
     'out.cell_note': 'Estás con datos móviles: se conecta a este PC desde fuera',
+    'out.via': 'A través de «{pc}» («{pc}» debe estar encendido)',
   },
   'fr': {
     'common.cancel': 'Annuler',
@@ -5238,6 +5244,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Joignable de l’extérieur',
     'out.home_only': 'Maison uniquement',
     'out.cell_note': 'Données mobiles : connexion à ce PC depuis l’extérieur',
+    'out.via': 'Via « {pc} » (« {pc} » doit être allumé)',
   },
   'de': {
     'common.cancel': 'Abbrechen',
@@ -5986,6 +5993,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Von außen erreichbar',
     'out.home_only': 'Nur zu Hause',
     'out.cell_note': 'Mobile Daten – Verbindung zu diesem PC von außen',
+    'out.via': 'Über „{pc}“ („{pc}“ muss an sein)',
   },
   'pt': {
     'common.cancel': 'Cancelar',
@@ -6734,6 +6742,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Acessível de fora',
     'out.home_only': 'Só em casa',
     'out.cell_note': 'Você está nos dados móveis — conectando a este PC de fora',
+    'out.via': 'Por meio de “{pc}” (“{pc}” precisa estar ligado)',
   },
   'ru': {
     'common.cancel': 'Отмена',
@@ -7482,6 +7491,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Доступен снаружи',
     'out.home_only': 'Только дома',
     'out.cell_note': 'Мобильный интернет — подключение к ПК снаружи',
+    'out.via': 'Через «{pc}» («{pc}» должен быть включён)',
   },
   'it': {
     'common.cancel': 'Annulla',
@@ -8230,6 +8240,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Raggiungibile da fuori',
     'out.home_only': 'Solo a casa',
     'out.cell_note': 'Sei su dati mobili: collegamento a questo PC da fuori',
+    'out.via': 'Tramite «{pc}» («{pc}» deve essere acceso)',
   },
   'ar': {
     'common.cancel': 'إلغاء',
@@ -8978,6 +8989,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'متاح من الخارج',
     'out.home_only': 'في المنزل فقط',
     'out.cell_note': 'أنت على بيانات الجوال — الاتصال بهذا الحاسوب من الخارج',
+    'out.via': 'عبر «{pc}» (يجب أن يكون «{pc}» قيد التشغيل)',
   },
   'hi': {
     'common.cancel': 'रद्द करें',
@@ -9726,6 +9738,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'बाहर से जुड़ सकता है',
     'out.home_only': 'सिर्फ़ घर पर',
     'out.cell_note': 'आप मोबाइल डेटा पर हैं — बाहर से इस PC से जुड़ रहे हैं',
+    'out.via': '“{pc}” के ज़रिए (“{pc}” चालू होना चाहिए)',
   },
   'id': {
     'common.cancel': 'Batal',
@@ -10474,6 +10487,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Bisa dari luar',
     'out.home_only': 'Hanya di rumah',
     'out.cell_note': 'Anda memakai data seluler — menyambung ke PC ini dari luar',
+    'out.via': 'Melalui “{pc}” (“{pc}” harus menyala)',
   },
   'vi': {
     'common.cancel': 'Hủy',
@@ -11222,6 +11236,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Kết nối được từ ngoài',
     'out.home_only': 'Chỉ ở nhà',
     'out.cell_note': 'Đang dùng dữ liệu di động — kết nối máy này từ bên ngoài',
+    'out.via': 'Qua “{pc}” (“{pc}” phải đang bật)',
   },
   'th': {
     'common.cancel': 'ยกเลิก',
@@ -11970,6 +11985,7 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'เชื่อมจากภายนอกได้',
     'out.home_only': 'เฉพาะที่บ้าน',
     'out.cell_note': 'กำลังใช้เน็ตมือถือ — เชื่อมพีซีนี้จากภายนอก',
+    'out.via': 'ผ่าน “{pc}” (ต้องเปิด “{pc}” ไว้)',
   },
   'tr': {
     'common.cancel': 'İptal',
@@ -12718,5 +12734,6 @@ const Map<String, Map<String, String>> translations = {
     'out.can_reach': 'Dışarıdan erişilebilir',
     'out.home_only': 'Yalnızca evde',
     'out.cell_note': 'Mobil veridesiniz — bu PC’ye dışarıdan bağlanılıyor',
+    'out.via': '“{pc}” üzerinden (“{pc}” açık olmalı)',
   },
 };

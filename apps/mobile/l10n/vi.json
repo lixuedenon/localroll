@@ -749,5 +749,6 @@
   "out.fail_other": "Không kết nối được “{name}” từ bên ngoài.",
   "out.can_reach": "Kết nối được từ ngoài",
   "out.home_only": "Chỉ ở nhà",
-  "out.cell_note": "Đang dùng dữ liệu di động — kết nối máy này từ bên ngoài"
+  "out.cell_note": "Đang dùng dữ liệu di động — kết nối máy này từ bên ngoài",
+  "out.via": "Qua “{pc}” (“{pc}” phải đang bật)"
 }

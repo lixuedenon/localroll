@@ -749,5 +749,6 @@
   "out.fail_other": "Impossible de joindre « {name} » de l’extérieur.",
   "out.can_reach": "Joignable de l’extérieur",
   "out.home_only": "Maison uniquement",
-  "out.cell_note": "Données mobiles : connexion à ce PC depuis l’extérieur"
+  "out.cell_note": "Données mobiles : connexion à ce PC depuis l’extérieur",
+  "out.via": "Via « {pc} » (« {pc} » doit être allumé)"
 }

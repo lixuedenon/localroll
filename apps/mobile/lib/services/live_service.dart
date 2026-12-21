@@ -133,8 +133,13 @@ class LiveService extends ChangeNotifier {
         ..onError = ((t, e) {
           if (_viaOutside[id] != true) return;
           final k = outsideKind(e);
-          if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) _refusedAt[id] = DateTime.now();
-          _note(id, 'outside ${settings.byId(id)?.name ?? id} via ${t.host}:${t.port} failed: ${outsideReason(e)}');
+          if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) {
+            _refusedAt[id] = DateTime.now();
+          } else {
+            _route[id] = (_route[id] ?? 0) + 1; // next time the next way (beta.210)
+          }
+          final r = _usedRoute[id];
+          _note(id, 'outside ${settings.byId(id)?.name ?? id} via ${r?.label ?? '${t.host}:${t.port}'} failed: ${outsideReason(e)}');
         })
         ..session = _session
         ..extraQuery = (() => receiveInfo?.call(id) ?? const <String, String>{})
@@ -147,9 +152,9 @@ class LiveService extends ChangeNotifier {
           // on mobile data always from outside (beta.208 — a PC the Wi-Fi
           // search saw earlier is no reason to skip it).
           final tries = _tries[id] = (_tries[id] ?? 0) + 1;
-          final oh = pc.outHost, op = pc.outPort;
+          final routes = outsideRoutes(settings.desktops, pc);
           final cell = await Outside.onCellular();
-          final canOut = oh != null && op != null && pc.fingerprint != null;
+          final canOut = routes.isNotEmpty;
           if (cell && !canOut) _note(id, 'no outside address for ${pc.name} (connect once at home with the PC\'s "reach from outside" on)');
           // Refused by the PC a moment ago: wait 5 minutes (beta.209) —
           // trying every few seconds would get this phone's address stopped.
@@ -158,7 +163,13 @@ class LiveService extends ChangeNotifier {
           final out = canOut && !rest && (cell || host == null || tries.isEven);
           if (cell && rest) return null;
           _viaOutside[id] = out;
-          if (out) return LiveTarget(host: oh, port: op, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load());
+          if (out) {
+            // Its own router port, or through another PC of the same home
+            // (beta.210): after a failure the next way.
+            final r = routes[(_route[id] ?? 0) % routes.length];
+            _usedRoute[id] = r;
+            return LiveTarget(host: r.host, port: r.port, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load(), via: r.lan);
+          }
           if (host == null) return null;
           return LiveTarget(
             host: host,
@@ -181,6 +192,10 @@ class LiveService extends ChangeNotifier {
   }
 
   final Map<String, int> _tries = {};
+
+  /// Which way from outside to try next / was tried last (beta.210).
+  final Map<String, int> _route = {};
+  final Map<String, OutsideRoute> _usedRoute = {};
   final Map<String, DateTime> _refusedAt = {};
 
   /// Log lines about outside, each said again only when it changes or after
@@ -224,6 +239,12 @@ class LiveService extends ChangeNotifier {
     if (up) {
       final out = _viaOutside[pcId] ?? false;
       Outside.instance.mark(pcId, out);
+      final pc = settings.byId(pcId), r = _usedRoute[pcId];
+      if (out && pc != null && r != null) {
+        _route[pcId] = 0; // the remembered way comes first from now on
+        unawaited(rememberRoute(settings, pc, r));
+        DiagLog.log('outside', '${pc.name} linked at ${r.label}');
+      }
       _tries[pcId] = 0;
       if (!out) unawaited(_learnOutside(pcId));
     }

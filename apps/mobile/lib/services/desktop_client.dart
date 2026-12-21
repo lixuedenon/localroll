@@ -32,9 +32,10 @@ class DesktopClient {
     this.secure = false,
     this.pin,
     this.clientCert,
+    this.via,
   }) {
     _http = secure
-        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert)
+        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert, via: via)
         : (HttpClient()
           ..connectionTimeout = const Duration(seconds: 4)
           ..idleTimeout = const Duration(seconds: 30));
@@ -49,6 +50,9 @@ class DesktopClient {
 
   /// Shown to the PC (reaching it from outside).
   final (String, String)? clientCert;
+
+  /// Through another PC of the same home: "lan-ip:port" (beta.210).
+  final String? via;
 
   /// Reached through the internet (not this Wi-Fi).
   bool get outside => clientCert != null;

@@ -749,5 +749,6 @@
   "out.fail_other": "„{name}“ von außen nicht erreichbar.",
   "out.can_reach": "Von außen erreichbar",
   "out.home_only": "Nur zu Hause",
-  "out.cell_note": "Mobile Daten – Verbindung zu diesem PC von außen"
+  "out.cell_note": "Mobile Daten – Verbindung zu diesem PC von außen",
+  "out.via": "Über „{pc}“ („{pc}“ muss an sein)"
 }

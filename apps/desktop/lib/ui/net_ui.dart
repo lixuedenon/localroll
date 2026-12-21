@@ -524,7 +524,7 @@ class _OutsideCardState extends State<OutsideCard> {
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(color: Theme.of(c).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(8)),
                 child: SelectableText(
-                  tr('nh.steps_pc', {'host': Platform.localHostname, 'lan': lan ?? '?', 'port': port}),
+                  '${tr('nh.one_port')}\n\n${tr('nh.steps_pc', {'host': Platform.localHostname, 'lan': lan ?? '?', 'port': port})}',
                   style: TextStyle(height: 1.5, fontWeight: FontWeight.w600, color: Theme.of(c).colorScheme.onPrimaryContainer),
                 ),
               ),

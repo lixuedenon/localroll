@@ -2814,5 +2814,6 @@
   "nh.out_devices": "Thiết bị được phép từ ngoài",
   "nh.out_needs_home": "Dùng được sau khi vào Wi-Fi này một lần",
   "nh.out_braked": "Nhiều kết nối lạ thất bại: siết chặt 30 phút (thiết bị của bạn không ảnh hưởng)",
-  "nh.steps_pc": "Trong danh sách thiết bị của gateway, máy này tên là “{host}”, địa chỉ trong nhà {lan}. Cổng cần mở: {port} (TCP)."
+  "nh.steps_pc": "Trong danh sách thiết bị của gateway, máy này tên là “{host}”, địa chỉ trong nhà {lan}. Cổng cần mở: {port} (TCP).",
+  "nh.one_port": "Trong nhà chỉ cần một máy tính mở cổng trên gateway. Nếu máy khác đã mở, bỏ qua bước này — điện thoại sẽ đến máy này qua máy đó."
 }

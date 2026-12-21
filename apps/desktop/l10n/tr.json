@@ -2814,5 +2814,6 @@
   "nh.out_devices": "Dışarıdan izinli cihazlar",
   "nh.out_needs_home": "Bu Wi-Fi’a bir kez bağlandıktan sonra kullanılabilir",
   "nh.out_braked": "Çok sayıda yabancı başarısız: 30 dakika sıkılaştırıldı (cihazlarınız etkilenmez)",
-  "nh.steps_pc": "Ağ geçidinin cihaz listesinde bu bilgisayarın adı “{host}”, ev adresi {lan}. Açılacak port: {port} (TCP)."
+  "nh.steps_pc": "Ağ geçidinin cihaz listesinde bu bilgisayarın adı “{host}”, ev adresi {lan}. Açılacak port: {port} (TCP).",
+  "nh.one_port": "Evde ağ geçidinde yalnızca bir bilgisayar için port açmak yeterli. Başka bir bilgisayarda zaten açıksa bunu atlayın — telefon bu bilgisayara onun üzerinden ulaşır."
 }

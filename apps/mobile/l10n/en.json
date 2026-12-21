@@ -749,5 +749,6 @@
   "out.fail_other": "Can’t reach “{name}” from outside.",
   "out.can_reach": "Reachable from outside",
   "out.home_only": "Home only",
-  "out.cell_note": "You’re on mobile data — connecting to this PC from outside"
+  "out.cell_note": "You’re on mobile data — connecting to this PC from outside",
+  "out.via": "Through “{pc}” (“{pc}” must be on)"
 }

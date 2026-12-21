@@ -749,5 +749,6 @@
   "out.fail_other": "外から「{name}」につながりません。",
   "out.can_reach": "外から接続可",
   "out.home_only": "家でのみ",
-  "out.cell_note": "モバイル通信中：外からこの PC につなぎます"
+  "out.cell_note": "モバイル通信中：外からこの PC につなぎます",
+  "out.via": "「{pc}」経由（「{pc}」の電源が必要）"
 }
