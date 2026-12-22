@@ -2845,5 +2845,14 @@
   "rp.ask": "「{name}」想從外面和你配對",
   "rp.ask_note": "對方用你發出的邀請碼從外面連進來。圖案和對方一樣再允許。對方只能和你互傳檔案，不能看媒體庫、不能控制電腦。",
   "rp.allow": "允許",
-  "rp.err_cert": "證書不能用於異地連線：請兩邊都把 Keepnear 更新到最新版後再試。"
+  "rp.err_cert": "證書不能用於異地連線：請兩邊都把 Keepnear 更新到最新版後再試。",
+  "find.searching": "正在搜尋同一個 Wi-Fi 裡的電腦…",
+  "find.none": "沒有找到",
+  "find.title": "找到 {count} 臺還沒配對的電腦",
+  "find.check": "請確認：\n· 兩臺電腦連的是同一個 Wi-Fi\n· 那臺電腦上 Keepnear 開著",
+  "find.again": "再搜一次",
+  "find.banner": "發現 {count} 臺還沒配對的電腦：{names}",
+  "find.ignore": "忽略",
+  "rp.ask_known": "「{name}」想在外面也能連到你",
+  "rp.ask_known_note": "它是家裡已經配對的電腦，現在用你發的邀請碼從外面連進來。圖案和它螢幕上的一樣再允許。它原來的許可權都不變，離開家後也能和你互傳。"
 }

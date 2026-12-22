@@ -58,6 +58,10 @@ class LiveMessage {
   /// phone browsing it loads it again at once.
   static String library() => jsonEncode({'t': 'lib'});
 
+  /// PC → PC in another home (beta.213): "open a connection back to me"
+  /// (the PC with the open port sends there through it; [id] names it).
+  static String reverse(String id) => jsonEncode({'t': 'rev', 'id': id});
+
   /// PC → phone: "back up to me now" (the PC's "Back up now" button).
   static String backup() => jsonEncode({'t': 'backup'});
 

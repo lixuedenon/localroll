@@ -2845,5 +2845,14 @@
   "rp.ask": "\"{name}\" ingin dipasangkan dengan Anda dari luar",
   "rp.ask_note": "Ia masuk dari luar dengan kode undangan yang Anda berikan. Izinkan hanya jika simbolnya sama. Ia hanya bisa bertukar file dengan Anda — tanpa pustaka, tanpa mengendalikan PC ini.",
   "rp.allow": "Izinkan",
-  "rp.err_cert": "Sertifikat tidak bisa dipakai dari jauh — perbarui Keepnear di kedua PC lalu coba lagi."
+  "rp.err_cert": "Sertifikat tidak bisa dipakai dari jauh — perbarui Keepnear di kedua PC lalu coba lagi.",
+  "find.searching": "Mencari PC di Wi-Fi yang sama…",
+  "find.none": "Tidak ditemukan",
+  "find.title": "Ditemukan {count} PC yang belum dipasangkan",
+  "find.check": "Periksa:\n· Kedua PC di Wi-Fi yang sama\n· Keepnear terbuka di PC lain",
+  "find.again": "Cari lagi",
+  "find.banner": "Ditemukan {count} PC belum dipasangkan: {names}",
+  "find.ignore": "Abaikan",
+  "rp.ask_known": "\"{name}\" ingin menjangkau Anda juga dari luar",
+  "rp.ask_known_note": "Ini PC yang sudah dipasangkan di rumah, masuk dari luar dengan kode undangan Anda. Izinkan hanya jika simbolnya sama dengan layarnya. Semua yang dimilikinya tetap, dan ia bisa bertukar file dengan Anda di luar rumah."
 }

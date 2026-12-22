@@ -156,6 +156,11 @@ class PeerPc {
   String? remoteHost;
   int? remotePort;
   bool get remote => remoteHost != null && remotePort != null;
+
+  /// Only ever from afar (paired with a code, never at home). A PC paired
+  /// at home may have an outside address too (beta.213: a laptop taken
+  /// out) — tried when home fails.
+  bool get afar => remote && hosts.isEmpty;
   int port;
   String token;
 

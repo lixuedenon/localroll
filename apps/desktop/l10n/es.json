@@ -2845,5 +2845,14 @@
   "rp.ask": "«{name}» quiere emparejarse contigo desde fuera",
   "rp.ask_note": "Entra desde fuera con el código de invitación que diste. Permite solo si los símbolos coinciden. Solo podrá intercambiar archivos contigo: sin biblioteca ni control de este PC.",
   "rp.allow": "Permitir",
-  "rp.err_cert": "El certificado no sirve para conectar a distancia: actualiza Keepnear en los dos PC y vuelve a intentarlo."
+  "rp.err_cert": "El certificado no sirve para conectar a distancia: actualiza Keepnear en los dos PC y vuelve a intentarlo.",
+  "find.searching": "Buscando PC en la misma Wi-Fi…",
+  "find.none": "No se encontró nada",
+  "find.title": "Se encontraron {count} PC sin emparejar",
+  "find.check": "Comprueba:\n· Los dos PC están en la misma Wi-Fi\n· Keepnear está abierto en el otro PC",
+  "find.again": "Buscar de nuevo",
+  "find.banner": "Se encontraron {count} PC sin emparejar: {names}",
+  "find.ignore": "Ignorar",
+  "rp.ask_known": "«{name}» quiere conectarse contigo también desde fuera",
+  "rp.ask_known_note": "Es un PC ya emparejado en casa que entra desde fuera con tu código de invitación. Permite solo si los símbolos coinciden con su pantalla. Conserva todo lo que tenía y podrá intercambiar archivos contigo fuera de casa."
 }

@@ -17,6 +17,7 @@ import 'add_device_dialog.dart';
 import 'app_nav.dart';
 import 'breathing.dart';
 import 'device_badge.dart';
+import 'find_pcs.dart';
 import 'format.dart';
 import 'receive_page.dart' show NetworkCheck;
 import 'send_page.dart';
@@ -200,14 +201,7 @@ class _DevicesPageState extends State<DevicesPage> {
                         child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                       )
                     else
-                      _glassButton(Icons.radar_rounded, tr('send.search'), () async {
-                        await s.peers.scan();
-                        if (!context.mounted) return;
-                        final left = s.peers.found.where((f) => !s.settings.peers.containsKey(f.id)).length;
-                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-                          content: Text(left == 0 ? tr('send.none_found') : tr('send.found_n', {'count': left})),
-                        ));
-                      }),
+                      _glassButton(Icons.radar_rounded, tr('send.search'), () => unawaited(showFindPcs(context, s))),
                     const SizedBox(width: 10),
                     _glassButton(Icons.health_and_safety_outlined, tr('net.title'), () => unawaited(showNetCheck(context, s))),
                     const SizedBox(width: 10),
@@ -227,6 +221,8 @@ class _DevicesPageState extends State<DevicesPage> {
                   ]),
                   const SizedBox(height: 16),
                   NetworkCheck(services: s),
+                  // Unpaired PCs nearby: said up here, not only at the bottom (beta.213).
+                  UnpairedBanner(services: s),
                   TransferRecords(services: s),
                   const SizedBox(height: 12),
                   _receiving(),
@@ -1021,71 +1017,7 @@ class _DevicesPageState extends State<DevicesPage> {
     if (mounted) setState(() => _selected = null);
   }
 
-  Future<void> _pair(FoundPc f) async {
-    if (widget.services.settings.hiddenPeers.contains(f.id)) {
-      await widget.services.settings.update((x) => x.hiddenPeers.remove(f.id));
-    }
-    if (!mounted) return;
-    final emoji = ValueNotifier<List<String>?>(null);
-    var cancelled = false;
-    // Closes this dialog itself when pairing ends (not whatever opened over it).
-    final finished = Completer<void>();
-    final dialog = showLrDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      closeWhen: finished.future,
-      builder: (ctx) => AlertDialog(
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: ValueListenableBuilder<List<String>?>(
-            valueListenable: emoji,
-            builder: (_, e, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(tr('send.pair_wait', {'name': f.name}), textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: 18),
-              if (e == null)
-                const CircularProgressIndicator()
-              else
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: LrColors.ink,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: LrColors.line),
-                  ),
-                  child: Text(e.join('  '), style: const TextStyle(fontSize: 40)),
-                ),
-              const SizedBox(height: 12),
-              Text(tr('send.pair_check'), textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.bodySmall),
-            ]),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              cancelled = true;
-              Navigator.pop(ctx);
-            },
-            child: Text(tr('common.cancel')),
-          ),
-        ],
-      ),
-    );
-    try {
-      final p = await widget.services.peers.pair(f, onWaiting: (e) => emoji.value = e, cancelled: () => cancelled);
-      finished.complete();
-      if (!mounted || cancelled) return;
-      if (p != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('send.paired_ok', {'name': p.name}))));
-      }
-    } on PeerError catch (e) {
-      if (!finished.isCompleted) finished.complete();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(peerErrorText(e.code))));
-    } finally {
-      if (!finished.isCompleted) finished.complete();
-      unawaited(dialog.whenComplete(emoji.dispose));
-    }
-  }
+  Future<void> _pair(FoundPc f) => pairFoundPc(context, widget.services, f);
 
   /// Asks for a family member's name; existing members are one tap away.
   Future<String?> _askMember(String current, List<String> members) async {

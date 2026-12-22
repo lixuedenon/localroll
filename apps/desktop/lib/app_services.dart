@@ -347,7 +347,12 @@ class AppServices {
       DiagLog.log('tls', 'outside certificate: $e');
       return ('', '');
     }));
-    remoteReach = RemoteReach(dial: s.net.dial, cert: () => PcOutsideCert.now);
+    remoteReach = RemoteReach(
+      dial: s.net.dial,
+      cert: () => PcOutsideCert.now,
+      reverse: server.reverseSocket,
+      linked: server.hasLiveLink,
+    );
     s.net.start();
     s.sender.phoneTarget = s.phoneTarget;
     s.sender.formatter = PhoneFormatter(ffmpeg);

@@ -2845,5 +2845,14 @@
   "rp.ask": "\"{name}\" quer parear com você de fora",
   "rp.ask_note": "Ele entra de fora com o código de convite que você deu. Permita só se os símbolos forem iguais. Ele só pode trocar arquivos com você — sem biblioteca, sem controle deste PC.",
   "rp.allow": "Permitir",
-  "rp.err_cert": "O certificado não pode ser usado à distância — atualize o Keepnear nos dois PCs e tente de novo."
+  "rp.err_cert": "O certificado não pode ser usado à distância — atualize o Keepnear nos dois PCs e tente de novo.",
+  "find.searching": "Procurando PCs na mesma Wi-Fi…",
+  "find.none": "Nada encontrado",
+  "find.title": "{count} PC(s) não pareado(s) encontrado(s)",
+  "find.check": "Verifique:\n· Os dois PCs estão na mesma Wi-Fi\n· O Keepnear está aberto no outro PC",
+  "find.again": "Procurar de novo",
+  "find.banner": "{count} PC(s) não pareado(s) encontrado(s): {names}",
+  "find.ignore": "Ignorar",
+  "rp.ask_known": "\"{name}\" quer se conectar a você também de fora",
+  "rp.ask_known_note": "É um PC já pareado em casa, entrando de fora com o seu código de convite. Permita só se os símbolos forem iguais aos da tela dele. Ele mantém tudo o que tinha e poderá trocar arquivos com você fora de casa."
 }

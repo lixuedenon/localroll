@@ -2845,5 +2845,14 @@
   "rp.ask": "\"{name}\" muốn ghép đôi với bạn từ bên ngoài",
   "rp.ask_note": "Họ vào từ bên ngoài bằng mã mời bạn đưa. Chỉ cho phép nếu biểu tượng giống nhau. Họ chỉ có thể trao đổi tệp với bạn — không xem thư viện, không điều khiển máy này.",
   "rp.allow": "Cho phép",
-  "rp.err_cert": "Chứng chỉ không dùng được để kết nối từ xa — hãy cập nhật Keepnear trên cả hai máy rồi thử lại."
+  "rp.err_cert": "Chứng chỉ không dùng được để kết nối từ xa — hãy cập nhật Keepnear trên cả hai máy rồi thử lại.",
+  "find.searching": "Đang tìm máy tính trong cùng Wi-Fi…",
+  "find.none": "Không tìm thấy",
+  "find.title": "Tìm thấy {count} máy tính chưa ghép đôi",
+  "find.check": "Hãy kiểm tra:\n· Hai máy cùng một Wi-Fi\n· Keepnear đang mở trên máy kia",
+  "find.again": "Tìm lại",
+  "find.banner": "Tìm thấy {count} máy chưa ghép đôi: {names}",
+  "find.ignore": "Bỏ qua",
+  "rp.ask_known": "\"{name}\" muốn kết nối với bạn cả từ bên ngoài",
+  "rp.ask_known_note": "Đây là máy đã ghép đôi ở nhà, đang vào từ bên ngoài bằng mã mời của bạn. Chỉ cho phép nếu biểu tượng giống màn hình của nó. Mọi quyền cũ được giữ nguyên, và nó có thể trao đổi tệp với bạn khi ở ngoài."
 }

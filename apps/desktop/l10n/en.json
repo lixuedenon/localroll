@@ -2845,5 +2845,14 @@
   "rp.ask": "\"{name}\" wants to pair with you from outside",
   "rp.ask_note": "They come in from outside with the invitation code you gave. Allow only if the symbols match theirs. They may only exchange files with you — no library, no control of this PC.",
   "rp.allow": "Allow",
-  "rp.err_cert": "The certificate cannot be used from afar — update Keepnear on both PCs to the latest version and try again."
+  "rp.err_cert": "The certificate cannot be used from afar — update Keepnear on both PCs to the latest version and try again.",
+  "find.searching": "Searching for PCs on the same Wi-Fi…",
+  "find.none": "Nothing found",
+  "find.title": "Found {count} unpaired PC(s)",
+  "find.check": "Please check:\n· Both PCs are on the same Wi-Fi\n· Keepnear is open on the other PC",
+  "find.again": "Search again",
+  "find.banner": "Found {count} unpaired PC(s): {names}",
+  "find.ignore": "Ignore",
+  "rp.ask_known": "\"{name}\" wants to reach you from outside too",
+  "rp.ask_known_note": "It is a PC already paired at home, coming in from outside with your invitation code. Allow only if the symbols match its screen. It keeps everything it had and can exchange files with you away from home too."
 }

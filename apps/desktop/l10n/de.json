@@ -2845,5 +2845,14 @@
   "rp.ask": "„{name}“ möchte sich von außen mit Ihnen koppeln",
   "rp.ask_note": "Die andere Seite kommt mit Ihrem Einladungscode von außen. Nur erlauben, wenn die Symbole übereinstimmen. Sie kann nur Dateien mit Ihnen austauschen – keine Mediathek, keine Steuerung dieses PCs.",
   "rp.allow": "Erlauben",
-  "rp.err_cert": "Das Zertifikat ist für Verbindungen aus der Ferne nicht nutzbar – aktualisieren Sie Keepnear auf beiden PCs und versuchen Sie es erneut."
+  "rp.err_cert": "Das Zertifikat ist für Verbindungen aus der Ferne nicht nutzbar – aktualisieren Sie Keepnear auf beiden PCs und versuchen Sie es erneut.",
+  "find.searching": "Suche PCs im selben WLAN…",
+  "find.none": "Nichts gefunden",
+  "find.title": "{count} nicht gekoppelte PCs gefunden",
+  "find.check": "Bitte prüfen:\n· Beide PCs sind im selben WLAN\n· Keepnear ist auf dem anderen PC geöffnet",
+  "find.again": "Erneut suchen",
+  "find.banner": "{count} nicht gekoppelte PCs gefunden: {names}",
+  "find.ignore": "Ignorieren",
+  "rp.ask_known": "„{name}“ möchte Sie auch von außen erreichen",
+  "rp.ask_known_note": "Ein zu Hause bereits gekoppelter PC kommt mit Ihrem Einladungscode von außen. Nur erlauben, wenn die Symbole mit seinem Bildschirm übereinstimmen. Er behält alles, was er hatte, und kann auch unterwegs Dateien mit Ihnen austauschen."
 }

@@ -459,18 +459,23 @@ enum PairApprovalStatus { pending, approved, denied, expired }
 /// PC → phone. [requestId] is secret to the asking phone; both screens show
 /// [pairingEmoji] of it so the user can see they approve the right phone.
 class PairApprovalState {
-  const PairApprovalState({required this.requestId, required this.status, this.token, this.desktop});
+  const PairApprovalState({required this.requestId, required this.status, this.token, this.desktop, this.cert});
 
   final String requestId;
   final PairApprovalStatus status;
   final String? token;
   final DeviceInfo? desktop;
 
+  /// Allowed from afar (beta.213): the certificate (PEM) the allowing PC
+  /// shows when it connects back through a link the asking PC opened.
+  final String? cert;
+
   Map<String, dynamic> toJson() => {
         'requestId': requestId,
         'status': status.name,
         if (token != null) 'token': token,
         if (desktop != null) 'desktop': desktop!.toJson(),
+        if (cert != null) 'cert': cert,
       };
 
   factory PairApprovalState.fromJson(Map<String, dynamic> j) => PairApprovalState(
@@ -481,6 +486,7 @@ class PairApprovalState {
         ),
         token: j['token'] as String?,
         desktop: j['desktop'] == null ? null : DeviceInfo.fromJson(j['desktop'] as Map<String, dynamic>),
+        cert: j['cert'] as String?,
       );
 }
 

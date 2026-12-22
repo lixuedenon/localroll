@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app_services.dart';
 import '../l10n/l10n.dart';
+import 'find_pcs.dart';
 import 'receive_page.dart' show PairingPanel;
 import 'theme.dart';
 import 'lr_dialog.dart';
@@ -57,8 +58,9 @@ Future<void> showAddDevice(BuildContext context, AppServices s) => showLrDialog<
                         alignment: Alignment.centerLeft,
                         child: FilledButton.icon(
                           onPressed: () {
+                            // Searches in its own dialog, results right there (beta.213).
                             Navigator.pop(ctx);
-                            unawaited(s.peers.scan());
+                            unawaited(showFindPcs(context, s));
                           },
                           icon: const Icon(Icons.radar_rounded),
                           label: Text(tr('add.pc_search')),

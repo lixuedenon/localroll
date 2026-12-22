@@ -2845,5 +2845,14 @@
   "rp.ask": "\"{name}\" sizinle dışarıdan eşlenmek istiyor",
   "rp.ask_note": "Verdiğiniz davet koduyla dışarıdan geliyor. Yalnızca simgeler aynıysa izin verin. Sizinle yalnızca dosya alışverişi yapabilir — kitaplık yok, bu PC’yi kontrol yok.",
   "rp.allow": "İzin ver",
-  "rp.err_cert": "Sertifika uzaktan bağlantıda kullanılamıyor — her iki PC’de de Keepnear’ı güncelleyip yeniden deneyin."
+  "rp.err_cert": "Sertifika uzaktan bağlantıda kullanılamıyor — her iki PC’de de Keepnear’ı güncelleyip yeniden deneyin.",
+  "find.searching": "Aynı Wi-Fi’daki PC’ler aranıyor…",
+  "find.none": "Bulunamadı",
+  "find.title": "Eşlenmemiş {count} PC bulundu",
+  "find.check": "Kontrol edin:\n· İki PC aynı Wi-Fi’da\n· Diğer PC’de Keepnear açık",
+  "find.again": "Yeniden ara",
+  "find.banner": "Eşlenmemiş {count} PC bulundu: {names}",
+  "find.ignore": "Yok say",
+  "rp.ask_known": "\"{name}\" size dışarıdan da ulaşmak istiyor",
+  "rp.ask_known_note": "Evde zaten eşlenmiş bir PC, davet kodunuzla dışarıdan geliyor. Yalnızca simgeler onun ekranıyla aynıysa izin verin. Tüm izinleri aynen kalır ve evden uzaktayken de sizinle dosya alışverişi yapabilir."
 }

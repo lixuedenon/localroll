@@ -30,8 +30,8 @@ class RemotePcCard extends StatelessWidget {
           final small = Theme.of(context).textTheme.bodySmall;
           final s = services.settings;
           // Paired from afar: we reach them (they gave us a code) or they reach us.
-          final mine = [for (final p in s.peers.values) if (p.remote) p];
-          final theirs = [for (final d in s.trusted.values) if (d.remote && !s.peers.containsKey(d.id)) d];
+          final mine = [for (final p in s.peers.values) if (p.afar) p];
+          final theirs = [for (final d in s.trusted.values) if (d.remote && !(s.peers[d.id]?.afar ?? false)) d];
           final canInvite = services.server.outsideEndpoint != null;
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),

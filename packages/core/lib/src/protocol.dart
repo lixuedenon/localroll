@@ -24,6 +24,11 @@ class LrProtocol {
   static const String pathPair = '/api/v1/pair';
   static const String pathSessions = '/api/v1/sessions';
 
+  /// `POST ?id=…` — a PC in another home connects back (beta.213): the
+  /// answer (101) hands the connection over, then it carries this PC's own
+  /// TLS to that PC (it has no open port, this one has).
+  static const String pathReverse = '/api/v1/reverse';
+
   /// Tap-to-pair: POST starts a request, GET /{id} polls it until the user
   /// clicks Allow / Deny on the PC.
   static const String pathPairRequest = '/api/v1/pair-request';

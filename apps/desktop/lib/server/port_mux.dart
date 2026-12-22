@@ -192,33 +192,39 @@ class OutsideMux {
       });
     }
 
+    // The first line, then the whole first TLS record (the hello) before
+    // TLS takes the socket over: bytes still on their way at that moment
+    // would be lost (beta.213; a hello coming with the line, in two pieces,
+    // hung the connection).
+    String? who;
     sub = s.listen(
       (data) {
         if (decided) return;
         head.addAll(data);
-        final nl = head.indexOf(10);
-        if (nl < 0) {
-          if (head.length > 80) drop();
+        if (who == null) {
+          final nl = head.indexOf(10);
+          if (nl < 0) {
+            if (head.length > 80) drop();
+            return;
+          }
+          final line = ascii.decode(head.sublist(0, nl), allowInvalid: true).trim();
+          final w = line.startsWith('KN ') ? line.substring(3).trim() : '';
+          if (w.isEmpty) return drop();
+          who = w;
+          head.removeRange(0, nl + 1);
+        }
+        if (head.isEmpty) return;
+        if (head[0] != 0x16) return drop();
+        if (head.length < 5) return;
+        final need = 5 + (head[3] << 8 | head[4]);
+        if (head.length < need) {
+          if (need > 20000) drop();
           return;
         }
-        final line = ascii.decode(head.sublist(0, nl), allowInvalid: true).trim();
-        final rest = Uint8List.fromList(head.sublist(nl + 1));
-        final who = line.startsWith('KN ') ? line.substring(3).trim() : '';
-        if (who.isEmpty || (rest.isNotEmpty && rest[0] != 0x16)) return drop();
         decided = true;
         timer.cancel();
         sub.pause();
-        if (rest.isEmpty) {
-          // The TLS hello comes in the next piece.
-          sub
-            ..onData((d) {
-              sub.pause();
-              secureIt(who, d);
-            })
-            ..resume();
-          return;
-        }
-        secureIt(who, rest);
+        secureIt(who!, Uint8List.fromList(head));
       },
       onError: (Object _) => drop(),
       onDone: drop,

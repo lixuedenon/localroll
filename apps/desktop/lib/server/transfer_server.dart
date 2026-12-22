@@ -29,7 +29,14 @@ import 'port_mux.dart';
 
 /// A phone waiting for someone to click Allow / Deny on this PC.
 class PendingPair {
-  PendingPair(this.id, this.device, {this.peer, this.fingerprint, this.remoteCert});
+  PendingPair(this.id, this.device, {this.peer, this.fingerprint, this.remoteCert, this.known = false});
+
+  /// From afar, but paired at home already (beta.213, e.g. a laptop taken
+  /// out): it keeps everything it had, and may now come from outside too.
+  final bool known;
+
+  /// The certificate this PC shows when connecting back to it (beta.213).
+  String? backCert;
 
   /// Asked from afar with an invitation code (beta.211): the asking PC's
   /// certificate, what it will show from outside.
@@ -851,6 +858,67 @@ class TransferServer extends ChangeNotifier {
     }
   }
 
+  // ------------------------------------------- connecting back (beta.213)
+
+  final Map<String, ({String device, Completer<Socket> done})> _reverseWait = {};
+
+  /// A connection to PC [deviceId] in another home, which has no open port:
+  /// it is asked over the link it keeps here to connect back; that
+  /// connection is handed over (this PC's own TLS to it runs on top).
+  Future<Socket> reverseSocket(String deviceId) async {
+    final conns = _live[deviceId] ?? const <_LiveConn>[];
+    if (conns.isEmpty) throw const SocketException('not linked');
+    final id = randomId(24);
+    final done = Completer<Socket>();
+    _reverseWait[id] = (device: deviceId, done: done);
+    for (final c in conns) {
+      try {
+        c.ws.add(LiveMessage.reverse(id));
+      } catch (_) {}
+    }
+    try {
+      return await _plain(await done.future.timeout(const Duration(seconds: 12)));
+    } finally {
+      _reverseWait.remove(id);
+    }
+  }
+
+  /// A handed-over connection cannot carry TLS itself (Dart's TLS needs a
+  /// real socket): joined to one end of a socket pair on 127.0.0.1, the
+  /// other end returned.
+  static Future<Socket> _plain(Socket handed) async {
+    final srv = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    try {
+      final inner = srv.first;
+      final outer = await Socket.connect(InternetAddress.loopbackIPv4, srv.port);
+      final peer = await inner.timeout(const Duration(seconds: 3));
+      unawaited(Future.wait([
+        handed.cast<List<int>>().pipe(peer).catchError((Object _) {}),
+        peer.cast<List<int>>().pipe(handed).catchError((Object _) {}),
+      ]));
+      return outer;
+    } finally {
+      await srv.close();
+    }
+  }
+
+  Future<void> _reverseIn(HttpRequest req, TrustedDevice device) async {
+    final w = _reverseWait.remove(req.uri.queryParameters['id'] ?? '');
+    await req.drain<void>();
+    if (w == null || w.device != device.id || w.done.isCompleted) {
+      return _json(req.response, 404, {'error': 'not_asked'});
+    }
+    final res = req.response
+      ..statusCode = HttpStatus.switchingProtocols
+      ..headers.set(HttpHeaders.connectionHeader, 'Upgrade')
+      ..headers.set(HttpHeaders.upgradeHeader, 'keepnear-reverse');
+    try {
+      w.done.complete(await res.detachSocket(writeHeaders: true));
+    } catch (e) {
+      if (!w.done.isCompleted) w.done.completeError(e);
+    }
+  }
+
   /// "Back up now" from this PC: the phone (Keepnear open on it) starts
   /// backing up here. Not connected: asked as soon as it connects (within
   /// an hour). True: told now.
@@ -1176,10 +1244,13 @@ class TransferServer extends ChangeNotifier {
           !(path.startsWith(LrProtocol.pathSessions) ||
               path == LrProtocol.pathLive ||
               path == LrProtocol.pathPresence ||
+              path == LrProtocol.pathReverse ||
               path == LrProtocol.pathPair && req.method == 'DELETE')) {
         await req.drain<void>();
         return _json(res, 403, {'error': 'not_allowed'});
       }
+      // A PC from afar connecting back as asked (beta.213).
+      if (req.method == 'POST' && path == LrProtocol.pathReverse) return _reverseIn(req, device);
       // Paired over HTTPS (or already moved to it): plain HTTP is refused,
       // so a token seen on the network earlier is of no use.
       if (device.secure && !secure) {
@@ -1495,6 +1566,8 @@ class TransferServer extends ChangeNotifier {
       final t = s.trusted[device.id];
       if (t == null) return;
       if (newName != null) t.name = newName;
+      // A PC sending its name (from afar, beta.213): our record of it too.
+      if (newName != null) s.peers[device.id]?.name = newName;
       if (newOwner != null) t.owner = newOwner.isEmpty ? null : newOwner;
     });
     notifyListeners();
@@ -1791,10 +1864,7 @@ class TransferServer extends ChangeNotifier {
         _outsideFailed(fromAfar, 'asked to pair without a proper request');
         return _json(req.response, 400, {'error': 'bad_request'});
       }
-      if (settings.trusted[body.device.id]?.remote == false || body.device.id == settings.deviceId) {
-        // Paired at home already (or this PC itself): not again from afar.
-        return _json(req.response, 409, {'error': 'already_paired'});
-      }
+      if (body.device.id == settings.deviceId) return _json(req.response, 409, {'error': 'already_paired'});
       // Its certificate must be one this PC can check (dates included):
       // otherwise "paired" but never let in (beta.211's PCs showed one
       // read as expired).
@@ -1820,6 +1890,8 @@ class TransferServer extends ChangeNotifier {
       peer: body.peer,
       fingerprint: secure ? tls?.fingerprint : null,
       remoteCert: remoteCert,
+      // Paired at home already: keeps all it had (beta.213).
+      known: remoteCert != null && settings.trusted[body.device.id]?.remote == false,
     );
     _pairs[p.id] = p;
     pairRequests.value = [...pairRequests.value, p];
@@ -1845,6 +1917,7 @@ class TransferServer extends ChangeNotifier {
         status: p.status,
         token: p.status == PairApprovalStatus.approved ? p.token : null,
         desktop: p.status == PairApprovalStatus.approved ? settings.deviceInfo : null,
+        cert: p.status == PairApprovalStatus.approved ? p.backCert : null,
       ).toJson(),
     );
     // The token is handed out once.
@@ -1860,7 +1933,27 @@ class TransferServer extends ChangeNotifier {
       p.status = PairApprovalStatus.expired;
     } else if (allow) {
       final token = randomId(40);
+      // From afar: what this PC shows when it connects back (beta.213).
+      if (p.remote) {
+        try {
+          p.backCert = (await PcOutsideCert.load(settings.dataDir)).$1;
+        } catch (_) {}
+      }
+      final known = p.known ? settings.trusted[p.device.id] : null;
       await settings.update((s) {
+        if (known != null) {
+          // Paired at home (a laptop taken out): everything stays; it may now
+          // come from outside too, and it gets a new sign-in (both sides).
+          final t = s.trusted[p.device.id]!
+            ..outsideCert = p.remoteCert
+            ..outsideOn = true
+            ..setToken(token);
+          t.name = p.device.name;
+          final g = p.peer;
+          final back = s.peers[p.device.id];
+          if (g != null && back != null) back.token = g.token;
+          return;
+        }
         s.trusted[p.device.id] = TrustedDevice(
           id: p.device.id,
           name: p.device.name,
@@ -1878,14 +1971,15 @@ class TransferServer extends ChangeNotifier {
           outsideCert: p.remoteCert,
           remote: p.remote,
         );
-        // Another PC: one click pairs both ways (from afar: it comes to us).
+        // Another PC: one click pairs both ways. From afar (beta.213): no
+        // address — this PC sends there through the link it keeps here.
         final g = p.peer;
-        if (p.fromPc && g != null && !p.remote) {
+        if (p.fromPc && g != null) {
           s.peers[p.device.id] = PeerPc(
             id: p.device.id,
             name: p.device.name,
-            hosts: g.hosts,
-            port: g.port,
+            hosts: p.remote ? const [] : g.hosts,
+            port: p.remote ? 0 : g.port,
             token: g.token,
             pairedMs: DateTime.now().millisecondsSinceEpoch,
             // Came over HTTPS from a PC the user just confirmed: trusted.

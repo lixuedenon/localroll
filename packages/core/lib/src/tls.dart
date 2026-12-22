@@ -74,7 +74,10 @@ HttpClient lrHttpClient({
   }
   final c = HttpClient(context: ctx)
     ..connectionTimeout = const Duration(seconds: 4)
-    ..idleTimeout = const Duration(seconds: 30);
+    ..idleTimeout = const Duration(seconds: 30)
+    // Straight to the device, never through a proxy set on the computer
+    // (beta.213): a proxy would get the plain connection meant for TLS.
+    ..findProxy = (_) => 'DIRECT';
   c.badCertificateCallback = (X509Certificate cert, String host, int port) {
     final fp = certFingerprint(cert.der);
     onCertificate?.call(fp);
@@ -99,10 +102,10 @@ HttpClient lrHttpClient({
           throw const SocketException('cancelled');
         }
         try {
-          if (via != null) {
-            raw!.add(ascii.encode('KNTO $via\n'));
-            await raw!.flush();
-          }
+          if (via != null) raw!.add(ascii.encode('KNTO $via\n'));
+          // What [dial] or the line above wrote must be out before TLS takes
+          // the socket over (unwritten bytes would be lost).
+          await raw!.flush();
           return await SecureSocket.secure(raw!, host: uri.host, context: ctx, onBadCertificate: check)
               .timeout(const Duration(seconds: 8));
         } catch (_) {

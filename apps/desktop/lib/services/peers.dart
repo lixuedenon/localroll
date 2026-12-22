@@ -117,9 +117,13 @@ class PeerDirectory extends ChangeNotifier {
             familyAt[id] = m.family!;
             notifyListeners();
           }
+          // It wants to send here and cannot reach us: connect back (beta.213).
+          if (m.type == 'rev') unawaited(_connectBack(id, m.json['id'] as String?));
         },
         onConnected: (c) {
           if (c) _liveCapable.add(id);
+          // Linked from afar: tell it our name as it is now (beta.213).
+          if (c && (settings.peers[id]?.remote ?? false)) unawaited(_sayName(id));
           notifyListeners();
         },
       )
@@ -127,8 +131,9 @@ class PeerDirectory extends ChangeNotifier {
         ..target = () async {
           final pc = settings.peers[id];
           if (pc == null) return null;
-          if (pc.remote) {
-            // In another home (beta.211): through the helper, our certificate shown.
+          if (pc.remote && (pc.afar || _reachable[id] == null)) {
+            // In another home (beta.211), or a home PC not seen at home now
+            // (beta.213): through the helper, our certificate shown.
             final r = remoteReach, cert = remoteReach?.cert();
             if (r == null || cert == null || pc.fingerprint == null) return null;
             return LiveTarget(
@@ -443,6 +448,62 @@ class PeerDirectory extends ChangeNotifier {
     throw PeerError('cannot_reach', '$lastError');
   }
 
+  /// Over the link to [pcId] (from afar) it asked us to connect back
+  /// (beta.213): a connection to its public address, handed over there,
+  /// is joined to our own outside entry — its TLS ends here, checked like
+  /// any connection from outside (its certificate, files only).
+  Future<void> _connectBack(String pcId, String? rid) async {
+    final pc = settings.peers[pcId];
+    final r = remoteReach, cert = remoteReach?.cert();
+    if (pc == null || rid == null || r == null || cert == null || !pc.remote || pc.fingerprint == null) return;
+    final entry = await server.openOutside();
+    if (entry == null) return;
+    final http = lrHttpClient(pin: pc.fingerprint, clientCert: cert, dial: r.dial);
+    try {
+      final req = await http
+          .postUrl(Uri(scheme: 'https', host: pc.remoteHost, port: pc.remotePort, path: LrProtocol.pathReverse, queryParameters: {'id': rid}))
+          .timeout(const Duration(seconds: 12));
+      req.headers
+        ..set(LrProtocol.headerDeviceId, settings.deviceId)
+        ..set(LrProtocol.headerToken, pc.token)
+        ..set(HttpHeaders.connectionHeader, 'Upgrade')
+        ..set(HttpHeaders.upgradeHeader, 'keepnear-reverse');
+      req.contentLength = 0;
+      final res = await req.close().timeout(const Duration(seconds: 12));
+      if (res.statusCode != HttpStatus.switchingProtocols) {
+        await res.drain<void>();
+        DiagLog.log('send', 'connect back to ${pc.name}: ${res.statusCode}');
+        return;
+      }
+      final up = await res.detachSocket();
+      final local = await Socket.connect(InternetAddress.loopbackIPv4, entry, timeout: const Duration(seconds: 3));
+      local.add(ascii.encode('KN ${pc.remoteHost}\n'));
+      await Future.wait([
+        up.cast<List<int>>().pipe(local).catchError((Object _) {}),
+        local.cast<List<int>>().pipe(up).catchError((Object _) {}),
+      ]);
+    } catch (e) {
+      DiagLog.log('send', 'connect back to ${pc.name}: ${'$e'.split('\n').first}');
+    } finally {
+      http.close();
+    }
+  }
+
+  /// Linked from afar: our name as it is now, to it (and its, to us).
+  Future<void> _sayName(String pcId) async {
+    final pc = settings.peers[pcId];
+    if (pc == null) return;
+    try {
+      final c = await openRemote(settings, pc);
+      if (c == null) return;
+      try {
+        await c.presence(online: true, name: settings.deviceName);
+      } finally {
+        c.close();
+      }
+    } catch (_) {}
+  }
+
   /// Pairs with a PC in another home by its invitation code (beta.211):
   /// connects to its public address through the network helper (its
   /// certificate checked against the code), asks with the code's secret and
@@ -491,21 +552,58 @@ class PeerDirectory extends ChangeNotifier {
       }
       final d = st.desktop!;
       if (d.id != inv.id) throw const PeerError('cert_changed');
-      final peer = PeerPc(
-        id: d.id,
-        name: d.name,
-        hosts: const [],
-        port: inv.port,
-        token: st.token!,
-        pairedMs: DateTime.now().millisecondsSinceEpoch,
-        icon: d.icon,
-        color: d.color,
-        avatar: d.avatar,
-        fingerprint: inv.fingerprint,
-        remoteHost: inv.host,
-        remotePort: inv.port,
-      );
-      await settings.update((s) => s.peers[d.id] = peer);
+      final known = settings.peers[d.id];
+      final PeerPc peer;
+      if (known != null) {
+        // Paired at home already (a laptop taken out, beta.213): it keeps
+        // its home addresses and gets the outside one too.
+        if (known.fingerprint != null && known.fingerprint != inv.fingerprint) throw const PeerError('cert_changed');
+        peer = known;
+      } else {
+        peer = PeerPc(
+          id: d.id,
+          name: d.name,
+          hosts: const [],
+          port: inv.port,
+          token: st.token!,
+          pairedMs: DateTime.now().millisecondsSinceEpoch,
+          icon: d.icon,
+          color: d.color,
+          avatar: d.avatar,
+          fingerprint: inv.fingerprint,
+        );
+      }
+      await settings.update((s) {
+        peer
+          ..remoteHost = inv.host
+          ..remotePort = inv.port
+          ..token = st.token!
+          ..fingerprint = inv.fingerprint;
+        s.peers[d.id] = peer;
+        // It may connect back through our link (it sends to us that way,
+        // beta.213): its certificate, its sign-in (the one we gave it).
+        final t = s.trusted[d.id];
+        if (t != null) {
+          t
+            ..outsideCert = st.cert ?? t.outsideCert
+            ..outsideOn = true
+            ..setToken(grant.token);
+        } else {
+          s.trusted[d.id] = TrustedDevice(
+            id: d.id,
+            name: d.name,
+            platform: d.platform,
+            token: grant.token,
+            pairedMs: DateTime.now().millisecondsSinceEpoch,
+            secure: true,
+            familyMember: false,
+            access: LibraryAccess.none,
+            outsideCert: st.cert,
+            remote: true,
+          );
+        }
+      });
+      unawaited(server.outsideChanged());
       DiagLog.log('pair', 'paired with ${d.name} from afar');
       _syncLinks();
       notifyListeners();
@@ -529,7 +627,7 @@ class PeerDirectory extends ChangeNotifier {
   Future<void> forget(PeerPc p, {bool hide = false}) async {
     final at = where(p.id);
     // In another home: told through the helper (host / port unused there).
-    for (final host in p.remote ? {''} : {...?at?.hosts, ...p.tryHosts}) {
+    for (final host in p.afar ? {''} : {...?at?.hosts, ...p.tryHosts}) {
       LrClient? c;
       try {
         c = await openPeer(settings, p, host, at?.port ?? p.port);
@@ -570,10 +668,15 @@ class PeerError implements Exception {
 /// How this PC reaches PCs in other homes (beta.211; set by AppServices):
 /// connections opened by the network helper, this PC's certificate shown.
 class RemoteReach {
-  const RemoteReach({required this.dial, required this.cert});
+  const RemoteReach({required this.dial, required this.cert, required this.reverse, required this.linked});
 
   final Future<Socket> Function(String host, int port) dial;
   final (String, String)? Function() cert;
+
+  /// A PC in another home without an open port (beta.213): a connection it
+  /// opens back to us when asked over its link here, and whether it has one.
+  final Future<Socket> Function(String deviceId) reverse;
+  final bool Function(String deviceId) linked;
 }
 
 RemoteReach? remoteReach;
@@ -599,6 +702,42 @@ Future<LrClient?> openRemote(AppSettings settings, PeerPc p, {Duration timeout =
       c.close();
       return null;
     }
+    // Renamed over there (beta.213): shown here too.
+    if (info.name.isNotEmpty && info.name != p.name) {
+      await settings.update((s) {
+        p.name = info.name;
+        s.trusted[p.id]?.name = info.name;
+      });
+    }
+    return c;
+  } catch (_) {
+    c.close();
+    rethrow;
+  }
+}
+
+/// A client for PC [p] in another home that has no open port (beta.213):
+/// each connection is one it opens back to us when asked over its link;
+/// this PC's own TLS (its outside certificate, [p]'s pinned) runs on top.
+Future<LrClient?> openBack(AppSettings settings, PeerPc p) async {
+  final r = remoteReach, cert = remoteReach?.cert(), pin = p.fingerprint;
+  if (r == null || cert == null || pin == null || !r.linked(p.id)) return null;
+  final c = LrClient(
+    host: 'back.keepnear',
+    port: 1,
+    secure: true,
+    pin: pin,
+    deviceId: settings.deviceId,
+    token: p.token,
+    clientCert: cert,
+    dial: (_, _) => r.reverse(p.id),
+  );
+  try {
+    final info = await c.info(timeout: const Duration(seconds: 20));
+    if (info.id != p.id) {
+      c.close();
+      return null;
+    }
     return c;
   } catch (_) {
     c.close();
@@ -615,7 +754,7 @@ Future<LrClient?> openRemote(AppSettings settings, PeerPc p, {Duration timeout =
 ///   token over HTTPS, the old one stops working), then pin.
 /// * It has no HTTPS yet (older version): plain HTTP as before.
 Future<LrClient?> openPeer(AppSettings settings, PeerPc p, String host, int port) async {
-  if (p.remote) return openRemote(settings, p);
+  if (p.remote && (host.isEmpty || p.hosts.isEmpty)) return openRemote(settings, p);
   final probe = LrClient(host: host, port: port);
   final DeviceInfo info;
   try {
@@ -1192,20 +1331,41 @@ class PeerSender extends ChangeNotifier {
 
   /// Where the PC answers now: last address, then what discovery saw.
   Future<LrClient?> _connect(PeerPc p) async {
-    // In another home: only at its public address, through the helper.
+    // At home first (a PC paired from afar has no home address).
+    if (!p.afar) {
+      final c = await _connectHome(p);
+      if (c != null) return c;
+    }
+    // Its home's public address, through the helper (an open port there).
     if (p.remote) {
       try {
-        return await openRemote(settings, p);
+        final c = await openRemote(settings, p);
+        if (c != null) return c;
       } catch (e) {
-        final why = 'from afar ${'$e'.split('\n').first}';
-        final short = why.length > 160 ? why.substring(0, 160) : why;
-        if (_unreachable[p.id] != short) {
-          _unreachable[p.id] = short;
-          DiagLog.log('send', 'cannot reach ${p.name}: $short');
-        }
-        return null;
+        _cannot(p, 'from afar ${'$e'.split('\n').first}');
       }
     }
+    // No open port there, but it keeps a link here: it connects back (beta.213).
+    if (settings.trusted[p.id]?.outsideCert != null && (remoteReach?.linked(p.id) ?? false)) {
+      try {
+        final c = await openBack(settings, p);
+        if (c != null) return c;
+      } catch (e) {
+        _cannot(p, 'connecting back ${'$e'.split('\n').first}');
+      }
+    }
+    return null;
+  }
+
+  void _cannot(PeerPc p, String why) {
+    final short = why.length > 160 ? why.substring(0, 160) : why;
+    if (_unreachable[p.id] != short) {
+      _unreachable[p.id] = short;
+      DiagLog.log('send', 'cannot reach ${p.name}: $short');
+    }
+  }
+
+  Future<LrClient?> _connectHome(PeerPc p) async {
     final seen = peers.where(p.id);
     final candidates = <(String, int)>{
       if (seen != null) for (final h in seen.hosts) (h, seen.port),

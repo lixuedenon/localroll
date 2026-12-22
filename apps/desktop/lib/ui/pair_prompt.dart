@@ -97,7 +97,7 @@ class _PairDialogState extends State<_PairDialog> {
               size: 64,
             ),
             const SizedBox(height: 16),
-            Text(tr(p.remote ? 'rp.ask' : p.fromPc ? 'pair.ask_pc' : 'pair.ask', {'name': p.device.name}),
+            Text(tr(p.known ? 'rp.ask_known' : p.remote ? 'rp.ask' : p.fromPc ? 'pair.ask_pc' : 'pair.ask', {'name': p.device.name}),
                 textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
             const SizedBox(height: 20),
             // The same three symbols are on the phone.
@@ -116,7 +116,7 @@ class _PairDialogState extends State<_PairDialog> {
             // Family: what it sends arrives straight away (backups).
             // Guest: each transfer waits for "Accept" here.
             // From afar (beta.211): a guest that only exchanges files.
-            Text(tr(p.remote ? 'rp.ask_note' : 'pair.family_or_guest'),
+            Text(tr(p.known ? 'rp.ask_known_note' : p.remote ? 'rp.ask_note' : 'pair.family_or_guest'),
                 textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: LrColors.muted)),
           ],
         ),

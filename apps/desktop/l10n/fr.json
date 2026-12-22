@@ -2845,5 +2845,14 @@
   "rp.ask": "« {name} » veut s’appairer avec vous de l’extérieur",
   "rp.ask_note": "Il entre de l’extérieur avec le code d’invitation que vous avez donné. N’autorisez que si les symboles sont les mêmes. Il ne peut qu’échanger des fichiers avec vous : pas de médiathèque, pas de contrôle de ce PC.",
   "rp.allow": "Autoriser",
-  "rp.err_cert": "Le certificat n’est pas utilisable à distance : mettez Keepnear à jour sur les deux PC et réessayez."
+  "rp.err_cert": "Le certificat n’est pas utilisable à distance : mettez Keepnear à jour sur les deux PC et réessayez.",
+  "find.searching": "Recherche des PC sur le même Wi-Fi…",
+  "find.none": "Rien trouvé",
+  "find.title": "{count} PC non appairé(s) trouvé(s)",
+  "find.check": "Vérifiez :\n· Les deux PC sont sur le même Wi-Fi\n· Keepnear est ouvert sur l’autre PC",
+  "find.again": "Chercher à nouveau",
+  "find.banner": "{count} PC non appairé(s) trouvé(s) : {names}",
+  "find.ignore": "Ignorer",
+  "rp.ask_known": "« {name} » veut aussi vous joindre de l’extérieur",
+  "rp.ask_known_note": "C’est un PC déjà appairé à la maison qui arrive de l’extérieur avec votre code d’invitation. N’autorisez que si les symboles correspondent à son écran. Il garde tout ce qu’il avait et pourra échanger des fichiers avec vous hors de la maison."
 }

@@ -158,10 +158,10 @@ class LrClient {
 
   /// "I'm here" ([online]) or "I'm leaving". Returns who else the other side
   /// sees online. Older receivers (no such route) just get a [ping].
-  Future<List<OnlineDevice>> presence({required bool online, Duration timeout = const Duration(seconds: 5)}) async {
+  Future<List<OnlineDevice>> presence({required bool online, String? name, Duration timeout = const Duration(seconds: 5)}) async {
     try {
-      return OnlineDevice.listFrom(
-          await _send('POST', LrProtocol.pathPresence, json: {'online': online}, timeout: timeout));
+      return OnlineDevice.listFrom(await _send('POST', LrProtocol.pathPresence,
+          json: {'online': online, 'name': ?name}, timeout: timeout));
     } on LrHttpError catch (e) {
       if (e.status != 404) rethrow;
       if (online) await ping();

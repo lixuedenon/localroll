@@ -2845,5 +2845,14 @@
   "rp.ask": "«{name}» vuole associarsi con te da fuori",
   "rp.ask_note": "Entra da fuori con il codice di invito che hai dato. Consenti solo se i simboli coincidono. Potrà solo scambiare file con te: niente libreria, nessun controllo di questo PC.",
   "rp.allow": "Consenti",
-  "rp.err_cert": "Il certificato non è utilizzabile a distanza: aggiorna Keepnear su entrambi i PC e riprova."
+  "rp.err_cert": "Il certificato non è utilizzabile a distanza: aggiorna Keepnear su entrambi i PC e riprova.",
+  "find.searching": "Ricerca dei PC sulla stessa Wi-Fi…",
+  "find.none": "Nessun risultato",
+  "find.title": "Trovati {count} PC non associati",
+  "find.check": "Controlla:\n· I due PC sono sulla stessa Wi-Fi\n· Keepnear è aperto sull’altro PC",
+  "find.again": "Cerca di nuovo",
+  "find.banner": "Trovati {count} PC non associati: {names}",
+  "find.ignore": "Ignora",
+  "rp.ask_known": "«{name}» vuole raggiungerti anche da fuori",
+  "rp.ask_known_note": "È un PC già associato in casa che entra da fuori con il tuo codice di invito. Consenti solo se i simboli coincidono con il suo schermo. Mantiene tutto ciò che aveva e potrà scambiare file con te anche fuori casa."
 }
