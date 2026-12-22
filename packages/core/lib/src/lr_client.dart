@@ -36,10 +36,14 @@ class LrClient {
     this.secure = false,
     this.pin,
     void Function(String fingerprint)? onCertificate,
+    this.clientCert,
+    this.dial,
   }) {
     _http = secure
         ? lrHttpClient(
             pin: pin,
+            clientCert: clientCert,
+            dial: dial,
             onCertificate: (fp) {
               seenFingerprint = fp;
               onCertificate?.call(fp);
@@ -60,6 +64,11 @@ class LrClient {
   final String? token;
   final bool secure;
   final String? pin;
+
+  /// A PC paired from afar (beta.211): this PC's certificate shown to it,
+  /// and the connection opened through the network helper.
+  final (String, String)? clientCert;
+  final Future<Socket> Function(String host, int port)? dial;
 
   /// Fingerprint of the certificate the server showed (HTTPS only).
   String? seenFingerprint;

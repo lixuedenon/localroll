@@ -10,8 +10,10 @@ import 'package:localroll_core/localroll_core.dart';
 import '../server/transfer_server.dart';
 import 'keep_awake.dart';
 import 'library_index.dart';
+import 'net_helper.dart' show NetError;
 import 'network.dart';
 import 'phone_formats.dart';
+import 'remote_invite.dart';
 import 'settings.dart';
 import 'temp_files.dart';
 
@@ -124,6 +126,20 @@ class PeerDirectory extends ChangeNotifier {
         ..target = () async {
           final pc = settings.peers[id];
           if (pc == null) return null;
+          if (pc.remote) {
+            // In another home (beta.211): through the helper, our certificate shown.
+            final r = remoteReach, cert = remoteReach?.cert();
+            if (r == null || cert == null || pc.fingerprint == null) return null;
+            return LiveTarget(
+              host: pc.remoteHost!,
+              port: pc.remotePort!,
+              token: pc.token,
+              secure: true,
+              pin: pc.fingerprint,
+              clientCert: cert,
+              dial: r.dial,
+            );
+          }
           final host = _reachable[id]?.hosts.first ?? pc.lastHost ?? (pc.hosts.isEmpty ? null : pc.hosts.first);
           if (host == null) return null;
           final port = _reachable[id]?.port ?? pc.port;
@@ -426,12 +442,86 @@ class PeerDirectory extends ChangeNotifier {
     throw PeerError('cannot_reach', '$lastError');
   }
 
+  /// Pairs with a PC in another home by its invitation code (beta.211):
+  /// connects to its public address through the network helper (its
+  /// certificate checked against the code), asks with the code's secret and
+  /// this PC's certificate, and waits for "Allow" there. [onWaiting] gets the
+  /// three symbols both screens show.
+  Future<PeerPc?> joinRemote(
+    String code, {
+    required void Function(List<String> emoji, String name) onWaiting,
+    required bool Function() cancelled,
+  }) async {
+    final inv = RemoteInviteCode.parse(code);
+    if (inv == null) throw const PeerError('invite_bad');
+    if (inv.id == settings.deviceId) throw const PeerError('invite_own');
+    final r = remoteReach, cert = remoteReach?.cert();
+    if (r == null || cert == null) throw const PeerError('upgrade_required');
+    final grant = PeerGrant(
+      token: randomId(40),
+      hosts: const [],
+      port: 0,
+      fingerprint: settings.tlsFingerprint,
+      invite: inv.secret,
+      cert: cert.$1,
+    );
+    final c = LrClient(host: inv.host, port: inv.port, secure: true, pin: inv.fingerprint, dial: r.dial);
+    try {
+      var st = await c.requestApproval(settings.deviceInfo, peer: grant);
+      onWaiting(pairingEmoji(st.requestId, fingerprint: inv.fingerprint), inv.name);
+      DiagLog.log('pair', 'asked ${inv.name} from afar (${inv.host}:${inv.port})');
+      final until = DateTime.now().add(LrProtocol.pairApprovalTimeout + const Duration(seconds: 5));
+      while (st.status == PairApprovalStatus.pending) {
+        if (cancelled()) return null;
+        if (DateTime.now().isAfter(until)) throw const PeerError('pair_expired');
+        await Future<void>.delayed(const Duration(seconds: 2));
+        st = await c.approvalStatus(st.requestId);
+      }
+      if (st.status == PairApprovalStatus.denied) throw const PeerError('pair_denied');
+      if (st.status != PairApprovalStatus.approved || st.token == null || st.desktop == null) {
+        throw const PeerError('pair_expired');
+      }
+      final d = st.desktop!;
+      if (d.id != inv.id) throw const PeerError('cert_changed');
+      final peer = PeerPc(
+        id: d.id,
+        name: d.name,
+        hosts: const [],
+        port: inv.port,
+        token: st.token!,
+        pairedMs: DateTime.now().millisecondsSinceEpoch,
+        icon: d.icon,
+        color: d.color,
+        avatar: d.avatar,
+        fingerprint: inv.fingerprint,
+        remoteHost: inv.host,
+        remotePort: inv.port,
+      );
+      await settings.update((s) => s.peers[d.id] = peer);
+      DiagLog.log('pair', 'paired with ${d.name} from afar');
+      _syncLinks();
+      notifyListeners();
+      return peer;
+    } on PeerError {
+      rethrow;
+    } on LrHttpError catch (e) {
+      throw PeerError(e.code);
+    } on NetError catch (e) {
+      throw PeerError(e.message == 'helper_old' ? 'helper_old' : 'helper_off', e.message);
+    } catch (e) {
+      throw PeerError('cannot_reach', '$e');
+    } finally {
+      c.close();
+    }
+  }
+
   /// Unpair a PC on both sides (the other side is told if it is reachable;
   /// if not, it finds out the next time it tries). [hide]: "Forget" — also
   /// stop listing it under "Nearby".
   Future<void> forget(PeerPc p, {bool hide = false}) async {
     final at = where(p.id);
-    for (final host in {...?at?.hosts, ...p.tryHosts}) {
+    // In another home: told through the helper (host / port unused there).
+    for (final host in p.remote ? {''} : {...?at?.hosts, ...p.tryHosts}) {
       LrClient? c;
       try {
         c = await openPeer(settings, p, host, at?.port ?? p.port);
@@ -469,6 +559,45 @@ class PeerError implements Exception {
   String toString() => detail == null ? code : '$code: $detail';
 }
 
+/// How this PC reaches PCs in other homes (beta.211; set by AppServices):
+/// connections opened by the network helper, this PC's certificate shown.
+class RemoteReach {
+  const RemoteReach({required this.dial, required this.cert});
+
+  final Future<Socket> Function(String host, int port) dial;
+  final (String, String)? Function() cert;
+}
+
+RemoteReach? remoteReach;
+
+/// A client for PC [p] in another home (at its home's public address and
+/// router port), or null if another PC answers there.
+Future<LrClient?> openRemote(AppSettings settings, PeerPc p, {Duration timeout = const Duration(seconds: 12)}) async {
+  final r = remoteReach, cert = remoteReach?.cert(), pin = p.fingerprint, host = p.remoteHost, port = p.remotePort;
+  if (r == null || cert == null || pin == null || host == null || port == null) throw const PeerError('peer_offline');
+  final c = LrClient(
+    host: host,
+    port: port,
+    secure: true,
+    pin: pin,
+    deviceId: settings.deviceId,
+    token: p.token,
+    clientCert: cert,
+    dial: r.dial,
+  );
+  try {
+    final info = await c.info(timeout: timeout);
+    if (info.id != p.id) {
+      c.close();
+      return null;
+    }
+    return c;
+  } catch (_) {
+    c.close();
+    rethrow;
+  }
+}
+
 /// An authenticated client for a paired PC at [host]:[port], or null if
 /// another (or no) LocalRoll answers there.
 ///
@@ -478,6 +607,7 @@ class PeerError implements Exception {
 ///   token over HTTPS, the old one stops working), then pin.
 /// * It has no HTTPS yet (older version): plain HTTP as before.
 Future<LrClient?> openPeer(AppSettings settings, PeerPc p, String host, int port) async {
+  if (p.remote) return openRemote(settings, p);
   final probe = LrClient(host: host, port: port);
   final DeviceInfo info;
   try {
@@ -1054,6 +1184,20 @@ class PeerSender extends ChangeNotifier {
 
   /// Where the PC answers now: last address, then what discovery saw.
   Future<LrClient?> _connect(PeerPc p) async {
+    // In another home: only at its public address, through the helper.
+    if (p.remote) {
+      try {
+        return await openRemote(settings, p);
+      } catch (e) {
+        final why = 'from afar ${'$e'.split('\n').first}';
+        final short = why.length > 160 ? why.substring(0, 160) : why;
+        if (_unreachable[p.id] != short) {
+          _unreachable[p.id] = short;
+          DiagLog.log('send', 'cannot reach ${p.name}: $short');
+        }
+        return null;
+      }
+    }
     final seen = peers.where(p.id);
     final candidates = <(String, int)>{
       if (seen != null) for (final h in seen.hosts) (h, seen.port),

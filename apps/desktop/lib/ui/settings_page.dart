@@ -24,6 +24,7 @@ import 'send_update.dart';
 import '../services/firewall_guard.dart';
 import 'firewall_prompt.dart';
 import 'net_ui.dart' show NetHelperCard, OutsideCard;
+import 'remote_pcs.dart' show RemotePcCard;
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.services});
@@ -297,7 +298,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       },
                     ),
                   ]),
-                  _group(theme, tr('nh.group'), [NetHelperCard(services: s), const Divider(height: 1), OutsideCard(services: s)]),
+                  _group(theme, tr('nh.group'), [NetHelperCard(services: s), const Divider(height: 1), OutsideCard(services: s), const Divider(height: 1), RemotePcCard(services: s)]),
                   _group(theme, tr('settings.g_about'), [
                     _row(Icons.description_outlined, tr('settings.log_title'), sub: tr('settings.log_hint')),
                     Padding(

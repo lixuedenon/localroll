@@ -25,6 +25,7 @@ class TrustedDevice {
     this.access,
     this.outsideCert,
     this.outsideOn = true,
+    this.remote = false,
   }) : _hash = hashed ?? (token.isEmpty ? '' : tokenHash(token));
 
   /// Its certificate for connecting from outside (PEM; it sends it at home,
@@ -34,6 +35,10 @@ class TrustedDevice {
 
   /// Allowed from outside (Settings; default yes once it has a certificate).
   bool outsideOn;
+
+  /// A PC paired from afar with an invitation code (beta.211): reaches
+  /// this PC from outside only, may only send / receive files.
+  final bool remote;
 
   /// SHA-256 of [outsideCert] (lower-case hex), or null.
   String? get outsideFingerprint {
@@ -99,6 +104,7 @@ class TrustedDevice {
         if (access != null) 'access': access!.name,
         if (outsideCert != null) 'outsideCert': outsideCert,
         if (!outsideOn) 'outsideOff': true,
+        if (remote) 'remote': true,
       };
 
   factory TrustedDevice.fromJson(Map<String, dynamic> j) => TrustedDevice(
@@ -117,6 +123,7 @@ class TrustedDevice {
         access: LibraryAccess.parse(j['access']),
         outsideCert: j['outsideCert'] as String?,
         outsideOn: j['outsideOff'] != true,
+        remote: j['remote'] == true,
       );
 }
 
@@ -135,11 +142,20 @@ class PeerPc {
     this.color,
     this.avatar = 0,
     this.fingerprint,
+    this.remoteHost,
+    this.remotePort,
   });
 
   final String id;
   String name;
   List<String> hosts;
+
+  /// Paired from afar (beta.211): where it is reached from outside (its
+  /// home's public address and router port) — always through this PC's
+  /// network helper, with this PC's certificate shown.
+  String? remoteHost;
+  int? remotePort;
+  bool get remote => remoteHost != null && remotePort != null;
   int port;
   String token;
 
@@ -168,6 +184,8 @@ class PeerPc {
         if (color != null) 'color': color,
         if (avatar != 0) 'avatar': avatar,
         if (fingerprint != null) 'fingerprint': fingerprint,
+        if (remoteHost != null) 'remoteHost': remoteHost,
+        if (remotePort != null) 'remotePort': remotePort,
       };
 
   factory PeerPc.fromJson(Map<String, dynamic> j) => PeerPc(
@@ -184,6 +202,8 @@ class PeerPc {
         color: (j['color'] as num?)?.toInt(),
         avatar: (j['avatar'] as num?)?.toInt() ?? 0,
         fingerprint: j['fingerprint'] as String?,
+        remoteHost: j['remoteHost'] as String?,
+        remotePort: (j['remotePort'] as num?)?.toInt(),
       );
 }
 

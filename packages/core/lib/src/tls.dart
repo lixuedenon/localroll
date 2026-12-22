@@ -52,7 +52,18 @@ String shortFingerprint(String fp) {
 /// through another PC of that home — its network helper is told "KNTO
 /// [via]" first and passes the still-encrypted connection on; the
 /// certificate checked is still the one of the PC at [via].
-HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCertificate, (String, String)? clientCert, String? via}) {
+///
+/// [dial] (beta.211, a PC paired from afar): opens the plain connection
+/// instead of connecting directly — on a PC, through its network helper,
+/// which Keepnear itself never goes online without. TLS (with [pin]) runs
+/// on top of it, end to end.
+HttpClient lrHttpClient({
+  String? pin,
+  void Function(String fingerprint)? onCertificate,
+  (String, String)? clientCert,
+  String? via,
+  Future<Socket> Function(String host, int port)? dial,
+}) {
   // No public roots: every certificate goes through the check below, so a
   // certificate some public authority signed is not taken instead of the pin.
   final ctx = SecurityContext(withTrustedRoots: false);
@@ -69,7 +80,7 @@ HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCerti
     onCertificate?.call(fp);
     return pin == null ? onCertificate != null : fp == pin.toLowerCase();
   };
-  if (via != null) {
+  if (via != null || dial != null) {
     bool check(X509Certificate cert) {
       final fp = certFingerprint(cert.der);
       onCertificate?.call(fp);
@@ -80,14 +91,18 @@ HttpClient lrHttpClient({String? pin, void Function(String fingerprint)? onCerti
       Socket? raw;
       var cancelled = false;
       Future<Socket> open() async {
-        raw = await Socket.connect(uri.host, uri.port, timeout: const Duration(seconds: 4));
+        raw = dial != null
+            ? await dial(uri.host, uri.port).timeout(const Duration(seconds: 6))
+            : await Socket.connect(uri.host, uri.port, timeout: const Duration(seconds: 4));
         if (cancelled) {
           raw!.destroy();
           throw const SocketException('cancelled');
         }
         try {
-          raw!.add(ascii.encode('KNTO $via\n'));
-          await raw!.flush();
+          if (via != null) {
+            raw!.add(ascii.encode('KNTO $via\n'));
+            await raw!.flush();
+          }
           return await SecureSocket.secure(raw!, host: uri.host, context: ctx, onBadCertificate: check)
               .timeout(const Duration(seconds: 8));
         } catch (_) {

@@ -397,7 +397,7 @@ class VerifyResponse {
 /// [token] is what the other PC will use to send to the asking PC;
 /// [hosts]/[port] are where the asking PC listens.
 class PeerGrant {
-  const PeerGrant({required this.token, required this.hosts, required this.port, this.tlsPort, this.fingerprint});
+  const PeerGrant({required this.token, required this.hosts, required this.port, this.tlsPort, this.fingerprint, this.invite, this.cert});
 
   final String token;
   final List<String> hosts;
@@ -408,12 +408,20 @@ class PeerGrant {
   final int? tlsPort;
   final String? fingerprint;
 
+  /// From afar (beta.211): the secret of the invitation code the other PC
+  /// gave out, and the asking PC's certificate (PEM) — what it will show
+  /// when it connects from outside.
+  final String? invite;
+  final String? cert;
+
   Map<String, dynamic> toJson() => {
         'token': token,
         'hosts': hosts,
         'port': port,
         if (tlsPort != null) 'tlsPort': tlsPort,
         if (fingerprint != null) 'fingerprint': fingerprint,
+        if (invite != null) 'invite': invite,
+        if (cert != null) 'cert': cert,
       };
 
   factory PeerGrant.fromJson(Map<String, dynamic> j) => PeerGrant(
@@ -422,6 +430,8 @@ class PeerGrant {
         port: (j['port'] as num?)?.toInt() ?? LrProtocol.defaultPort,
         tlsPort: (j['tlsPort'] as num?)?.toInt(),
         fingerprint: j['fingerprint'] as String?,
+        invite: j['invite'] as String?,
+        cert: j['cert'] as String?,
       );
 }
 

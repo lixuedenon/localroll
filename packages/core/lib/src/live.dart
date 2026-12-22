@@ -166,7 +166,7 @@ class LiveLink {
         path: LrProtocol.pathLive,
         queryParameters: {'session': session, ...?extraQuery?.call()},
       );
-      final client = t.secure ? lrHttpClient(pin: t.pin, clientCert: t.clientCert, via: t.via) : (HttpClient()..connectionTimeout = const Duration(seconds: 4));
+      final client = t.secure ? lrHttpClient(pin: t.pin, clientCert: t.clientCert, via: t.via, dial: t.dial) : (HttpClient()..connectionTimeout = const Duration(seconds: 4));
       final ws = await WebSocket.connect(
         uri.toString(),
         headers: {LrProtocol.headerDeviceId: deviceId, LrProtocol.headerToken: t.token},
@@ -214,7 +214,7 @@ class LiveLink {
 }
 
 class LiveTarget {
-  const LiveTarget({required this.host, required this.port, required this.token, this.secure = false, this.pin, this.clientCert, this.via});
+  const LiveTarget({required this.host, required this.port, required this.token, this.secure = false, this.pin, this.clientCert, this.via, this.dial});
 
   final String host;
   final int port;
@@ -227,4 +227,7 @@ class LiveTarget {
 
   /// Through another PC of the same home: "lan-ip:port" (beta.210).
   final String? via;
+
+  /// Opens the plain connection (a PC paired from afar, beta.211).
+  final Future<Socket> Function(String host, int port)? dial;
 }

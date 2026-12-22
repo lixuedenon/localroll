@@ -178,6 +178,34 @@ class NetHelper extends ChangeNotifier {
     server?.outsideEndpoint = outside['listening'] == true && pub != null ? (host: pub, port: outsidePort) : null;
   }
 
+  // ------------------------------------------------------- out to afar
+  //
+  // PCs paired from afar (beta.211): Keepnear never goes online itself —
+  // a connection to such a PC is opened by the helper (op dial_start, 1.4+):
+  // Keepnear connects to it on 127.0.0.1 and names the place with a key
+  // only it knows; Keepnear's own TLS runs end to end on top.
+
+  (int, String)? _dialAt;
+
+  Future<Socket> dial(String host, int port) async {
+    var at = _dialAt;
+    if (at == null || _p == null) {
+      final Map<String, Object?> r;
+      try {
+        r = await call('dial_start');
+      } on NetError catch (e) {
+        // An older helper: not yet able to (it updates itself).
+        if (e.message.contains('unknown op')) throw const NetError('helper_old');
+        rethrow;
+      }
+      at = _dialAt = ((r['port'] as num).toInt(), '${r['key']}');
+    }
+    final s = await Socket.connect(InternetAddress.loopbackIPv4, at.$1, timeout: const Duration(seconds: 3));
+    final h = host.contains(':') ? '[$host]' : host;
+    s.add(utf8.encode('KNOUT ${at.$2} $h:$port\n'));
+    return s;
+  }
+
   /// A new version fetched while something ran: put in when idle.
   (String, String)? _waiting;
   Timer? _daily;
@@ -432,6 +460,7 @@ class NetHelper extends ChangeNotifier {
     p.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen((t) => DiagLog.log('net', t.trim()));
     unawaited(p.exitCode.then((code) {
       if (identical(_p, p)) _p = null;
+      _dialAt = null;
       DiagLog.log('net', 'helper ended ($code)');
       for (final c in _calls.values) {
         if (!c.done.isCompleted) c.done.complete({'ok': false, 'error': 'helper ended'});

@@ -16,6 +16,7 @@ import '../services/library_index.dart';
 import '../services/receive_hub.dart';
 import '../services/library_trash.dart';
 import '../services/received_files.dart';
+import '../services/remote_invite.dart';
 import '../services/people.dart';
 import '../services/picture_index.dart';
 import '../services/text_index.dart';
@@ -28,7 +29,12 @@ import 'port_mux.dart';
 
 /// A phone waiting for someone to click Allow / Deny on this PC.
 class PendingPair {
-  PendingPair(this.id, this.device, {this.peer, this.fingerprint});
+  PendingPair(this.id, this.device, {this.peer, this.fingerprint, this.remoteCert});
+
+  /// Asked from afar with an invitation code (beta.211): the asking PC's
+  /// certificate, what it will show from outside.
+  final String? remoteCert;
+  bool get remote => remoteCert != null;
 
   final String id;
   final DeviceInfo device;
@@ -331,6 +337,16 @@ class TransferServer extends ChangeNotifier {
     return c;
   }
 
+  static String? _pemFingerprint(String pem) {
+    try {
+      final m = RegExp(r'-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----').firstMatch(pem);
+      if (m == null) return null;
+      return certFingerprint(base64.decode(m.group(1)!.replaceAll(RegExp(r'\s'), '')));
+    } catch (_) {
+      return null;
+    }
+  }
+
   String? _outsideDevice(String fingerprint) {
     for (final d in settings.trusted.values) {
       if (d.outsideOn && d.secure && d.outsideFingerprint == fingerprint) return d.id;
@@ -352,11 +368,39 @@ class TransferServer extends ChangeNotifier {
     });
   }
 
+  // ------------------------------------------- PCs in other homes (beta.211)
+
+  /// Invitation codes given out (set up in [start]).
+  RemoteInvites? invites;
+
+  /// A new invitation code for a PC in another home, or null when this PC
+  /// cannot be reached from outside now.
+  String? newInvite() {
+    final out = outsideEndpoint, t = tls, inv = invites;
+    if (out == null || t == null || inv == null || _outMux == null) return null;
+    final code = RemoteInviteCode(
+      host: out.host,
+      port: out.port,
+      fingerprint: t.fingerprint,
+      id: settings.deviceId,
+      name: settings.deviceName,
+      secret: inv.create(),
+    ).encode();
+    DiagLog.log('pair', 'invitation code made (24 h, once)');
+    return code;
+  }
+
+  /// Connections without a known certificate may ask to pair: while an
+  /// invitation is open, or a request from afar still waits / is answered.
+  bool get _joinOpen =>
+      (invites?.anyOpen ?? false) ||
+      _pairs.values.any((p) => p.remote && DateTime.now().difference(p.created) < LrProtocol.pairApprovalTimeout * 2);
+
   /// The port on 127.0.0.1 the helper hands connections to.
   Future<int?> openOutside() async {
     if (tls == null) return null;
     if (_outMux != null) return _outMux!.port;
-    final mux = await OutsideMux.bind(_outsideContext, _outsideDevice, _outsideFailed);
+    final mux = await OutsideMux.bind(_outsideContext, _outsideDevice, _outsideFailed, joinOpen: () => _joinOpen);
     final http = HttpServer.listenOn(mux.secure)..idleTimeout = const Duration(minutes: 2);
     http.listen((r) => _handle(r, secure: true, outside: true), onError: (Object e) => debugPrint('outside error: $e'));
     _outMux = mux;
@@ -965,6 +1009,21 @@ class TransferServer extends ChangeNotifier {
         final rp = req.connectionInfo?.remotePort ?? -1;
         ip = 'o:${_outMux?.addressOf(rp) ?? '?'}';
         final certDevice = _outMux?.deviceOf(rp);
+        // No certificate, an invitation open (beta.211): asking to pair
+        // with the code, and reading the answer — nothing else.
+        if (certDevice == '') {
+          final ask = req.method == 'POST' && path == LrProtocol.pathPairRequest;
+          final answer = req.method == 'GET' && segs.length == 4 && '/${segs.take(3).join('/')}' == LrProtocol.pathPairRequest;
+          if (_blocked(ip)) {
+            await req.drain<void>();
+            return _json(res, 429, {'error': 'too_many_attempts'});
+          }
+          if (ask) return await _pairRequest(req, secure: true, fromAfar: ip.substring(2));
+          if (answer) return await _pairRequestStatus(req, segs[3]);
+          _outsideFailed(ip.substring(2), 'no certificate (only asking to pair is open)');
+          await req.drain<void>();
+          return _json(res, 401, {'error': 'not_paired'});
+        }
         // What only home may do: pairing, this PC's own requests.
         if (path.startsWith('/local/') ||
             path == LrProtocol.pathPair && req.method != 'DELETE' ||
@@ -1111,6 +1170,16 @@ class TransferServer extends ChangeNotifier {
     required bool wasOnline,
   }) async {
     {
+      // A PC from another home (beta.211): files both ways, being online,
+      // unpairing — nothing else (no clipboard, library, tools, texts).
+      if (device.remote &&
+          !(path.startsWith(LrProtocol.pathSessions) ||
+              path == LrProtocol.pathLive ||
+              path == LrProtocol.pathPresence ||
+              path == LrProtocol.pathPair && req.method == 'DELETE')) {
+        await req.drain<void>();
+        return _json(res, 403, {'error': 'not_allowed'});
+      }
       // Paired over HTTPS (or already moved to it): plain HTTP is refused,
       // so a token seen on the network earlier is of no use.
       if (device.secure && !secure) {
@@ -1171,6 +1240,7 @@ class TransferServer extends ChangeNotifier {
           s.trusted.remove(device.id);
           s.peers.remove(device.id); // another PC: no sending back either
         });
+        if (device.outsideCert != null) unawaited(outsideChanged());
         return _json(res, 200, {'ok': true});
       }
       if (req.method == 'POST' && path == LrProtocol.pathText) {
@@ -1704,13 +1774,34 @@ class TransferServer extends ChangeNotifier {
     pairRequests.value = _pairs.values.where((p) => p.status == PairApprovalStatus.pending).toList();
   }
 
-  Future<void> _pairRequest(HttpRequest req, {required bool secure}) async {
+  Future<void> _pairRequest(HttpRequest req, {required bool secure, String? fromAfar}) async {
     if (!secure && tls != null) {
       await req.drain<void>();
       return _json(req.response, 426, {'error': 'upgrade_required'});
     }
     final body = PairApprovalRequest.fromJson(await _readJson(req));
     _prunePairs();
+    String? remoteCert;
+    if (fromAfar != null) {
+      // From another home: a PC, with an open invitation code (used up
+      // now, whatever the answer) and the certificate it will show.
+      final g = body.peer;
+      final cert = g?.cert;
+      if (g == null || !isDesktopPlatform(body.device.platform) || cert == null || _pemFingerprint(cert) == null) {
+        _outsideFailed(fromAfar, 'asked to pair without a proper request');
+        return _json(req.response, 400, {'error': 'bad_request'});
+      }
+      if (settings.trusted[body.device.id]?.remote == false || body.device.id == settings.deviceId) {
+        // Paired at home already (or this PC itself): not again from afar.
+        return _json(req.response, 409, {'error': 'already_paired'});
+      }
+      if (!(invites?.take(g.invite) ?? false)) {
+        _outsideFailed(fromAfar, 'invitation code wrong, used or expired');
+        return _json(req.response, 403, {'error': 'invite_invalid'});
+      }
+      remoteCert = cert;
+      DiagLog.log('pair', '${body.device.name} asks from afar ($fromAfar)');
+    }
     // A few open requests at most, so nobody can flood the screen with dialogs.
     if (_pairs.values.where((p) => p.status == PairApprovalStatus.pending).length >= 3) {
       return _json(req.response, 429, {'error': 'too_many_attempts'});
@@ -1720,6 +1811,7 @@ class TransferServer extends ChangeNotifier {
       body.device,
       peer: body.peer,
       fingerprint: secure ? tls?.fingerprint : null,
+      remoteCert: remoteCert,
     );
     _pairs[p.id] = p;
     pairRequests.value = [...pairRequests.value, p];
@@ -1771,11 +1863,16 @@ class TransferServer extends ChangeNotifier {
           // Paired again (e.g. after "Forget"): keep the member chosen here.
           memberName: s.trusted[p.device.id]?.memberName,
           secure: p.secure,
-          familyMember: family,
+          // From afar: a guest that only sends / receives files, let in
+          // from outside with the certificate it gave (beta.211).
+          familyMember: family && !p.remote,
+          access: p.remote ? LibraryAccess.none : null,
+          outsideCert: p.remoteCert,
+          remote: p.remote,
         );
-        // Another PC: one click pairs both ways.
+        // Another PC: one click pairs both ways (from afar: it comes to us).
         final g = p.peer;
-        if (p.fromPc && g != null) {
+        if (p.fromPc && g != null && !p.remote) {
           s.peers[p.device.id] = PeerPc(
             id: p.device.id,
             name: p.device.name,
@@ -1793,6 +1890,7 @@ class TransferServer extends ChangeNotifier {
       });
       p.token = token;
       p.status = PairApprovalStatus.approved;
+      if (p.remote) unawaited(outsideChanged());
       DiagLog.log('pair', 'allowed ${p.device.name} (${p.device.platform}, family: $family)');
     } else {
       p.status = PairApprovalStatus.denied;

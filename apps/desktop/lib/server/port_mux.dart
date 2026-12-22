@@ -91,8 +91,12 @@ class PortMux {
 /// it really is, for limits and the log), then TLS in which the device
 /// must show its own registered certificate (beta.207) — no certificate, or
 /// one not registered: cut off before a single request is read.
+///
+/// While an invitation code is open (beta.211, [joinOpen]), a connection
+/// without any certificate gets through too, marked with the device id ''
+/// — the server lets such a connection only ask to pair.
 class OutsideMux {
-  OutsideMux._(this._server, this._context, this._deviceOf, this._failed) {
+  OutsideMux._(this._server, this._context, this._deviceOf, this._failed, this._joinOpen) {
     secure = SocketSource._(_server);
     _server.listen(_accept, onError: (Object _) {}, onDone: secure._close);
   }
@@ -104,14 +108,16 @@ class OutsideMux {
   static Future<OutsideMux> bind(
     SecurityContext Function() context,
     String? Function(String fingerprint) deviceOf,
-    void Function(String address, String why) failed,
-  ) async =>
-      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context, deviceOf, failed);
+    void Function(String address, String why) failed, {
+    bool Function()? joinOpen,
+  }) async =>
+      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context, deviceOf, failed, joinOpen ?? () => false);
 
   final ServerSocket _server;
   final SecurityContext Function() _context;
   final String? Function(String fingerprint) _deviceOf;
   final void Function(String address, String why) _failed;
+  final bool Function() _joinOpen;
   late final SocketSource secure;
 
   /// By the helper's side port: the real address, the device the
@@ -156,12 +162,14 @@ class OutsideMux {
 
     void secureIt(String who, Uint8List first) {
       final port = s.remotePort;
-      SecureSocket.secureServer(s, _context(), bufferedData: first, requestClientCertificate: true, requireClientCertificate: true)
+      final join = _joinOpen();
+      SecureSocket.secureServer(s, _context(), bufferedData: first, requestClientCertificate: true, requireClientCertificate: !join)
           .timeout(const Duration(seconds: 15))
           .then((t) {
         final cert = t.peerCertificate;
         final fp = cert == null ? null : certFingerprint(cert.der);
-        final id = fp == null ? null : _deviceOf(fp);
+        // No certificate while an invitation is open: may only ask to pair.
+        final id = fp == null ? (join ? '' : null) : _deviceOf(fp);
         if (id == null) {
           _failed(who, fp == null ? 'no certificate shown' : 'certificate ${fp.substring(0, 12)} not on the list');
           t.destroy();

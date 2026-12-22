@@ -33,6 +33,7 @@ import 'services/player_memory.dart';
 import 'services/recordings.dart';
 import 'services/phone_formats.dart';
 import 'services/receive_hub.dart';
+import 'services/remote_invite.dart';
 import 'services/settings.dart';
 import 'services/pen_slots.dart';
 import 'services/stamp_library.dart';
@@ -336,6 +337,15 @@ class AppServices {
     server.onlineNow = () => s.onlineDevices;
     unawaited(s._startVault());
     s.net.server = server;
+    // PCs in other homes (beta.211): invitation codes given out here, and
+    // how this PC reaches such a PC — through the network helper, showing
+    // this PC's certificate.
+    server.invites = RemoteInvites(settings.dataDir);
+    final me = tls;
+    remoteReach = RemoteReach(
+      dial: s.net.dial,
+      cert: () => me == null ? null : (me.certPem, me.keyPem),
+    );
     s.net.start();
     s.sender.phoneTarget = s.phoneTarget;
     s.sender.formatter = PhoneFormatter(ffmpeg);

@@ -97,7 +97,7 @@ class _PairDialogState extends State<_PairDialog> {
               size: 64,
             ),
             const SizedBox(height: 16),
-            Text(tr(p.fromPc ? 'pair.ask_pc' : 'pair.ask', {'name': p.device.name}),
+            Text(tr(p.remote ? 'rp.ask' : p.fromPc ? 'pair.ask_pc' : 'pair.ask', {'name': p.device.name}),
                 textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
             const SizedBox(height: 20),
             // The same three symbols are on the phone.
@@ -115,15 +115,21 @@ class _PairDialogState extends State<_PairDialog> {
             const SizedBox(height: 16),
             // Family: what it sends arrives straight away (backups).
             // Guest: each transfer waits for "Accept" here.
-            Text(tr('pair.family_or_guest'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: LrColors.muted)),
+            // From afar (beta.211): a guest that only exchanges files.
+            Text(tr(p.remote ? 'rp.ask_note' : 'pair.family_or_guest'),
+                textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: LrColors.muted)),
           ],
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('pair.deny'))),
-        OutlinedButton(onPressed: () => Navigator.of(context).pop('guest'), child: Text(tr('pair.allow_guest'))),
-        FilledButton(onPressed: () => Navigator.of(context).pop('family'), child: Text(tr('pair.allow_family'))),
+        if (p.remote)
+          FilledButton(onPressed: () => Navigator.of(context).pop('guest'), child: Text(tr('rp.allow')))
+        else ...[
+          OutlinedButton(onPressed: () => Navigator.of(context).pop('guest'), child: Text(tr('pair.allow_guest'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop('family'), child: Text(tr('pair.allow_family'))),
+        ],
       ],
     );
   }
