@@ -14,6 +14,7 @@ import 'net_helper.dart' show NetError;
 import 'network.dart';
 import 'phone_formats.dart';
 import 'remote_invite.dart';
+import 'tls_identity.dart' show PcOutsideCert;
 import 'settings.dart';
 import 'temp_files.dart';
 
@@ -455,7 +456,14 @@ class PeerDirectory extends ChangeNotifier {
     final inv = RemoteInviteCode.parse(code);
     if (inv == null) throw const PeerError('invite_bad');
     if (inv.id == settings.deviceId) throw const PeerError('invite_own');
-    final r = remoteReach, cert = remoteReach?.cert();
+    final r = remoteReach;
+    var cert = r?.cert();
+    if (r != null && cert == null) {
+      // Still being made (first start of beta.212): wait for it.
+      try {
+        cert = await PcOutsideCert.load(settings.dataDir);
+      } catch (_) {}
+    }
     if (r == null || cert == null) throw const PeerError('upgrade_required');
     final grant = PeerGrant(
       token: randomId(40),

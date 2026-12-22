@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Tidak bisa dijangkau: PC atau Keepnear mungkin mati, atau port di rumahnya belum terbuka.",
   "rp.ask": "\"{name}\" ingin dipasangkan dengan Anda dari luar",
   "rp.ask_note": "Ia masuk dari luar dengan kode undangan yang Anda berikan. Izinkan hanya jika simbolnya sama. Ia hanya bisa bertukar file dengan Anda — tanpa pustaka, tanpa mengendalikan PC ini.",
-  "rp.allow": "Izinkan"
+  "rp.allow": "Izinkan",
+  "rp.err_cert": "Sertifikat tidak bisa dipakai dari jauh — perbarui Keepnear di kedua PC lalu coba lagi."
 }

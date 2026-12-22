@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Cannot reach it: the PC or Keepnear may be off, or the port at their home is not open.",
   "rp.ask": "\"{name}\" wants to pair with you from outside",
   "rp.ask_note": "They come in from outside with the invitation code you gave. Allow only if the symbols match theirs. They may only exchange files with you — no library, no control of this PC.",
-  "rp.allow": "Allow"
+  "rp.allow": "Allow",
+  "rp.err_cert": "The certificate cannot be used from afar — update Keepnear on both PCs to the latest version and try again."
 }

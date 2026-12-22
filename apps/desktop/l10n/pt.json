@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Não foi possível conectar: o PC ou o Keepnear pode estar desligado, ou a porta da casa dele não está aberta.",
   "rp.ask": "\"{name}\" quer parear com você de fora",
   "rp.ask_note": "Ele entra de fora com o código de convite que você deu. Permita só se os símbolos forem iguais. Ele só pode trocar arquivos com você — sem biblioteca, sem controle deste PC.",
-  "rp.allow": "Permitir"
+  "rp.allow": "Permitir",
+  "rp.err_cert": "O certificado não pode ser usado à distância — atualize o Keepnear nos dois PCs e tente de novo."
 }

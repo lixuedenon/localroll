@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Nicht erreichbar: Der PC oder Keepnear ist vielleicht aus, oder der Port dort ist nicht offen.",
   "rp.ask": "„{name}“ möchte sich von außen mit Ihnen koppeln",
   "rp.ask_note": "Die andere Seite kommt mit Ihrem Einladungscode von außen. Nur erlauben, wenn die Symbole übereinstimmen. Sie kann nur Dateien mit Ihnen austauschen – keine Mediathek, keine Steuerung dieses PCs.",
-  "rp.allow": "Erlauben"
+  "rp.allow": "Erlauben",
+  "rp.err_cert": "Das Zertifikat ist für Verbindungen aus der Ferne nicht nutzbar – aktualisieren Sie Keepnear auf beiden PCs und versuchen Sie es erneut."
 }

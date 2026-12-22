@@ -341,11 +341,13 @@ class AppServices {
     // how this PC reaches such a PC — through the network helper, showing
     // this PC's certificate.
     server.invites = RemoteInvites(settings.dataDir);
-    final me = tls;
-    remoteReach = RemoteReach(
-      dial: s.net.dial,
-      cert: () => me == null ? null : (me.certPem, me.keyPem),
-    );
+    // Its own certificate for that (beta.212; made in the background the
+    // first time — the TLS one reads as expired when checked by date).
+    unawaited(PcOutsideCert.load(settings.dataDir).catchError((Object e) {
+      DiagLog.log('tls', 'outside certificate: $e');
+      return ('', '');
+    }));
+    remoteReach = RemoteReach(dial: s.net.dial, cert: () => PcOutsideCert.now);
     s.net.start();
     s.sender.phoneTarget = s.phoneTarget;
     s.sender.formatter = PhoneFormatter(ffmpeg);

@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Injoignable : le PC ou Keepnear est peut-être éteint, ou le port de son foyer n’est pas ouvert.",
   "rp.ask": "« {name} » veut s’appairer avec vous de l’extérieur",
   "rp.ask_note": "Il entre de l’extérieur avec le code d’invitation que vous avez donné. N’autorisez que si les symboles sont les mêmes. Il ne peut qu’échanger des fichiers avec vous : pas de médiathèque, pas de contrôle de ce PC.",
-  "rp.allow": "Autoriser"
+  "rp.allow": "Autoriser",
+  "rp.err_cert": "Le certificat n’est pas utilisable à distance : mettez Keepnear à jour sur les deux PC et réessayez."
 }

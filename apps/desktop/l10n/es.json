@@ -2844,5 +2844,6 @@
   "rp.err_reach": "No se puede conectar: el PC o Keepnear puede estar apagado, o el puerto de su casa no está abierto.",
   "rp.ask": "«{name}» quiere emparejarse contigo desde fuera",
   "rp.ask_note": "Entra desde fuera con el código de invitación que diste. Permite solo si los símbolos coinciden. Solo podrá intercambiar archivos contigo: sin biblioteca ni control de este PC.",
-  "rp.allow": "Permitir"
+  "rp.allow": "Permitir",
+  "rp.err_cert": "El certificado no sirve para conectar a distancia: actualiza Keepnear en los dos PC y vuelve a intentarlo."
 }

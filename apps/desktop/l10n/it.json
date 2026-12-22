@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Impossibile raggiungerlo: il PC o Keepnear potrebbe essere spento, o la porta a casa sua non è aperta.",
   "rp.ask": "«{name}» vuole associarsi con te da fuori",
   "rp.ask_note": "Entra da fuori con il codice di invito che hai dato. Consenti solo se i simboli coincidono. Potrà solo scambiare file con te: niente libreria, nessun controllo di questo PC.",
-  "rp.allow": "Consenti"
+  "rp.allow": "Consenti",
+  "rp.err_cert": "Il certificato non è utilizzabile a distanza: aggiorna Keepnear su entrambi i PC e riprova."
 }

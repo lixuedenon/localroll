@@ -1795,6 +1795,14 @@ class TransferServer extends ChangeNotifier {
         // Paired at home already (or this PC itself): not again from afar.
         return _json(req.response, 409, {'error': 'already_paired'});
       }
+      // Its certificate must be one this PC can check (dates included):
+      // otherwise "paired" but never let in (beta.211's PCs showed one
+      // read as expired).
+      final why = certDatesOk(cert);
+      if (why != null) {
+        DiagLog.log('pair', '${body.device.name} from afar: certificate $why');
+        return _json(req.response, 400, {'error': 'cert_unusable'});
+      }
       if (!(invites?.take(g.invite) ?? false)) {
         _outsideFailed(fromAfar, 'invitation code wrong, used or expired');
         return _json(req.response, 403, {'error': 'invite_invalid'});

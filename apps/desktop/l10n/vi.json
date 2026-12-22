@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Không kết nối được: máy tính hoặc Keepnear có thể đang tắt, hoặc cổng ở nhà họ chưa mở.",
   "rp.ask": "\"{name}\" muốn ghép đôi với bạn từ bên ngoài",
   "rp.ask_note": "Họ vào từ bên ngoài bằng mã mời bạn đưa. Chỉ cho phép nếu biểu tượng giống nhau. Họ chỉ có thể trao đổi tệp với bạn — không xem thư viện, không điều khiển máy này.",
-  "rp.allow": "Cho phép"
+  "rp.allow": "Cho phép",
+  "rp.err_cert": "Chứng chỉ không dùng được để kết nối từ xa — hãy cập nhật Keepnear trên cả hai máy rồi thử lại."
 }

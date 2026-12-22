@@ -204,6 +204,7 @@ class _JoinDialogState extends State<_JoinDialog> {
         'invite_own' => tr('rp.err_own'),
         'invite_invalid' => tr('rp.err_used'),
         'already_paired' => tr('rp.err_paired'),
+        'cert_unusable' => tr('rp.err_cert'),
         'helper_old' => tr('rp.err_helper_old'),
         'helper_off' || 'upgrade_required' => tr('rp.err_helper'),
         'cannot_reach' || 'peer_offline' => tr('rp.err_reach'),

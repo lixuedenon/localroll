@@ -2850,6 +2850,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" wants to pair with you from outside',
     'rp.ask_note': 'They come in from outside with the invitation code you gave. Allow only if the symbols match theirs. They may only exchange files with you — no library, no control of this PC.',
     'rp.allow': 'Allow',
+    'rp.err_cert': 'The certificate cannot be used from afar — update Keepnear on both PCs to the latest version and try again.',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5698,6 +5699,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '「{name}」想从外面和你配对',
     'rp.ask_note': '对方用你发出的邀请码从外面连进来。图案和对方一样再允许。对方只能和你互传文件，不能看媒体库、不能控制电脑。',
     'rp.allow': '允许',
+    'rp.err_cert': '证书不能用于异地连接：请两边都把 Keepnear 更新到最新版后再试。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8546,6 +8548,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '「{name}」想從外面和你配對',
     'rp.ask_note': '對方用你發出的邀請碼從外面連進來。圖案和對方一樣再允許。對方只能和你互傳檔案，不能看媒體庫、不能控制電腦。',
     'rp.allow': '允許',
+    'rp.err_cert': '證書不能用於異地連線：請兩邊都把 Keepnear 更新到最新版後再試。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11394,6 +11397,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '「{name}」が外からペアリングを求めています',
     'rp.ask_note': '相手はあなたが送った招待コードで外から接続しています。絵柄が相手と同じなら許可してください。相手はファイルのやり取りだけができ、ライブラリの閲覧や PC の操作はできません。',
     'rp.allow': '許可',
+    'rp.err_cert': '証明書を遠隔接続に使えません。両方の PC で Keepnear を最新版に更新してから再試行してください。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14242,6 +14246,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}"이(가) 밖에서 페어링을 요청합니다',
     'rp.ask_note': '상대가 보낸 초대 코드로 밖에서 들어왔습니다. 그림이 상대와 같을 때만 허용하세요. 상대는 파일만 주고받을 수 있으며 라이브러리 보기나 PC 제어는 할 수 없습니다.',
     'rp.allow': '허용',
+    'rp.err_cert': '인증서를 원격 연결에 쓸 수 없습니다. 두 PC 모두 Keepnear를 최신 버전으로 업데이트한 뒤 다시 시도하세요.',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17090,6 +17095,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '«{name}» quiere emparejarse contigo desde fuera',
     'rp.ask_note': 'Entra desde fuera con el código de invitación que diste. Permite solo si los símbolos coinciden. Solo podrá intercambiar archivos contigo: sin biblioteca ni control de este PC.',
     'rp.allow': 'Permitir',
+    'rp.err_cert': 'El certificado no sirve para conectar a distancia: actualiza Keepnear en los dos PC y vuelve a intentarlo.',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -19938,6 +19944,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '« {name} » veut s’appairer avec vous de l’extérieur',
     'rp.ask_note': 'Il entre de l’extérieur avec le code d’invitation que vous avez donné. N’autorisez que si les symboles sont les mêmes. Il ne peut qu’échanger des fichiers avec vous : pas de médiathèque, pas de contrôle de ce PC.',
     'rp.allow': 'Autoriser',
+    'rp.err_cert': 'Le certificat n’est pas utilisable à distance : mettez Keepnear à jour sur les deux PC et réessayez.',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -22786,6 +22793,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '„{name}“ möchte sich von außen mit Ihnen koppeln',
     'rp.ask_note': 'Die andere Seite kommt mit Ihrem Einladungscode von außen. Nur erlauben, wenn die Symbole übereinstimmen. Sie kann nur Dateien mit Ihnen austauschen – keine Mediathek, keine Steuerung dieses PCs.',
     'rp.allow': 'Erlauben',
+    'rp.err_cert': 'Das Zertifikat ist für Verbindungen aus der Ferne nicht nutzbar – aktualisieren Sie Keepnear auf beiden PCs und versuchen Sie es erneut.',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -25634,6 +25642,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" quer parear com você de fora',
     'rp.ask_note': 'Ele entra de fora com o código de convite que você deu. Permita só se os símbolos forem iguais. Ele só pode trocar arquivos com você — sem biblioteca, sem controle deste PC.',
     'rp.allow': 'Permitir',
+    'rp.err_cert': 'O certificado não pode ser usado à distância — atualize o Keepnear nos dois PCs e tente de novo.',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -28482,6 +28491,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '«{name}» хочет связаться с вами снаружи',
     'rp.ask_note': 'Он подключается снаружи с вашим кодом приглашения. Разрешайте, только если значки совпадают. Он сможет лишь обмениваться с вами файлами — без доступа к медиатеке и управления этим ПК.',
     'rp.allow': 'Разрешить',
+    'rp.err_cert': 'Сертификат нельзя использовать для удалённого подключения — обновите Keepnear на обоих ПК и попробуйте снова.',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -31330,6 +31340,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '«{name}» vuole associarsi con te da fuori',
     'rp.ask_note': 'Entra da fuori con il codice di invito che hai dato. Consenti solo se i simboli coincidono. Potrà solo scambiare file con te: niente libreria, nessun controllo di questo PC.',
     'rp.allow': 'Consenti',
+    'rp.err_cert': 'Il certificato non è utilizzabile a distanza: aggiorna Keepnear su entrambi i PC e riprova.',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -34178,6 +34189,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '«{name}» يريد الإقران معك من الخارج',
     'rp.ask_note': 'يدخل من الخارج برمز الدعوة الذي أعطيته. اسمح فقط إذا تطابقت الرموز. لا يمكنه إلا تبادل الملفات معك — لا مكتبة ولا تحكم في هذا الحاسوب.',
     'rp.allow': 'سماح',
+    'rp.err_cert': 'لا يمكن استخدام الشهادة عن بُعد — حدّث Keepnear على الحاسوبين وحاول مجددًا.',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -37026,6 +37038,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" बाहर से आपसे जुड़ना चाहता है',
     'rp.ask_note': 'वह आपके दिए आमंत्रण कोड से बाहर से आ रहा है। चिह्न मिलने पर ही अनुमति दें। वह सिर्फ़ फ़ाइलें लें-दे सकेगा — लाइब्रेरी नहीं, इस PC पर नियंत्रण नहीं।',
     'rp.allow': 'अनुमति दें',
+    'rp.err_cert': 'यह प्रमाणपत्र दूर से जुड़ने में काम नहीं आता — दोनों PC पर Keepnear अपडेट करके फिर कोशिश करें।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -39874,6 +39887,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" ingin dipasangkan dengan Anda dari luar',
     'rp.ask_note': 'Ia masuk dari luar dengan kode undangan yang Anda berikan. Izinkan hanya jika simbolnya sama. Ia hanya bisa bertukar file dengan Anda — tanpa pustaka, tanpa mengendalikan PC ini.',
     'rp.allow': 'Izinkan',
+    'rp.err_cert': 'Sertifikat tidak bisa dipakai dari jauh — perbarui Keepnear di kedua PC lalu coba lagi.',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -42722,6 +42736,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" muốn ghép đôi với bạn từ bên ngoài',
     'rp.ask_note': 'Họ vào từ bên ngoài bằng mã mời bạn đưa. Chỉ cho phép nếu biểu tượng giống nhau. Họ chỉ có thể trao đổi tệp với bạn — không xem thư viện, không điều khiển máy này.',
     'rp.allow': 'Cho phép',
+    'rp.err_cert': 'Chứng chỉ không dùng được để kết nối từ xa — hãy cập nhật Keepnear trên cả hai máy rồi thử lại.',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -45570,6 +45585,7 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" ต้องการจับคู่กับคุณจากภายนอก',
     'rp.ask_note': 'อีกฝ่ายเข้ามาจากภายนอกด้วยรหัสเชิญที่คุณให้ อนุญาตเฉพาะเมื่อสัญลักษณ์ตรงกัน อีกฝ่ายทำได้เพียงแลกเปลี่ยนไฟล์ — ดูคลังไม่ได้ ควบคุมพีซีนี้ไม่ได้',
     'rp.allow': 'อนุญาต',
+    'rp.err_cert': 'ใช้ใบรับรองนี้เชื่อมต่อจากระยะไกลไม่ได้ — อัปเดต Keepnear บนพีซีทั้งสองเครื่องแล้วลองใหม่',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -48418,5 +48434,6 @@ const Map<String, Map<String, String>> translations = {
     'rp.ask': '"{name}" sizinle dışarıdan eşlenmek istiyor',
     'rp.ask_note': 'Verdiğiniz davet koduyla dışarıdan geliyor. Yalnızca simgeler aynıysa izin verin. Sizinle yalnızca dosya alışverişi yapabilir — kitaplık yok, bu PC’yi kontrol yok.',
     'rp.allow': 'İzin ver',
+    'rp.err_cert': 'Sertifika uzaktan bağlantıda kullanılamıyor — her iki PC’de de Keepnear’ı güncelleyip yeniden deneyin.',
   },
 };

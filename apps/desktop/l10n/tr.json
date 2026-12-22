@@ -2844,5 +2844,6 @@
   "rp.err_reach": "Ulaşılamıyor: PC veya Keepnear kapalı olabilir ya da onun evindeki port açık değil.",
   "rp.ask": "\"{name}\" sizinle dışarıdan eşlenmek istiyor",
   "rp.ask_note": "Verdiğiniz davet koduyla dışarıdan geliyor. Yalnızca simgeler aynıysa izin verin. Sizinle yalnızca dosya alışverişi yapabilir — kitaplık yok, bu PC’yi kontrol yok.",
-  "rp.allow": "İzin ver"
+  "rp.allow": "İzin ver",
+  "rp.err_cert": "Sertifika uzaktan bağlantıda kullanılamıyor — her iki PC’de de Keepnear’ı güncelleyip yeniden deneyin."
 }
