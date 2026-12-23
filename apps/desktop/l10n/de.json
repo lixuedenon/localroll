@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Dieser PC ist schon zu Hause gekoppelt – Koppeln von außen ist nicht nötig.",
   "rp.err_helper_old": "Der Netzwerk-Helfer ist zu alt und aktualisiert sich gerade – bitte später erneut versuchen (oder „Jetzt prüfen“ unter Netzwerkfunktionen).",
   "rp.err_helper": "Installieren und aktivieren Sie zuerst den Netzwerk-Helfer.",
-  "rp.err_reach": "Nicht erreichbar: Der PC oder Keepnear dort ist vielleicht aus, oder der Port dort ist nicht offen. Es geht auch umgekehrt: Schicken Sie Ihren Code, und die andere Seite verbindet sich.",
+  "rp.err_reach": "Nicht erreichbar: Der PC, Keepnear oder der Netzwerk-Helfer dort ist vielleicht aus. Einschalten und erneut versuchen.",
   "rp.ask": "„{name}“ möchte sich von außen mit Ihnen koppeln",
   "rp.ask_note": "Die andere Seite kommt mit Ihrem Einladungscode von außen. Nur erlauben, wenn die Symbole übereinstimmen. Sie kann nur Dateien mit Ihnen austauschen – keine Mediathek, keine Steuerung dieses PCs.",
   "rp.allow": "Erlauben",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Netzwerk-Helfer einrichten",
   "wd.login": "Diese Seite verlangt eine Anmeldung; Laden nicht möglich",
   "wd.none": "Unter dieser Adresse wurde kein Video gefunden",
-  "wd.local": "Auf diesem PC kann keine Datei geschrieben werden (keine Berechtigung oder Datenträger voll): {why}"
+  "wd.local": "Auf diesem PC kann keine Datei geschrieben werden (keine Berechtigung oder Datenträger voll): {why}",
+  "rp.give_any": "Es genügt, wenn einer ihn schickt. Schon einen erhalten? Dann unten klicken.",
+  "rp.err_direct": "Gefunden, aber die beiden Netzwerke lassen keine direkte Verbindung zu. Ein Haushalt muss im Router einen Port öffnen und dann einen neuen Code schicken.",
+  "rp.meet": "Die beiden PCs finden sich über iroh.network und verbinden sich dann direkt; Dateien laufen nie darüber.",
+  "nh.k_in": "Eingehend",
+  "nh.k_out": "Ausgehend",
+  "nh.k_p2p": "Direkt",
+  "nh.k_outside": "Von außen",
+  "nh.k_ban": "Gestoppt",
+  "nh.k_brake": "Verschärft",
+  "nh.k_retry": "Erneut"
 }

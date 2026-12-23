@@ -352,7 +352,8 @@ class AppServices {
       return ('', '');
     }));
     remoteReach = RemoteReach(
-      dial: s.net.dial,
+      way: s.net.wayTo,
+      notDirect: s.net.notDirect,
       cert: () => PcOutsideCert.now,
       reverse: server.reverseSocket,
       linked: server.hasLiveLink,

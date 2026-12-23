@@ -2828,7 +2828,7 @@
   "rp.err_paired": "This PC is already paired at home — no need to pair from afar.",
   "rp.err_helper_old": "The network helper is too old; it is updating itself — try again in a while (or \"Check now\" in Network features).",
   "rp.err_helper": "Install and turn on the network helper first.",
-  "rp.err_reach": "Cannot reach it: the PC or Keepnear there may be off, or the port at their home is not open. You can also do it the other way round: send them your code and let them connect.",
+  "rp.err_reach": "Cannot reach it: the PC, Keepnear or the network helper there may be off. Turn them on and try again.",
   "rp.ask": "\"{name}\" wants to pair with you from outside",
   "rp.ask_note": "They come in from outside with the invitation code you gave. Allow only if the symbols match theirs. They may only exchange files with you — no library, no control of this PC.",
   "rp.allow": "Allow",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Set up network helper",
   "wd.login": "This site needs a sign-in to watch it; it cannot be downloaded",
   "wd.none": "No video found at this address",
-  "wd.local": "Cannot write a file on this PC (no permission, or the disk is full): {why}"
+  "wd.local": "Cannot write a file on this PC (no permission, or the disk is full): {why}",
+  "rp.give_any": "One of you sending it is enough. Already got theirs? Click below.",
+  "rp.err_direct": "Found it, but the two networks do not let them connect directly. One home has to open a port in its router and then send a new code.",
+  "rp.meet": "The two PCs find each other through iroh.network and then connect directly; files never pass through it.",
+  "nh.k_in": "In",
+  "nh.k_out": "Out",
+  "nh.k_p2p": "Direct",
+  "nh.k_outside": "From outside",
+  "nh.k_ban": "Stopped",
+  "nh.k_brake": "Tightened",
+  "nh.k_retry": "Retry"
 }

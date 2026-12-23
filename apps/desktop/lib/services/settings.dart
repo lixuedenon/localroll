@@ -144,6 +144,7 @@ class PeerPc {
     this.fingerprint,
     this.remoteHost,
     this.remotePort,
+    this.p2p,
   });
 
   final String id;
@@ -155,7 +156,12 @@ class PeerPc {
   /// network helper, with this PC's certificate shown.
   String? remoteHost;
   int? remotePort;
-  bool get remote => remoteHost != null && remotePort != null;
+
+  /// Its lasting address for a direct connection without any open port
+  /// (beta.217): "id@server it is met at", used by the network helper.
+  String? p2p;
+  bool get hasPort => remoteHost != null && remotePort != null;
+  bool get remote => hasPort || p2p != null;
 
   /// Only ever from afar (paired with a code, never at home). A PC paired
   /// at home may have an outside address too (beta.213: a laptop taken
@@ -191,6 +197,7 @@ class PeerPc {
         if (fingerprint != null) 'fingerprint': fingerprint,
         if (remoteHost != null) 'remoteHost': remoteHost,
         if (remotePort != null) 'remotePort': remotePort,
+        if (p2p != null) 'p2p': p2p,
       };
 
   factory PeerPc.fromJson(Map<String, dynamic> j) => PeerPc(
@@ -209,6 +216,7 @@ class PeerPc {
         fingerprint: j['fingerprint'] as String?,
         remoteHost: j['remoteHost'] as String?,
         remotePort: (j['remotePort'] as num?)?.toInt(),
+        p2p: j['p2p'] as String?,
       );
 }
 

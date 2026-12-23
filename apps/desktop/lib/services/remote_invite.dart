@@ -9,8 +9,7 @@ import 'settings.dart' show randomId;
 
 /// An invitation code for pairing with a PC in another home (beta.211).
 ///
-/// The inviting PC (its router port open, "reach it from outside" on) makes
-/// one; the user sends it to a friend (chat, mail); the friend's Keepnear
+/// The inviting PC ("reach it from outside" on) makes one; the user sends it to a friend (chat, mail); the friend's Keepnear
 /// connects with it. It holds where the PC is reached from outside, its
 /// certificate (so nobody in between can pose as it) and a one-time secret
 /// (so only who got the code can ask). Valid 24 hours, once; the inviting
@@ -23,10 +22,16 @@ class RemoteInviteCode {
     required this.id,
     required this.name,
     required this.secret,
+    this.p2p,
   });
 
+  /// The open port at its home; '' when there is none ([p2p] then).
   final String host;
   final int port;
+
+  /// Reached directly, no open port (beta.217).
+  final String? p2p;
+  bool get hasPort => host.isNotEmpty;
   final String fingerprint;
   final String id;
   final String name;
@@ -35,7 +40,7 @@ class RemoteInviteCode {
   static const String _prefix = 'KN1-';
 
   String encode() {
-    final j = jsonEncode({'h': host, 'p': port, 'f': fingerprint, 'i': id, 'n': name, 's': secret});
+    final j = jsonEncode({'h': host, 'p': port, 'f': fingerprint, 'i': id, 'n': name, 's': secret, 'e': ?p2p});
     return '$_prefix${base64Url.encode(utf8.encode(j)).replaceAll('=', '')}';
   }
 
@@ -53,8 +58,11 @@ class RemoteInviteCode {
       if (j is! Map) return null;
       final host = j['h'], port = j['p'], fp = j['f'], id = j['i'], name = j['n'], secret = j['s'];
       if (host is! String || port is! int || fp is! String || id is! String || secret is! String) return null;
+      final e = j['e'];
+      final p2p = e is String && RegExp(r'^[0-9a-f]{64}(@https://[^\s]{4,200})?$').hasMatch(e) ? e : null;
+      if (host.isEmpty && p2p == null) return null;
       if (port < 1 || port > 65535 || fp.length != 64 || secret.length < 16) return null;
-      return RemoteInviteCode(host: host, port: port, fingerprint: fp.toLowerCase(), id: id, name: name is String ? name : 'PC', secret: secret);
+      return RemoteInviteCode(host: host, port: port, fingerprint: fp.toLowerCase(), id: id, name: name is String ? name : 'PC', secret: secret, p2p: p2p);
     } catch (_) {
       return null;
     }

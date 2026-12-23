@@ -117,6 +117,13 @@ class PeerDirectory extends ChangeNotifier {
             familyAt[id] = m.family!;
             notifyListeners();
           }
+          // Where it is reached directly now (beta.217; only a PC that may
+          // be reached from afar anyway).
+          final direct = m.json['p2p'];
+          final pc = settings.peers[id];
+          if (m.type == 'hello' && direct is String && direct.length < 300 && pc != null && pc.remote && pc.p2p != direct) {
+            unawaited(settings.update((s) => s.peers[id]?.p2p = direct));
+          }
           // It wants to send here and cannot reach us: connect back (beta.213).
           if (m.type == 'rev') unawaited(_connectBack(id, m.json['id'] as String?));
         },
@@ -137,13 +144,13 @@ class PeerDirectory extends ChangeNotifier {
             final r = remoteReach, cert = remoteReach?.cert();
             if (r == null || cert == null || pc.fingerprint == null) return null;
             return LiveTarget(
-              host: pc.remoteHost!,
-              port: pc.remotePort!,
+              host: pc.remoteHost ?? RemoteReach.anyHost,
+              port: pc.remotePort ?? 1,
               token: pc.token,
               secure: true,
               pin: pc.fingerprint,
               clientCert: cert,
-              dial: r.dial,
+              dial: await r.way(p2p: pc.p2p, host: pc.remoteHost, port: pc.remotePort),
             );
           }
           final host = _reachable[id]?.hosts.first ?? pc.lastHost ?? (pc.hosts.isEmpty ? null : pc.hosts.first);
@@ -458,10 +465,17 @@ class PeerDirectory extends ChangeNotifier {
     if (pc == null || rid == null || r == null || cert == null || !pc.remote || pc.fingerprint == null) return;
     final entry = await server.openOutside();
     if (entry == null) return;
-    final http = lrHttpClient(pin: pc.fingerprint, clientCert: cert, dial: r.dial);
+    final Future<Socket> Function(String, int) dial;
+    try {
+      dial = await r.way(p2p: pc.p2p, host: pc.remoteHost, port: pc.remotePort);
+    } catch (e) {
+      DiagLog.log('send', 'connect back to ${pc.name}: ${'$e'.split('\n').first}');
+      return;
+    }
+    final http = lrHttpClient(pin: pc.fingerprint, clientCert: cert, dial: dial);
     try {
       final req = await http
-          .postUrl(Uri(scheme: 'https', host: pc.remoteHost, port: pc.remotePort, path: LrProtocol.pathReverse, queryParameters: {'id': rid}))
+          .postUrl(Uri(scheme: 'https', host: pc.remoteHost ?? RemoteReach.anyHost, port: pc.remotePort ?? 1, path: LrProtocol.pathReverse, queryParameters: {'id': rid}))
           .timeout(const Duration(seconds: 12));
       req.headers
         ..set(LrProtocol.headerDeviceId, settings.deviceId)
@@ -477,7 +491,7 @@ class PeerDirectory extends ChangeNotifier {
       }
       final up = await res.detachSocket();
       final local = await Socket.connect(InternetAddress.loopbackIPv4, entry, timeout: const Duration(seconds: 3));
-      local.add(ascii.encode('KN ${pc.remoteHost}\n'));
+      local.add(ascii.encode('KN ${pc.remoteHost ?? 'p2p:${pc.id.replaceAll(RegExp('[^A-Za-z0-9-]'), '')}'}\n'));
       await Future.wait([
         up.cast<List<int>>().pipe(local).catchError((Object _) {}),
         local.cast<List<int>>().pipe(up).catchError((Object _) {}),
@@ -534,11 +548,22 @@ class PeerDirectory extends ChangeNotifier {
       invite: inv.secret,
       cert: cert.$1,
     );
-    final c = LrClient(host: inv.host, port: inv.port, secure: true, pin: inv.fingerprint, dial: r.dial);
+    final host = inv.hasPort ? inv.host : null, port = inv.hasPort ? inv.port : null;
+    final Future<Socket> Function(String, int) dial;
+    try {
+      dial = await r.way(p2p: inv.p2p, host: host, port: port, patient: true);
+    } on NetError catch (e) {
+      throw PeerError(switch (e.message) {
+        'helper_old' => 'helper_old',
+        'off' => 'helper_off',
+        _ => e.message.contains('no direct way') ? 'no_direct' : 'cannot_reach',
+      }, e.message);
+    }
+    final c = LrClient(host: host ?? RemoteReach.anyHost, port: port ?? 1, secure: true, pin: inv.fingerprint, dial: dial);
     try {
       var st = await c.requestApproval(settings.deviceInfo, peer: grant);
       onWaiting(pairingEmoji(st.requestId, fingerprint: inv.fingerprint), inv.name);
-      DiagLog.log('pair', 'asked ${inv.name} from afar (${inv.host}:${inv.port})');
+      DiagLog.log('pair', 'asked ${inv.name} from afar (${inv.hasPort ? '${inv.host}:${inv.port}' : 'direct'})');
       final until = DateTime.now().add(LrProtocol.pairApprovalTimeout + const Duration(seconds: 5));
       while (st.status == PairApprovalStatus.pending) {
         if (cancelled()) return null;
@@ -564,7 +589,7 @@ class PeerDirectory extends ChangeNotifier {
           id: d.id,
           name: d.name,
           hosts: const [],
-          port: inv.port,
+          port: inv.hasPort ? inv.port : 0,
           token: st.token!,
           pairedMs: DateTime.now().millisecondsSinceEpoch,
           icon: d.icon,
@@ -575,8 +600,9 @@ class PeerDirectory extends ChangeNotifier {
       }
       await settings.update((s) {
         peer
-          ..remoteHost = inv.host
-          ..remotePort = inv.port
+          ..remoteHost = host
+          ..remotePort = port
+          ..p2p = inv.p2p
           ..token = st.token!
           ..fingerprint = inv.fingerprint;
         s.peers[d.id] = peer;
@@ -615,7 +641,7 @@ class PeerDirectory extends ChangeNotifier {
     } on NetError catch (e) {
       throw PeerError(e.message == 'helper_old' ? 'helper_old' : 'helper_off', e.message);
     } catch (e) {
-      throw PeerError('cannot_reach', '$e');
+      throw PeerError(r.notDirect(inv.p2p) ? 'no_direct' : 'cannot_reach', '$e');
     } finally {
       c.close();
     }
@@ -668,9 +694,17 @@ class PeerError implements Exception {
 /// How this PC reaches PCs in other homes (beta.211; set by AppServices):
 /// connections opened by the network helper, this PC's certificate shown.
 class RemoteReach {
-  const RemoteReach({required this.dial, required this.cert, required this.reverse, required this.linked});
+  const RemoteReach({required this.way, required this.notDirect, required this.cert, required this.reverse, required this.linked});
 
-  final Future<Socket> Function(String host, int port) dial;
+  /// Stands in for the address where there is none ([way] knows where to).
+  static const String anyHost = 'afar.keepnear';
+
+  /// Finds a way there — directly without an open port (beta.217) when it
+  /// has [p2p], else its open port — and gives what opens connections.
+  final Future<Future<Socket> Function(String host, int port)> Function({String? p2p, String? host, int? port, bool patient}) way;
+
+  /// The last direct try found the PC, but the networks let nothing through.
+  final bool Function(String? p2p) notDirect;
   final (String, String)? Function() cert;
 
   /// A PC in another home without an open port (beta.213): a connection it
@@ -681,20 +715,21 @@ class RemoteReach {
 
 RemoteReach? remoteReach;
 
-/// A client for PC [p] in another home (at its home's public address and
-/// router port), or null if another PC answers there.
+/// A client for PC [p] in another home (directly, or at its home's public
+/// address and router port), or null if another PC answers there.
 Future<LrClient?> openRemote(AppSettings settings, PeerPc p, {Duration timeout = const Duration(seconds: 12)}) async {
-  final r = remoteReach, cert = remoteReach?.cert(), pin = p.fingerprint, host = p.remoteHost, port = p.remotePort;
-  if (r == null || cert == null || pin == null || host == null || port == null) throw const PeerError('peer_offline');
+  final r = remoteReach, cert = remoteReach?.cert(), pin = p.fingerprint;
+  if (r == null || cert == null || pin == null || !p.remote) throw const PeerError('peer_offline');
+  final dial = await r.way(p2p: p.p2p, host: p.remoteHost, port: p.remotePort);
   final c = LrClient(
-    host: host,
-    port: port,
+    host: p.remoteHost ?? RemoteReach.anyHost,
+    port: p.remotePort ?? 1,
     secure: true,
     pin: pin,
     deviceId: settings.deviceId,
     token: p.token,
     clientCert: cert,
-    dial: r.dial,
+    dial: dial,
   );
   try {
     final info = await c.info(timeout: timeout);

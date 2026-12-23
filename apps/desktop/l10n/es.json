@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Este PC ya está emparejado en casa: no hace falta emparejar desde fuera.",
   "rp.err_helper_old": "El asistente de red es demasiado antiguo y se está actualizando: vuelve a intentarlo en un rato (o «Comprobar ahora» en Funciones de red).",
   "rp.err_helper": "Instala y activa primero el asistente de red.",
-  "rp.err_reach": "No se puede conectar: el PC o Keepnear puede estar apagado allí, o el puerto de su casa no está abierto. También vale al revés: envíale tu código y que se conecte él.",
+  "rp.err_reach": "No se puede conectar: el PC, Keepnear o el asistente de red puede estar apagado allí. Enciéndelos y vuelve a intentarlo.",
   "rp.ask": "«{name}» quiere emparejarse contigo desde fuera",
   "rp.ask_note": "Entra desde fuera con el código de invitación que diste. Permite solo si los símbolos coinciden. Solo podrá intercambiar archivos contigo: sin biblioteca ni control de este PC.",
   "rp.allow": "Permitir",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Configurar el asistente de red",
   "wd.login": "Este sitio exige iniciar sesión; no se puede descargar",
   "wd.none": "No se encontró ningún vídeo en esta dirección",
-  "wd.local": "No se puede escribir un archivo en este PC (sin permiso o disco lleno): {why}"
+  "wd.local": "No se puede escribir un archivo en este PC (sin permiso o disco lleno): {why}",
+  "rp.give_any": "Basta con que lo envíe uno. ¿Ya tienes el suyo? Haz clic abajo.",
+  "rp.err_direct": "Encontrado, pero las dos redes no permiten la conexión directa. Una de las casas tiene que abrir un puerto en su router y enviar un código nuevo.",
+  "rp.meet": "Los dos PC se encuentran a través de iroh.network y luego se conectan directamente; los archivos nunca pasan por ahí.",
+  "nh.k_in": "Entrante",
+  "nh.k_out": "Saliente",
+  "nh.k_p2p": "Directo",
+  "nh.k_outside": "Desde fuera",
+  "nh.k_ban": "Detenido",
+  "nh.k_brake": "Reforzado",
+  "nh.k_retry": "Reintento"
 }

@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Máy này đã ghép đôi ở nhà — không cần ghép từ bên ngoài.",
   "rp.err_helper_old": "Trợ lý mạng quá cũ và đang tự cập nhật — thử lại sau ít phút (hoặc \"Kiểm tra ngay\" trong Tính năng mạng).",
   "rp.err_helper": "Hãy cài đặt và bật trợ lý mạng trước.",
-  "rp.err_reach": "Không kết nối được: máy tính hoặc Keepnear bên kia có thể đang tắt, hoặc cổng ở nhà họ chưa mở. Cũng có thể làm ngược lại: gửi mã của bạn để họ kết nối.",
+  "rp.err_reach": "Không kết nối được: máy tính, Keepnear hoặc trợ lý mạng bên kia có thể đang tắt. Bật lên rồi thử lại.",
   "rp.ask": "\"{name}\" muốn ghép đôi với bạn từ bên ngoài",
   "rp.ask_note": "Họ vào từ bên ngoài bằng mã mời bạn đưa. Chỉ cho phép nếu biểu tượng giống nhau. Họ chỉ có thể trao đổi tệp với bạn — không xem thư viện, không điều khiển máy này.",
   "rp.allow": "Cho phép",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Thiết lập trợ lý mạng",
   "wd.login": "Trang này yêu cầu đăng nhập nên không tải được",
   "wd.none": "Không tìm thấy video ở địa chỉ này",
-  "wd.local": "Không ghi được tệp trên máy này (không có quyền hoặc ổ đĩa đầy): {why}"
+  "wd.local": "Không ghi được tệp trên máy này (không có quyền hoặc ổ đĩa đầy): {why}",
+  "rp.give_any": "Chỉ cần một bên gửi. Đã nhận được mã của họ? Bấm bên dưới.",
+  "rp.err_direct": "Đã tìm thấy, nhưng hai mạng không cho kết nối trực tiếp. Một nhà cần mở cổng trong bộ định tuyến rồi gửi mã mới.",
+  "rp.meet": "Hai máy tìm thấy nhau qua iroh.network rồi kết nối trực tiếp; tệp không bao giờ đi qua đó.",
+  "nh.k_in": "Vào",
+  "nh.k_out": "Ra",
+  "nh.k_p2p": "Trực tiếp",
+  "nh.k_outside": "Từ bên ngoài",
+  "nh.k_ban": "Đã chặn",
+  "nh.k_brake": "Siết chặt",
+  "nh.k_retry": "Thử lại"
 }

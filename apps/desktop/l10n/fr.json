@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Ce PC est déjà appairé à la maison : inutile de l’appairer de l’extérieur.",
   "rp.err_helper_old": "L’assistant réseau est trop ancien et se met à jour : réessayez plus tard (ou « Vérifier maintenant » dans Fonctions réseau).",
   "rp.err_helper": "Installez et activez d’abord l’assistant réseau.",
-  "rp.err_reach": "Injoignable : le PC ou Keepnear est peut-être éteint là-bas, ou le port de son foyer n’est pas ouvert. L’inverse marche aussi : envoyez-lui votre code et laissez-le se connecter.",
+  "rp.err_reach": "Injoignable : le PC, Keepnear ou l’assistant réseau est peut-être éteint là-bas. Allumez-les et réessayez.",
   "rp.ask": "« {name} » veut s’appairer avec vous de l’extérieur",
   "rp.ask_note": "Il entre de l’extérieur avec le code d’invitation que vous avez donné. N’autorisez que si les symboles sont les mêmes. Il ne peut qu’échanger des fichiers avec vous : pas de médiathèque, pas de contrôle de ce PC.",
   "rp.allow": "Autoriser",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Configurer l’assistant réseau",
   "wd.login": "Ce site exige une connexion à un compte ; téléchargement impossible",
   "wd.none": "Aucune vidéo trouvée à cette adresse",
-  "wd.local": "Impossible d’écrire un fichier sur ce PC (autorisation refusée ou disque plein) : {why}"
+  "wd.local": "Impossible d’écrire un fichier sur ce PC (autorisation refusée ou disque plein) : {why}",
+  "rp.give_any": "Un seul envoi suffit. Vous avez déjà reçu le sien ? Cliquez ci-dessous.",
+  "rp.err_direct": "Trouvé, mais les deux réseaux empêchent la connexion directe. Un des foyers doit ouvrir un port dans son routeur puis envoyer un nouveau code.",
+  "rp.meet": "Les deux PC se trouvent via iroh.network puis se connectent directement ; les fichiers n’y passent jamais.",
+  "nh.k_in": "Entrant",
+  "nh.k_out": "Sortant",
+  "nh.k_p2p": "Direct",
+  "nh.k_outside": "De l’extérieur",
+  "nh.k_ban": "Bloqué",
+  "nh.k_brake": "Renforcé",
+  "nh.k_retry": "Nouvel essai"
 }

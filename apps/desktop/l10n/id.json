@@ -2828,7 +2828,7 @@
   "rp.err_paired": "PC ini sudah dipasangkan di rumah — tidak perlu dari luar.",
   "rp.err_helper_old": "Asisten jaringan terlalu lama dan sedang memperbarui diri — coba lagi nanti (atau \"Periksa sekarang\" di Fitur jaringan).",
   "rp.err_helper": "Pasang dan aktifkan asisten jaringan dulu.",
-  "rp.err_reach": "Tidak bisa dijangkau: PC atau Keepnear di sana mungkin mati, atau port di rumahnya belum terbuka. Bisa juga sebaliknya: kirim kode Anda dan biarkan ia yang menghubungkan.",
+  "rp.err_reach": "Tidak bisa dijangkau: PC, Keepnear, atau asisten jaringan di sana mungkin mati. Nyalakan lalu coba lagi.",
   "rp.ask": "\"{name}\" ingin dipasangkan dengan Anda dari luar",
   "rp.ask_note": "Ia masuk dari luar dengan kode undangan yang Anda berikan. Izinkan hanya jika simbolnya sama. Ia hanya bisa bertukar file dengan Anda — tanpa pustaka, tanpa mengendalikan PC ini.",
   "rp.allow": "Izinkan",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Siapkan asisten jaringan",
   "wd.login": "Situs ini mengharuskan login; tidak bisa diunduh",
   "wd.none": "Tidak ada video di alamat ini",
-  "wd.local": "Tidak bisa menulis file di PC ini (tidak ada izin atau disk penuh): {why}"
+  "wd.local": "Tidak bisa menulis file di PC ini (tidak ada izin atau disk penuh): {why}",
+  "rp.give_any": "Cukup salah satu yang mengirim. Sudah menerima kodenya? Klik di bawah.",
+  "rp.err_direct": "Ditemukan, tetapi kedua jaringan tidak mengizinkan koneksi langsung. Salah satu rumah harus membuka port di routernya lalu mengirim kode baru.",
+  "rp.meet": "Kedua PC saling menemukan lewat iroh.network lalu terhubung langsung; file tidak pernah melewatinya.",
+  "nh.k_in": "Masuk",
+  "nh.k_out": "Keluar",
+  "nh.k_p2p": "Langsung",
+  "nh.k_outside": "Dari luar",
+  "nh.k_ban": "Dihentikan",
+  "nh.k_brake": "Diperketat",
+  "nh.k_retry": "Coba lagi"
 }

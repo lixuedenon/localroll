@@ -16,8 +16,9 @@ import 'theme.dart';
 /// Settings → 联网功能 → 异地电脑 (beta.211): PCs in other homes.
 ///
 /// One button on both sides (beta.214): Keepnear looks whether this PC can
-/// be reached from outside. It can: an invitation code to send. It cannot:
-/// asks for the other side's code. Then both check the same three symbols,
+/// be reached — directly (beta.217, most homes) or through an open port.
+/// It can: an invitation code to send, from either side. It cannot: asks
+/// for the other side's code. Then both check the same three symbols,
 /// the inviting PC allows, and files go both ways.
 class RemotePcCard extends StatelessWidget {
   const RemotePcCard({super.key, required this.services});
@@ -42,6 +43,7 @@ class RemotePcCard extends StatelessWidget {
                 Text(tr('rp.title'), style: const TextStyle(fontWeight: FontWeight.w600)),
               ]),
               Text(tr('rp.why'), style: small),
+              Text(tr('rp.meet'), style: small),
               const SizedBox(height: 6),
               for (final p in mine)
                 _row(context, p.name, services.peers.isOnline(p.id), () => _forget(context, () => services.peers.forget(p))),
@@ -138,12 +140,16 @@ class _ConnectDialogState extends State<_ConnectDialog> {
   /// "Reach it from outside" was off and only turned on for the look: off
   /// again when it did not lead to anything.
   bool _turnedOn = false;
+  bool _joined = false;
 
   bool _busy = false;
   bool _cancelled = false;
   List<String>? _emoji;
   String _name = '';
   String? _error;
+
+  /// Found, but the two networks let nothing through: one home opens a port.
+  bool _needPort = false;
 
   AppServices get _s => widget.services;
 
@@ -157,7 +163,9 @@ class _ConnectDialogState extends State<_ConnectDialog> {
   void dispose() {
     _cancelled = true;
     _code.dispose();
-    if (_turnedOn) unawaited(_s.net.setOutside(false));
+    // On stays on once a code was given out (it must work later); not when
+    // this side joined with the other's code instead.
+    if (_turnedOn && (_mine == null || _joined && !_copied)) unawaited(_s.net.setOutside(false));
     super.dispose();
   }
 
@@ -172,7 +180,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
         _turnedOn = true;
         await _s.net.setOutside(true);
       }
-      open = await _s.net.checkOpen();
+      open = await _s.net.canInvite();
     } catch (_) {}
     if (!mounted || _page != _Page.checking) return;
     if (open) {
@@ -182,7 +190,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
     }
   }
 
-  /// Our code: from now on the port stays open.
+  /// Our code: from now on this PC can be reached.
   void _give() {
     final code = _mine ??= _s.server.newInvite();
     setState(() {
@@ -190,7 +198,6 @@ class _ConnectDialogState extends State<_ConnectDialog> {
         // No public address known: a code would lead nowhere.
         _page = _Page.none;
       } else {
-        _turnedOn = false;
         _error = null;
         _page = _Page.give;
       }
@@ -216,6 +223,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
         },
         cancelled: () => _cancelled,
       );
+      if (p != null) _joined = true;
       if (mounted && p != null) Navigator.pop(context, p);
     } on PeerError catch (e) {
       if (mounted) {
@@ -223,6 +231,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
           _busy = false;
           _emoji = null;
           _error = _text(e.code);
+          _needPort = e.code == 'no_direct';
         });
       }
     }
@@ -236,6 +245,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
         'cert_unusable' => tr('rp.err_cert'),
         'helper_old' => tr('rp.err_helper_old'),
         'helper_off' || 'upgrade_required' => tr('rp.err_helper'),
+        'no_direct' => tr('rp.err_direct'),
         'cannot_reach' || 'peer_offline' => tr('rp.err_reach'),
         _ => peerErrorText(code),
       };
@@ -278,7 +288,8 @@ class _ConnectDialogState extends State<_ConnectDialog> {
             decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
             child: SelectableText(_mine ?? '', maxLines: 5, style: const TextStyle(fontFamily: 'Consolas', fontSize: 13)),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
+          Text(tr('rp.give_any'), style: line),
           _link(tr('rp.have_code'), () => setState(() => _page = _Page.take)),
         ];
       case _Page.take:
@@ -307,6 +318,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
           if (!_busy) ...[
             const SizedBox(height: 6),
             Wrap(children: [
+              if (_needPort) _link(tr('nh.out_steps'), () => setState(() => _page = _Page.none)),
               if (_mine != null)
                 _link(tr('rp.give_title'), _give)
               else ...[

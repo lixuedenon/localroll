@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Este PC já está pareado em casa — não precisa parear de fora.",
   "rp.err_helper_old": "O assistente de rede está desatualizado e se atualizando — tente de novo daqui a pouco (ou \"Verificar agora\" em Recursos de rede).",
   "rp.err_helper": "Instale e ative primeiro o assistente de rede.",
-  "rp.err_reach": "Não foi possível conectar: o PC ou o Keepnear de lá pode estar desligado, ou a porta da casa dele não está aberta. Também dá para inverter: envie seu código e deixe o outro se conectar.",
+  "rp.err_reach": "Não foi possível conectar: o PC, o Keepnear ou o assistente de rede de lá pode estar desligado. Ligue-os e tente de novo.",
   "rp.ask": "\"{name}\" quer parear com você de fora",
   "rp.ask_note": "Ele entra de fora com o código de convite que você deu. Permita só se os símbolos forem iguais. Ele só pode trocar arquivos com você — sem biblioteca, sem controle deste PC.",
   "rp.allow": "Permitir",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Configurar o assistente de rede",
   "wd.login": "Este site exige login; não é possível baixar",
   "wd.none": "Nenhum vídeo encontrado neste endereço",
-  "wd.local": "Não é possível gravar um arquivo neste PC (sem permissão ou disco cheio): {why}"
+  "wd.local": "Não é possível gravar um arquivo neste PC (sem permissão ou disco cheio): {why}",
+  "rp.give_any": "Basta um dos dois enviar. Já recebeu o do outro? Clique abaixo.",
+  "rp.err_direct": "Encontrado, mas as duas redes não permitem a conexão direta. Uma das casas precisa abrir uma porta no roteador e enviar um novo código.",
+  "rp.meet": "Os dois PCs se encontram pelo iroh.network e depois se conectam diretamente; os arquivos nunca passam por lá.",
+  "nh.k_in": "Entrada",
+  "nh.k_out": "Saída",
+  "nh.k_p2p": "Direto",
+  "nh.k_outside": "De fora",
+  "nh.k_ban": "Bloqueado",
+  "nh.k_brake": "Reforçado",
+  "nh.k_retry": "Nova tentativa"
 }

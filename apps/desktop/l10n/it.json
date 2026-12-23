@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Questo PC è già associato in casa: non serve associarlo da fuori.",
   "rp.err_helper_old": "L’assistente di rete è troppo vecchio e si sta aggiornando: riprova tra poco (o «Controlla ora» in Funzioni di rete).",
   "rp.err_helper": "Installa e attiva prima l’assistente di rete.",
-  "rp.err_reach": "Impossibile raggiungerlo: il PC o Keepnear potrebbe essere spento, o la porta a casa sua non è aperta. Si può fare anche al contrario: invia il tuo codice e lascia che si connetta l’altro.",
+  "rp.err_reach": "Impossibile raggiungerlo: il PC, Keepnear o l’assistente di rete potrebbe essere spento. Accendili e riprova.",
   "rp.ask": "«{name}» vuole associarsi con te da fuori",
   "rp.ask_note": "Entra da fuori con il codice di invito che hai dato. Consenti solo se i simboli coincidono. Potrà solo scambiare file con te: niente libreria, nessun controllo di questo PC.",
   "rp.allow": "Consenti",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Configura l’assistente di rete",
   "wd.login": "Questo sito richiede l’accesso; impossibile scaricare",
   "wd.none": "Nessun video trovato a questo indirizzo",
-  "wd.local": "Impossibile scrivere un file su questo PC (permesso negato o disco pieno): {why}"
+  "wd.local": "Impossibile scrivere un file su questo PC (permesso negato o disco pieno): {why}",
+  "rp.give_any": "Basta che lo invii uno dei due. Hai già ricevuto il suo? Fai clic qui sotto.",
+  "rp.err_direct": "Trovato, ma le due reti non permettono il collegamento diretto. Una delle case deve aprire una porta nel router e poi inviare un nuovo codice.",
+  "rp.meet": "I due PC si trovano tramite iroh.network e poi si collegano direttamente; i file non passano mai da lì.",
+  "nh.k_in": "In entrata",
+  "nh.k_out": "In uscita",
+  "nh.k_p2p": "Diretto",
+  "nh.k_outside": "Da fuori",
+  "nh.k_ban": "Bloccato",
+  "nh.k_brake": "Limitato",
+  "nh.k_retry": "Nuovo tentativo"
 }

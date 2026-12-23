@@ -267,6 +267,10 @@ class TransferServer extends ChangeNotifier {
   /// home), or null.
   ({String host, int port})? outsideEndpoint;
 
+  /// How PCs in other homes reach this one directly, no port open
+  /// (beta.217; from the helper), or null.
+  String? p2pAddress;
+
   /// An address that tried wrongly too often: the helper stops it.
   void Function(String address)? onOutsideBlocked;
 
@@ -383,11 +387,12 @@ class TransferServer extends ChangeNotifier {
   /// A new invitation code for a PC in another home, or null when this PC
   /// cannot be reached from outside now.
   String? newInvite() {
-    final out = outsideEndpoint, t = tls, inv = invites;
-    if (out == null || t == null || inv == null || _outMux == null) return null;
+    final out = outsideEndpoint, t = tls, inv = invites, direct = p2pAddress;
+    if (out == null && direct == null || t == null || inv == null || _outMux == null) return null;
     final code = RemoteInviteCode(
-      host: out.host,
-      port: out.port,
+      host: out?.host ?? '',
+      port: out?.port ?? 1,
+      p2p: direct,
       fingerprint: t.fingerprint,
       id: settings.deviceId,
       name: settings.deviceName,
@@ -429,6 +434,7 @@ class TransferServer extends ChangeNotifier {
     _outHttp = null;
     _outMux = null;
     outsideEndpoint = null;
+    p2pAddress = null;
   }
 
   final Map<String, DateTime> _outsideSaid = {};
@@ -441,8 +447,9 @@ class TransferServer extends ChangeNotifier {
     _outsideSaid[key] = DateTime.now();
     onOutsideGood?.call(address);
     DiagLog.log('server', 'outside: ${d.name} from $address');
-    onOutsideEvent?.call('${d.name} · $address');
-    onOutsideArrived?.call(d, address);
+    final shown = address.startsWith('p2p:') ? address.substring(4) : address;
+    onOutsideEvent?.call('${d.name} · $shown');
+    onOutsideArrived?.call(d, shown);
   }
 
   /// Auto-receive off: devices accepted (until) / declined (until).
@@ -615,6 +622,7 @@ class TransferServer extends ChangeNotifier {
     ws.add(LiveMessage.hello(
       family: device.familyMember,
       access: device.libraryAccess,
+      p2p: device.outsideCert != null && isDesktopPlatform(device.platform) ? p2pAddress : null,
       online: [
         for (final id in others)
           if (id != device.id) ?_describe(id),

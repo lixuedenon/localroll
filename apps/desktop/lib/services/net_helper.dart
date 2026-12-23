@@ -130,6 +130,11 @@ class NetHelper extends ChangeNotifier {
       try {
         if (_p != null) await call('outside_stop');
       } catch (_) {}
+      try {
+        if (_p != null && _direct != null) await call('p2p_stop');
+      } catch (_) {}
+      _direct = null;
+      directOnline = false;
       await server?.closeOutside();
       outside = const {};
       notifyListeners();
@@ -146,6 +151,7 @@ class NetHelper extends ChangeNotifier {
     try {
       final to = await srv.openOutside();
       if (to == null) throw const NetError('no certificate');
+      final direct = _startDirect(to);
       srv.onOutsideBlocked = (a) => unawaited(call('ban', {'address': a, 'minutes': 60}).catchError((Object _) => <String, Object?>{}));
       srv.onOutsideGood = (a) {
         _proven(a);
@@ -158,7 +164,11 @@ class NetHelper extends ChangeNotifier {
         notifyListeners();
       };
       srv.onOutsideArrived = (d, address) => onArrived?.call(d, address);
-      outside = await call('outside_start', {'ext': outsidePort, 'to': to});
+      try {
+        outside = await call('outside_start', {'ext': outsidePort, 'to': to});
+      } finally {
+        await direct;
+      }
       _endpoint();
       DiagLog.log('net', 'outside: ${outside['listening']} port ${outside['port']} upnp ${outside['upnp']} public ${outside['public'] != null}');
     } catch (e) {
@@ -173,6 +183,7 @@ class NetHelper extends ChangeNotifier {
   /// The public address may change: looked at again (every few hours).
   Future<void> _refreshOutside() async {
     if (!outsideOn || _p == null) return;
+    unawaited(_startDirect(null));
     try {
       outside = await call('outside_status', {'refresh': true});
       _endpoint();
@@ -183,6 +194,89 @@ class NetHelper extends ChangeNotifier {
   void _endpoint() {
     final pub = outside['public'] as String?;
     server?.outsideEndpoint = outside['listening'] == true && pub != null ? (host: pub, port: outsidePort) : null;
+  }
+
+  // ------------------------------------------- directly (beta.217)
+  //
+  // Two PCs in different homes reach each other without any open port: the
+  // helper (1.5+) has both sides knock at the same moment, introduced by
+  // Iroh's servers; Keepnear's own TLS runs over it as ever, and never
+  // through those servers — no direct way: said so, then the open port (if
+  // there is one).
+
+  /// This PC's address for it, when others may come in.
+  String? _direct;
+
+  /// Met by the servers: an invitation code from here works.
+  bool directOnline = false;
+
+  Future<void> _startDirect(int? to) async {
+    try {
+      final r = await call('p2p_start', {'to': ?to});
+      _direct = r['me'] as String?;
+      directOnline = r['online'] == true;
+      if (outsideOn) server?.p2pAddress = _direct;
+      DiagLog.log('net', 'direct: ${directOnline ? 'ready' : 'the servers do not answer'}');
+    } catch (e) {
+      directOnline = false;
+      DiagLog.log('net', 'direct: ${'$e'.contains('unknown op') ? 'needs a newer helper' : '$e'.split('\n').first}');
+    }
+  }
+
+  /// Direct tries that failed: when, and whether the PC was found but the
+  /// networks let nothing through.
+  final Map<String, (DateTime, bool)> _directFailed = {};
+
+  bool notDirect(String? p2p) => p2p != null && (_directFailed[p2p.split('@').first]?.$2 ?? false);
+
+  /// The way to a PC in another home: directly first, else its open port.
+  /// [patient]: pairing — the direct way gets all the time it needs.
+  Future<Future<Socket> Function(String, int)> wayTo({String? p2p, String? host, int? port, bool patient = false}) async {
+    final hasPort = host != null && port != null;
+    if (p2p != null) {
+      final id = p2p.split('@').first;
+      final last = _directFailed[id];
+      final fresh = last != null && DateTime.now().difference(last.$1) < Duration(seconds: hasPort ? 60 : 10);
+      if (!fresh || patient) {
+        final go = call('p2p_connect', {'peer': p2p}).then((r) {
+          if (_directFailed.remove(id) != null || !_directSaid.contains(id)) {
+            _directSaid.add(id);
+            DiagLog.log('net', 'direct: connected to ${r['address']}, ${r['ms']} ms');
+          }
+          return r;
+        }, onError: (Object e, StackTrace s) {
+          final old = '$e'.contains('unknown op');
+          _directFailed[id] = (DateTime.now(), '$e'.contains('no direct way'));
+          if (last == null) DiagLog.log('net', 'direct: ${'$e'.split('\n').first}');
+          Error.throwWithStackTrace(old ? const NetError('helper_old') : e, s);
+        });
+        try {
+          await (hasPort && !patient ? go.timeout(const Duration(seconds: 4)) : go);
+          return (_, _) => _out('p2p:$p2p');
+        } catch (_) {
+          if (!hasPort) rethrow;
+        }
+      } else if (!hasPort) {
+        throw NetError(last.$2 ? 'no direct way' : 'not found');
+      }
+    }
+    if (!hasPort) throw const NetError('no way there');
+    return (_, _) => dial(host, port);
+  }
+
+  final Set<String> _directSaid = {};
+
+  /// Whether an invitation code made here can work: directly, or the port
+  /// is open.
+  Future<bool> canInvite() async {
+    for (var i = 0; i < 60 && _startingOutside; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    if (!directOnline && outsideOn) {
+      final to = await server?.openOutside();
+      if (to != null) await _startDirect(to);
+    }
+    return directOnline && server?.p2pAddress != null || await checkOpen();
   }
 
   // ------------------------------------------------ is the port open?
@@ -273,7 +367,10 @@ class NetHelper extends ChangeNotifier {
 
   (int, String)? _dialAt;
 
-  Future<Socket> dial(String host, int port) async {
+  Future<Socket> dial(String host, int port) => _out('${host.contains(':') ? '[$host]' : host}:$port');
+
+  /// One connection out: [to] is "host:port" or "p2p:<address>".
+  Future<Socket> _out(String to) async {
     var at = _dialAt;
     if (at == null || _p == null) {
       final Map<String, Object?> r;
@@ -287,8 +384,7 @@ class NetHelper extends ChangeNotifier {
       at = _dialAt = ((r['port'] as num).toInt(), '${r['key']}');
     }
     final s = await Socket.connect(InternetAddress.loopbackIPv4, at.$1, timeout: const Duration(seconds: 3));
-    final h = host.contains(':') ? '[$host]' : host;
-    s.add(utf8.encode('KNOUT ${at.$2} $h:$port\n'));
+    s.add(utf8.encode('KNOUT ${at.$2} $to\n'));
     return s;
   }
 
@@ -432,7 +528,15 @@ class NetHelper extends ChangeNotifier {
       for (final f in tmp.listSync().whereType<File>()) {
         final name = f.path.split(Platform.pathSeparator).last;
         final to = File('${dir.path}${Platform.pathSeparator}$name');
-        if (to.existsSync()) to.deleteSync();
+        // A program that just ended may hold its file a moment longer.
+        for (var i = 0; to.existsSync(); i++) {
+          try {
+            to.deleteSync();
+          } catch (_) {
+            if (i >= 10) rethrow;
+            await Future<void>.delayed(const Duration(milliseconds: 300));
+          }
+        }
         f.renameSync(to.path);
       }
       DiagLog.log('net', 'helper $ver installed');

@@ -2828,7 +2828,7 @@
   "rp.err_paired": "Bu PC evde zaten eşlenmiş — dışarıdan eşlemeye gerek yok.",
   "rp.err_helper_old": "Ağ yardımcısı eski ve kendini güncelliyor — biraz sonra tekrar deneyin (veya Ağ özelliklerinde \"Şimdi denetle\").",
   "rp.err_helper": "Önce ağ yardımcısını yükleyip açın.",
-  "rp.err_reach": "Ulaşılamıyor: oradaki PC veya Keepnear kapalı olabilir ya da o evin portu açık değil. Tersi de olur: kendi kodunuzu gönderin, karşı taraf bağlansın.",
+  "rp.err_reach": "Ulaşılamıyor: oradaki PC, Keepnear veya ağ yardımcısı kapalı olabilir. Açıp yeniden deneyin.",
   "rp.ask": "\"{name}\" sizinle dışarıdan eşlenmek istiyor",
   "rp.ask_note": "Verdiğiniz davet koduyla dışarıdan geliyor. Yalnızca simgeler aynıysa izin verin. Sizinle yalnızca dosya alışverişi yapabilir — kitaplık yok, bu PC’yi kontrol yok.",
   "rp.allow": "İzin ver",
@@ -2874,5 +2874,15 @@
   "wd.setup": "Ağ yardımcısını kur",
   "wd.login": "Bu site oturum açmayı gerektiriyor; indirilemez",
   "wd.none": "Bu adreste video bulunamadı",
-  "wd.local": "Bu PC’ye dosya yazılamıyor (izin yok veya disk dolu): {why}"
+  "wd.local": "Bu PC’ye dosya yazılamıyor (izin yok veya disk dolu): {why}",
+  "rp.give_any": "Birinizin göndermesi yeterli. Onunkini aldınız mı? Aşağıya tıklayın.",
+  "rp.err_direct": "Bulundu, ama iki ağ doğrudan bağlantıya izin vermiyor. Evlerden biri yönlendiricisinde bir port açıp yeni kod göndermeli.",
+  "rp.meet": "İki PC birbirini iroh.network üzerinden bulur, sonra doğrudan bağlanır; dosyalar oradan geçmez.",
+  "nh.k_in": "Gelen",
+  "nh.k_out": "Giden",
+  "nh.k_p2p": "Doğrudan",
+  "nh.k_outside": "Dışarıdan",
+  "nh.k_ban": "Durduruldu",
+  "nh.k_brake": "Sıkılaştırıldı",
+  "nh.k_retry": "Yeniden"
 }

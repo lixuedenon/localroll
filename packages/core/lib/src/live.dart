@@ -38,12 +38,14 @@ class LiveMessage {
     }
   }
 
-  static String hello({required bool family, required List<OnlineDevice> online, LibraryAccess? access}) =>
+  /// [p2p]: how a PC in another home reaches this one directly (beta.217).
+  static String hello({required bool family, required List<OnlineDevice> online, LibraryAccess? access, String? p2p}) =>
       jsonEncode({
         't': 'hello',
         'family': family,
         if (access != null) 'access': access.name,
         'online': [for (final d in online) d.toJson()],
+        'p2p': ?p2p,
       });
   static String up(OnlineDevice d) => jsonEncode({'t': 'up', 'd': d.toJson()});
   static String down(String id) => jsonEncode({'t': 'down', 'id': id});
