@@ -32,6 +32,7 @@ import 'image_tool_page.dart';
 import 'pdf_tool_page.dart';
 import 'qr_tool.dart';
 import 'video_tool_page.dart';
+import 'web_media_page.dart';
 import '../lr_dialog.dart';
 
 /// What a tool takes.
@@ -40,6 +41,7 @@ enum ToolInput { photos, videos, pdfs, office, any, none }
 /// The everyday tools (Home's grid, the Tools page, right-click menus).
 enum Tool {
   convert(Icons.swap_horiz_rounded, Color(0xFFE6F0FF), Color(0xFF2F6BFF), ToolInput.any),
+  web(Icons.download_rounded, Color(0xFFE3F7EC), Color(0xFF0E8F5B), ToolInput.videos),
   heicJpg(Icons.image_rounded, Color(0xFFE6F0FF), Color(0xFF2F6BFF), ToolInput.photos),
   compressVideo(Icons.movie_filter_rounded, Color(0xFFFFEEDE), Color(0xFFE8740C), ToolInput.videos),
   photosPdf(Icons.picture_as_pdf_rounded, Color(0xFFE3F7EC), Color(0xFF16A36A), ToolInput.photos),
@@ -195,6 +197,10 @@ Future<void> openTool(BuildContext context, AppServices s, Tool tool, {List<Stri
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConvertPage(services: s, files: paths ?? const [])));
     return;
   }
+  if (tool == Tool.web) {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebMediaPage(services: s, files: paths ?? const [])));
+    return;
+  }
   if (tool.input != ToolInput.none) {
     files ??= await _pickInputs(context, s, tool);
     if (files == null || files.isEmpty || !context.mounted) return;
@@ -238,7 +244,7 @@ Future<void> openTool(BuildContext context, AppServices s, Tool tool, {List<Stri
       if (shot != null && context.mounted) await showSnipResult(context, s, shot);
     case Tool.qr:
       await showQrTool(context, s);
-    case Tool.convert:
+    case Tool.convert || Tool.web:
       break;
   }
 }

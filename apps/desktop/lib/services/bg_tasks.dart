@@ -115,21 +115,25 @@ class BgTasks extends ChangeNotifier {
 
   /// Runs [job] as a background task. Null when it was cancelled while
   /// waiting its turn. Errors are passed on (after the task shows failed).
-  /// [ok]: whether the result counts as done (else "failed").
+  /// [ok]: whether the result counts as done (else "failed"). [aside]:
+  /// straight to the corner card (its page shows it going).
   Future<T?> run<T>({
     required String title,
     required Future<T> Function(BgTask t) job,
     bool heavy = false,
     VoidCallback? open,
     bool Function(T result)? ok,
+    bool aside = false,
   }) async {
     final t = BgTask._(_next++, title, heavy: heavy, open: open);
     tasks.add(t);
     // Old finished lines: only the last few stay.
     final old = [for (final x in tasks) if (x.over) x];
     if (old.length > 4) tasks.removeWhere((x) => old.take(old.length - 4).contains(x));
-    focused = t;
-    focusedAt = DateTime.now();
+    if (!aside) {
+      focused = t;
+      focusedAt = DateTime.now();
+    }
     notifyListeners();
     DiagLog.log('task', 'start: ${heavy ? 'video' : 'light'}');
     try {

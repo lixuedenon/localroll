@@ -196,6 +196,13 @@ class ConverterService extends ChangeNotifier {
         return null;
       }();
 
+  /// Takes [j] off the list (not one being made).
+  void drop(ConvertJob j) {
+    if (j.state == JobState.running) return;
+    jobs.remove(j);
+    notifyListeners();
+  }
+
   void clearFinished() {
     jobs.removeWhere((j) => j.state == JobState.done || j.state == JobState.failed);
     notifyListeners();

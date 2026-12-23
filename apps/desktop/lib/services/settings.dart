@@ -281,6 +281,11 @@ class AppSettings extends ChangeNotifier {
   /// Where the tools' results go: library / beside / both (ToolSaveTo).
   String toolSaveTo = 'library';
 
+  /// Downloads from the web: at most this video height (0: the best), and
+  /// the sound's format (mp3 / m4a / orig), as chosen last.
+  int webHeight = 1080;
+  String webAudio = 'mp3';
+
   /// Which office program does the Office conversions first: auto / office
   /// / wps / libre (OfficeEngines).
   String officeEngine = 'auto';
@@ -377,6 +382,8 @@ class AppSettings extends ChangeNotifier {
         if (e.key is String && e.value is num) e.key as String: (e.value as num).toInt(),
     };
     s.toolSaveTo = j['toolSaveTo'] as String? ?? 'library';
+    s.webHeight = (j['webHeight'] as num?)?.toInt() ?? 1080;
+    s.webAudio = j['webAudio'] as String? ?? 'mp3';
     s.officeEngine = j['officeEngine'] as String? ?? 'auto';
     s.convertedShown = j['convertedShown'] == true;
     s.snipKey = j['snipKey'] as String? ?? 'ctrlAltX';
@@ -443,6 +450,8 @@ class AppSettings extends ChangeNotifier {
       if (pcFilesSkip.isNotEmpty) 'pcFilesSkip': pcFilesSkip,
       if (remoteAlways.isNotEmpty) 'remoteAlways': remoteAlways,
       'toolSaveTo': toolSaveTo,
+      'webHeight': webHeight,
+      'webAudio': webAudio,
       'officeEngine': officeEngine,
       if (convertedShown) 'convertedShown': true,
       'snipKey': snipKey,

@@ -7,15 +7,14 @@ import 'package:localroll_core/localroll_core.dart';
 
 import '../app_services.dart';
 import '../l10n/l10n.dart';
-import '../services/bg_tasks.dart';
 import '../services/library_index.dart';
 import '../services/net_helper.dart';
 import '../services/network.dart' show revealInExplorer;
 import '../services/tool_outputs.dart';
+import '../services/web_downloads.dart' show webFetch;
 import '../services/win_dialogs.dart';
 import 'light_dialog.dart';
 import 'lr_dialog.dart';
-import 'notices.dart';
 import 'player/player_page.dart' show openInPlayer;
 import 'theme.dart';
 
@@ -211,62 +210,26 @@ Future<bool> ensureNetHelper(BuildContext context, AppServices s) async {
   return false;
 }
 
-/// 文件转换 → 从网址, and the player's 打开网址 ([forPlayer]: a video,
-/// downloaded first, then played; afterwards: keep it or delete it).
-Future<void> openFromWeb(BuildContext context, AppServices s, {bool forPlayer = false}) async {
+/// The player's 打开网址: a video, downloaded first, then played;
+/// afterwards: keep it or delete it. (Downloads to keep: WebMediaPage.)
+Future<void> openFromWeb(BuildContext context, AppServices s) async {
   if (!await ensureNetHelper(context, s)) return;
   if (!context.mounted) return;
   final choice = await showLrDialog<_WebChoice>(
     context: context,
-    builder: (_) => _WebDialog(services: s, forPlayer: forPlayer),
+    builder: (_) => _WebDialog(services: s),
   );
   if (choice == null || !context.mounted) return;
-  final String dir;
-  if (forPlayer) {
-    dir = '${s.settings.dataDir.path}${Platform.pathSeparator}net-watch';
-  } else {
-    dir = toolsFolderOf(s) ?? '${Directory.systemTemp.path}${Platform.pathSeparator}Keepnear';
-  }
-  Directory(dir).createSync(recursive: true);
-  final ffmpeg = s.ffmpeg.ffmpeg ?? '';
-  int? callId;
   String? path;
   try {
-    path = await BgTasks.instance.run<String>(
-      title: tr('nh.task', {'title': choice.title}),
-      job: (t) async {
-        t.cancellable(() {
-          final id = callId;
-          if (id != null) unawaited(s.net.cancel(id));
-        });
-        // No word from the helper for 2 minutes: said on the card (it can
-        // still be cancelled).
-        Timer? quiet;
-        void heard() {
-          quiet?.cancel();
-          if (t.still) {
-            t.still = false;
-            t.note = null;
-          }
-          quiet = Timer(const Duration(minutes: 2), () => t.waitForUser(tr('nh.stuck')));
-        }
-
-        heard();
-        try {
-          final r = await s.net.call(
-            'fetch',
-            {'url': choice.url, 'what': choice.audio ? 'audio' : 'video', 'fmt': choice.fmt, 'height': choice.height, 'dir': dir, 'ffmpeg': ffmpeg},
-            (pct, text) {
-              heard();
-              t.setProgress(pct / 100);
-            },
-            (id) => callId = id,
-          );
-          return '${r['path']}';
-        } finally {
-          quiet?.cancel();
-        }
-      },
+    path = await webFetch(
+      s,
+      url: choice.url,
+      title: choice.title,
+      audio: choice.audio,
+      fmt: choice.audio ? 'mp3' : 'mp4',
+      height: choice.height,
+      dir: '${s.settings.dataDir.path}${Platform.pathSeparator}net-watch',
     );
   } on NetError catch (e) {
     if (!e.cancelled && context.mounted) {
@@ -279,11 +242,6 @@ Future<void> openFromWeb(BuildContext context, AppServices s, {bool forPlayer = 
   }
   if (path == null) return;
   DiagLog.log('net', 'got ${path.split(Platform.pathSeparator).last}');
-  if (!forPlayer) {
-    await s.tools.saved([path], tool: 'web');
-    Notices.current?.showMade([path], const []);
-    return;
-  }
   if (!context.mounted) return;
   await openInPlayer(context, s, [path]);
   if (!context.mounted || !File(path).existsSync()) return;
@@ -321,19 +279,17 @@ Future<void> openFromWeb(BuildContext context, AppServices s, {bool forPlayer = 
 }
 
 class _WebChoice {
-  _WebChoice(this.url, this.title, {required this.audio, required this.fmt, required this.height});
+  _WebChoice(this.url, this.title, {required this.audio, required this.height});
   final String url;
   final String title;
   final bool audio;
-  final String fmt;
   final int height;
 }
 
 class _WebDialog extends StatefulWidget {
-  const _WebDialog({required this.services, required this.forPlayer});
+  const _WebDialog({required this.services});
 
   final AppServices services;
-  final bool forPlayer;
 
   @override
   State<_WebDialog> createState() => _WebDialogState();
@@ -347,8 +303,7 @@ class _WebDialogState extends State<_WebDialog> {
   String? _title, _site;
   double _secs = 0;
   List<int> _heights = const [];
-  late bool _audio = !widget.forPlayer;
-  String _fmt = 'mp3';
+  bool _audio = false;
   int _height = 1080;
   double _toolPct = -1;
 
@@ -379,7 +334,7 @@ class _WebDialogState extends State<_WebDialog> {
       _site = '${r['site']}';
       _secs = (r['seconds'] as num?)?.toDouble() ?? 0;
       _heights = [for (final h in (r['heights'] as List? ?? const [])) (h as num).toInt()];
-      if (_heights.isEmpty) _audio = true;
+      _audio = _heights.isEmpty;
     } catch (e) {
       _error = e is NetError ? netFailText(e) : tr('nh.failed', {'why': '$e'});
     }
@@ -404,7 +359,7 @@ class _WebDialogState extends State<_WebDialog> {
     final maxH = _heights.isEmpty ? 0 : _heights.first;
     return LightDialog(
       icon: Icons.link_rounded,
-      title: widget.forPlayer ? tr('nh.open_url') : tr('nh.from_url'),
+      title: tr('nh.open_url'),
       width: 560,
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('common.cancel'))),
@@ -413,10 +368,10 @@ class _WebDialogState extends State<_WebDialog> {
               ? null
               : () => Navigator.pop(
                     context,
-                    _WebChoice(_readUrl!, _title!, audio: _audio, fmt: _audio ? _fmt : 'mp4', height: _audio ? 0 : _height),
+                    _WebChoice(_readUrl!, _title!, audio: _audio, height: _audio ? 0 : _height),
                   ),
           icon: const Icon(Icons.download_rounded, size: 18),
-          label: Text(widget.forPlayer ? tr('nh.get_and_play') : tr('nh.start')),
+          label: Text(tr('nh.get_and_play')),
         ),
       ],
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -461,24 +416,23 @@ class _WebDialogState extends State<_WebDialog> {
             ),
           ]),
           const SizedBox(height: 14),
-          if (!widget.forPlayer) ...[
-            _chips<bool>(_audio, [(true, tr('nh.audio_only')), if (_heights.isNotEmpty) (false, tr('nh.video_mp4'))], (v) => _audio = v),
-            const SizedBox(height: 8),
-          ],
-          if (_audio)
-            _chips<String>(_fmt, [('mp3', 'MP3'), ('m4a', 'M4A'), ('orig', tr('nh.as_is'))], (v) => _fmt = v)
-          else
+          if (!_audio)
             _chips<int>(_height, [(0, tr('nh.best')), if (maxH >= 1080) (1080, '1080p'), (720, '720p')], (v) => _height = v),
-          if (_audio && _fmt == 'orig') Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('nh.as_is_note'), style: small)),
         ],
       ]),
     );
   }
 }
 
-/// What went wrong, and when yt-dlp / Deno were already the newest: that
-/// it is not a matter of versions (the site or the address).
-String netFailText(NetError e) => e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});
+/// What went wrong: in plain words when it is clear (a sign-in is needed, no
+/// video there); else the reason, and when yt-dlp / Deno were already the
+/// newest, that it is not a matter of versions.
+String netFailText(NetError e) {
+  final m = e.message.toLowerCase();
+  if (m.contains('unsupported url') || m.contains('no video')) return tr('wd.none');
+  if (!m.contains('not a bot') && RegExp(r'sign in|log ?in|cookies|private video|members-only').hasMatch(m)) return tr('wd.login');
+  return e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});
+}
 
 /// How to open the port in the router by hand.
 Future<void> showOutsideSteps(BuildContext context, NetHelper net) async {

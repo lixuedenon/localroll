@@ -200,7 +200,7 @@ class _PlayerHomeBodyState extends State<_PlayerHomeBody> {
         colors: const [Color(0xFF66BB6A), Color(0xFF2E7D32)],
         title: tr('nh.open_url'),
         sub: tr('nh.open_url_sub'),
-        onTap: () => unawaited(openFromWeb(context, services, forPlayer: true)),
+        onTap: () => unawaited(openFromWeb(context, services)),
       ),
     ];
     return Row(children: [

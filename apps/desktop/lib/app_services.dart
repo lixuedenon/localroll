@@ -44,6 +44,7 @@ import 'ui/pdf_thumb.dart';
 import 'services/temp_files.dart';
 import 'services/update_inbox.dart';
 import 'services/net_helper.dart';
+import 'services/web_downloads.dart';
 import 'ui/app_nav.dart';
 
 /// A paired device came online / went offline.
@@ -109,6 +110,9 @@ class AppServices {
 
   /// The network helper (separate, optional): all that goes online.
   late final NetHelper net = NetHelper(settings.dataDir);
+
+  /// Web addresses being read and downloaded (goes on without its page).
+  late final WebDownloads web = WebDownloads(this);
 
   /// Phones controlling this PC (allowed once on this PC).
   late final RemoteControl remote = RemoteControl(this);
