@@ -1,0 +1,117 @@
+// apps/desktop/test/remote_direct_test.dart
+//
+// Two PCs in different homes without any open port (beta.217): the code,
+// "Allow", files both ways — over a stand-in for the network helper, which
+// hands each connection to the other PC's outside entry as the real one does.
+@Timeout(Duration(minutes: 3))
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localroll_desktop/services/net_helper.dart';
+import 'package:localroll_desktop/services/peers.dart';
+import 'package:localroll_desktop/services/remote_invite.dart';
+import 'package:localroll_desktop/services/tls_identity.dart';
+
+import 'support/harness.dart';
+
+void main() {
+  test('paired with a code from a home without an open port; files go both ways', () async {
+    final a = await TestPc.start();
+    final b = await TestPc.start();
+    await PcOutsideCert.load(a.settings.dataDir);
+    final ways = <String?>[];
+    final aDoor = (await a.server.openOutside())!;
+    final key = 'ab' * 32;
+    a.server
+      ..invites = RemoteInvites(a.settings.dataDir)
+      ..p2pAddress = '$key@https://one.example/';
+    var found = true;
+    remoteReach = RemoteReach(
+      way: ({String? p2p, String? host, int? port, bool patient = false}) async {
+        ways.add(p2p);
+        expect(host, isNull);
+        if (!found) throw const NetError('no direct way');
+        expect(p2p!.split('@').first, key);
+        return (_, _) async {
+          final s = await Socket.connect(InternetAddress.loopbackIPv4, aDoor);
+          s.add(ascii.encode('KN p2p:203.0.113.9\n'));
+          return s;
+        };
+      },
+      notDirect: (_) => !found,
+      cert: () => PcOutsideCert.now,
+      reverse: a.server.reverseSocket,
+      linked: a.server.hasLiveLink,
+    );
+    final dirA = PeerDirectory(settings: a.settings, server: a.server);
+    final dirB = PeerDirectory(settings: b.settings, server: b.server);
+    final sendA = PeerSender(settings: a.settings, peers: dirA);
+    final sendB = PeerSender(settings: b.settings, peers: dirB);
+    final src = await Directory.systemTemp.createTemp('lr_direct_src');
+    try {
+      // No port open, so none in the code.
+      final code = a.server.newInvite()!;
+      expect(RemoteInviteCode.parse(code)!.hasPort, isFalse);
+
+      // The networks let nothing through: said as such.
+      found = false;
+      await expectLater(
+        dirB.joinRemote(code, onWaiting: (_, _) {}, cancelled: () => false),
+        throwsA(isA<PeerError>().having((e) => e.code, 'code', 'no_direct')),
+      );
+      found = true;
+
+      // The same code still works (it was not used up); A allows.
+      final joined = dirB.joinRemote(code, onWaiting: (_, _) {}, cancelled: () => false);
+      await eventually(() => a.server.pairRequests.value.isNotEmpty);
+      await a.server.answerPair(a.server.pairRequests.value.single, allow: true);
+      final peer = (await joined)!;
+      expect((peer.remote, peer.afar, peer.hasPort), (true, true, false));
+      final idA = a.settings.deviceId, idB = b.settings.deviceId;
+      // Not asked for each transfer in this test.
+      a.settings.trusted[idB]!.familyMember = true;
+      b.settings.trusted[idA]!.familyMember = true;
+
+      // B sends to A.
+      final f = File('${src.path}${Platform.pathSeparator}from_b.jpg');
+      await f.writeAsBytes(bytesOf(3 * 1024 * 1024, 1));
+      final j = sendB.add(peer, [SendFile.plain(f, 'from_b.jpg', toLibrary: true)!], 'test');
+      await eventually(() => j.over, within: const Duration(seconds: 40));
+      expect(j.state, SendJobState.done, reason: j.error);
+      expect(a.library.items.where((i) => i.name == 'from_b.jpg'), hasLength(1));
+
+      // B links up; A is met elsewhere now: B takes the new address over.
+      a.server.p2pAddress = '$key@https://two.example/';
+      dirB.acquire();
+      await eventually(() => a.server.hasLiveLink(idB), within: const Duration(seconds: 20));
+      await eventually(() => b.settings.peers[idA]!.p2p == '$key@https://two.example/', within: const Duration(seconds: 10));
+
+      // A sends to B: B connects back to it over the link.
+      final g = File('${src.path}${Platform.pathSeparator}from_a.jpg');
+      await g.writeAsBytes(bytesOf(2 * 1024 * 1024, 2));
+      final k = sendA.add(a.settings.peers[idB]!, [SendFile.plain(g, 'from_a.jpg', toLibrary: true)!], 'test');
+      await eventually(() => k.over, within: const Duration(seconds: 40));
+      expect(k.state, SendJobState.done, reason: k.error);
+      expect(b.library.items.where((i) => i.name == 'from_a.jpg'), hasLength(1));
+      expect(ways.last, '$key@https://two.example/');
+      dirB.release();
+    } finally {
+      remoteReach = null;
+      sendA.dispose();
+      sendB.dispose();
+      dirA.dispose();
+      dirB.dispose();
+      await a.server.closeOutside();
+      await b.server.closeOutside();
+      await a.close();
+      await b.close();
+      try {
+        await src.delete(recursive: true);
+      } catch (_) {}
+    }
+  });
+}
