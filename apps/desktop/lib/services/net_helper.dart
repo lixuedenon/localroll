@@ -120,6 +120,10 @@ class NetHelper extends ChangeNotifier {
       _outsideFile.writeAsStringSync('$port');
       await startOutside();
     } else {
+      // Still starting: finished first, or what it opens would stay open.
+      for (var i = 0; i < 60 && _startingOutside; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
       try {
         if (_outsideFile.existsSync()) _outsideFile.deleteSync();
       } catch (_) {}
@@ -143,7 +147,10 @@ class NetHelper extends ChangeNotifier {
       final to = await srv.openOutside();
       if (to == null) throw const NetError('no certificate');
       srv.onOutsideBlocked = (a) => unawaited(call('ban', {'address': a, 'minutes': 60}).catchError((Object _) => <String, Object?>{}));
-      srv.onOutsideGood = (a) => unawaited(call('good', {'address': a}).catchError((Object _) => <String, Object?>{}));
+      srv.onOutsideGood = (a) {
+        _proven(a);
+        unawaited(call('good', {'address': a}).catchError((Object _) => <String, Object?>{}));
+      };
       srv.onOutsideBrake = (d) => unawaited(call('brake', {'minutes': d.inMinutes}).catchError((Object _) => <String, Object?>{}));
       srv.onOutsideEvent = (what) {
         outsideEvents.insert(0, (DateTime.now(), what));
@@ -176,6 +183,85 @@ class NetHelper extends ChangeNotifier {
   void _endpoint() {
     final pub = outside['public'] as String?;
     server?.outsideEndpoint = outside['listening'] == true && pub != null ? (host: pub, port: outsidePort) : null;
+  }
+
+  // ------------------------------------------------ is the port open?
+  //
+  // "Connect a PC in another home" (beta.214) decides by itself who gives
+  // out the invitation code: this PC when it can be reached from outside.
+
+  File get _provenFile => File('${dir.path}${Platform.pathSeparator}outside-proven');
+
+  String? get _endpointText {
+    final e = server?.outsideEndpoint;
+    return e == null ? null : '${e.host}:${e.port}';
+  }
+
+  /// A device came in from the internet at the present address: proof.
+  void _proven(String address) {
+    final at = _endpointText;
+    final ip = InternetAddress.tryParse(address);
+    if (at == null || ip == null || ip.type != InternetAddressType.IPv4 || address == server?.outsideEndpoint?.host) return;
+    final b = ip.rawAddress;
+    // Home (also a router showing itself for a loop back) proves nothing.
+    if (b[0] == 10 || b[0] == 127 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 169 && b[1] == 254)) return;
+    try {
+      if (!_provenFile.existsSync() || _provenFile.readAsStringSync().trim() != at) _provenFile.writeAsStringSync(at);
+    } catch (_) {}
+  }
+
+  /// Whether this PC can be reached from outside: a device did before at
+  /// this address, this PC reaches itself at its public address (many
+  /// routers allow that; not all — then false though open), or the router
+  /// opened the port when asked.
+  Future<bool> checkOpen() async {
+    final srv = server;
+    if (srv == null || !outsideOn) return false;
+    for (var i = 0; i < 60 && (_startingOutside || outside['listening'] == null); i++) {
+      if (!_startingOutside && i % 20 == 0) unawaited(startOutside());
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    await _refreshOutside();
+    final e = srv.outsideEndpoint;
+    if (e == null) {
+      DiagLog.log('net', 'open? no public address');
+      return false;
+    }
+    try {
+      if (_provenFile.readAsStringSync().trim() == '${e.host}:${e.port}') {
+        DiagLog.log('net', 'open? yes: a device came in before');
+        return true;
+      }
+    } catch (_) {}
+    final pin = srv.tls?.fingerprint.toLowerCase();
+    if (pin != null) {
+      Socket? raw;
+      srv.checkingOutside = true;
+      try {
+        final s = raw = await dial(e.host, e.port);
+        await s.flush();
+        final t = await SecureSocket.secure(
+          s,
+          host: e.host,
+          context: SecurityContext(withTrustedRoots: false),
+          onBadCertificate: (c) => certFingerprint(c.der) == pin,
+        ).timeout(const Duration(seconds: 10));
+        // Hung up too early, the other end would count a failed try.
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        t.destroy();
+        DiagLog.log('net', 'open? yes: reached itself at ${e.host}:${e.port}');
+        return true;
+      } catch (err) {
+        DiagLog.log('net', 'open? not reached from here: ${'$err'.split('\n').first}');
+      } finally {
+        raw?.destroy();
+        // The other end finishes a moment later.
+        Timer(const Duration(seconds: 2), () => srv.checkingOutside = false);
+      }
+    }
+    final upnp = outside['upnp'] == 'ok';
+    DiagLog.log('net', 'open? ${upnp ? 'yes: the router opened it' : 'no'}');
+    return upnp;
   }
 
   // ------------------------------------------------------- out to afar

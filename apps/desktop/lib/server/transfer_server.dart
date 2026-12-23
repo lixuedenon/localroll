@@ -399,9 +399,16 @@ class TransferServer extends ChangeNotifier {
 
   /// Connections without a known certificate may ask to pair: while an
   /// invitation is open, or a request from afar still waits / is answered.
+  /// (Also during this PC's own look at whether its port is open — such a
+  /// connection still may only ask to pair, with a code.)
   bool get _joinOpen =>
+      checkingOutside ||
       (invites?.anyOpen ?? false) ||
       _pairs.values.any((p) => p.remote && DateTime.now().difference(p.created) < LrProtocol.pairApprovalTimeout * 2);
+
+  /// This PC is looking whether it can be reached from outside
+  /// (NetHelper.checkOpen, beta.214).
+  bool checkingOutside = false;
 
   /// The port on 127.0.0.1 the helper hands connections to.
   Future<int?> openOutside() async {

@@ -480,6 +480,52 @@ class _WebDialogState extends State<_WebDialog> {
 /// it is not a matter of versions (the site or the address).
 String netFailText(NetError e) => e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});
 
+/// How to open the port in the router by hand.
+Future<void> showOutsideSteps(BuildContext context, NetHelper net) async {
+  final o = net.outside;
+  final port = net.outsidePort;
+  final lan = o['lan'] as String?;
+  await showLrDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(tr('nh.steps_title')),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // What the router's device list calls this PC (its Windows
+            // name, not the Keepnear name) and its home address (beta.208).
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(color: Theme.of(c).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(8)),
+              child: SelectableText(
+                '${tr('nh.one_port')}\n\n${tr('nh.steps_pc', {'host': Platform.localHostname, 'lan': lan ?? '?', 'port': port})}',
+                style: TextStyle(height: 1.5, fontWeight: FontWeight.w600, color: Theme.of(c).colorScheme.onPrimaryContainer),
+              ),
+            ),
+            SelectableText(tr('nh.steps_body', {'port': port, 'pc': Platform.localHostname, 'lan': lan ?? '?'}), style: const TextStyle(height: 1.6)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.254'])),
+          child: const Text('192.168.1.254'),
+        ),
+        TextButton(
+          onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.1'])),
+          child: const Text('192.168.1.1'),
+        ),
+        FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
+      ],
+    ),
+  );
+}
+
 /// Settings → 联网功能 → 在外面也能连 (beta.206): paired phones away
 /// from home reach this PC through the network helper.
 class OutsideCard extends StatefulWidget {
@@ -502,50 +548,7 @@ class _OutsideCardState extends State<OutsideCard> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _steps() async {
-    final o = net.outside;
-    final port = net.outsidePort;
-    final lan = o['lan'] as String?;
-    await showLrDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(tr('nh.steps_title')),
-        content: SizedBox(
-          width: 480,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // What the router's device list calls this PC (its Windows
-              // name, not the Keepnear name) and its home address (beta.208).
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(color: Theme.of(c).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(8)),
-                child: SelectableText(
-                  '${tr('nh.one_port')}\n\n${tr('nh.steps_pc', {'host': Platform.localHostname, 'lan': lan ?? '?', 'port': port})}',
-                  style: TextStyle(height: 1.5, fontWeight: FontWeight.w600, color: Theme.of(c).colorScheme.onPrimaryContainer),
-                ),
-              ),
-              SelectableText(tr('nh.steps_body', {'port': port, 'pc': Platform.localHostname, 'lan': lan ?? '?'}), style: const TextStyle(height: 1.6)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.254'])),
-            child: const Text('192.168.1.254'),
-          ),
-          TextButton(
-            onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.1'])),
-            child: const Text('192.168.1.1'),
-          ),
-          FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
-        ],
-      ),
-    );
-  }
+  Future<void> _steps() => showOutsideSteps(context, net);
 
   static String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
