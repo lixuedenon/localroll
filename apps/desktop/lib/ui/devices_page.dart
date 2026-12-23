@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
 
@@ -18,6 +17,7 @@ import 'app_nav.dart';
 import 'breathing.dart';
 import 'device_badge.dart';
 import 'find_pcs.dart';
+import 'file_drop_zone.dart';
 import 'format.dart';
 import 'receive_page.dart' show NetworkCheck;
 import 'send_page.dart';
@@ -79,9 +79,6 @@ class _DevicesPageState extends State<DevicesPage> {
   /// Ticking several devices to send to them together.
   bool _multi = false;
   final Set<String> _picked = {};
-
-  /// A device files are being dragged over.
-  String? _dropOn;
 
   // "Online" turns off by itself after a while: look again now and then.
   late final Timer _tick = Timer.periodic(const Duration(seconds: 15), (_) {
@@ -319,18 +316,11 @@ class _DevicesPageState extends State<DevicesPage> {
     final selected = d.id == _selected;
     final job = widget.services.sender.jobs.where((j) => j.peer.id == d.id && !j.over).firstOrNull;
     final t = d.trusted;
-    final drop = _dropOn == d.id;
     final rep = widget.services.transferLog.backup[d.id];
-    return DropTarget(
+    return FileDropZone(
       enable: d.target != null,
-      onDragEntered: (_) => setState(() => _dropOn = d.id),
-      onDragExited: (_) => setState(() => _dropOn = null),
-      onDragDone: (e) {
-        setState(() => _dropOn = null);
-        final paths = [for (final f in e.files) f.path];
-        if (paths.isNotEmpty) unawaited(sendPathsTo(context, widget.services, [d.id], paths));
-      },
-      child: Padding(
+      onDrop: (paths) => unawaited(sendPathsTo(context, widget.services, [d.id], paths)),
+      builder: (context, drop) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: drop ? const Color(0x1AFFC94A) : (selected ? _Look.teal.withValues(alpha: 0.08) : _Look.glass),

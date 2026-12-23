@@ -429,6 +429,8 @@ class _WebDialogState extends State<_WebDialog> {
 /// newest, that it is not a matter of versions.
 String netFailText(NetError e) {
   final m = e.message.toLowerCase();
+  // This PC's own disk, not the site.
+  if (RegExp(r'\[(errno (13|28)|winerror (5|112))\]').hasMatch(m)) return tr('wd.local', {'why': e.message});
   if (m.contains('unsupported url') || m.contains('no video')) return tr('wd.none');
   if (!m.contains('not a bot') && RegExp(r'sign in|log ?in|cookies|private video|members-only').hasMatch(m)) return tr('wd.login');
   return e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});

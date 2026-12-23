@@ -2879,6 +2879,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Set up network helper',
     'wd.login': 'This site needs a sign-in to watch it; it cannot be downloaded',
     'wd.none': 'No video found at this address',
+    'wd.local': 'Cannot write a file on this PC (no permission, or the disk is full): {why}',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5756,6 +5757,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': '设置联网助手',
     'wd.login': '这个网站要登录才能看，下载不了',
     'wd.none': '这个网址里没有找到视频',
+    'wd.local': '这台电脑上写不了文件（没有权限或磁盘满了）：{why}',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8633,6 +8635,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': '設定聯網助手',
     'wd.login': '這個網站要登入才能看，下載不了',
     'wd.none': '這個網址裡沒有找到影片',
+    'wd.local': '這臺電腦上寫不了檔案（沒有許可權或磁碟滿了）：{why}',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11510,6 +11513,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'ヘルパーを設定',
     'wd.login': 'このサイトはログインが必要なため、ダウンロードできません',
     'wd.none': 'この URL に動画が見つかりません',
+    'wd.local': 'この PC にファイルを書き込めません（権限がないか、ディスクがいっぱいです）：{why}',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14387,6 +14391,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': '도우미 설정',
     'wd.login': '로그인해야 볼 수 있는 사이트라 다운로드할 수 없습니다',
     'wd.none': '이 주소에서 동영상을 찾지 못했습니다',
+    'wd.local': '이 PC에 파일을 쓸 수 없습니다(권한이 없거나 디스크가 가득 참): {why}',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17264,6 +17269,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Configurar el asistente de red',
     'wd.login': 'Este sitio exige iniciar sesión; no se puede descargar',
     'wd.none': 'No se encontró ningún vídeo en esta dirección',
+    'wd.local': 'No se puede escribir un archivo en este PC (sin permiso o disco lleno): {why}',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -20141,6 +20147,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Configurer l’assistant réseau',
     'wd.login': 'Ce site exige une connexion à un compte ; téléchargement impossible',
     'wd.none': 'Aucune vidéo trouvée à cette adresse',
+    'wd.local': 'Impossible d’écrire un fichier sur ce PC (autorisation refusée ou disque plein) : {why}',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -23018,6 +23025,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Netzwerk-Helfer einrichten',
     'wd.login': 'Diese Seite verlangt eine Anmeldung; Laden nicht möglich',
     'wd.none': 'Unter dieser Adresse wurde kein Video gefunden',
+    'wd.local': 'Auf diesem PC kann keine Datei geschrieben werden (keine Berechtigung oder Datenträger voll): {why}',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -25895,6 +25903,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Configurar o assistente de rede',
     'wd.login': 'Este site exige login; não é possível baixar',
     'wd.none': 'Nenhum vídeo encontrado neste endereço',
+    'wd.local': 'Não é possível gravar um arquivo neste PC (sem permissão ou disco cheio): {why}',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -28772,6 +28781,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Настроить помощника',
     'wd.login': 'Сайт требует входа в аккаунт; скачать нельзя',
     'wd.none': 'По этому адресу видео не найдено',
+    'wd.local': 'Не удаётся записать файл на этом ПК (нет прав или диск заполнен): {why}',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -31649,6 +31659,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Configura l’assistente di rete',
     'wd.login': 'Questo sito richiede l’accesso; impossibile scaricare',
     'wd.none': 'Nessun video trovato a questo indirizzo',
+    'wd.local': 'Impossibile scrivere un file su questo PC (permesso negato o disco pieno): {why}',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -34526,6 +34537,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'إعداد مساعد الشبكة',
     'wd.login': 'يتطلب هذا الموقع تسجيل الدخول؛ لا يمكن التنزيل',
     'wd.none': 'لم يُعثر على فيديو في هذا العنوان',
+    'wd.local': 'تعذّرت كتابة ملف على هذا الحاسوب (لا إذن أو القرص ممتلئ): {why}',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -37403,6 +37415,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'नेटवर्क सहायक सेट करें',
     'wd.login': 'इस साइट पर लॉगिन ज़रूरी है; डाउनलोड नहीं हो सकता',
     'wd.none': 'इस पते पर कोई वीडियो नहीं मिला',
+    'wd.local': 'इस PC पर फ़ाइल नहीं लिखी जा सकी (अनुमति नहीं है या डिस्क भरी है): {why}',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -40280,6 +40293,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Siapkan asisten jaringan',
     'wd.login': 'Situs ini mengharuskan login; tidak bisa diunduh',
     'wd.none': 'Tidak ada video di alamat ini',
+    'wd.local': 'Tidak bisa menulis file di PC ini (tidak ada izin atau disk penuh): {why}',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -43157,6 +43171,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Thiết lập trợ lý mạng',
     'wd.login': 'Trang này yêu cầu đăng nhập nên không tải được',
     'wd.none': 'Không tìm thấy video ở địa chỉ này',
+    'wd.local': 'Không ghi được tệp trên máy này (không có quyền hoặc ổ đĩa đầy): {why}',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -46034,6 +46049,7 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'ตั้งค่าตัวช่วยเครือข่าย',
     'wd.login': 'เว็บไซต์นี้ต้องเข้าสู่ระบบ จึงดาวน์โหลดไม่ได้',
     'wd.none': 'ไม่พบวิดีโอที่ที่อยู่นี้',
+    'wd.local': 'เขียนไฟล์บนพีซีนี้ไม่ได้ (ไม่มีสิทธิ์หรือดิสก์เต็ม): {why}',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -48911,5 +48927,6 @@ const Map<String, Map<String, String>> translations = {
     'wd.setup': 'Ağ yardımcısını kur',
     'wd.login': 'Bu site oturum açmayı gerektiriyor; indirilemez',
     'wd.none': 'Bu adreste video bulunamadı',
+    'wd.local': 'Bu PC’ye dosya yazılamıyor (izin yok veya disk dolu): {why}',
   },
 };

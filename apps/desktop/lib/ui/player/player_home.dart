@@ -11,6 +11,7 @@ import '../../services/annotations.dart';
 import '../../services/player_memory.dart';
 import '../../services/win_dialogs.dart';
 import '../app_nav.dart';
+import '../file_drop_zone.dart';
 import '../files_view.dart';
 import '../format.dart';
 import '../light_look.dart';
@@ -519,7 +520,8 @@ List<String> existingFiles(Iterable<String> paths) => [
     ];
 
 /// Photos and videos dragged from Explorer onto LocalRoll open in the
-/// player, wherever in the app they are dropped.
+/// player, wherever in the app they are dropped — but where a page or tile
+/// takes files itself ([FileDropZone]), it does.
 class PlayerDropTarget extends StatefulWidget {
   const PlayerDropTarget({super.key, required this.services, required this.child});
 
@@ -536,15 +538,22 @@ class _PlayerDropTargetState extends State<PlayerDropTarget> {
   // On the Transfers page, files dropped on a device are sent to it.
   bool get _transfers => AppNav.instance.tab == AppNav.devices;
 
+  bool _mine(Offset at) => !_transfers && FileDropZone.at(context, at) == null;
+
+  void _hover(Offset at) {
+    final over = _mine(at);
+    if (over != _over) setState(() => _over = over);
+  }
+
   @override
   Widget build(BuildContext context) => DropTarget(
-        onDragEntered: (_) {
-          if (!_transfers) setState(() => _over = true);
-        },
+        onDragEntered: (d) => _hover(d.globalPosition),
+        onDragUpdated: (d) => _hover(d.globalPosition),
         onDragExited: (_) => setState(() => _over = false),
         onDragDone: (d) {
+          final mine = _mine(d.globalPosition);
           setState(() => _over = false);
-          if (_transfers) return;
+          if (!mine) return;
           final paths = [for (final f in d.files) f.path];
           final media = [for (final p in existingFiles(paths)) if (PlayerEntry.playable(p)) p];
           if (media.isEmpty) {

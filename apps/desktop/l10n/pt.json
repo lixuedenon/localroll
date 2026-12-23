@@ -2873,5 +2873,6 @@
   "wd.need": "Baixar de um endereço da web precisa do assistente de rede. Os vídeos deste PC não.",
   "wd.setup": "Configurar o assistente de rede",
   "wd.login": "Este site exige login; não é possível baixar",
-  "wd.none": "Nenhum vídeo encontrado neste endereço"
+  "wd.none": "Nenhum vídeo encontrado neste endereço",
+  "wd.local": "Não é possível gravar um arquivo neste PC (sem permissão ou disco cheio): {why}"
 }

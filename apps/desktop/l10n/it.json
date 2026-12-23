@@ -2873,5 +2873,6 @@
   "wd.need": "Per scaricare da un indirizzo web serve l’assistente di rete. Per i video già su questo PC no.",
   "wd.setup": "Configura l’assistente di rete",
   "wd.login": "Questo sito richiede l’accesso; impossibile scaricare",
-  "wd.none": "Nessun video trovato a questo indirizzo"
+  "wd.none": "Nessun video trovato a questo indirizzo",
+  "wd.local": "Impossibile scrivere un file su questo PC (permesso negato o disco pieno): {why}"
 }

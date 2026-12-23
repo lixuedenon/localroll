@@ -2873,5 +2873,6 @@
   "wd.need": "Web adresinden indirmek için ağ yardımcısı gerekir. Bu PC’deki videolar için gerekmez.",
   "wd.setup": "Ağ yardımcısını kur",
   "wd.login": "Bu site oturum açmayı gerektiriyor; indirilemez",
-  "wd.none": "Bu adreste video bulunamadı"
+  "wd.none": "Bu adreste video bulunamadı",
+  "wd.local": "Bu PC’ye dosya yazılamıyor (izin yok veya disk dolu): {why}"
 }

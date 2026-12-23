@@ -522,7 +522,9 @@ class NetHelper extends ChangeNotifier {
   Future<Process> _process() async {
     final now = _p;
     if (now != null) return now;
-    final p = await ChildProcs.start(exe.path, const []);
+    // Its own folder as the current one: Keepnear's may be system32, where
+    // nothing can be written (yt-dlp did, reading some videos; beta.216).
+    final p = await ChildProcs.start(exe.path, const [], workingDirectory: dir.path);
     _p = p;
     DiagLog.log('net', 'helper started');
     // A new helper (after an update or a crash): from outside again.

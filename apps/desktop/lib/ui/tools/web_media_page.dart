@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -16,6 +15,7 @@ import '../../services/tool_outputs.dart';
 import '../../services/web_downloads.dart';
 import '../../services/win_dialogs.dart';
 import '../app_nav.dart';
+import '../file_drop_zone.dart';
 import '../files_view.dart' show openReceivedFile;
 import '../light_look.dart';
 import '../net_ui.dart' show ensureNetHelper, netFailText;
@@ -40,7 +40,6 @@ class WebMediaPage extends StatefulWidget {
 
 class _WebMediaPageState extends State<WebMediaPage> {
   final TextEditingController _text = TextEditingController();
-  bool _over = false;
   int _had = 0;
 
   AppServices get s => widget.services;
@@ -145,7 +144,7 @@ class _WebMediaPageState extends State<WebMediaPage> {
         ),
       );
 
-  Widget _input() {
+  Widget _input(bool over) {
     final found = [for (final i in w.items) if (i.audio == null) i];
     final open = [for (final i in found) if (i.state != WebState.failed) i];
     return Container(
@@ -215,7 +214,7 @@ class _WebMediaPageState extends State<WebMediaPage> {
           ],
         ]),
         const SizedBox(height: 10),
-        _dropBox(),
+        _dropBox(over),
       ]),
     );
   }
@@ -272,20 +271,20 @@ class _WebMediaPageState extends State<WebMediaPage> {
 
   Widget _x(VoidCallback f) => IconButton(tooltip: tr('common.cancel'), visualDensity: VisualDensity.compact, onPressed: f, icon: const Icon(Icons.close_rounded, size: 18));
 
-  Widget _dropBox() => InkWell(
+  Widget _dropBox(bool over) => InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => unawaited(_pickVideos()),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
           decoration: BoxDecoration(
-            color: _over ? const Color(0xFFE6F0FF) : null,
+            color: over ? const Color(0xFFE6F0FF) : null,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _over ? LightLook.blue : const Color(0xFFCBD5E8), width: _over ? 2 : 1),
+            border: Border.all(color: over ? LightLook.blue : const Color(0xFFCBD5E8), width: over ? 2 : 1),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.video_file_rounded, size: 20, color: _over ? LightLook.blue : LightLook.muted),
+            Icon(Icons.video_file_rounded, size: 20, color: over ? LightLook.blue : LightLook.muted),
             const SizedBox(width: 10),
-            Flexible(child: Text(_over ? tr('tool.drop') : tr('wd.drop'), style: const TextStyle(fontSize: 13, color: LightLook.muted))),
+            Flexible(child: Text(over ? tr('tool.drop') : tr('wd.drop'), style: const TextStyle(fontSize: 13, color: LightLook.muted))),
           ]),
         ),
       );
@@ -429,21 +428,16 @@ class _WebMediaPageState extends State<WebMediaPage> {
             foregroundColor: LightLook.text,
             title: Text(Tool.web.title),
           ),
-          body: DropTarget(
-            onDragEntered: (_) => setState(() => _over = true),
-            onDragExited: (_) => setState(() => _over = false),
-            onDragDone: (d) {
-              setState(() => _over = false);
-              _sound([for (final f in d.files) f.path]);
-            },
-            child: DecoratedBox(
+          body: FileDropZone(
+            onDrop: _sound,
+            builder: (context, over) => DecoratedBox(
               decoration: LightLook.wash,
               child: ListView(padding: const EdgeInsets.fromLTRB(28, 8, 28, 28), children: [
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 980),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      ListenableBuilder(listenable: Listenable.merge([w, s.net]), builder: (_, _) => _input()),
+                      ListenableBuilder(listenable: Listenable.merge([w, s.net]), builder: (_, _) => _input(over)),
                       ListenableBuilder(listenable: Listenable.merge([w, s.converter, BgTasks.instance]), builder: (_, _) => _running()),
                       ListenableBuilder(listenable: s.tools, builder: (_, _) => _made()),
                     ]),

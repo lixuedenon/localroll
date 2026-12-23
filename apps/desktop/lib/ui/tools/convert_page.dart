@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -14,6 +13,7 @@ import '../../services/format_convert.dart';
 import '../../services/office_engines.dart';
 import '../../services/win_dialogs.dart';
 import '../app_nav.dart';
+import '../file_drop_zone.dart';
 import '../library_picker.dart';
 import '../light_look.dart';
 import '../lr_dialog.dart';
@@ -56,7 +56,6 @@ class _ConvertPageState extends State<ConvertPage> {
   /// The group the wheels show (null: the wheels are free).
   _Group? _sel;
   bool _small = false;
-  bool _over = false;
 
   /// Office programs here (Office / WPS / LibreOffice), looked up once.
   Set<OfficeApp> _apps = const {};
@@ -452,19 +451,14 @@ class _ConvertPageState extends State<ConvertPage> {
       return o is MediaOp && o.format.kind != FormatKind.audio;
     });
     return _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      DropTarget(
-        onDragEntered: (_) => setState(() => _over = true),
-        onDragExited: (_) => setState(() => _over = false),
-        onDragDone: (d) {
-          setState(() => _over = false);
-          _add([for (final f in d.files) f.path]);
-        },
-        child: Container(
+      FileDropZone(
+        onDrop: _add,
+        builder: (context, over) => Container(
           height: 110,
           decoration: BoxDecoration(
-            color: _over ? const Color(0xFFE8EFFF) : const Color(0xFFF8FAFF),
+            color: over ? const Color(0xFFE8EFFF) : const Color(0xFFF8FAFF),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _over ? LightLook.blue : const Color(0xFFB9C8EA), width: _over ? 2 : 1.5),
+            border: Border.all(color: over ? LightLook.blue : const Color(0xFFB9C8EA), width: over ? 2 : 1.5),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(tr('conv.drop_any'),

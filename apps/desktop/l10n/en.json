@@ -2873,5 +2873,6 @@
   "wd.need": "Downloading from a web address needs the network helper. Videos already on this PC do not.",
   "wd.setup": "Set up network helper",
   "wd.login": "This site needs a sign-in to watch it; it cannot be downloaded",
-  "wd.none": "No video found at this address"
+  "wd.none": "No video found at this address",
+  "wd.local": "Cannot write a file on this PC (no permission, or the disk is full): {why}"
 }

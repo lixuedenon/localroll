@@ -2873,5 +2873,6 @@
   "wd.need": "Le téléchargement depuis une adresse web nécessite l’assistant réseau. Pas les vidéos déjà sur ce PC.",
   "wd.setup": "Configurer l’assistant réseau",
   "wd.login": "Ce site exige une connexion à un compte ; téléchargement impossible",
-  "wd.none": "Aucune vidéo trouvée à cette adresse"
+  "wd.none": "Aucune vidéo trouvée à cette adresse",
+  "wd.local": "Impossible d’écrire un fichier sur ce PC (autorisation refusée ou disque plein) : {why}"
 }

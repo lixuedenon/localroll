@@ -2873,5 +2873,6 @@
   "wd.need": "Zum Laden von einer Webadresse wird der Netzwerk-Helfer gebraucht. Für Videos auf diesem PC nicht.",
   "wd.setup": "Netzwerk-Helfer einrichten",
   "wd.login": "Diese Seite verlangt eine Anmeldung; Laden nicht möglich",
-  "wd.none": "Unter dieser Adresse wurde kein Video gefunden"
+  "wd.none": "Unter dieser Adresse wurde kein Video gefunden",
+  "wd.local": "Auf diesem PC kann keine Datei geschrieben werden (keine Berechtigung oder Datenträger voll): {why}"
 }

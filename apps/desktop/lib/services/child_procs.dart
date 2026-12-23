@@ -27,8 +27,8 @@ class ChildProcs {
   }
 
   /// [Process.start], remembered (ended when Keepnear quits).
-  static Future<Process> start(String exe, List<String> args, {Map<String, String>? environment}) async {
-    final p = await Process.start(exe, args, environment: environment);
+  static Future<Process> start(String exe, List<String> args, {Map<String, String>? environment, String? workingDirectory}) async {
+    final p = await Process.start(exe, args, environment: environment, workingDirectory: workingDirectory);
     track(p);
     return p;
   }

@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -20,6 +19,7 @@ import '../app_nav.dart';
 import '../format.dart';
 import '../library_picker.dart';
 import '../light_dialog.dart';
+import '../file_drop_zone.dart';
 import '../files_view.dart' show openReceivedFile;
 import '../light_look.dart';
 import '../screen/screen_record.dart' show snipBarGo, snipScreen;
@@ -102,8 +102,6 @@ class ToolsGrid extends StatefulWidget {
 }
 
 class _ToolsGridState extends State<ToolsGrid> {
-  Tool? _over;
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         final cols = c.maxWidth > 1100 ? 6 : (c.maxWidth > 820 ? 4 : (c.maxWidth > 560 ? 3 : 2));
@@ -127,22 +125,16 @@ class _ToolsGridState extends State<ToolsGrid> {
         ]);
       });
 
-  Widget _tile(Tool t) => DropTarget(
+  Widget _tile(Tool t) => FileDropZone(
         enable: t.input != ToolInput.none,
-        onDragEntered: (_) => setState(() => _over = t),
-        onDragExited: (_) => setState(() => _over = null),
-        onDragDone: (d) {
-          setState(() => _over = null);
-          final paths = [for (final f in d.files) f.path];
-          if (paths.isNotEmpty) unawaited(openTool(context, widget.services, t, paths: paths));
-        },
-        child: _card(
+        onDrop: (paths) => unawaited(openTool(context, widget.services, t, paths: paths)),
+        builder: (context, over) => _card(
           icon: t.icon,
           bg: t.bg,
           fg: t.fg,
           title: t.title,
           sub: t.sub,
-          over: _over == t,
+          over: over,
           onTap: () => unawaited(openTool(context, widget.services, t)),
         ),
       );

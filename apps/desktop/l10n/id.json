@@ -2873,5 +2873,6 @@
   "wd.need": "Mengunduh dari alamat web memerlukan asisten jaringan. Video yang sudah ada di PC ini tidak.",
   "wd.setup": "Siapkan asisten jaringan",
   "wd.login": "Situs ini mengharuskan login; tidak bisa diunduh",
-  "wd.none": "Tidak ada video di alamat ini"
+  "wd.none": "Tidak ada video di alamat ini",
+  "wd.local": "Tidak bisa menulis file di PC ini (tidak ada izin atau disk penuh): {why}"
 }

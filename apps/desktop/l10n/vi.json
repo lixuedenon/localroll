@@ -2873,5 +2873,6 @@
   "wd.need": "Tải từ địa chỉ web cần trợ lý mạng. Video đã có trên máy này thì không cần.",
   "wd.setup": "Thiết lập trợ lý mạng",
   "wd.login": "Trang này yêu cầu đăng nhập nên không tải được",
-  "wd.none": "Không tìm thấy video ở địa chỉ này"
+  "wd.none": "Không tìm thấy video ở địa chỉ này",
+  "wd.local": "Không ghi được tệp trên máy này (không có quyền hoặc ổ đĩa đầy): {why}"
 }
