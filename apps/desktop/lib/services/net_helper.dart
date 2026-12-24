@@ -236,7 +236,7 @@ class NetHelper extends ChangeNotifier {
     if (p2p != null) {
       final id = p2p.split('@').first;
       final last = _directFailed[id];
-      final fresh = last != null && DateTime.now().difference(last.$1) < Duration(seconds: hasPort ? 60 : 10);
+      final fresh = last != null && DateTime.now().difference(last.$1) < Duration(seconds: hasPort && last.$2 ? 60 : 10);
       if (!fresh || patient) {
         final go = call('p2p_connect', {'peer': p2p}).then((r) {
           if (_directFailed.remove(id) != null || !_directSaid.contains(id)) {

@@ -155,14 +155,34 @@ class LiveLink {
 
   bool _connecting = false;
 
-  Future<void> _connect() async {
-    if (_connecting || !_running || _ws != null) return;
+  /// Connects again where [target] says now and only then lets the present
+  /// link go (beta.218: the PC is at home again) — never shown as offline.
+  /// False: it did not work, the old link stays.
+  Future<bool> relink() async {
+    final old = _ws;
+    if (old == null) {
+      kick();
+      return true;
+    }
+    await _connect(replace: true);
+    return _ws != old;
+  }
+
+  /// [relink] under way, and whether the old link ended meanwhile (the PC
+  /// closes it itself when the new one arrives).
+  bool _replacing = false;
+  bool _oldEnded = false;
+
+  Future<void> _connect({bool replace = false}) async {
+    if (_connecting || !_running || (_ws != null && !replace)) return;
     _connecting = true;
+    _replacing = _ws != null;
+    _oldEnded = false;
     LiveTarget? t;
     try {
       t = await target?.call();
       if (t == null) {
-        _scheduleRetry();
+        _missed();
         return;
       }
       final uri = Uri(
@@ -183,9 +203,14 @@ class LiveLink {
         return;
       }
       ws.pingInterval = livePingInterval;
+      final old = _ws;
+      final known = old != null || _oldEnded;
+      _oldEnded = false;
       _ws = ws;
       _failures = 0;
-      onConnected(true);
+      _retry?.cancel();
+      if (!known) onConnected(true);
+      if (old != null) unawaited(old.close(WebSocketStatus.normalClosure).then((_) {}, onError: (Object _) {}));
       ws.listen(
         (data) {
           final m = LiveMessage.parse(data);
@@ -197,15 +222,30 @@ class LiveLink {
       );
     } catch (e) {
       if (t != null) onError?.call(t, e);
-      _scheduleRetry();
+      _missed();
     } finally {
       _connecting = false;
+      _replacing = false;
     }
+  }
+
+  /// This try came to nothing (a link still open stays as it is).
+  void _missed() {
+    if (_ws != null || !_running) return;
+    if (_oldEnded) {
+      _oldEnded = false;
+      onConnected(false);
+    }
+    _scheduleRetry();
   }
 
   void _lost(WebSocket ws) {
     if (_ws != ws) return;
     _ws = null;
+    if (_replacing) {
+      _oldEnded = true;
+      return;
+    }
     onConnected(false);
     _scheduleRetry();
   }

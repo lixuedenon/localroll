@@ -16,6 +16,7 @@ export 'src/family.dart';
 export 'src/version.dart';
 export 'src/lr_client.dart';
 export 'src/tls.dart';
+export 'src/join_sockets.dart';
 export 'src/live.dart';
 export 'src/diag_log.dart';
 export 'src/soft_cache.dart';

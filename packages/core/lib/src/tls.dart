@@ -114,7 +114,9 @@ HttpClient lrHttpClient({
         }
       }
 
-      return ConnectionTask.fromSocket(open(), () {
+      // (Its error also when nobody waits for it any more, e.g. after a
+      // timeout: not an uncaught one.)
+      return ConnectionTask.fromSocket(open()..ignore(), () {
         cancelled = true;
         raw?.destroy();
       });

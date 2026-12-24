@@ -338,6 +338,9 @@ class AppServices {
         s.peers.markGone(id);
       }
     };
+    server.onAtHome = (id) {
+      if (settings.peers.containsKey(id)) unawaited(s.peers.lookHome(id));
+    };
     server.onlineNow = () => s.onlineDevices;
     unawaited(s._startVault());
     s.net.server = server;

@@ -129,6 +129,15 @@ class PeerDirectory extends ChangeNotifier {
         },
         onConnected: (c) {
           if (c) _liveCapable.add(id);
+          final far = _far[id] ?? false;
+          if (c && far) {
+            // Maybe it is at home after all (just come back): looked for.
+            unawaited(lookHome(id));
+          } else if (!c && !far && (settings.peers[id]?.remote ?? false)) {
+            // Taken out of the house, perhaps: the next try goes far.
+            _reachable.remove(id);
+          }
+          if (!c) _watchNetwork();
           // Linked from afar: tell it our name as it is now (beta.213).
           if (c && (settings.peers[id]?.remote ?? false)) unawaited(_sayName(id));
           notifyListeners();
@@ -143,6 +152,7 @@ class PeerDirectory extends ChangeNotifier {
             // (beta.213): through the helper, our certificate shown.
             final r = remoteReach, cert = remoteReach?.cert();
             if (r == null || cert == null || pc.fingerprint == null) return null;
+            _far[id] = true;
             return LiveTarget(
               host: pc.remoteHost ?? RemoteReach.anyHost,
               port: pc.remotePort ?? 1,
@@ -156,11 +166,58 @@ class PeerDirectory extends ChangeNotifier {
           final host = _reachable[id]?.hosts.first ?? pc.lastHost ?? (pc.hosts.isEmpty ? null : pc.hosts.first);
           if (host == null) return null;
           final port = _reachable[id]?.port ?? pc.port;
+          _far[id] = false;
           return LiveTarget(host: host, port: port, token: pc.token, secure: pc.fingerprint != null, pin: pc.fingerprint);
         };
       _links[id] = link;
       link.start();
     }
+  }
+
+  /// Whether the link to a PC goes (or last went) the way to other homes.
+  final Map<String, bool> _far = {};
+  final Set<String> _looking = {};
+
+  /// PC [id] is linked as if in another home: found in this one, the link
+  /// moves over to its home address (beta.218).
+  Future<void> lookHome(String id) async {
+    final p = settings.peers[id];
+    if (p == null || p.afar || !_looking.add(id)) return;
+    try {
+      await _checkOne(p).timeout(const Duration(seconds: 12), onTimeout: () {});
+    } finally {
+      _looking.remove(id);
+    }
+  }
+
+  Timer? _netTimer;
+  String? _netMark;
+
+  /// While a PC that may be elsewhere is not linked: a network that comes
+  /// (back) is noticed within seconds and tried at once, not only when the
+  /// next try is due (up to 30 s).
+  void _watchNetwork() {
+    if (_netTimer != null || _users == 0) return;
+    _netTimer = Timer.periodic(const Duration(seconds: 3), (t) async {
+      final waiting = [
+        for (final e in _links.entries)
+          if (!e.value.connected && (settings.peers[e.key]?.remote ?? false)) e.value,
+      ];
+      if (waiting.isEmpty || _users == 0) {
+        t.cancel();
+        if (identical(_netTimer, t)) _netTimer = null;
+        _netMark = null;
+        return;
+      }
+      final now = await networkMark();
+      final before = _netMark;
+      _netMark = now;
+      if (before == null || before == now || now.isEmpty) return;
+      DiagLog.log('net', 'the network changed: connecting again');
+      for (final l in waiting) {
+        l.kick();
+      }
+    });
   }
 
   /// It said "I'm leaving".
@@ -219,6 +276,8 @@ class PeerDirectory extends ChangeNotifier {
     if (_users > 0) return;
     _timer?.cancel();
     _timer = null;
+    _netTimer?.cancel();
+    _netTimer = null;
     for (final l in _links.values) {
       unawaited(l.stop());
     }
@@ -262,6 +321,13 @@ class PeerDirectory extends ChangeNotifier {
             if (!p.hosts.contains(host)) p.hosts = [host, ...p.hosts];
             s.trusted[p.id]?.name = info.name;
           });
+        }
+        final link = _links[p.id];
+        if ((_far[p.id] ?? false) && !p.afar && link != null && link.connected) {
+          DiagLog.log('net', '${p.name} is at home: linked there now');
+          unawaited(link.relink().then((ok) {
+            if (!ok) _far[p.id] = true;
+          }));
         }
         return;
       } catch (_) {
@@ -492,10 +558,7 @@ class PeerDirectory extends ChangeNotifier {
       final up = await res.detachSocket();
       final local = await Socket.connect(InternetAddress.loopbackIPv4, entry, timeout: const Duration(seconds: 3));
       local.add(ascii.encode('KN ${pc.remoteHost ?? 'p2p:${pc.id.replaceAll(RegExp('[^A-Za-z0-9-]'), '')}'}\n'));
-      await Future.wait([
-        up.cast<List<int>>().pipe(local).catchError((Object _) {}),
-        local.cast<List<int>>().pipe(up).catchError((Object _) {}),
-      ]);
+      await joinSockets(up, local);
     } catch (e) {
       DiagLog.log('send', 'connect back to ${pc.name}: ${'$e'.split('\n').first}');
     } finally {

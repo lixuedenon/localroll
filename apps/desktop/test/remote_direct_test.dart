@@ -11,6 +11,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localroll_desktop/services/net_helper.dart';
+import 'package:localroll_desktop/services/network.dart';
 import 'package:localroll_desktop/services/peers.dart';
 import 'package:localroll_desktop/services/remote_invite.dart';
 import 'package:localroll_desktop/services/tls_identity.dart';
@@ -18,11 +19,20 @@ import 'package:localroll_desktop/services/tls_identity.dart';
 import 'support/harness.dart';
 
 void main() {
+  test('within this home or from outside, by the address', () async {
+    expect(await inSameHome(InternetAddress('192.168.1.67')), isTrue);
+    expect(await inSameHome(InternetAddress('fe80::1')), isTrue);
+    expect(await inSameHome(InternetAddress('172.56.126.177')), isFalse);
+    expect(await inSameHome(InternetAddress('100.70.1.2')), isFalse);
+    expect(await inSameHome(InternetAddress('2607:fb90:bd26:b3e3::1')), isFalse);
+  });
+
   test('paired with a code from a home without an open port; files go both ways', () async {
     final a = await TestPc.start();
     final b = await TestPc.start();
     await PcOutsideCert.load(a.settings.dataDir);
     final ways = <String?>[];
+    final lines = <Socket>[];
     final aDoor = (await a.server.openOutside())!;
     final key = 'ab' * 32;
     a.server
@@ -38,6 +48,7 @@ void main() {
         return (_, _) async {
           final s = await Socket.connect(InternetAddress.loopbackIPv4, aDoor);
           s.add(ascii.encode('KN p2p:203.0.113.9\n'));
+          lines.add(s);
           return s;
         };
       },
@@ -97,6 +108,21 @@ void main() {
       expect(k.state, SendJobState.done, reason: k.error);
       expect(b.library.items.where((i) => i.name == 'from_a.jpg'), hasLength(1));
       expect(ways.last, '$key@https://two.example/');
+
+      // The line breaks half way: noticed at once, and it goes on by
+      // itself when they are linked again (beta.218: it waited 2 minutes).
+      final big = File('${src.path}${Platform.pathSeparator}big_a.jpg');
+      await big.writeAsBytes(bytesOf(96 * 1024 * 1024, 3));
+      final m = sendA.add(a.settings.peers[idB]!, [SendFile.plain(big, 'big_a.jpg', toLibrary: true)!], 'test');
+      await eventually(() => m.sentBytes > 0, within: const Duration(seconds: 40));
+      final cut = m.sentBytes < m.totalBytes;
+      for (final l in lines.toList()) {
+        l.destroy();
+      }
+      await eventually(() => m.over, within: const Duration(seconds: 60));
+      expect(cut, isTrue);
+      expect(m.state, SendJobState.done, reason: m.error);
+      expect(b.library.items.where((i) => i.name == 'big_a.jpg'), hasLength(1));
       dirB.release();
     } finally {
       remoteReach = null;

@@ -50,6 +50,40 @@ Future<List<String>> localIPv4Addresses() async {
   return pairs.map((p) => p.$2).toSet().toList();
 }
 
+/// Is [a] (where a direct connection comes from) in this very home: a home
+/// address, or an IPv6 one of the same network as this PC's own?
+Future<bool> inSameHome(InternetAddress a) async {
+  final b = a.rawAddress;
+  if (a.type == InternetAddressType.IPv4) {
+    // Not 100.64.x.x: phone networks and overlay networks use it.
+    return isLanAddress(a) && b[0] != 100;
+  }
+  if (isLanAddress(a)) return true;
+  try {
+    for (final i in await NetworkInterface.list(type: InternetAddressType.IPv6, includeLoopback: false)) {
+      for (final mine in i.addresses) {
+        if (mine.isLinkLocal) continue;
+        final m = mine.rawAddress;
+        if ([for (var k = 0; k < 8; k++) m[k] == b[k]].every((x) => x)) return true;
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+
+/// This PC's addresses now, as one text: another one, another network.
+Future<String> networkMark() async {
+  try {
+    final all = [
+      for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4))
+        for (final a in i.addresses) '${i.name} ${a.address}',
+    ]..sort();
+    return all.join('|');
+  } catch (_) {
+    return '';
+  }
+}
+
 /// Advertises this PC via Bonjour/mDNS so phones can find it automatically.
 class MdnsAdvertiser {
   nsd.Registration? _registration;

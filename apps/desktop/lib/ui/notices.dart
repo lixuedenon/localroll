@@ -545,7 +545,7 @@ class Notices {
                     TextButton(
                       onPressed: () {
                         close();
-                        AppNav.instance.selectTab(AppNav.library);
+                        AppNav.instance.openLibraryRecent();
                       },
                       child: Text(tr('done.view')),
                     ),
@@ -585,7 +585,7 @@ class Notices {
             TextButton(
               onPressed: () {
                 Navigator.pop(c);
-                AppNav.instance.selectTab(AppNav.library);
+                AppNav.instance.openLibraryRecent();
               },
               child: Text(tr('done.view')),
             ),

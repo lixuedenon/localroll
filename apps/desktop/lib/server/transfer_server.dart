@@ -11,6 +11,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import '../services/file_actions.dart';
 import '../services/keep_awake.dart';
+import '../services/network.dart' show inSameHome;
 import '../services/tls_identity.dart';
 import '../services/library_index.dart';
 import '../services/receive_hub.dart';
@@ -280,6 +281,9 @@ class TransferServer extends ChangeNotifier {
   /// A device connected from outside (now and then): the PC says so.
   void Function(TrustedDevice d, String address)? onOutsideArrived;
 
+  /// A device reached us directly from within this home (beta.218).
+  void Function(String deviceId)? onAtHome;
+
   /// Paused for strangers (many failed tries from many addresses): the
   /// helper lets known addresses through and few new ones.
   void Function(Duration d)? onOutsideBrake;
@@ -445,6 +449,27 @@ class TransferServer extends ChangeNotifier {
     final last = _outsideSaid[key];
     if (last != null && DateTime.now().difference(last) < const Duration(minutes: 10)) return;
     _outsideSaid[key] = DateTime.now();
+    if (address.startsWith('p2p:')) {
+      unawaited(_directSeen(d, address));
+    } else {
+      _outsideArrived(d, address);
+    }
+  }
+
+  /// Directly, without a port (beta.217): also taken when the PC has just
+  /// come home and was found that way first — then it is not "from outside"
+  /// (beta.218), and its home address is looked for at once.
+  Future<void> _directSeen(TrustedDevice d, String address) async {
+    final ip = InternetAddress.tryParse(address.substring(4));
+    if (ip != null && await inSameHome(ip)) {
+      DiagLog.log('server', '${d.name} is at home ($address)');
+      onAtHome?.call(d.id);
+      return;
+    }
+    _outsideArrived(d, address);
+  }
+
+  void _outsideArrived(TrustedDevice d, String address) {
     onOutsideGood?.call(address);
     DiagLog.log('server', 'outside: ${d.name} from $address');
     final shown = address.startsWith('p2p:') ? address.substring(4) : address;
@@ -907,10 +932,7 @@ class TransferServer extends ChangeNotifier {
       final inner = srv.first;
       final outer = await Socket.connect(InternetAddress.loopbackIPv4, srv.port);
       final peer = await inner.timeout(const Duration(seconds: 3));
-      unawaited(Future.wait([
-        handed.cast<List<int>>().pipe(peer).catchError((Object _) {}),
-        peer.cast<List<int>>().pipe(handed).catchError((Object _) {}),
-      ]));
+      unawaited(joinSockets(handed, peer));
       return outer;
     } finally {
       await srv.close();
