@@ -2884,5 +2884,7 @@
   "nh.k_outside": "Von außen",
   "nh.k_ban": "Gestoppt",
   "nh.k_brake": "Verschärft",
-  "nh.k_retry": "Erneut"
+  "nh.k_retry": "Erneut",
+  "lib.sort_hint_received": "Gerade Empfangenes steht ganz vorn. Sie können auch nach Aufnahmedatum sortieren.",
+  "lib.sort_hint_taken": "Nach Aufnahmedatum: Ältere Fotos stehen im Monat ihrer Aufnahme."
 }

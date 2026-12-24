@@ -2884,5 +2884,7 @@
   "nh.k_outside": "外から接続",
   "nh.k_ban": "停止",
   "nh.k_brake": "制限",
-  "nh.k_retry": "再試行"
+  "nh.k_retry": "再試行",
+  "lib.sort_hint_received": "受信したばかりのものが先頭です。撮影日順にも変えられます。",
+  "lib.sort_hint_taken": "撮影日順：古い写真は撮影した月に並びます。"
 }

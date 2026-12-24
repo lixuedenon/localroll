@@ -329,6 +329,10 @@ class AppSettings extends ChangeNotifier {
   /// received" banner hidden for them).
   int recentSeenMs = 0;
 
+  /// Library: "newest arrival first, or by date taken" was read
+  /// ("Got it", beta.218): the hint is not shown again.
+  bool sortHintSeen = false;
+
   /// PCs the user chose to "Forget": not offered under "Nearby" any more.
   final Set<String> hiddenPeers = {};
 
@@ -396,6 +400,7 @@ class AppSettings extends ChangeNotifier {
     s.convertedShown = j['convertedShown'] == true;
     s.snipKey = j['snipKey'] as String? ?? 'ctrlAltX';
     s.recentSeenMs = (j['recentSeenMs'] as num?)?.toInt() ?? 0;
+    s.sortHintSeen = j['sortHintSeen'] == true;
     s.autoAccept = j['autoAccept'] != false;
     s.textSearch = j['textSearch'] != false;
     s.showFeatures = j['showFeatures'] != false;
@@ -465,6 +470,7 @@ class AppSettings extends ChangeNotifier {
       'snipKey': snipKey,
       'hiddenPeers': hiddenPeers.toList(),
       'recentSeenMs': recentSeenMs,
+      if (sortHintSeen) 'sortHintSeen': true,
       'autoAccept': autoAccept,
       'textSearch': textSearch,
       'showFeatures': showFeatures,

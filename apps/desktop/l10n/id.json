@@ -2884,5 +2884,7 @@
   "nh.k_outside": "Dari luar",
   "nh.k_ban": "Dihentikan",
   "nh.k_brake": "Diperketat",
-  "nh.k_retry": "Coba lagi"
+  "nh.k_retry": "Coba lagi",
+  "lib.sort_hint_received": "Yang baru diterima ada di paling depan. Anda juga bisa mengurutkan menurut tanggal pengambilan.",
+  "lib.sort_hint_taken": "Menurut tanggal pengambilan: foto lama ada di bulan saat foto itu diambil."
 }

@@ -2884,5 +2884,7 @@
   "nh.k_outside": "Desde fuera",
   "nh.k_ban": "Detenido",
   "nh.k_brake": "Reforzado",
-  "nh.k_retry": "Reintento"
+  "nh.k_retry": "Reintento",
+  "lib.sort_hint_received": "Lo recién recibido aparece primero. También puedes ordenar por fecha de captura.",
+  "lib.sort_hint_taken": "Por fecha de captura: las fotos antiguas están en el mes en que se tomaron."
 }

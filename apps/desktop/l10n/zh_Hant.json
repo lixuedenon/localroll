@@ -2884,5 +2884,7 @@
   "nh.k_outside": "在外面也能連",
   "nh.k_ban": "攔住",
   "nh.k_brake": "收緊",
-  "nh.k_retry": "重試"
+  "nh.k_retry": "重試",
+  "lib.sort_hint_received": "剛收到的排在最前面。也可以換成按拍攝日期排。",
+  "lib.sort_hint_taken": "按拍攝日期排：舊照片會排在它拍攝的那個月。"
 }

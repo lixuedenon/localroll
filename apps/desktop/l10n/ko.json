@@ -2884,5 +2884,7 @@
   "nh.k_outside": "밖에서 연결",
   "nh.k_ban": "차단",
   "nh.k_brake": "제한 강화",
-  "nh.k_retry": "재시도"
+  "nh.k_retry": "재시도",
+  "lib.sort_hint_received": "방금 받은 항목이 맨 앞에 옵니다. 촬영 날짜순으로도 바꿀 수 있습니다.",
+  "lib.sort_hint_taken": "촬영 날짜순: 오래된 사진은 촬영한 달에 표시됩니다."
 }

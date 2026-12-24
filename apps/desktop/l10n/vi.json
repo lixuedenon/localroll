@@ -2884,5 +2884,7 @@
   "nh.k_outside": "Từ bên ngoài",
   "nh.k_ban": "Đã chặn",
   "nh.k_brake": "Siết chặt",
-  "nh.k_retry": "Thử lại"
+  "nh.k_retry": "Thử lại",
+  "lib.sort_hint_received": "Mục vừa nhận nằm đầu tiên. Bạn cũng có thể sắp xếp theo ngày chụp.",
+  "lib.sort_hint_taken": "Theo ngày chụp: ảnh cũ nằm ở tháng đã chụp."
 }

@@ -256,7 +256,10 @@ class _LibraryPageState extends State<LibraryPage> {
     widget.services.hub.addListener(_onHub);
     widget.services.server.files.changes.addListener(_reloadFilesSoon);
     AppNav.instance.libraryRecent.addListener(_showRecent);
-    if (AppNav.instance.takeLibraryRecent()) _byReceived = true;
+    if (AppNav.instance.takeLibraryRecent()) {
+      _byReceived = true;
+      _sortHint = !widget.services.settings.sortHintSeen;
+    }
     final asked = AppNav.instance.libraryMember.value;
     if (asked != null) {
       _member = asked;
@@ -309,11 +312,15 @@ class _LibraryPageState extends State<LibraryPage> {
   /// "See all" on Home: everything, newest arrival first, from the top.
   void _showRecent() {
     if (!mounted || !AppNav.instance.takeLibraryRecent()) return;
+    // A search or person left over would hide what has just arrived.
+    _clearSearch();
     setState(() {
+      _person = null;
       _filter = _Filter.all;
       _member = null;
       _onlyRecent = false;
       _byReceived = true;
+      _sortHint = !widget.services.settings.sortHintSeen;
       _clearSelection();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -407,6 +414,18 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// Order by when it was taken (default) or when it arrived here.
   bool _byReceived = false;
+
+  /// Came here to see what has just arrived: said that it is first now,
+  /// and that the order can be changed (beta.218; until "Got it").
+  bool _sortHint = false;
+
+  /// One of the two orders in that hint; the present one is filled.
+  Widget _orderButton(String text, bool received) {
+    void go() => setState(() => _byReceived = received);
+    return _byReceived == received
+        ? FilledButton.tonal(onPressed: go, child: Text(text))
+        : TextButton(onPressed: go, child: Text(text));
+  }
 
   /// Only what arrived recently ("Just received"), still ordered by date.
   bool _onlyRecent = false;
@@ -1320,6 +1339,23 @@ class _LibraryPageState extends State<LibraryPage> {
         banner(Icons.search_rounded, Theme.of(context).colorScheme.primary,
             [tr('search.results', {'q': _searchCtrl.text.trim(), 'count': found}), _searchNote()].where((t) => t.isNotEmpty).join('  ·  '), [
           TextButton(onPressed: _clearSearch, child: Text(tr('search.clear'))),
+        ]),
+      if (_sortHint && !_searching)
+        banner(Icons.sort_rounded, theme.colorScheme.primary, tr(_byReceived ? 'lib.sort_hint_received' : 'lib.sort_hint_taken'), [
+          const SizedBox(width: 8),
+          Flexible(
+            child: Wrap(spacing: 4, runSpacing: 4, alignment: WrapAlignment.end, children: [
+              _orderButton(tr('library.sort_received'), true),
+              _orderButton(tr('library.sort_taken'), false),
+              TextButton(
+                onPressed: () {
+                  setState(() => _sortHint = false);
+                  unawaited(s.settings.update((x) => x.sortHintSeen = true));
+                },
+                child: Text(tr('lib.recent_dismiss')),
+              ),
+            ]),
+          ),
         ]),
       if (_onlyRecent)
         banner(Icons.schedule_rounded, LightLook.amberText, tr('lib.recent_only'), [

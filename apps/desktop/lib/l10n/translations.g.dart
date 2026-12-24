@@ -2890,6 +2890,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Stopped',
     'nh.k_brake': 'Tightened',
     'nh.k_retry': 'Retry',
+    'lib.sort_hint_received': 'What just arrived comes first. You can also sort by the date taken.',
+    'lib.sort_hint_taken': 'Sorted by date taken: older photos are found in the month they were taken.',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5778,6 +5780,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': '拦住',
     'nh.k_brake': '收紧',
     'nh.k_retry': '重试',
+    'lib.sort_hint_received': '刚收到的排在最前面。也可以换成按拍摄日期排。',
+    'lib.sort_hint_taken': '按拍摄日期排：旧照片会排在它拍摄的那个月。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8666,6 +8670,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': '攔住',
     'nh.k_brake': '收緊',
     'nh.k_retry': '重試',
+    'lib.sort_hint_received': '剛收到的排在最前面。也可以換成按拍攝日期排。',
+    'lib.sort_hint_taken': '按拍攝日期排：舊照片會排在它拍攝的那個月。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11554,6 +11560,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': '停止',
     'nh.k_brake': '制限',
     'nh.k_retry': '再試行',
+    'lib.sort_hint_received': '受信したばかりのものが先頭です。撮影日順にも変えられます。',
+    'lib.sort_hint_taken': '撮影日順：古い写真は撮影した月に並びます。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14442,6 +14450,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': '차단',
     'nh.k_brake': '제한 강화',
     'nh.k_retry': '재시도',
+    'lib.sort_hint_received': '방금 받은 항목이 맨 앞에 옵니다. 촬영 날짜순으로도 바꿀 수 있습니다.',
+    'lib.sort_hint_taken': '촬영 날짜순: 오래된 사진은 촬영한 달에 표시됩니다.',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17330,6 +17340,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Detenido',
     'nh.k_brake': 'Reforzado',
     'nh.k_retry': 'Reintento',
+    'lib.sort_hint_received': 'Lo recién recibido aparece primero. También puedes ordenar por fecha de captura.',
+    'lib.sort_hint_taken': 'Por fecha de captura: las fotos antiguas están en el mes en que se tomaron.',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -20218,6 +20230,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Bloqué',
     'nh.k_brake': 'Renforcé',
     'nh.k_retry': 'Nouvel essai',
+    'lib.sort_hint_received': 'Ce qui vient d’arriver est en premier. Vous pouvez aussi trier par date de prise de vue.',
+    'lib.sort_hint_taken': 'Tri par date de prise de vue : les anciennes photos sont au mois où elles ont été prises.',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -23106,6 +23120,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Gestoppt',
     'nh.k_brake': 'Verschärft',
     'nh.k_retry': 'Erneut',
+    'lib.sort_hint_received': 'Gerade Empfangenes steht ganz vorn. Sie können auch nach Aufnahmedatum sortieren.',
+    'lib.sort_hint_taken': 'Nach Aufnahmedatum: Ältere Fotos stehen im Monat ihrer Aufnahme.',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -25994,6 +26010,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Bloqueado',
     'nh.k_brake': 'Reforçado',
     'nh.k_retry': 'Nova tentativa',
+    'lib.sort_hint_received': 'O que acabou de chegar aparece primeiro. Você também pode ordenar pela data da foto.',
+    'lib.sort_hint_taken': 'Pela data da foto: as fotos antigas ficam no mês em que foram tiradas.',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -28882,6 +28900,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Остановлено',
     'nh.k_brake': 'Ужесточено',
     'nh.k_retry': 'Повтор',
+    'lib.sort_hint_received': 'Только что полученное стоит первым. Можно сортировать и по дате съёмки.',
+    'lib.sort_hint_taken': 'По дате съёмки: старые фото находятся в том месяце, когда были сняты.',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -31770,6 +31790,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Bloccato',
     'nh.k_brake': 'Limitato',
     'nh.k_retry': 'Nuovo tentativo',
+    'lib.sort_hint_received': 'Gli elementi appena ricevuti sono in cima. Puoi anche ordinare per data di scatto.',
+    'lib.sort_hint_taken': 'Per data di scatto: le foto vecchie si trovano nel mese in cui sono state scattate.',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -34658,6 +34680,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'أُوقف',
     'nh.k_brake': 'تشديد',
     'nh.k_retry': 'إعادة',
+    'lib.sort_hint_received': 'ما وصل للتو يظهر أولًا. يمكنك أيضًا الترتيب حسب تاريخ الالتقاط.',
+    'lib.sort_hint_taken': 'حسب تاريخ الالتقاط: تظهر الصور القديمة في الشهر الذي التُقطت فيه.',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -37546,6 +37570,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'रोका गया',
     'nh.k_brake': 'सख़्त',
     'nh.k_retry': 'फिर कोशिश',
+    'lib.sort_hint_received': 'अभी मिली चीज़ें सबसे पहले हैं। आप खींचने की तारीख़ से भी क्रम लगा सकते हैं।',
+    'lib.sort_hint_taken': 'खींचने की तारीख़ से: पुरानी फ़ोटो उसी महीने में मिलेंगी जब वे खींची गई थीं।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -40434,6 +40460,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Dihentikan',
     'nh.k_brake': 'Diperketat',
     'nh.k_retry': 'Coba lagi',
+    'lib.sort_hint_received': 'Yang baru diterima ada di paling depan. Anda juga bisa mengurutkan menurut tanggal pengambilan.',
+    'lib.sort_hint_taken': 'Menurut tanggal pengambilan: foto lama ada di bulan saat foto itu diambil.',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -43322,6 +43350,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Đã chặn',
     'nh.k_brake': 'Siết chặt',
     'nh.k_retry': 'Thử lại',
+    'lib.sort_hint_received': 'Mục vừa nhận nằm đầu tiên. Bạn cũng có thể sắp xếp theo ngày chụp.',
+    'lib.sort_hint_taken': 'Theo ngày chụp: ảnh cũ nằm ở tháng đã chụp.',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -46210,6 +46240,8 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'ถูกหยุด',
     'nh.k_brake': 'เข้มงวดขึ้น',
     'nh.k_retry': 'ลองใหม่',
+    'lib.sort_hint_received': 'รายการที่เพิ่งได้รับอยู่บนสุด เปลี่ยนเป็นเรียงตามวันที่ถ่ายได้เช่นกัน',
+    'lib.sort_hint_taken': 'เรียงตามวันที่ถ่าย: รูปเก่าจะอยู่ในเดือนที่ถ่าย',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -49098,5 +49130,7 @@ const Map<String, Map<String, String>> translations = {
     'nh.k_ban': 'Durduruldu',
     'nh.k_brake': 'Sıkılaştırıldı',
     'nh.k_retry': 'Yeniden',
+    'lib.sort_hint_received': 'Yeni gelenler en başta. Çekim tarihine göre de sıralayabilirsiniz.',
+    'lib.sort_hint_taken': 'Çekim tarihine göre: eski fotoğraflar çekildikleri ayda yer alır.',
   },
 };

@@ -2884,5 +2884,7 @@
   "nh.k_outside": "De fora",
   "nh.k_ban": "Bloqueado",
   "nh.k_brake": "Reforçado",
-  "nh.k_retry": "Nova tentativa"
+  "nh.k_retry": "Nova tentativa",
+  "lib.sort_hint_received": "O que acabou de chegar aparece primeiro. Você também pode ordenar pela data da foto.",
+  "lib.sort_hint_taken": "Pela data da foto: as fotos antigas ficam no mês em que foram tiradas."
 }

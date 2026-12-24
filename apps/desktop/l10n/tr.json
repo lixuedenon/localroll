@@ -2884,5 +2884,7 @@
   "nh.k_outside": "Dışarıdan",
   "nh.k_ban": "Durduruldu",
   "nh.k_brake": "Sıkılaştırıldı",
-  "nh.k_retry": "Yeniden"
+  "nh.k_retry": "Yeniden",
+  "lib.sort_hint_received": "Yeni gelenler en başta. Çekim tarihine göre de sıralayabilirsiniz.",
+  "lib.sort_hint_taken": "Çekim tarihine göre: eski fotoğraflar çekildikleri ayda yer alır."
 }
