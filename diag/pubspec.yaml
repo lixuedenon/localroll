@@ -1,0 +1,4 @@
+name: jt
+environment: {sdk: ^3.8.0}
+dependencies:
+  localroll_core: {path: ../packages/core}

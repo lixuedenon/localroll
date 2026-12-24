@@ -1,0 +1,16 @@
+name: diag
+on: {push: {branches: [diag-cut]}}
+permissions: {contents: read}
+jobs:
+  d:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - shell: bash
+        working-directory: diag
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout pc.key -out pc.crt -days 9 -subj //CN=x 2>/dev/null || MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -keyout pc.key -out pc.crt -days 9 -subj /CN=x
+          dart pub get
+          for c in rst fin one; do for v in old new; do for i in 1 2 3; do dart run bin/chain.dart $c $v 2>&1 | tail -2 || true; done; done; done
