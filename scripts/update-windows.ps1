@@ -27,12 +27,53 @@ $repo = 'lixuedenon/localroll'
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   throw 'GitHub CLI not found. Run: winget install GitHub.cli   (then reopen the terminal)'
 }
-gh auth status *> $null
-if ($LASTEXITCODE -ne 0) { throw 'Not logged in to GitHub CLI. Run once: gh auth login' }
+# Exit codes for update-windows.sh, which says it in Chinese:
+# 21 = GitHub not reached, 22 = not logged in. Nothing was changed yet.
+function Stop-NoNetwork {
+  Write-Host 'GitHub cannot be reached now (tried 3 times). Nothing was changed; run the update again later.'
+  exit 21
+}
+function Stop-NoLogin {
+  Write-Host 'Not logged in to GitHub CLI. Run once: gh auth login'
+  exit 22
+}
+
+# What gh writes to its error output must not end this script by itself
+# ('Stop' turns it into an unreadable red error).
+$ErrorActionPreference = 'Continue'
+# Only looks on this PC: a bad network is not taken for "not logged in".
+$null = gh auth token 2>&1
+if ($LASTEXITCODE -ne 0) { Stop-NoLogin }
 
 Write-Host 'Looking for the latest successful build...'
-$runId = gh run list -R $repo -w CI -b main -s success -L 1 --json databaseId -q '.[0].databaseId'
+$runId = $null
+for ($n = 1; $n -le 3; $n++) {
+  $said = @(gh run list -R $repo -w CI -b main -s success -L 1 --json databaseId -q '.[0].databaseId' 2>&1 | ForEach-Object { "$_" })
+  if ($LASTEXITCODE -eq 0) { $runId = ($said | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1); break }
+  Write-Host ($said -join "`n")
+  if (($said -join ' ') -match 'HTTP 401|gh auth login') { Stop-NoLogin }
+  if ($n -eq 3) { Stop-NoNetwork }
+  Write-Host "Trying again in 5 seconds ($($n + 1) of 3)..."
+  Start-Sleep -Seconds 5
+}
 if (-not $runId) { throw 'No successful build found.' }
+
+# Downloaded before Keepnear is closed: if the network fails, it simply
+# stays open as it is.
+$tmp = Join-Path $env:TEMP "localroll-update-$runId"
+for ($n = 1; $n -le 3; $n++) {
+  if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+  Write-Host "Downloading build $runId (about 200 MB)..."
+  gh run download $runId -R $repo -n LocalRoll-Windows -D $tmp
+  if (($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $tmp 'LocalRoll.exe'))) { break }
+  if ($n -eq 3) {
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Stop-NoNetwork
+  }
+  Write-Host "The download broke off. Trying again in 5 seconds ($($n + 1) of 3)..."
+  Start-Sleep -Seconds 5
+}
+$ErrorActionPreference = 'Stop'
 
 # Close every running LocalRoll, wherever it was started from, and remember
 # copies that run from another folder (those are old and should go).
@@ -73,12 +114,6 @@ Remove-Item -LiteralPath $quitFile -ErrorAction SilentlyContinue
 if (Get-Process -Name LocalRoll, localroll_desktop -ErrorAction SilentlyContinue) {
   throw 'Keepnear is still running (as administrator?). Quit it from its title bar, then run the update again.'
 }
-
-$tmp = Join-Path $env:TEMP "localroll-update-$runId"
-if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
-Write-Host "Downloading build $runId..."
-gh run download $runId -R $repo -n LocalRoll-Windows -D $tmp
-if (-not (Test-Path (Join-Path $tmp 'LocalRoll.exe'))) { throw 'Download incomplete (LocalRoll.exe missing). Nothing was changed.' }
 
 # Old folder moved aside first (all or nothing: if anything in it is in use,
 # nothing changes and the old version opens again), new folder in, then the
