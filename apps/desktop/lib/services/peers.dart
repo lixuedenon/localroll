@@ -1183,7 +1183,6 @@ class SendJob {
   bool get justResumed => resumedAt != null && DateTime.now().difference(resumedAt!) < const Duration(seconds: 8);
 
   void _broke() {
-    if (totalBytes == 0 || sentBytes == 0) return;
     brokenAt ??= DateTime.now();
     resumedAt = null;
   }
@@ -1258,7 +1257,8 @@ class PeerSender extends ChangeNotifier {
   }
 
   void _hold(SendJob j, {bool tried = false}) {
-    if (tried) j._broke();
+    // (Never got going: simply waits, as before.)
+    if (tried && j.sentBytes > 0) j._broke();
     j
       ..state = SendJobState.held
       ..heldSince ??= DateTime.now()

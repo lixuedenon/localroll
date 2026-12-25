@@ -1242,7 +1242,7 @@ class TransferServer extends ChangeNotifier {
       if (!outside) _followPort(device.id, req.headers.value(LrProtocol.headerPort), ip);
       if (!wasOnline && !(path == LrProtocol.pathLive)) notifyListeners(); // came online
       try {
-        return await _signedIn(req, res, device, path, segs, secure: secure, wasOnline: wasOnline);
+        return await _signedIn(req, res, device, path, segs, secure: secure, wasOnline: wasOnline, outside: outside);
       } finally {
         // Still here when it ends (unless this was its "I'm leaving").
         if (lastSeen.containsKey(device.id)) lastSeen[device.id] = DateTime.now();
