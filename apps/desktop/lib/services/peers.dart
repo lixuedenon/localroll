@@ -1182,6 +1182,18 @@ class SendJob {
   bool get brokenNow => brokenAt != null && DateTime.now().difference(brokenAt!) < const Duration(minutes: 15);
   bool get justResumed => resumedAt != null && DateTime.now().difference(resumedAt!) < const Duration(seconds: 8);
 
+  /// How much is sent at a time: about 2 seconds' worth, so the amount
+  /// shown (what has really arrived) moves on a slow line too, and a break
+  /// costs little (beta.220). [LrProtocol.chunkSize] at most.
+  int _chunk = 1024 * 1024;
+
+  void _took(int bytes, Duration time) {
+    final ms = max(1, time.inMilliseconds);
+    final want = bytes * 2000 ~/ ms;
+    // Upwards at most fourfold a step: one quick piece proves little.
+    _chunk = want.clamp(256 * 1024, min(_chunk * 4, LrProtocol.chunkSize)).toInt();
+  }
+
   void _broke() {
     brokenAt ??= DateTime.now();
     resumedAt = null;
@@ -1879,14 +1891,13 @@ class PeerSender extends ChangeNotifier {
       while (pos < f.size) {
         if (j._cancel) throw const PeerError('cancelled');
         KeepAwake.instance.ping();
-        final n = min(LrProtocol.chunkSize, f.size - pos);
+        final n = min(min(j._chunk, LrProtocol.chunkSize), f.size - pos);
         await raf.setPosition(pos);
         final chunk = await raf.read(n);
+        final clock = Stopwatch()..start();
         try {
-          pos = await _retry(() => c.putChunk(sessionId, offer.id, pos, f.size, chunk, onSent: (n) {
-                j.sentBytes = before + pos + n;
-                _tick();
-              }), broke: broke);
+          pos = await _retry(() => c.putChunk(sessionId, offer.id, pos, f.size, chunk), broke: broke);
+          j._took(n, clock.elapsed);
           j._goesOn();
         } on LrHttpError catch (e) {
           // The other side has a different amount: continue from there.

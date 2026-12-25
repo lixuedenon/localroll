@@ -6,6 +6,7 @@
 @Timeout(Duration(minutes: 3))
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,6 +36,14 @@ void main() {
     final lines = <Socket>[];
     final aDoor = (await a.server.openOutside())!;
     final key = 'ab' * 32;
+    // What is between the two homes: can really be cut (closing the
+    // sockets given to TLS does nothing).
+    final between = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    between.listen((x) async {
+      final y = await Socket.connect(InternetAddress.loopbackIPv4, aDoor);
+      lines.addAll([x, y]);
+      unawaited(joinSockets(x, y));
+    });
     a.server
       ..invites = RemoteInvites(a.settings.dataDir)
       ..p2pAddress = '$key@https://one.example/';
@@ -46,9 +55,8 @@ void main() {
         if (!found) throw const NetError('no direct way');
         expect(p2p!.split('@').first, key);
         return (_, _) async {
-          final s = await Socket.connect(InternetAddress.loopbackIPv4, aDoor);
+          final s = await Socket.connect(InternetAddress.loopbackIPv4, between.port);
           s.add(ascii.encode('KN p2p:203.0.113.9\n'));
-          lines.add(s);
           return s;
         };
       },
@@ -116,6 +124,7 @@ void main() {
       final m = sendA.add(a.settings.peers[idB]!, [SendFile.plain(big, 'big_a.jpg', toLibrary: true)!], 'test');
       await eventually(() => m.sentBytes > 0, within: const Duration(seconds: 40));
       final cut = m.sentBytes < m.totalBytes;
+      final atCut = m.sentBytes;
       for (final l in lines.toList()) {
         l.destroy();
       }
@@ -123,11 +132,14 @@ void main() {
       await eventually(() => m.over, within: const Duration(seconds: 60));
       expect((m.brokenAt, m.sentFiles, m.skippedFiles, m.sentBytes), (null, 1, 0, m.totalBytes));
       expect(cut, isTrue);
+      // From where it was, not from the start.
+      expect(m.resumedFrom * m.totalBytes, greaterThanOrEqualTo(atCut * 0.99));
       expect(m.state, SendJobState.done, reason: m.error);
       expect(b.library.items.where((i) => i.name == 'big_a.jpg'), hasLength(1));
       dirB.release();
     } finally {
       remoteReach = null;
+      await between.close();
       sendA.dispose();
       sendB.dispose();
       dirA.dispose();

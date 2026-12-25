@@ -78,22 +78,11 @@ class LrClient {
 
   void close() => _http.close(force: true);
 
-  static Stream<List<int>> _pieces(List<int> bytes, void Function(int sent) onSent) async* {
-    const size = 128 * 1024;
-    for (var i = 0; i < bytes.length; i += size) {
-      final end = i + size < bytes.length ? i + size : bytes.length;
-      yield bytes.sublist(i, end);
-      // Only asked for more once this piece was taken.
-      onSent(end);
-    }
-  }
-
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {
     Object? json,
     List<int>? bytes,
-    void Function(int sent)? onSent,
     Map<String, String>? query,
     Duration timeout = const Duration(seconds: 20),
   }) async {
@@ -114,13 +103,7 @@ class LrClient {
     } else if (bytes != null) {
       req.headers.contentType = ContentType.binary;
       req.contentLength = bytes.length;
-      if (onSent == null) {
-        req.add(bytes);
-      } else {
-        // Piece by piece, so progress moves on a slow line too.
-        unawaited(req.done.then((_) {}, onError: (Object _) {}));
-        await req.addStream(_pieces(bytes, onSent)).timeout(timeout);
-      }
+      req.add(bytes);
     } else {
       req.contentLength = 0;
     }
@@ -206,13 +189,11 @@ class LrClient {
   }
 
   /// Uploads one chunk; returns the receiver's new offset.
-  /// [onSent]: how much of [chunk] is on its way.
-  Future<int> putChunk(String sessionId, String fileId, int offset, int total, List<int> chunk, {void Function(int sent)? onSent}) async {
+  Future<int> putChunk(String sessionId, String fileId, int offset, int total, List<int> chunk) async {
     final j = await _send(
       'PUT',
       LrProtocol.filePath(sessionId, fileId),
       bytes: chunk,
-      onSent: onSent,
       query: {'offset': '$offset', 'total': '$total'},
       timeout: const Duration(minutes: 2),
     );
