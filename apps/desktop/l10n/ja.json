@@ -2834,7 +2834,6 @@
   "rp.allow": "許可",
   "rp.err_cert": "証明書を遠隔接続に使えません。両方の PC で Keepnear を最新版に更新してから再試行してください。",
   "find.searching": "同じ Wi-Fi の PC を探しています…",
-  "find.none": "見つかりません",
   "find.title": "未ペアリングの PC が {count} 台見つかりました",
   "find.check": "確認してください：\n· 2 台の PC が同じ Wi-Fi につながっている\n· 相手の PC で Keepnear が開いている",
   "find.again": "もう一度探す",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "制限",
   "nh.k_retry": "再試行",
   "lib.sort_hint_received": "受信したばかりのものが先頭です。撮影日順にも変えられます。",
-  "lib.sort_hint_taken": "撮影日順：古い写真は撮影した月に並びます。"
+  "lib.sort_hint_taken": "撮影日順：古い写真は撮影した月に並びます。",
+  "xfer.checking": "ファイルを確認中…",
+  "find.no_new": "新しい PC は見つかりません",
+  "find.paired_on": "ペアリング済み · 接続中",
+  "find.paired_off": "ペアリング済み · 未接続"
 }

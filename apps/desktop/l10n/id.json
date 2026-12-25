@@ -2834,7 +2834,6 @@
   "rp.allow": "Izinkan",
   "rp.err_cert": "Sertifikat tidak bisa dipakai dari jauh — perbarui Keepnear di kedua PC lalu coba lagi.",
   "find.searching": "Mencari PC di Wi-Fi yang sama…",
-  "find.none": "Tidak ditemukan",
   "find.title": "Ditemukan {count} PC yang belum dipasangkan",
   "find.check": "Periksa:\n· Kedua PC di Wi-Fi yang sama\n· Keepnear terbuka di PC lain",
   "find.again": "Cari lagi",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Diperketat",
   "nh.k_retry": "Coba lagi",
   "lib.sort_hint_received": "Yang baru diterima ada di paling depan. Anda juga bisa mengurutkan menurut tanggal pengambilan.",
-  "lib.sort_hint_taken": "Menurut tanggal pengambilan: foto lama ada di bulan saat foto itu diambil."
+  "lib.sort_hint_taken": "Menurut tanggal pengambilan: foto lama ada di bulan saat foto itu diambil.",
+  "xfer.checking": "Memeriksa file…",
+  "find.no_new": "Tidak ada PC baru",
+  "find.paired_on": "Dipasangkan · terhubung",
+  "find.paired_off": "Dipasangkan · tidak terhubung"
 }

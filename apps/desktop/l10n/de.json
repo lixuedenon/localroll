@@ -2834,7 +2834,6 @@
   "rp.allow": "Erlauben",
   "rp.err_cert": "Das Zertifikat ist für Verbindungen aus der Ferne nicht nutzbar – aktualisieren Sie Keepnear auf beiden PCs und versuchen Sie es erneut.",
   "find.searching": "Suche PCs im selben WLAN…",
-  "find.none": "Nichts gefunden",
   "find.title": "{count} nicht gekoppelte PCs gefunden",
   "find.check": "Bitte prüfen:\n· Beide PCs sind im selben WLAN\n· Keepnear ist auf dem anderen PC geöffnet",
   "find.again": "Erneut suchen",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Verschärft",
   "nh.k_retry": "Erneut",
   "lib.sort_hint_received": "Gerade Empfangenes steht ganz vorn. Sie können auch nach Aufnahmedatum sortieren.",
-  "lib.sort_hint_taken": "Nach Aufnahmedatum: Ältere Fotos stehen im Monat ihrer Aufnahme."
+  "lib.sort_hint_taken": "Nach Aufnahmedatum: Ältere Fotos stehen im Monat ihrer Aufnahme.",
+  "xfer.checking": "Datei wird geprüft…",
+  "find.no_new": "Kein neuer PC gefunden",
+  "find.paired_on": "Gekoppelt · verbunden",
+  "find.paired_off": "Gekoppelt · nicht verbunden"
 }

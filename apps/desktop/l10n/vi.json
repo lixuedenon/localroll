@@ -2834,7 +2834,6 @@
   "rp.allow": "Cho phép",
   "rp.err_cert": "Chứng chỉ không dùng được để kết nối từ xa — hãy cập nhật Keepnear trên cả hai máy rồi thử lại.",
   "find.searching": "Đang tìm máy tính trong cùng Wi-Fi…",
-  "find.none": "Không tìm thấy",
   "find.title": "Tìm thấy {count} máy tính chưa ghép đôi",
   "find.check": "Hãy kiểm tra:\n· Hai máy cùng một Wi-Fi\n· Keepnear đang mở trên máy kia",
   "find.again": "Tìm lại",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Siết chặt",
   "nh.k_retry": "Thử lại",
   "lib.sort_hint_received": "Mục vừa nhận nằm đầu tiên. Bạn cũng có thể sắp xếp theo ngày chụp.",
-  "lib.sort_hint_taken": "Theo ngày chụp: ảnh cũ nằm ở tháng đã chụp."
+  "lib.sort_hint_taken": "Theo ngày chụp: ảnh cũ nằm ở tháng đã chụp.",
+  "xfer.checking": "Đang kiểm tra tệp…",
+  "find.no_new": "Không tìm thấy máy tính mới",
+  "find.paired_on": "Đã ghép nối · đã kết nối",
+  "find.paired_off": "Đã ghép nối · chưa kết nối"
 }

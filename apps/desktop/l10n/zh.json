@@ -2834,7 +2834,6 @@
   "rp.allow": "允许",
   "rp.err_cert": "证书不能用于异地连接：请两边都把 Keepnear 更新到最新版后再试。",
   "find.searching": "正在搜索同一个 Wi-Fi 里的电脑…",
-  "find.none": "没有找到",
   "find.title": "找到 {count} 台还没配对的电脑",
   "find.check": "请确认：\n· 两台电脑连的是同一个 Wi-Fi\n· 那台电脑上 Keepnear 开着",
   "find.again": "再搜一次",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "收紧",
   "nh.k_retry": "重试",
   "lib.sort_hint_received": "刚收到的排在最前面。也可以换成按拍摄日期排。",
-  "lib.sort_hint_taken": "按拍摄日期排：旧照片会排在它拍摄的那个月。"
+  "lib.sort_hint_taken": "按拍摄日期排：旧照片会排在它拍摄的那个月。",
+  "xfer.checking": "正在核对文件…",
+  "find.no_new": "没有找到新的电脑",
+  "find.paired_on": "已配对 · 已连上",
+  "find.paired_off": "已配对 · 还没连上"
 }

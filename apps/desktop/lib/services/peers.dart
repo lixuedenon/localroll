@@ -9,6 +9,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import '../server/transfer_server.dart';
 import 'keep_awake.dart';
+import 'lan_finder.dart';
 import 'library_index.dart';
 import 'net_helper.dart' show NetError;
 import 'network.dart';
@@ -137,7 +138,6 @@ class PeerDirectory extends ChangeNotifier {
             // Taken out of the house, perhaps: the next try goes far.
             _reachable.remove(id);
           }
-          if (!c) _watchNetwork();
           // Linked from afar: tell it our name as it is now (beta.213).
           if (c && (settings.peers[id]?.remote ?? false)) unawaited(_sayName(id));
           notifyListeners();
@@ -193,31 +193,77 @@ class PeerDirectory extends ChangeNotifier {
   Timer? _netTimer;
   String? _netMark;
 
-  /// While a PC that may be elsewhere is not linked: a network that comes
-  /// (back) is noticed within seconds and tried at once, not only when the
-  /// next try is due (up to 30 s).
+  /// This PC's addresses changed (another Wi-Fi, a hotspot).
+  void Function()? onNetworkChanged;
+
+  /// A network that comes (back) or another one is noticed within seconds:
+  /// links are tried at once, not only when the next try is due (up to
+  /// 30 s), and paired PCs are looked for in it (beta.219).
   void _watchNetwork() {
     if (_netTimer != null || _users == 0) return;
-    _netTimer = Timer.periodic(const Duration(seconds: 3), (t) async {
-      final waiting = [
-        for (final e in _links.entries)
-          if (!e.value.connected && (settings.peers[e.key]?.remote ?? false)) e.value,
-      ];
-      if (waiting.isEmpty || _users == 0) {
-        t.cancel();
-        if (identical(_netTimer, t)) _netTimer = null;
-        _netMark = null;
-        return;
-      }
+    unawaited(_lookAgain());
+    _netTimer = Timer.periodic(const Duration(seconds: 4), (t) async {
       final now = await networkMark();
       final before = _netMark;
       _netMark = now;
-      if (before == null || before == now || now.isEmpty) return;
+      if (before == null || before == now || now.isEmpty || _users == 0) return;
       DiagLog.log('net', 'the network changed: connecting again');
-      for (final l in waiting) {
-        l.kick();
+      onNetworkChanged?.call();
+      for (final e in _links.entries) {
+        if (e.value.connected) continue;
+        // Its address belonged to the network before.
+        _reachable.remove(e.key);
+        e.value.kick();
       }
+      notifyListeners();
+      unawaited(_lookAgain());
     });
+  }
+
+  int _lookRound = 0;
+
+  /// Paired PCs not linked are looked for now and a few times more (the
+  /// other PC may join this network a moment later).
+  Future<void> _lookAgain() async {
+    final round = ++_lookRound;
+    for (final wait in const [2, 6, 15, 40]) {
+      await Future<void>.delayed(Duration(seconds: wait));
+      if (round != _lookRound || _users == 0) return;
+      if (!settings.peers.values.any((p) => !p.afar && !(_links[p.id]?.connected ?? false))) return;
+      try {
+        await _askAround(pairedOnly: true);
+      } catch (e) {
+        DiagLog.log('net', 'looking for paired PCs: $e');
+      }
+    }
+  }
+
+  /// Everyone on this network is asked once, and the PC whose hotspot this
+  /// is (its address there is always the first one) directly. Paired PCs
+  /// found are linked at their new address; others are kept only when the
+  /// person is searching ([pairedOnly] false).
+  Future<void> _askAround({required bool pairedOnly}) async {
+    final ports = <int>{
+      LrProtocol.defaultPort,
+      if (LrProtocol.fallbackPorts.isNotEmpty) LrProtocol.fallbackPorts.first,
+      for (final p in settings.peers.values) p.port,
+    };
+    final mine = await localIPv4Addresses();
+    final spots = <(String, int)>{
+      for (final ip in mine.take(2))
+        if (ip.startsWith('192.168.') && !ip.endsWith('.1'))
+          for (final p in ports) ('${ip.substring(0, ip.lastIndexOf('.'))}.1', p),
+    };
+    final answers = await LanFinder.ask();
+    await Future.wait([for (final (h, p) in {...answers, ...spots}) _probe(h, p, pairedOnly: pairedOnly)]);
+    for (final id in _scanned.keys.toList()) {
+      final p = settings.peers[id];
+      if (p == null || (_links[id]?.connected ?? false) && !(_far[id] ?? false)) continue;
+      DiagLog.log('net', '${p.name} found in this network at ${_scanned[id]?.hosts.first}:${_scanned[id]?.port}');
+      await _checkOne(p).timeout(const Duration(seconds: 12), onTimeout: () {});
+      _links[id]?.kick();
+    }
+    notifyListeners();
   }
 
   /// It said "I'm leaving".
@@ -267,6 +313,7 @@ class PeerDirectory extends ChangeNotifier {
     // checked at their known address and others are found by [scan].
     unawaited(checkPaired());
     _syncLinks();
+    _watchNetwork();
     // Names, looks and addresses; being online is the live links' job.
     _timer = Timer.periodic(const Duration(seconds: 60), (_) => checkPaired());
   }
@@ -278,6 +325,7 @@ class PeerDirectory extends ChangeNotifier {
     _timer = null;
     _netTimer?.cancel();
     _netTimer = null;
+    _netMark = null;
     for (final l in _links.values) {
       unawaited(l.stop());
     }
@@ -298,8 +346,9 @@ class PeerDirectory extends ChangeNotifier {
   Future<void> _checkOne(PeerPc p) async {
     final m = _scanned[p.id];
     final candidates = <(String, int)>{
-      for (final h in p.tryHosts) (h, p.port),
+      // Just seen there: first, old addresses take 2 s each.
       if (m != null) for (final h in m.hosts) (h, m.port),
+      for (final h in p.tryHosts) (h, p.port),
     };
     for (final (host, port) in candidates) {
       final c = LrClient(host: host, port: port);
@@ -365,12 +414,15 @@ class PeerDirectory extends ChangeNotifier {
     }
   }
 
-  /// Asks every address of this PC's local networks on the usual ports.
-  Future<void> scan() async {
+  /// Looks for PCs nearby: asks everyone at once, then every address of
+  /// this PC's local network on the usual ports. Not the latter in a public
+  /// network (hotel, café) unless [insist] (searching once more).
+  Future<void> scan({bool insist = false}) async {
     if (scanning) return;
     scanning = true;
     notifyListeners();
     try {
+      await _askAround(pairedOnly: false).timeout(const Duration(seconds: 15), onTimeout: () {});
       // The usual port and its first fallback (plus ports paired PCs use):
       // fewer knocks on every address.
       final ports = <int>{
@@ -381,7 +433,12 @@ class PeerDirectory extends ChangeNotifier {
       final all = await localIPv4Addresses();
       final mine = all.toSet();
       // The real network only (virtual adapters are listed last).
-      final prefixes = {for (final ip in all.take(1)) ip.substring(0, ip.lastIndexOf('.'))};
+      final first = all.firstOrNull ?? '';
+      // Someone's own hotspot is small and private, whatever Windows says.
+      final hotspot = first.startsWith('192.168.137.') || first.startsWith('172.20.10.');
+      final sweep = insist || hotspot || !await onPublicNetwork();
+      if (!sweep) DiagLog.log('net', 'public network: not every address is tried');
+      final prefixes = {for (final ip in all.take(sweep ? 1 : 0)) ip.substring(0, ip.lastIndexOf('.'))};
       final targets = <(String, int)>[
         for (final pre in prefixes)
           for (var i = 1; i < 255; i++)
@@ -405,7 +462,7 @@ class PeerDirectory extends ChangeNotifier {
     }
   }
 
-  Future<void> _probe(String host, int port) async {
+  Future<void> _probe(String host, int port, {bool pairedOnly = false}) async {
     try {
       final sock = await Socket.connect(host, port, timeout: const Duration(milliseconds: 350));
       sock.destroy();
@@ -416,6 +473,7 @@ class PeerDirectory extends ChangeNotifier {
     try {
       final info = await c.info(timeout: const Duration(seconds: 2));
       if (info.id == settings.deviceId || !isDesktopPlatform(info.platform)) return;
+      if (pairedOnly && !settings.peers.containsKey(info.id)) return;
       _scanned[info.id] = FoundPc(id: info.id, name: info.name, hosts: [host], port: port, info: info);
       notifyListeners();
     } catch (_) {
@@ -1103,6 +1161,10 @@ class SendJob {
   bool get active => state == SendJobState.converting || state == SendJobState.connecting || state == SendJobState.sending;
   bool get over => state == SendJobState.done || state == SendJobState.failed || state == SendJobState.cancelled;
 
+  /// All of a big file is over there; both PCs read it once more to be
+  /// sure it is the same (beta.219: said, it looked stuck).
+  bool checking = false;
+
   double get fraction => totalBytes == 0 ? (files.isEmpty ? 1 : processed / files.length) : (sentBytes / totalBytes).clamp(0, 1);
 
   /// Bytes per second since the start.
@@ -1752,7 +1814,10 @@ class PeerSender extends ChangeNotifier {
         await raf.setPosition(pos);
         final chunk = await raf.read(n);
         try {
-          pos = await _retry(() => c.putChunk(sessionId, offer.id, pos, f.size, chunk));
+          pos = await _retry(() => c.putChunk(sessionId, offer.id, pos, f.size, chunk, onSent: (n) {
+                j.sentBytes = before + pos + n;
+                _tick();
+              }));
         } on LrHttpError catch (e) {
           // The other side has a different amount: continue from there.
           if (e.status != 409) rethrow;
@@ -1764,12 +1829,16 @@ class PeerSender extends ChangeNotifier {
     } finally {
       await raf.close();
     }
-    final hash = await sha256OfFile(file);
+    j.checking = f.size > 32 * 1024 * 1024;
+    if (j.checking) _tick(force: true);
     final CompleteResponse res;
     try {
+      final hash = await sha256OfFile(file);
       res = await _retry(() => c.complete(sessionId, offer.id, CompleteRequest(size: f.size, sha256: hash)));
     } on LrHttpError catch (e) {
       throw PeerError(e.code);
+    } finally {
+      j.checking = false;
     }
     if (!res.saved) throw PeerError(res.error ?? 'not_saved');
     j.sentBytes = before + f.size;

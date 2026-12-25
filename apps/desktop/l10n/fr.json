@@ -2834,7 +2834,6 @@
   "rp.allow": "Autoriser",
   "rp.err_cert": "Le certificat n’est pas utilisable à distance : mettez Keepnear à jour sur les deux PC et réessayez.",
   "find.searching": "Recherche des PC sur le même Wi-Fi…",
-  "find.none": "Rien trouvé",
   "find.title": "{count} PC non appairé(s) trouvé(s)",
   "find.check": "Vérifiez :\n· Les deux PC sont sur le même Wi-Fi\n· Keepnear est ouvert sur l’autre PC",
   "find.again": "Chercher à nouveau",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Renforcé",
   "nh.k_retry": "Nouvel essai",
   "lib.sort_hint_received": "Ce qui vient d’arriver est en premier. Vous pouvez aussi trier par date de prise de vue.",
-  "lib.sort_hint_taken": "Tri par date de prise de vue : les anciennes photos sont au mois où elles ont été prises."
+  "lib.sort_hint_taken": "Tri par date de prise de vue : les anciennes photos sont au mois où elles ont été prises.",
+  "xfer.checking": "Vérification du fichier…",
+  "find.no_new": "Aucun nouveau PC trouvé",
+  "find.paired_on": "Associé · connecté",
+  "find.paired_off": "Associé · non connecté"
 }

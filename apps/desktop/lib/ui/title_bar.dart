@@ -312,6 +312,7 @@ void watchQuitRequest(AppServices services) {
       f.deleteSync();
     } catch (_) {}
     DiagLog.log('start', 'asked to quit (update)');
+    await Hotspot.instance.rememberForUpdate(services.settings.dataDir);
     await _quit(services);
   });
 }

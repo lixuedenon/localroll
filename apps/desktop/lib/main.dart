@@ -17,6 +17,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app_services.dart';
 import 'l10n/l10n.dart';
 import 'services/firewall_guard.dart';
+import 'services/hotspot.dart';
 import 'services/elevation.dart';
 import 'services/autostart.dart';
 import 'services/boot.dart';
@@ -171,6 +172,7 @@ Future<void> main(List<String> args) async {
   services.remote.ask = askRemote;
   Timer(const Duration(seconds: 3), FirewallGuard.instance.start);
   watchQuitRequest(services);
+  unawaited(Hotspot.instance.resumeAfterUpdate(services.settings.dataDir));
   // Ctrl+Shift+R / P / D for recording the screen, from anywhere.
   ScreenRecorder.instance.watchKeys(services);
   if (files.isNotEmpty && !sending) PlayerLauncher.request(services, files, edit: editing);

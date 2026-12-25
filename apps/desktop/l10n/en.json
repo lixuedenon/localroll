@@ -2834,7 +2834,6 @@
   "rp.allow": "Allow",
   "rp.err_cert": "The certificate cannot be used from afar — update Keepnear on both PCs to the latest version and try again.",
   "find.searching": "Searching for PCs on the same Wi-Fi…",
-  "find.none": "Nothing found",
   "find.title": "Found {count} unpaired PC(s)",
   "find.check": "Please check:\n· Both PCs are on the same Wi-Fi\n· Keepnear is open on the other PC",
   "find.again": "Search again",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Tightened",
   "nh.k_retry": "Retry",
   "lib.sort_hint_received": "What just arrived comes first. You can also sort by the date taken.",
-  "lib.sort_hint_taken": "Sorted by date taken: older photos are found in the month they were taken."
+  "lib.sort_hint_taken": "Sorted by date taken: older photos are found in the month they were taken.",
+  "xfer.checking": "Checking the file…",
+  "find.no_new": "No new PC found",
+  "find.paired_on": "Paired · connected",
+  "find.paired_off": "Paired · not connected"
 }

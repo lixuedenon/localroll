@@ -17,6 +17,7 @@ import 'services/tool_outputs.dart';
 import 'services/global_keys.dart';
 import 'ui/tools/tools.dart' show Tool, snipFromKey;
 import 'services/ffmpeg.dart';
+import 'services/lan_finder.dart';
 import 'services/library_index.dart';
 import 'services/network.dart';
 import 'services/pdf_text.dart';
@@ -510,6 +511,9 @@ class AppServices {
     await refreshAddresses();
     if (server.running) {
       await mdns.start(name: settings.deviceName, deviceId: settings.deviceId, port: server.port);
+      // Heard when another PC of ours asks who is here (beta.219).
+      peers.onNetworkChanged = () => unawaited(refreshAddresses());
+      unawaited(LanFinder.instance.open(() => server.running ? server.port : 0));
     }
   }
 
@@ -567,6 +571,7 @@ class AppServices {
     peers.release();
     await Future.wait([
       capped(mdns.stop, 800),
+      capped(() async => LanFinder.instance.close(), 200),
       capped(server.stop, 800),
     ]);
   }

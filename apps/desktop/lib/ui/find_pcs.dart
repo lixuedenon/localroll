@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/peers.dart';
+import '../services/settings.dart' show PeerPc;
 import 'device_badge.dart';
 import 'lr_dialog.dart';
 import 'net_check.dart';
@@ -47,16 +48,20 @@ class _FindDialogState extends State<_FindDialog> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([widget.services.peers, widget.services.settings]),
+        listenable: Listenable.merge([widget.services.peers, widget.services.settings, widget.services.server]),
         builder: (context, _) {
           final s = widget.services;
           final found = unpairedPcs(s);
           final scanning = s.peers.scanning;
+          // The paired ones too: "nothing found" looked as if they were
+          // not there (beta.219).
+          final paired = scanning ? const <PeerPc>[] : s.settings.peers.values.where((p) => !p.afar).toList();
+          final someHere = paired.any((p) => s.isOnline(p.id));
           return AlertDialog(
             title: Text(scanning && found.isEmpty
                 ? tr('find.searching')
                 : found.isEmpty
-                    ? tr('find.none')
+                    ? tr('find.no_new')
                     : tr('find.title', {'count': found.length})),
             content: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 380, maxWidth: 460),
@@ -84,7 +89,19 @@ class _FindDialogState extends State<_FindDialog> {
                       ]),
                     ),
                   ),
-                if (!scanning && found.isEmpty) Text(tr('find.check'), style: const TextStyle(height: 1.6)),
+                for (final p in paired)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(children: [
+                      DeviceBadge(icon: p.icon, color: p.color, size: 30),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      const SizedBox(width: 8),
+                      Text(tr(s.isOnline(p.id) ? 'find.paired_on' : 'find.paired_off'),
+                          style: TextStyle(fontSize: 12, color: s.isOnline(p.id) ? LrColors.verified : LrColors.muted)),
+                    ]),
+                  ),
+                if (!scanning && found.isEmpty && !someHere) Text(tr('find.check'), style: const TextStyle(height: 1.6)),
               ]),
             ),
             actions: [
@@ -94,7 +111,7 @@ class _FindDialogState extends State<_FindDialog> {
                   child: Text(tr('net.title')),
                 ),
               TextButton(
-                onPressed: scanning ? null : () => unawaited(s.peers.scan()),
+                onPressed: scanning ? null : () => unawaited(s.peers.scan(insist: true)),
                 child: Text(tr('find.again')),
               ),
               TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('common.close'))),

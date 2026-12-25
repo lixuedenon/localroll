@@ -29,7 +29,7 @@ class TransferFloat extends StatefulWidget {
 
 /// One line of the card: a send job, or what one device is sending here.
 class _Row {
-  _Row({required this.title, required this.done, required this.total, required this.fraction, this.job, this.speed = 0, this.outgoing = true, this.task});
+  _Row({required this.title, required this.done, required this.total, required this.fraction, this.job, this.speed = 0, this.outgoing = true, this.task, this.checking = false});
 
   final String title;
   final int done;
@@ -37,6 +37,9 @@ class _Row {
   final double fraction;
   final SendJob? job;
   final double speed;
+
+  /// Incoming: everything is here, being read once more to be sure.
+  final bool checking;
   final bool outgoing;
 
   /// A background job (making a recording, a PDF…) instead of a transfer.
@@ -101,6 +104,7 @@ class _TransferFloatState extends State<TransferFloat> {
         total: total,
         fraction: total > 0 ? (got / total).clamp(0.0, 1.0) : 0,
         outgoing: false,
+        checking: list.every((t) => t.state == TransferState.verifying),
       ));
     });
     return rows;
@@ -276,7 +280,9 @@ class _TransferFloatState extends State<TransferFloat> {
         ? '${r.done} / ${r.total} · ${formatBytes(j?.sentBytes ?? 0)} / ${formatBytes(j?.totalBytes ?? 0)}'
         : '${formatBytes(r.done)} / ${formatBytes(r.total)}';
     String right = '';
-    if (j != null && r.speed > 0) {
+    if (j != null ? j.checking : r.checking) {
+      right = tr('xfer.checking');
+    } else if (j != null && r.speed > 0) {
       final rest = (j.totalBytes - j.sentBytes) / r.speed;
       right = '${formatBytes(r.speed.round())}/s · ${tr('float.left', {'time': _time(rest)})}';
     } else if (j != null && j.state == SendJobState.waiting) {

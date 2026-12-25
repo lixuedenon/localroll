@@ -39,6 +39,33 @@ class Hotspot extends ChangeNotifier {
     notifyListeners();
   }
 
+  static File _againFile(Directory dataDir) => File('${dataDir.path}${Platform.pathSeparator}hotspot_again');
+
+  /// Keepnear closes for an update: a hotspot that is on goes off with it
+  /// and is switched on again at the next start (beta.219).
+  Future<void> rememberForUpdate(Directory dataDir) async {
+    if (!on) return;
+    try {
+      await _againFile(dataDir).writeAsString('${DateTime.now().millisecondsSinceEpoch}');
+    } catch (_) {}
+  }
+
+  /// At the start: on again if it was on before the update (not hours ago).
+  Future<void> resumeAfterUpdate(Directory dataDir) async {
+    final f = _againFile(dataDir);
+    try {
+      if (!await f.exists()) return;
+      final ms = int.tryParse((await f.readAsString()).trim()) ?? 0;
+      await f.delete();
+      if (DateTime.now().millisecondsSinceEpoch - ms > const Duration(minutes: 20).inMilliseconds) return;
+      DiagLog.log('hotspot', 'was on before the update: on again');
+      if (!await start()) {
+        await Future<void>.delayed(const Duration(seconds: 8));
+        await start();
+      }
+    } catch (_) {}
+  }
+
   Future<bool> start() => _run('start');
   Future<bool> stop() => _run('stop');
   Future<bool> refresh() => _run('state');

@@ -2834,7 +2834,6 @@
   "rp.allow": "İzin ver",
   "rp.err_cert": "Sertifika uzaktan bağlantıda kullanılamıyor — her iki PC’de de Keepnear’ı güncelleyip yeniden deneyin.",
   "find.searching": "Aynı Wi-Fi’daki PC’ler aranıyor…",
-  "find.none": "Bulunamadı",
   "find.title": "Eşlenmemiş {count} PC bulundu",
   "find.check": "Kontrol edin:\n· İki PC aynı Wi-Fi’da\n· Diğer PC’de Keepnear açık",
   "find.again": "Yeniden ara",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Sıkılaştırıldı",
   "nh.k_retry": "Yeniden",
   "lib.sort_hint_received": "Yeni gelenler en başta. Çekim tarihine göre de sıralayabilirsiniz.",
-  "lib.sort_hint_taken": "Çekim tarihine göre: eski fotoğraflar çekildikleri ayda yer alır."
+  "lib.sort_hint_taken": "Çekim tarihine göre: eski fotoğraflar çekildikleri ayda yer alır.",
+  "xfer.checking": "Dosya denetleniyor…",
+  "find.no_new": "Yeni PC bulunamadı",
+  "find.paired_on": "Eşleştirilmiş · bağlı",
+  "find.paired_off": "Eşleştirilmiş · bağlı değil"
 }

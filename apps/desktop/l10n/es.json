@@ -2834,7 +2834,6 @@
   "rp.allow": "Permitir",
   "rp.err_cert": "El certificado no sirve para conectar a distancia: actualiza Keepnear en los dos PC y vuelve a intentarlo.",
   "find.searching": "Buscando PC en la misma Wi-Fi…",
-  "find.none": "No se encontró nada",
   "find.title": "Se encontraron {count} PC sin emparejar",
   "find.check": "Comprueba:\n· Los dos PC están en la misma Wi-Fi\n· Keepnear está abierto en el otro PC",
   "find.again": "Buscar de nuevo",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "Reforzado",
   "nh.k_retry": "Reintento",
   "lib.sort_hint_received": "Lo recién recibido aparece primero. También puedes ordenar por fecha de captura.",
-  "lib.sort_hint_taken": "Por fecha de captura: las fotos antiguas están en el mes en que se tomaron."
+  "lib.sort_hint_taken": "Por fecha de captura: las fotos antiguas están en el mes en que se tomaron.",
+  "xfer.checking": "Comprobando el archivo…",
+  "find.no_new": "No se encontró ningún PC nuevo",
+  "find.paired_on": "Emparejado · conectado",
+  "find.paired_off": "Emparejado · sin conexión"
 }

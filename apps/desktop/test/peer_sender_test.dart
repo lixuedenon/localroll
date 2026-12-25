@@ -109,8 +109,15 @@ void main() {
   test('a big file goes in several chunks and arrives intact', () async {
     final data = bytesOf(LrProtocol.chunkSize * 2 + 12345, 5);
     final f = await make('video.mp4', data);
+    // Progress moves within a chunk too (beta.219), never past the end.
+    final seen = <int>{};
+    void look() => seen.addAll(sender.jobs.map((j) => j.sentBytes));
+    sender.addListener(look);
     final j = await run([SendFile.plain(f, 'video.mp4', toLibrary: true)!]);
+    sender.removeListener(look);
     expect(j.state, SendJobState.done, reason: j.error);
+    expect(seen.where((n) => n > data.length), isEmpty);
+    expect(j.sentBytes, data.length);
     final item = b.library.items.single;
     expect(await File(b.library.absPath(item)).readAsBytes(), data);
   });

@@ -165,6 +165,10 @@ Future<NetworkHealth> checkNetworkHealth(int port) async {
   return NetworkHealth(firewallRule: rule, publicNetwork: public);
 }
 
+/// Is a network this PC is on marked "Public" in Windows (hotel, café; also
+/// what Windows takes when nobody chose)?
+Future<bool> onPublicNetwork() async => Platform.isWindows && (await checkNetworkHealth(0)).publicNetwork;
+
 /// Opens Explorer with [path] selected (or the folder itself).
 Future<void> revealInExplorer(String path) async {
   if (!Platform.isWindows) return;

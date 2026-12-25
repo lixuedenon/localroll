@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../server/transfer_server.dart';
+import '../services/hotspot.dart';
 import '../services/network.dart';
 import '../services/peers.dart';
 import '../services/receive_hub.dart';
@@ -440,6 +441,7 @@ class Notices {
       // what still runs from the folder), then opens it again.
       await Process.start(path, ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/DIR=$dir'], mode: ProcessStartMode.detached);
       DiagLog.log('ui', 'installer started for $dir; quitting');
+      await Hotspot.instance.rememberForUpdate(s.settings.dataDir);
       await quitNow(s);
     } catch (e) {
       DiagLog.log('ui', 'installer did not start: $e');

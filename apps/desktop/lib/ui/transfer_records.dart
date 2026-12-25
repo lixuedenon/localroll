@@ -260,7 +260,7 @@ class _TransferRecordsState extends State<TransferRecords> {
       middle: Row(children: [
         if (f != null) _bar(f),
         const SizedBox(width: 10),
-        Flexible(child: Text(f == null ? '…' : '${(f * 100).round()}%', style: const TextStyle(color: _soft, fontSize: 13))),
+        Flexible(child: Text(f == null ? '…' : list.every((t) => t.state == TransferState.verifying) ? tr('xfer.checking') : '${(f * 100).round()}%', style: const TextStyle(color: _soft, fontSize: 13))),
       ]),
     );
   }
@@ -283,7 +283,7 @@ class _TransferRecordsState extends State<TransferRecords> {
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
-                      j.state == SendJobState.sending
+                      j.state == SendJobState.sending && !j.checking
                           ? [
                               '${(j.fraction * 100).round()}%',
                               if (j.speed > 0) '${formatBytes(j.speed.round())}/s',

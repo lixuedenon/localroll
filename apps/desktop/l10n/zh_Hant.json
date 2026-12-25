@@ -2834,7 +2834,6 @@
   "rp.allow": "允許",
   "rp.err_cert": "證書不能用於異地連線：請兩邊都把 Keepnear 更新到最新版後再試。",
   "find.searching": "正在搜尋同一個 Wi-Fi 裡的電腦…",
-  "find.none": "沒有找到",
   "find.title": "找到 {count} 臺還沒配對的電腦",
   "find.check": "請確認：\n· 兩臺電腦連的是同一個 Wi-Fi\n· 那臺電腦上 Keepnear 開著",
   "find.again": "再搜一次",
@@ -2886,5 +2885,9 @@
   "nh.k_brake": "收緊",
   "nh.k_retry": "重試",
   "lib.sort_hint_received": "剛收到的排在最前面。也可以換成按拍攝日期排。",
-  "lib.sort_hint_taken": "按拍攝日期排：舊照片會排在它拍攝的那個月。"
+  "lib.sort_hint_taken": "按拍攝日期排：舊照片會排在它拍攝的那個月。",
+  "xfer.checking": "正在核對檔案…",
+  "find.no_new": "沒有找到新的電腦",
+  "find.paired_on": "已配對 · 已連上",
+  "find.paired_off": "已配對 · 還沒連上"
 }
