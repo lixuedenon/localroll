@@ -259,7 +259,7 @@
   "lib.recent": "{count} Objekte von {from} empfangen (nach Aufnahmedatum einsortiert, ältere stehen weiter unten).",
   "lib.recent_show": "Nur diese zeigen",
   "lib.recent_dismiss": "OK",
-  "lib.recent_only": "Nur in den letzten 24 Stunden Empfangenes wird angezeigt.",
+  "lib.recent_only": "Nur Neues seit dem letzten Ansehen, zuletzt Empfangenes zuerst.",
   "lib.recent_all": "Alles zeigen",
   "send.err_declined": "Der PC hat diese Übertragung abgelehnt.",
   "settings.receiving": "Empfangen",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "Datei wird geprüft…",
   "find.no_new": "Kein neuer PC gefunden",
   "find.paired_on": "Gekoppelt · verbunden",
-  "find.paired_off": "Gekoppelt · nicht verbunden"
+  "find.paired_off": "Gekoppelt · nicht verbunden",
+  "xfer.broken": "Verbindung unterbrochen, warte auf das andere Gerät. {pct} % gesendet, geht von selbst weiter",
+  "xfer.resumed": "Wieder verbunden, weiter ab {pct} %"
 }

@@ -36,7 +36,7 @@ String peerErrorText(String? code) {
           LrColors.safelight
         ),
       SendJobState.connecting => (tr('send.connecting'), LrColors.safelight),
-      SendJobState.sending => (tr(j.checking ? 'xfer.checking' : 'send.sending'), LrColors.safelight),
+      SendJobState.sending => (j.brokenAt != null ? tr('xfer.broken', {'pct': (j.fraction * 100).floor()}) : tr(j.checking ? 'xfer.checking' : 'send.sending'), LrColors.safelight),
       SendJobState.done => (tr('send.done'), LrColors.verified),
       SendJobState.failed => (
           [peerErrorText(j.error), if (j.reason?.isNotEmpty ?? false) tr('send.their_reason', {'reason': j.reason!})].join(' — '),

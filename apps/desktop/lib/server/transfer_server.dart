@@ -89,10 +89,13 @@ class PhoneEndpoint {
 }
 
 class _LiveConn {
-  _LiveConn(this.ws, this.session);
+  _LiveConn(this.ws, this.session, {this.outside = false});
 
   final WebSocket ws;
   final String session;
+
+  /// It came in from another home / network.
+  final bool outside;
 }
 
 /// What the user answered to "X wants to send …".
@@ -583,6 +586,10 @@ class TransferServer extends ChangeNotifier {
 
   bool hasLiveLink(String deviceId) => _live[deviceId]?.isNotEmpty ?? false;
 
+  /// It is linked here, but from another network: its home address is not
+  /// worth trying first.
+  bool linkedFromOutside(String deviceId) => _live[deviceId]?.any((c) => c.outside) ?? false;
+
   /// Phones that told us (over their live link) where they receive.
   final Map<String, PhoneEndpoint> _phoneAt = {};
 
@@ -611,7 +618,7 @@ class TransferServer extends ChangeNotifier {
     }
   }
 
-  Future<void> _openLive(HttpRequest req, TrustedDevice device, {required bool wasOnline, required bool secure}) async {
+  Future<void> _openLive(HttpRequest req, TrustedDevice device, {required bool wasOnline, required bool secure, bool outside = false}) async {
     final session = req.uri.queryParameters['session'] ?? '';
     // A phone says where it receives (PC → phone sending), and — only over
     // HTTPS — the secret to show when sending there.
@@ -636,7 +643,7 @@ class TransferServer extends ChangeNotifier {
       list.remove(old);
       unawaited(old.ws.close(WebSocketStatus.goingAway).catchError((_) {}));
     }
-    final conn = _LiveConn(ws, session);
+    final conn = _LiveConn(ws, session, outside: outside);
     list.add(conn);
     if (rport != null && rfp != null && rfp.isNotEmpty && host != null && !isDesktopPlatform(device.platform)) {
       _phoneAt[device.id] = PhoneEndpoint(host, rport, rfp, (rtk == null || rtk.isEmpty || rtk.length > 128) ? null : rtk);
@@ -1374,7 +1381,7 @@ class TransferServer extends ChangeNotifier {
       }
       if (path == LrProtocol.pathLive && WebSocketTransformer.isUpgradeRequest(req)) {
         if (!secure && device.secure) return _json(res, 426, {'error': 'upgrade_required'});
-        return await _openLive(req, device, wasOnline: wasOnline, secure: secure);
+        return await _openLive(req, device, wasOnline: wasOnline, secure: secure, outside: outside);
       }
       if (req.method == 'POST' && path == LrProtocol.pathMembership) {
         return await _membership(req, device);

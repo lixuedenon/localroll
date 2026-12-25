@@ -259,7 +259,7 @@
   "lib.recent": "{from} kaynağından {count} öğe alındı (çekim tarihine göre yerleşir, eskiler aşağıdadır).",
   "lib.recent_show": "Sadece bunları göster",
   "lib.recent_dismiss": "Tamam",
-  "lib.recent_only": "Yalnızca son 24 saatte gelenler gösteriliyor.",
+  "lib.recent_only": "Yalnızca son bakışınızdan sonra gelenler, en yenisi başta.",
   "lib.recent_all": "Hepsini göster",
   "send.err_declined": "PC bu aktarımı reddetti.",
   "settings.receiving": "Alma",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "Dosya denetleniyor…",
   "find.no_new": "Yeni PC bulunamadı",
   "find.paired_on": "Eşleştirilmiş · bağlı",
-  "find.paired_off": "Eşleştirilmiş · bağlı değil"
+  "find.paired_off": "Eşleştirilmiş · bağlı değil",
+  "xfer.broken": "Bağlantı koptu, diğer cihaz bekleniyor. %{pct} gönderildi, kendiliğinden sürecek",
+  "xfer.resumed": "Yeniden bağlandı, %{pct} noktasından sürüyor"
 }

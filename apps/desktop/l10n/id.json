@@ -259,7 +259,7 @@
   "lib.recent": "Baru diterima {count} item dari {from} (diurutkan menurut tanggal diambil, yang lama ada di bawah).",
   "lib.recent_show": "Lihat ini saja",
   "lib.recent_dismiss": "Oke",
-  "lib.recent_only": "Hanya menampilkan yang diterima 24 jam terakhir.",
+  "lib.recent_only": "Hanya yang baru sejak terakhir Anda lihat, terbaru lebih dulu.",
   "lib.recent_all": "Tampilkan semua",
   "send.err_declined": "PC menolak transfer ini.",
   "settings.receiving": "Penerimaan",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "Memeriksa file…",
   "find.no_new": "Tidak ada PC baru",
   "find.paired_on": "Dipasangkan · terhubung",
-  "find.paired_off": "Dipasangkan · tidak terhubung"
+  "find.paired_off": "Dipasangkan · tidak terhubung",
+  "xfer.broken": "Koneksi terputus, menunggu perangkat lain. {pct}% terkirim, akan berlanjut sendiri",
+  "xfer.resumed": "Tersambung lagi, lanjut dari {pct}%"
 }

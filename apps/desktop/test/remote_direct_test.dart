@@ -119,7 +119,9 @@ void main() {
       for (final l in lines.toList()) {
         l.destroy();
       }
+      await eventually(() => m.brokenAt != null, within: const Duration(seconds: 10));
       await eventually(() => m.over, within: const Duration(seconds: 60));
+      expect((m.brokenAt, m.sentFiles, m.skippedFiles, m.sentBytes), (null, 1, 0, m.totalBytes));
       expect(cut, isTrue);
       expect(m.state, SendJobState.done, reason: m.error);
       expect(b.library.items.where((i) => i.name == 'big_a.jpg'), hasLength(1));

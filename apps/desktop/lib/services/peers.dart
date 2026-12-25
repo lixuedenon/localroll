@@ -266,6 +266,9 @@ class PeerDirectory extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Linked now, and through the way to other homes.
+  bool linkedFar(String id) => (_far[id] ?? false) && (_links[id]?.connected ?? false);
+
   /// It said "I'm leaving".
   void markGone(String id) {
     if (_reachable.remove(id) != null) notifyListeners();
@@ -815,7 +818,7 @@ class PeerError implements Exception {
 /// How this PC reaches PCs in other homes (beta.211; set by AppServices):
 /// connections opened by the network helper, this PC's certificate shown.
 class RemoteReach {
-  const RemoteReach({required this.way, required this.notDirect, required this.cert, required this.reverse, required this.linked});
+  const RemoteReach({required this.way, required this.notDirect, required this.cert, required this.reverse, required this.linked, this.linkedFar});
 
   /// Stands in for the address where there is none ([way] knows where to).
   static const String anyHost = 'afar.keepnear';
@@ -832,6 +835,9 @@ class RemoteReach {
   /// opens back to us when asked over its link here, and whether it has one.
   final Future<Socket> Function(String deviceId) reverse;
   final bool Function(String deviceId) linked;
+
+  /// Its link here comes from another network.
+  final bool Function(String deviceId)? linkedFar;
 }
 
 RemoteReach? remoteReach;
@@ -1161,6 +1167,34 @@ class SendJob {
   bool get active => state == SendJobState.converting || state == SendJobState.connecting || state == SendJobState.sending;
   bool get over => state == SendJobState.done || state == SendJobState.failed || state == SendJobState.cancelled;
 
+  /// The line broke in the middle (since when): it goes on by itself when
+  /// the other device is back (beta.220: said, the card used to vanish).
+  DateTime? brokenAt;
+
+  /// Went on after that: when, and from how much (0…1).
+  DateTime? resumedAt;
+  double resumedFrom = 0;
+
+  /// Of [sentBytes]: what was already over there when this run began.
+  int hadBytes = 0;
+
+  /// Still worth a card in the corner.
+  bool get brokenNow => brokenAt != null && DateTime.now().difference(brokenAt!) < const Duration(minutes: 15);
+  bool get justResumed => resumedAt != null && DateTime.now().difference(resumedAt!) < const Duration(seconds: 8);
+
+  void _broke() {
+    if (totalBytes == 0 || sentBytes == 0) return;
+    brokenAt ??= DateTime.now();
+    resumedAt = null;
+  }
+
+  void _goesOn() {
+    if (brokenAt == null) return;
+    brokenAt = null;
+    resumedAt = DateTime.now();
+    resumedFrom = fraction;
+  }
+
   /// All of a big file is over there; both PCs read it once more to be
   /// sure it is the same (beta.219: said, it looked stuck).
   bool checking = false;
@@ -1170,9 +1204,9 @@ class SendJob {
   /// Bytes per second since the start.
   double get speed {
     final s = started;
-    if (s == null || sentBytes == 0) return 0;
+    if (s == null || sentBytes <= hadBytes) return 0;
     final secs = (finished ?? DateTime.now()).difference(s).inMilliseconds / 1000;
-    return secs <= 0 ? 0 : sentBytes / secs;
+    return secs <= 0 ? 0 : (sentBytes - hadBytes) / secs;
   }
 }
 
@@ -1224,6 +1258,7 @@ class PeerSender extends ChangeNotifier {
   }
 
   void _hold(SendJob j, {bool tried = false}) {
+    if (tried) j._broke();
     j
       ..state = SendJobState.held
       ..heldSince ??= DateTime.now()
@@ -1491,8 +1526,11 @@ class PeerSender extends ChangeNotifier {
 
   /// Where the PC answers now: last address, then what discovery saw.
   Future<LrClient?> _connect(PeerPc p) async {
-    // At home first (a PC paired from afar has no home address).
-    if (!p.afar) {
+    // At home first (a PC paired from afar has no home address) — last when
+    // it is linked from another network just now: each old address would
+    // take 3 s (beta.220).
+    final far = peers.linkedFar(p.id) || (remoteReach?.linkedFar?.call(p.id) ?? false);
+    if (!p.afar && !far) {
       final c = await _connectHome(p);
       if (c != null) return c;
     }
@@ -1514,6 +1552,7 @@ class PeerSender extends ChangeNotifier {
         _cannot(p, 'connecting back ${'$e'.split('\n').first}');
       }
     }
+    if (!p.afar && far) return _connectHome(p);
     return null;
   }
 
@@ -1675,6 +1714,9 @@ class PeerSender extends ChangeNotifier {
       if (c == null) throw const PeerError('peer_offline');
       j.state = SendJobState.sending;
       _tick(force: true);
+      // Run before and interrupted: counted anew, what arrived then comes
+      // back as "already there".
+      var arrivedBefore = j.sentFiles;
       const perSession = 200;
       for (var start = 0; start < files.length; start += perSession) {
         if (j._cancel) break;
@@ -1685,14 +1727,28 @@ class PeerSender extends ChangeNotifier {
             ? SessionRequest(files: offers, from: settings.deviceInfo, batch: files.length, transfer: j.id)
             : SessionRequest(files: offers);
         final session = await _retry(() => c!.createSession(request));
+        if (start == 0) {
+          j
+            ..sentFiles = 0
+            ..skippedFiles = 0
+            ..failedFiles = 0
+            ..sentBytes = 0
+            ..hadBytes = 0;
+        }
         for (var i = 0; i < batch.length; i++) {
           if (j._cancel) break;
           final f = batch[i];
           final offer = offers[i];
           final r = session.results[offer.id];
           if (r == null || r.status == OfferStatus.duplicate) {
-            j.skippedFiles++;
+            if (arrivedBefore > 0) {
+              arrivedBefore--;
+              j.sentFiles++;
+            } else {
+              j.skippedFiles++;
+            }
             j.sentBytes += f.size;
+            j.hadBytes += f.size;
             _tick();
             continue;
           }
@@ -1710,6 +1766,7 @@ class PeerSender extends ChangeNotifier {
           _tick();
         }
       }
+      j.brokenAt = null;
       j.state = j._cancel ? SendJobState.cancelled : (j.failedFiles > 0 ? SendJobState.failed : SendJobState.done);
     } on PeerError catch (e) {
       if (e.code == 'cancelled' || j._cancel) {
@@ -1783,7 +1840,8 @@ class PeerSender extends ChangeNotifier {
   }
 
   /// Network hiccups: try again a few times before giving up.
-  Future<T> _retry<T>(Future<T> Function() f) async {
+  /// [broke]: told at each failed try (not when the other side refuses).
+  Future<T> _retry<T>(Future<T> Function() f, {void Function()? broke}) async {
     for (var attempt = 0;; attempt++) {
       try {
         return await f();
@@ -1792,6 +1850,7 @@ class PeerSender extends ChangeNotifier {
         if (e.code == 'library_offline') throw const PeerError('library_offline');
         rethrow;
       } catch (e) {
+        broke?.call();
         if (attempt >= 4) throw const PeerError('peer_offline');
         await Future<void>.delayed(Duration(seconds: 1 << attempt));
       }
@@ -1805,6 +1864,16 @@ class PeerSender extends ChangeNotifier {
     final before = j.sentBytes;
     var pos = offset;
     j.sentBytes = before + pos;
+    j.hadBytes += pos;
+    // Only now: the amount shown is the true one.
+    j._goesOn();
+    _tick(force: true);
+    void broke() {
+      j.sentBytes = before + pos;
+      j._broke();
+      _tick(force: true);
+    }
+
     final raf = await file.open();
     try {
       while (pos < f.size) {
@@ -1817,7 +1886,8 @@ class PeerSender extends ChangeNotifier {
           pos = await _retry(() => c.putChunk(sessionId, offer.id, pos, f.size, chunk, onSent: (n) {
                 j.sentBytes = before + pos + n;
                 _tick();
-              }));
+              }), broke: broke);
+          j._goesOn();
         } on LrHttpError catch (e) {
           // The other side has a different amount: continue from there.
           if (e.status != 409) rethrow;
@@ -1834,7 +1904,8 @@ class PeerSender extends ChangeNotifier {
     final CompleteResponse res;
     try {
       final hash = await sha256OfFile(file);
-      res = await _retry(() => c.complete(sessionId, offer.id, CompleteRequest(size: f.size, sha256: hash)));
+      res = await _retry(() => c.complete(sessionId, offer.id, CompleteRequest(size: f.size, sha256: hash)), broke: broke);
+      j._goesOn();
     } on LrHttpError catch (e) {
       throw PeerError(e.code);
     } finally {

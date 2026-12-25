@@ -259,7 +259,7 @@
   "lib.recent": "Ricevuti {count} elementi da {from} (ordinati per data di scatto: i più vecchi sono più in basso).",
   "lib.recent_show": "Mostra solo questi",
   "lib.recent_dismiss": "Ok",
-  "lib.recent_only": "Mostro solo ciò che è arrivato nelle ultime 24 ore.",
+  "lib.recent_only": "Solo le novità dall’ultima volta, le più recenti in cima.",
   "lib.recent_all": "Mostra tutto",
   "send.err_declined": "Il PC ha rifiutato questo trasferimento.",
   "settings.receiving": "Ricezione",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "Verifica del file…",
   "find.no_new": "Nessun nuovo PC trovato",
   "find.paired_on": "Associato · connesso",
-  "find.paired_off": "Associato · non connesso"
+  "find.paired_off": "Associato · non connesso",
+  "xfer.broken": "Connessione persa, in attesa dell’altro dispositivo. {pct}% inviato, riprenderà da solo",
+  "xfer.resumed": "Di nuovo connesso, riprende dal {pct}%"
 }

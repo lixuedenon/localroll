@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/hotspot.dart';
+import '../services/update_restart.dart';
 import '../services/receive_hub.dart';
 import '../services/run_flag.dart';
 import '../services/bg_tasks.dart';
@@ -312,7 +313,7 @@ void watchQuitRequest(AppServices services) {
       f.deleteSync();
     } catch (_) {}
     DiagLog.log('start', 'asked to quit (update)');
-    await Hotspot.instance.rememberForUpdate(services.settings.dataDir);
+    await UpdateRestart.closing(services.settings.dataDir);
     await _quit(services);
   });
 }

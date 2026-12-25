@@ -259,7 +259,7 @@
   "lib.recent": "{from} から {count} 件を受信しました（撮影日の位置に並ぶので、古いものは下の方にあります）。",
   "lib.recent_show": "これだけ表示",
   "lib.recent_dismiss": "OK",
-  "lib.recent_only": "過去 24 時間に届いたものだけを表示しています。",
+  "lib.recent_only": "前回見たあとに届いたものだけを、新しい順に表示しています。",
   "lib.recent_all": "すべて表示",
   "send.err_declined": "PC がこの転送を拒否しました。",
   "settings.receiving": "受信",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "ファイルを確認中…",
   "find.no_new": "新しい PC は見つかりません",
   "find.paired_on": "ペアリング済み · 接続中",
-  "find.paired_off": "ペアリング済み · 未接続"
+  "find.paired_off": "ペアリング済み · 未接続",
+  "xfer.broken": "接続が切れました。相手を待っています。{pct}% 送信済み、自動で再開します",
+  "xfer.resumed": "再接続しました。{pct}% から続けます"
 }

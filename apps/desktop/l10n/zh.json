@@ -259,7 +259,7 @@
   "lib.recent": "刚收到 {count} 项，来自 {from}（按拍摄日期排在时间线里，较早拍的会在下面）。",
   "lib.recent_show": "只看这些",
   "lib.recent_dismiss": "知道了",
-  "lib.recent_only": "只显示最近 24 小时收到的内容。",
+  "lib.recent_only": "只显示还没看过的新内容，刚收到的在最前。",
   "lib.recent_all": "显示全部",
   "send.err_declined": "电脑拒绝了这次接收。",
   "settings.receiving": "接收",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "正在核对文件…",
   "find.no_new": "没有找到新的电脑",
   "find.paired_on": "已配对 · 已连上",
-  "find.paired_off": "已配对 · 还没连上"
+  "find.paired_off": "已配对 · 还没连上",
+  "xfer.broken": "连接断了，正在等对方回来。已传 {pct}%，会自动接着传",
+  "xfer.resumed": "已连上，从 {pct}% 接着传"
 }

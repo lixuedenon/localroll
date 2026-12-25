@@ -259,7 +259,7 @@
   "lib.recent": "Vừa nhận {count} mục từ {from} (xếp theo ngày chụp, ảnh cũ nằm phía dưới).",
   "lib.recent_show": "Chỉ xem các mục này",
   "lib.recent_dismiss": "Đã hiểu",
-  "lib.recent_only": "Chỉ hiện những gì nhận trong 24 giờ qua.",
+  "lib.recent_only": "Chỉ những mục mới kể từ lần xem trước, mới nhận nằm đầu tiên.",
   "lib.recent_all": "Hiện tất cả",
   "send.err_declined": "Máy tính đã từ chối lần truyền này.",
   "settings.receiving": "Nhận",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "Đang kiểm tra tệp…",
   "find.no_new": "Không tìm thấy máy tính mới",
   "find.paired_on": "Đã ghép nối · đã kết nối",
-  "find.paired_off": "Đã ghép nối · chưa kết nối"
+  "find.paired_off": "Đã ghép nối · chưa kết nối",
+  "xfer.broken": "Mất kết nối, đang chờ thiết bị kia. Đã gửi {pct}%, sẽ tự tiếp tục",
+  "xfer.resumed": "Đã kết nối lại, tiếp tục từ {pct}%"
 }

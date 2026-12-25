@@ -361,6 +361,7 @@ class AppServices {
       cert: () => PcOutsideCert.now,
       reverse: server.reverseSocket,
       linked: server.hasLiveLink,
+      linkedFar: server.linkedFromOutside,
     );
     s.net.start();
     s.sender.phoneTarget = s.phoneTarget;

@@ -246,14 +246,22 @@ class LiveLink {
       _oldEnded = true;
       return;
     }
+    _lostAt = DateTime.now();
     onConnected(false);
     _scheduleRetry();
   }
 
+  /// When the link was lost: for the first minutes tried every few seconds
+  /// (beta.220) — a hotspot or Wi-Fi often comes back with the same address,
+  /// so nothing else tells.
+  DateTime? _lostAt;
+
   void _scheduleRetry() {
     if (!_running) return;
     _failures++;
-    final s = [1, 2, 4, 8, 15, 30][_failures.clamp(1, 6) - 1];
+    final lost = _lostAt;
+    final soon = lost != null && DateTime.now().difference(lost) < const Duration(minutes: 3);
+    final s = [1, 2, 4, 8, 15, 30][_failures.clamp(1, soon ? 3 : 6) - 1];
     _retry?.cancel();
     _retry = Timer(Duration(seconds: s), () => unawaited(_connect()));
   }

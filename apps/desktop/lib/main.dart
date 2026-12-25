@@ -25,6 +25,7 @@ import 'services/face_engine.dart';
 import 'services/open_with.dart';
 import 'services/settings.dart';
 import 'services/single_instance.dart';
+import 'services/update_restart.dart';
 import 'services/watchdog.dart';
 import 'ui/copy_in_ui.dart';
 import 'ui/firewall_prompt.dart';
@@ -172,6 +173,12 @@ Future<void> main(List<String> args) async {
   services.remote.ask = askRemote;
   Timer(const Duration(seconds: 3), FirewallGuard.instance.start);
   watchQuitRequest(services);
+  unawaited(() async {
+    if (await UpdateRestart.opened(services.settings.dataDir)) {
+      DiagLog.log('start', 'opened again after an update: to the front');
+      await _bringToFront();
+    }
+  }());
   unawaited(Hotspot.instance.resumeAfterUpdate(services.settings.dataDir));
   // Ctrl+Shift+R / P / D for recording the screen, from anywhere.
   ScreenRecorder.instance.watchKeys(services);

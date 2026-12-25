@@ -259,7 +259,7 @@
   "lib.recent": "Just received: {count} items from {from} (they are placed by the date they were taken, so older ones are further down).",
   "lib.recent_show": "Show them",
   "lib.recent_dismiss": "Got it",
-  "lib.recent_only": "Showing only what arrived in the last 24 hours.",
+  "lib.recent_only": "Only what is new since you last looked, newest arrival first.",
   "lib.recent_all": "Show everything",
   "send.err_declined": "The PC declined this transfer.",
   "settings.receiving": "Receiving",
@@ -2889,5 +2889,7 @@
   "xfer.checking": "Checking the file…",
   "find.no_new": "No new PC found",
   "find.paired_on": "Paired · connected",
-  "find.paired_off": "Paired · not connected"
+  "find.paired_off": "Paired · not connected",
+  "xfer.broken": "Connection lost, waiting for the other device. {pct}% sent; it continues by itself",
+  "xfer.resumed": "Connected again, continuing from {pct}%"
 }

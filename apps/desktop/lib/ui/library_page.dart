@@ -375,8 +375,7 @@ class _LibraryPageState extends State<LibraryPage> {
     if (_cat != null || _smart.kind != null) return const [];
     var list = _files;
     if (_onlyRecent) {
-      final since = DateTime.now().subtract(const Duration(hours: 24));
-      list = [for (final f in list) if (f.arrived.isAfter(since)) f];
+      list = [for (final f in list) if (f.arrived.millisecondsSinceEpoch > _recentFrom) f];
     }
     if (_smart.hasWhen) list = [for (final f in list) if (_smart.contains(f.arrived)) f];
     if (!_search.isEmpty) {
@@ -427,8 +426,22 @@ class _LibraryPageState extends State<LibraryPage> {
         : TextButton(onPressed: go, child: Text(text));
   }
 
-  /// Only what arrived recently ("Just received"), still ordered by date.
+  /// Only what arrived and was not looked at yet ("Just received"), newest
+  /// arrival first (beta.220; it was everything of 24 hours, by the date
+  /// taken).
   bool _onlyRecent = false;
+  int _recentFrom = 0;
+
+  void _openRecent() {
+    _recentFrom = _recentSince;
+    // Looked at now; what arrives from here on is offered again.
+    unawaited(widget.services.settings.update((x) => x.recentSeenMs = DateTime.now().millisecondsSinceEpoch));
+    setState(() {
+      _onlyRecent = true;
+      _clearSelection();
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
 
   /// The disk the library is on (the storage card).
   ({int free, int total})? _disk;
@@ -444,19 +457,20 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// Arrivals of the last 24 hours not yet looked at: old photos sent today
   /// sit far down the timeline, so they are offered at the top as well.
+  int get _recentSince => max(
+      DateTime.now().subtract(const Duration(hours: 24)).millisecondsSinceEpoch, widget.services.settings.recentSeenMs);
+
   List<MediaItem> _recent(List<MediaItem> all) {
-    final since = DateTime.now().subtract(const Duration(hours: 24)).millisecondsSinceEpoch;
-    final from = since > widget.services.settings.recentSeenMs ? since : widget.services.settings.recentSeenMs;
+    final from = _recentSince;
     return [for (final i in all) if (i.receivedMs > from) i];
   }
 
-  DateTime _dayOf(MediaItem i) => _byReceived ? DateTime.fromMillisecondsSinceEpoch(i.receivedMs) : i.captureTime;
+  DateTime _dayOf(MediaItem i) => _byReceived || _onlyRecent ? DateTime.fromMillisecondsSinceEpoch(i.receivedMs) : i.captureTime;
 
   List<MediaItem> _visible(List<MediaItem> all, FamilyDirectory family) {
     var list = _filtered(all, family);
     if (_onlyRecent) {
-      final since = DateTime.now().subtract(const Duration(hours: 24)).millisecondsSinceEpoch;
-      list = [for (final i in list) if (i.receivedMs > since) i];
+      list = [for (final i in list) if (i.receivedMs > _recentFrom) i];
     }
     if (_smart.hasWhen || _smart.kind != null) {
       list = [
@@ -486,7 +500,7 @@ class _LibraryPageState extends State<LibraryPage> {
       ];
     }
     if (_person != null || _who != null) list = [for (final i in list) if (_keepKey(TextIndex.mediaKey(i))) i];
-    if (_byReceived) list.sort((a, b) => b.receivedMs.compareTo(a.receivedMs));
+    if (_byReceived || _onlyRecent) list.sort((a, b) => b.receivedMs.compareTo(a.receivedMs));
     return list;
   }
 
@@ -581,7 +595,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       ActionChip(
                         avatar: const Icon(Icons.fiber_new_rounded, size: 18, color: LightLook.amberText),
                         label: Text(tr('lib.recent_chip', {'count': _recent(all).length})),
-                        onPressed: () => setState(() => _onlyRecent = true),
+                        onPressed: _openRecent,
                       ),
                       IconButton(
                         tooltip: tr('lib.recent_dismiss'),

@@ -74,7 +74,7 @@ class _TransferFloatState extends State<TransferFloat> {
   List<_Row> _rows() {
     final rows = <_Row>[
       for (final j in s.sender.jobs)
-        if (j.active || j.state == SendJobState.waiting)
+        if (j.active || j.state == SendJobState.waiting || (j.state == SendJobState.held && j.brokenNow))
           _Row(
             title: tr('float.to', {'name': j.peer.name, 'what': j.title}),
             done: j.processed,
@@ -276,11 +276,20 @@ class _TransferFloatState extends State<TransferFloat> {
     final t = r.task;
     if (t != null) return _taskLine(t);
     final j = r.job;
-    final left = r.outgoing
+    // The line broke: stays here and says that it goes on by itself.
+    final broken = j != null && j.brokenAt != null;
+    final pct = {'pct': ((j?.fraction ?? 0) * 100).floor()};
+    final left = broken
+        ? tr('xfer.broken', pct)
+        : j != null && j.justResumed && j.state == SendJobState.sending
+            ? tr('xfer.resumed', {'pct': (j.resumedFrom * 100).floor()})
+            : r.outgoing
         ? '${r.done} / ${r.total} · ${formatBytes(j?.sentBytes ?? 0)} / ${formatBytes(j?.totalBytes ?? 0)}'
         : '${formatBytes(r.done)} / ${formatBytes(r.total)}';
     String right = '';
-    if (j != null ? j.checking : r.checking) {
+    if (broken) {
+      // Nothing: no speed, no time left.
+    } else if (j != null ? j.checking : r.checking) {
       right = tr('xfer.checking');
     } else if (j != null && r.speed > 0) {
       final rest = (j.totalBytes - j.sentBytes) / r.speed;
@@ -296,7 +305,7 @@ class _TransferFloatState extends State<TransferFloat> {
           const SizedBox(width: 6),
           Expanded(child: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: LightLook.text))),
           if (j != null) ...[
-            InkWell(
+            if (!broken) InkWell(
               onTap: () => s.sender.pause(j),
               child: Padding(padding: const EdgeInsets.all(3), child: Text(tr('float.pause'), style: const TextStyle(fontSize: 12, color: LightLook.blue))),
             ),
@@ -309,11 +318,11 @@ class _TransferFloatState extends State<TransferFloat> {
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(5),
-          child: LinearProgressIndicator(value: r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: LightLook.blue),
+          child: LinearProgressIndicator(value: r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: broken ? LightLook.amberText : LightLook.blue),
         ),
         const SizedBox(height: 4),
         Row(children: [
-          Expanded(child: Text(left, style: const TextStyle(fontSize: 11.5, color: LightLook.muted))),
+          Expanded(child: Text(left, style: TextStyle(fontSize: 11.5, color: broken ? LightLook.amberText : LightLook.muted))),
           Text(right, style: const TextStyle(fontSize: 11.5, color: LightLook.muted)),
         ]),
       ]),

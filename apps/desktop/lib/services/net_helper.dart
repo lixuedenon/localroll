@@ -236,7 +236,11 @@ class NetHelper extends ChangeNotifier {
     if (p2p != null) {
       final id = p2p.split('@').first;
       final last = _directFailed[id];
-      final fresh = last != null && DateTime.now().difference(last.$1) < Duration(seconds: hasPort && last.$2 ? 60 : 10);
+      // Reached directly before in this run: only away for a moment, so the
+      // direct way gets its time, and its (perhaps long closed) port is not
+      // tried in between (beta.220).
+      final worked = _directSaid.contains(id) && !(last?.$2 ?? false);
+      final fresh = last != null && DateTime.now().difference(last.$1) < Duration(seconds: worked ? 2 : (hasPort && last.$2 ? 60 : 10));
       if (!fresh || patient) {
         final go = call('p2p_connect', {'peer': p2p}).then((r) {
           if (_directFailed.remove(id) != null || !_directSaid.contains(id)) {
@@ -251,12 +255,12 @@ class NetHelper extends ChangeNotifier {
           Error.throwWithStackTrace(old ? const NetError('helper_old') : e, s);
         });
         try {
-          await (hasPort && !patient ? go.timeout(const Duration(seconds: 4)) : go);
+          await (hasPort && !patient && !worked ? go.timeout(const Duration(seconds: 4)) : go);
           return (_, _) => _out('p2p:$p2p');
         } catch (_) {
-          if (!hasPort) rethrow;
+          if (!hasPort || worked) rethrow;
         }
-      } else if (!hasPort) {
+      } else if (!hasPort || worked) {
         throw NetError(last.$2 ? 'no direct way' : 'not found');
       }
     }
