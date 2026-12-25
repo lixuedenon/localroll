@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localroll_core/localroll_core.dart' show joinSockets;
 import 'package:localroll_desktop/services/net_helper.dart';
 import 'package:localroll_desktop/services/network.dart';
 import 'package:localroll_desktop/services/peers.dart';
