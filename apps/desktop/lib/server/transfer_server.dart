@@ -1279,7 +1279,7 @@ class TransferServer extends ChangeNotifier {
     String path,
     List<String> segs, {
     required bool secure,
-    required bool wasOnline,
+    required bool wasOnline, bool outside = false,
   }) async {
     {
       // A PC from another home (beta.211): files both ways, being online,
