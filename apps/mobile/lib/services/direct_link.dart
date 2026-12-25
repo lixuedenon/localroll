@@ -97,8 +97,6 @@ class DirectLink extends ChangeNotifier {
   final Map<int, Completer<Map<String, dynamic>>> _waiting = {};
   late int Function(Pointer<Utf8>) _send;
   late void Function(Pointer<Utf8>) _free;
-  // Kept: the library calls it as long as the app runs.
-  NativeCallable<_Hear>? _hear;
 
   void _log(String t) => DiagLog.log('outside', t);
 
@@ -125,7 +123,8 @@ class DirectLink extends ChangeNotifier {
     _send = lib.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>('kn_p2p_send');
     _free = lib.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>('kn_p2p_free');
     final version = lib.lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>('kn_p2p_version');
-    final hear = _hear = NativeCallable<_Hear>.listener(_heard);
+    // Never closed: the library calls it as long as the app runs.
+    final hear = NativeCallable<_Hear>.listener(_heard);
     final p = calloc<Uint8>(32);
     try {
       p.asTypedList(32).setAll(0, secret);

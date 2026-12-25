@@ -456,8 +456,8 @@ jobs:
       - name: Add the direct connection library
         working-directory: apps/mobile/build/ios/iphoneos
         run: |
-          curl -fsSL --retry 4 -o p2p.zip https://github.com/lixuedenon/keepnear-net/releases/download/p2p-mobile-1/KeepnearP2P-ios.zip
-          echo "85659b3d34c73862af9dfe33ab99e64ed7829c23fb87638e668e4fd1427448ff  p2p.zip" | shasum -a 256 -c -
+          curl -fsSL --retry 4 -o p2p.zip https://github.com/lixuedenon/keepnear-net/releases/download/p2p-mobile-2/KeepnearP2P-ios.zip
+          echo "62ece67dc69eb9d679f608879727d59926718c81b3605f5d700f62618b3a5497  p2p.zip" | shasum -a 256 -c -
           unzip -q p2p.zip -d Runner.app/Frameworks
           test -f Runner.app/Frameworks/KeepnearP2P.framework/KeepnearP2P
           rm p2p.zip
