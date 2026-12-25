@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'l10n/l10n.dart';
 import 'services/clip_maker.dart';
+import 'services/direct_link.dart';
 import 'services/discovery.dart';
 import 'services/media_saver.dart';
 import 'services/mobile_settings.dart';
@@ -22,6 +23,13 @@ Future<void> main() async {
   await _startLog();
   MyLibrary.rootDir = MediaSaver.filesFolder;
   final settings = await MobileSettings.load();
+  await DirectLink.instance.load();
+  final licences = DirectLink.instance.licences;
+  if (licences != null) {
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(['Iroh (direct connection)'], await licences.readAsString());
+    });
+  }
   // Discovery starts after the photo permission prompt (see HomePage).
   final discovery = DesktopDiscovery();
   ClipEnv.settings = settings;

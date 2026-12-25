@@ -1,4 +1,6 @@
 // apps/mobile/lib/services/outside.dart
+import 'dart:io';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
@@ -6,6 +8,7 @@ import 'package:localroll_core/localroll_core.dart' show DiagLog;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
+import 'direct_link.dart';
 import 'mobile_settings.dart' show PairedDesktop;
 
 /// Away from home (beta.206): PCs reached through the internet (their
@@ -65,14 +68,18 @@ String outsideReason(Object e) {
     OutsideFail.refusedCert => 'the PC did not accept this phone\'s certificate',
     OutsideFail.refusedSignIn => 'the PC refused this phone (not allowed from outside)',
     OutsideFail.wrongPc => 'another PC answered',
+    OutsideFail.notFound => 'not found for a direct connection (the PC or its network helper is off)',
+    OutsideFail.noDirect => 'the two networks let no direct connection through',
     OutsideFail.other => s.length > 120 ? s.substring(0, 120) : s,
   };
 }
 
-enum OutsideFail { noAnswer, refusedCert, refusedSignIn, wrongPc, other }
+enum OutsideFail { noAnswer, refusedCert, refusedSignIn, wrongPc, notFound, noDirect, other }
 
 OutsideFail outsideKind(Object e) {
   final s = e.toString();
+  if (s.contains('no direct way')) return OutsideFail.noDirect;
+  if (s.contains('not found')) return OutsideFail.notFound;
   if (s.contains('TimeoutException') || s.contains('timed out') || s.contains('Connection refused') ||
       s.contains('No route to host') || s.contains('Network is unreachable') || s.contains('Connection reset')) {
     return OutsideFail.noAnswer;
@@ -90,15 +97,27 @@ OutsideFail outsideKind(Object e) {
 /// through another PC of the same home ([viaId]) whose network helper
 /// passes the still-encrypted connection on to [lan] ("ip:port" at home).
 class OutsideRoute {
-  const OutsideRoute(this.host, this.port, {this.lan, this.viaId, this.viaName});
+  const OutsideRoute(this.host, this.port, {this.lan, this.viaId, this.viaName}) : p2p = null;
+
+  /// Directly, no open port (beta.221).
+  const OutsideRoute.direct(String this.p2p)
+      : host = 'afar.keepnear',
+        port = 1,
+        lan = null,
+        viaId = null,
+        viaName = null;
 
   final String host;
   final int port;
   final String? lan;
   final String? viaId;
   final String? viaName;
+  final String? p2p;
 
-  String get label => viaName == null ? '$host:$port' : '$host:$port through $viaName';
+  /// Opens connections this way (null: to [host] and [port] as they are).
+  Future<Future<Socket> Function(String, int)?> dial() async => p2p == null ? null : await DirectLink.instance.way(p2p!);
+
+  String get label => p2p != null ? 'direct' : viaName == null ? '$host:$port' : '$host:$port through $viaName';
 }
 
 /// Ways to reach [pc] from outside, the one that worked last time first.
@@ -106,8 +125,9 @@ class OutsideRoute {
 /// (same home) and [pc]'s address at home is known.
 List<OutsideRoute> outsideRoutes(List<PairedDesktop> all, PairedDesktop pc) {
   final oh = pc.outHost, op = pc.outPort;
-  if (oh == null || op == null || pc.fingerprint == null) return const [];
-  final direct = OutsideRoute(oh, op);
+  final first = [if (pc.directKnown) OutsideRoute.direct(pc.p2p!)];
+  if (oh == null || op == null || pc.fingerprint == null) return first;
+  final own = OutsideRoute(oh, op);
   final lan = homeAddress(pc);
   final via = <OutsideRoute>[
     if (lan != null)
@@ -116,8 +136,8 @@ List<OutsideRoute> outsideRoutes(List<PairedDesktop> all, PairedDesktop pc) {
           OutsideRoute(oh, e.outPort!, lan: '$lan:$op', viaId: e.id, viaName: e.name),
   ];
   final last = via.where((r) => r.viaId == pc.outVia).firstOrNull;
-  if (last != null) return [last, direct, ...via.where((r) => r != last)];
-  return [direct, ...via];
+  if (last != null) return [...first, last, own, ...via.where((r) => r != last)];
+  return [...first, own, ...via];
 }
 
 /// [pc]'s address in its home network (the one that worked last there).

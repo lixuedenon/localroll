@@ -19,6 +19,17 @@ class LrHttpException implements Exception {
   String toString() => message;
 }
 
+/// What a PC says about being reached from outside.
+class OutsideAnswer {
+  const OutsideAnswer({this.port, this.p2p, this.allowed = true});
+
+  final (String, int)? port;
+  final String? p2p;
+
+  /// This phone is ticked there.
+  final bool allowed;
+}
+
 /// Thin HTTP client for the desktop receiver (plain dart:io, no extra deps).
 class DesktopClient {
   /// Plain HTTP unless [secure]. Over HTTPS only the certificate [pin] is
@@ -33,9 +44,10 @@ class DesktopClient {
     this.pin,
     this.clientCert,
     this.via,
+    this.dial,
   }) {
     _http = secure
-        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert, via: via)
+        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert, via: via, dial: dial)
         : (HttpClient()
           ..connectionTimeout = const Duration(seconds: 4)
           ..idleTimeout = const Duration(seconds: 30));
@@ -53,6 +65,9 @@ class DesktopClient {
 
   /// Through another PC of the same home: "lan-ip:port" (beta.210).
   final String? via;
+
+  /// Opens the connection another way (directly, beta.221).
+  final Future<Socket> Function(String host, int port)? dial;
 
   /// Reached through the internet (not this Wi-Fi).
   bool get outside => clientCert != null;
@@ -101,12 +116,18 @@ class DesktopClient {
 
   /// At home: hands over this phone's certificate for outside, and asks
   /// where the PC is reached from outside ({host, port}; null when that is
-  /// off or the PC is older).
-  Future<(String, int)?> outsideEndpoint(String certPem) async {
+  /// off or the PC is older) — and where it is met directly (beta.221).
+  /// Null: it did not answer.
+  Future<OutsideAnswer?> outsideEndpoint(String certPem) async {
     try {
       final j = await _send('POST', LrProtocol.pathOutside, json: {'cert': certPem}, timeout: const Duration(seconds: 5));
       final h = j['host'], p = j['port'];
-      return h is String && p is num ? (h, p.toInt()) : null;
+      final d = j['p2p'];
+      return OutsideAnswer(
+        port: h is String && p is num ? (h, p.toInt()) : null,
+        p2p: d is String && d.length < 300 ? d : null,
+        allowed: j['allowed'] != false,
+      );
     } catch (_) {
       return null;
     }

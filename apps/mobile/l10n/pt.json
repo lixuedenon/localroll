@@ -750,5 +750,16 @@
   "out.can_reach": "Acessível de fora",
   "out.home_only": "Só em casa",
   "out.cell_note": "Você está nos dados móveis — conectando a este PC de fora",
-  "out.via": "Por meio de “{pc}” (“{pc}” precisa estar ligado)"
+  "out.via": "Por meio de “{pc}” (“{pc}” precisa estar ligado)",
+  "direct.title": "Acessar os PCs de fora",
+  "direct.body": "Não é preciso abrir portas no roteador. Fotos e arquivos vão direto entre o celular e o PC.",
+  "direct.ask_title": "Ativar “Acessar os PCs de fora”?",
+  "direct.ask_body": "O celular vai se conectar aos servidores da Iroh (iroh.network), que ajudam a encontrar seu PC.\n\nEles veem: os endereços de rede do celular e do PC.\nEles não veem: fotos, arquivos nem seus nomes.",
+  "direct.ask_on": "Ativar",
+  "direct.st_once": "Conecte uma vez no mesmo Wi-Fi primeiro",
+  "direct.st_off": "Ative “Acessível também de fora” neste PC",
+  "direct.st_tick": "Marque este celular em “Acessível também de fora” neste PC",
+  "out.fail_switch": "Não foi possível conectar a “{name}”. Se você não está em casa, ative “Acessar os PCs de fora” nos ajustes do celular.",
+  "out.fail_notfound": "“{name}” não foi encontrado: pode estar desligado, suspenso ou sem internet.",
+  "out.fail_nodirect": "As redes deste celular e de “{name}” não permitem conexão direta. Tente outra rede (por exemplo, dados móveis em vez de Wi-Fi)."
 }

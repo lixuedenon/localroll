@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../l10n/l10n.dart';
+import '../services/direct_link.dart';
 import '../services/outside.dart';
 import '../services/discovery.dart';
 import '../services/media_saver.dart';
@@ -59,10 +60,62 @@ class SettingsPage extends StatelessWidget {
     ));
   }
 
+  /// Reaching the PCs from outside directly (beta.221): off until switched
+  /// on here, after saying what it means.
+  Widget _direct(BuildContext context) {
+    final on = DirectLink.instance.on;
+    final soft = Theme.of(context).textTheme.bodySmall;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SwitchListTile(
+        secondary: const Icon(Icons.travel_explore_rounded),
+        value: on,
+        onChanged: (v) => unawaited(_setDirect(context, v)),
+        title: Text(tr('direct.title')),
+        subtitle: Text(tr('direct.body')),
+      ),
+      if (on)
+        for (final d in settings.desktops)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(56, 0, 16, 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Icon(d.directKnown ? Icons.circle : Icons.circle_outlined, size: 10, color: d.directKnown ? LrColors.verified : LrColors.muted),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${d.name} · ${tr(d.directKnown ? 'out.can_reach' : switch (d.p2pState) { 'off' => 'direct.st_off', 'tick' => 'direct.st_tick', _ => 'direct.st_once' })}',
+                  style: d.directKnown ? soft?.copyWith(color: LrColors.verified) : soft,
+                ),
+              ),
+            ]),
+          ),
+    ]);
+  }
+
+  Future<void> _setDirect(BuildContext context, bool v) async {
+    if (v) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(tr('direct.ask_title')),
+          content: SingleChildScrollView(child: Text(tr('direct.ask_body'))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('direct.ask_on'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    await DirectLink.instance.setOn(v);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: settings,
+      listenable: Listenable.merge([settings, DirectLink.instance]),
       builder: (context, _) {
         final theme = Theme.of(context);
         final d = settings.current;
@@ -169,6 +222,10 @@ class SettingsPage extends StatelessWidget {
                       child: Text(tr('family.visibility_hint'), style: theme.textTheme.bodySmall),
                     ),
                     const Divider(height: 1),
+                    if (DirectLink.instance.available) ...[
+                      _direct(context),
+                      const Divider(height: 1),
+                    ],
                     // Away from home on mobile data (beta.206).
                     ListTile(
                       leading: const Icon(Icons.signal_cellular_alt_rounded),

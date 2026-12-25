@@ -750,5 +750,16 @@
   "out.can_reach": "밖에서 연결 가능",
   "out.home_only": "집에서만",
   "out.cell_note": "모바일 데이터 사용 중 — 밖에서 이 PC에 연결합니다",
-  "out.via": "「{pc}」을(를) 거쳐 연결(「{pc}」이(가) 켜져 있어야 함)"
+  "out.via": "「{pc}」을(를) 거쳐 연결(「{pc}」이(가) 켜져 있어야 함)",
+  "direct.title": "밖에서도 PC에 연결",
+  "direct.body": "공유기 포트를 열 필요가 없습니다. 사진과 파일은 휴대폰과 PC 사이에서만 직접 전송됩니다.",
+  "direct.ask_title": "“밖에서도 PC에 연결”을 켤까요?",
+  "direct.ask_body": "PC를 찾기 위해 Iroh 서버(iroh.network)에 연결합니다.\n\n서버가 볼 수 있는 것: 휴대폰과 PC의 네트워크 주소.\n볼 수 없는 것: 사진, 파일, 파일 이름.",
+  "direct.ask_on": "켜기",
+  "direct.st_once": "먼저 같은 Wi-Fi에서 한 번 연결하세요",
+  "direct.st_off": "이 PC에서 “밖에서도 연결”을(를) 켜 주세요",
+  "direct.st_tick": "이 PC의 “밖에서도 연결”에서 이 휴대폰을 선택하세요",
+  "out.fail_switch": "“{name}”에 연결할 수 없습니다. 집 밖이라면 휴대폰 설정에서 “밖에서도 PC에 연결”을 켜세요.",
+  "out.fail_notfound": "“{name}”을(를) 찾을 수 없습니다. 꺼져 있거나 절전 중이거나 인터넷에 연결되지 않았을 수 있습니다.",
+  "out.fail_nodirect": "이 휴대폰과 “{name}”의 네트워크가 직접 연결을 허용하지 않습니다. 다른 네트워크(예: Wi-Fi 대신 모바일 데이터)로 다시 시도하세요."
 }

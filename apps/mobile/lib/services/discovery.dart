@@ -9,6 +9,7 @@ import 'package:nsd/nsd.dart' as nsd;
 
 import '../l10n/l10n.dart';
 import 'desktop_client.dart';
+import 'direct_link.dart';
 import 'mobile_settings.dart';
 import 'outside.dart';
 import 'tls_identity.dart' show OutsideCert;
@@ -699,11 +700,15 @@ Future<DesktopClient> connectToDesktop(
 /// The message when [d] could not be reached: on this Wi-Fi, or from
 /// outside with the reason (beta.208).
 String _notFoundText(PairedDesktop d, bool cell, OutsideFail? fail) {
-  final canOut = d.outHost != null && d.outPort != null;
+  final canOut = d.outsideKnown;
+  // Possible on this phone, but its owner has not switched it on.
+  if (!canOut && DirectLink.instance.available && !DirectLink.instance.on) return tr('out.fail_switch', {'name': d.name});
   if (!canOut) return tr(cell ? 'out.fail_noaddr' : 'err.pc_not_found', {'name': d.name});
   if (fail == null) return tr('err.pc_not_found', {'name': d.name});
   return switch (fail) {
     OutsideFail.noAnswer => tr('out.fail_noanswer', {'name': d.name, 'port': '${d.outPort}'}),
+    OutsideFail.notFound => tr('out.fail_notfound', {'name': d.name}),
+    OutsideFail.noDirect => tr('out.fail_nodirect', {'name': d.name}),
     OutsideFail.refusedCert || OutsideFail.refusedSignIn => tr('out.fail_refused', {'name': d.name}),
     OutsideFail.wrongPc || OutsideFail.other => tr('out.fail_other', {'name': d.name}),
   };
@@ -724,8 +729,11 @@ Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, Pair
   final cert = await OutsideCert.load();
   OutsideFail? fail;
   for (final r in routes) {
-    final probe = DesktopClient(host: r.host, port: r.port, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert, via: r.lan);
+    DesktopClient? probe;
     try {
+      final dial = await r.dial();
+      probe = DesktopClient(
+          host: r.host, port: r.port, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert, via: r.lan, dial: dial);
       final info = await probe.info(timeout: const Duration(seconds: 6));
       if (info.id == d.id) {
         // There: the owner, once a day, before anything else (a lost phone
@@ -744,7 +752,7 @@ Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, Pair
       DiagLog.log('outside', '${d.name}: ${r.label} is another PC');
       fail ??= OutsideFail.wrongPc;
     } catch (e) {
-      probe.close();
+      probe?.close();
       if (e.toString().contains(tr('out.auth_needed'))) rethrow;
       tried.add('outside ${r.label} ${_short(e)}');
       DiagLog.log('outside', '${d.name} via ${r.label} failed: ${outsideReason(e)}');
@@ -759,6 +767,7 @@ Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, Pair
 
 /// Keeps the way [d] was reached from outside (tried first next time).
 Future<void> rememberRoute(MobileSettings settings, PairedDesktop d, OutsideRoute r) async {
+  if (r.p2p != null) return; // always first anyway
   if (d.outVia == r.viaId && d.outViaName == r.viaName) return;
   d.outVia = r.viaId;
   d.outViaName = r.viaName;

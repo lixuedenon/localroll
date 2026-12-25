@@ -1,5 +1,6 @@
 // apps/mobile/lib/services/live_service.dart
 import 'dart:async';
+import 'dart:io' show Socket;
 
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -168,7 +169,16 @@ class LiveService extends ChangeNotifier {
             // (beta.210): after a failure the next way.
             final r = routes[(_route[id] ?? 0) % routes.length];
             _usedRoute[id] = r;
-            return LiveTarget(host: r.host, port: r.port, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load(), via: r.lan);
+            final Future<Socket> Function(String, int)? dial;
+            try {
+              dial = await r.dial();
+            } catch (e) {
+              _route[id] = (_route[id] ?? 0) + 1;
+              _note(id, 'outside ${pc.name} via ${r.label} failed: ${outsideReason(e)}');
+              return null;
+            }
+            return LiveTarget(
+                host: r.host, port: r.port, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load(), via: r.lan, dial: dial);
           }
           if (host == null) return null;
           return LiveTarget(
@@ -211,7 +221,7 @@ class LiveService extends ChangeNotifier {
   final Map<String, bool> _viaOutside = {};
 
   /// At home: ask the PC where it is reached from outside (kept for later).
-  Future<void> _learnOutside(String pcId) async {
+  Future<void> _learnOutside(String pcId, {bool again = false}) async {
     final pc = settings.byId(pcId);
     if (pc == null) return;
     try {
@@ -220,12 +230,28 @@ class LiveService extends ChangeNotifier {
         if (c.outside) return;
         final e = await c.outsideEndpoint((await OutsideCert.load()).$1);
         _refusedAt.remove(pcId); // certificate handed over again: may try now
-        if (e?.$1 != pc.outHost || e?.$2 != pc.outPort) {
-          pc.outHost = e?.$1;
-          pc.outPort = e?.$2;
+        if (e == null) return;
+        if (e.port?.$1 != pc.outHost || e.port?.$2 != pc.outPort) {
+          pc.outHost = e.port?.$1;
+          pc.outPort = e.port?.$2;
           await settings.saveDesktop();
-          _refusedAt.remove(pcId);
-          DiagLog.log('outside', e == null ? '${pc.name}: not reachable from outside (off on the PC)' : '${pc.name}: from outside at ${e.$1}:${e.$2}');
+          DiagLog.log('outside', e.port == null ? '${pc.name}: no router port for outside' : '${pc.name}: from outside at ${e.port!.$1}:${e.port!.$2}');
+        }
+        // A PC just started is met a few seconds later: asked once more
+        // before "off" is believed.
+        if (e.p2p == null && !again) {
+          Timer(const Duration(seconds: 20), () {
+            if (_links[pcId]?.connected ?? false) unawaited(_learnOutside(pcId, again: true));
+          });
+          return;
+        }
+        final state = e.p2p == null ? 'off' : (e.allowed ? null : 'tick');
+        if ((e.p2p != null && e.p2p != pc.p2p) || state != pc.p2pState) {
+          pc.p2p = e.p2p ?? pc.p2p;
+          pc.p2pState = state;
+          await settings.saveDesktop();
+          settings.changed();
+          DiagLog.log('outside', '${pc.name}: directly from outside: ${state ?? 'known'}');
         }
       } finally {
         c.close();
@@ -272,6 +298,13 @@ class LiveService extends ChangeNotifier {
   void _onMessage(String pcId, LiveMessage m) {
     switch (m.type) {
       case 'hello':
+        // Where it is met directly may have changed (also told from afar).
+        final met = m.json['p2p'];
+        final pc = settings.byId(pcId);
+        if (met is String && met.length < 300 && pc != null && pc.p2p != met) {
+          pc.p2p = met;
+          unawaited(settings.saveDesktop());
+        }
         // A change of "who can see what I sent" made while this PC was off.
         unawaited(VisibilitySync.push(settings, discovery, pcId));
         final f = m.family;

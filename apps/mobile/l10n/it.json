@@ -750,5 +750,16 @@
   "out.can_reach": "Raggiungibile da fuori",
   "out.home_only": "Solo a casa",
   "out.cell_note": "Sei su dati mobili: collegamento a questo PC da fuori",
-  "out.via": "Tramite «{pc}» («{pc}» deve essere acceso)"
+  "out.via": "Tramite «{pc}» («{pc}» deve essere acceso)",
+  "direct.title": "Raggiungi i PC da fuori",
+  "direct.body": "Nessuna porta da aprire sul router. Foto e file passano direttamente tra telefono e PC.",
+  "direct.ask_title": "Attivare «Raggiungi i PC da fuori»?",
+  "direct.ask_body": "Il telefono contatterà i server di Iroh (iroh.network), che lo aiutano a trovare il tuo PC.\n\nPossono vedere: gli indirizzi di rete di telefono e PC.\nNon possono vedere: foto, file né i loro nomi.",
+  "direct.ask_on": "Attiva",
+  "direct.st_once": "Prima collegati una volta sulla stessa rete Wi-Fi",
+  "direct.st_off": "Attiva «Raggiungibile anche da fuori» su questo PC",
+  "direct.st_tick": "Spunta questo telefono in «Raggiungibile anche da fuori» su questo PC",
+  "out.fail_switch": "Impossibile raggiungere «{name}». Se non sei a casa, attiva «Raggiungi i PC da fuori» nelle impostazioni del telefono.",
+  "out.fail_notfound": "«{name}» non trovato: potrebbe essere spento, in sospensione o non in linea.",
+  "out.fail_nodirect": "Le reti di questo telefono e di «{name}» non permettono un collegamento diretto. Prova un’altra rete (ad esempio i dati mobili invece del Wi-Fi)."
 }

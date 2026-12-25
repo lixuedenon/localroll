@@ -750,5 +750,16 @@
   "out.can_reach": "Reachable from outside",
   "out.home_only": "Home only",
   "out.cell_note": "You’re on mobile data — connecting to this PC from outside",
-  "out.via": "Through “{pc}” (“{pc}” must be on)"
+  "out.via": "Through “{pc}” (“{pc}” must be on)",
+  "direct.title": "Reach PCs from outside",
+  "direct.body": "No open port in the router needed. Photos and files go directly between phone and PC only.",
+  "direct.ask_title": "Switch on “Reach PCs from outside”?",
+  "direct.ask_body": "The phone will contact Iroh’s servers (iroh.network), which help it find your PC.\n\nThey can see: the network addresses of phone and PC.\nThey cannot see: photos, files or their names.",
+  "direct.ask_on": "Switch on",
+  "direct.st_once": "Connect once on the same Wi-Fi first",
+  "direct.st_off": "Switch on “Reach it from outside too” on this PC",
+  "direct.st_tick": "Tick this phone under “Reach it from outside too” on this PC",
+  "out.fail_switch": "Cannot reach “{name}”. If you are away from home, switch on “Reach PCs from outside” in this phone’s settings.",
+  "out.fail_notfound": "“{name}” was not found: it may be off, asleep or not online.",
+  "out.fail_nodirect": "The networks of this phone and “{name}” do not allow a direct connection. Try another network (for example mobile data instead of Wi-Fi)."
 }

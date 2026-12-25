@@ -654,7 +654,7 @@ class TransferServer extends ChangeNotifier {
     ws.add(LiveMessage.hello(
       family: device.familyMember,
       access: device.libraryAccess,
-      p2p: device.outsideCert != null && isDesktopPlatform(device.platform) ? p2pAddress : null,
+      p2p: device.outsideCert != null ? p2pAddress : null,
       online: [
         for (final id in others)
           if (id != device.id) ?_describe(id),
@@ -1345,6 +1345,7 @@ class TransferServer extends ChangeNotifier {
         return _json(res, 200, {
           if (e != null) 'host': e.host,
           if (e != null) 'port': e.port,
+          'p2p': ?p2pAddress,
           'allowed': device.outsideOn,
           'registered': device.outsideCert != null,
         });

@@ -750,5 +750,16 @@
   "out.can_reach": "Von außen erreichbar",
   "out.home_only": "Nur zu Hause",
   "out.cell_note": "Mobile Daten – Verbindung zu diesem PC von außen",
-  "out.via": "Über „{pc}“ („{pc}“ muss an sein)"
+  "out.via": "Über „{pc}“ („{pc}“ muss an sein)",
+  "direct.title": "PCs von unterwegs erreichen",
+  "direct.body": "Kein offener Port im Router nötig. Fotos und Dateien gehen nur direkt zwischen Handy und PC.",
+  "direct.ask_title": "„PCs von unterwegs erreichen“ einschalten?",
+  "direct.ask_body": "Das Handy verbindet sich mit den Servern von Iroh (iroh.network), die beim Finden deines PCs helfen.\n\nSie sehen: die Netzwerkadressen von Handy und PC.\nSie sehen nicht: Fotos, Dateien oder deren Namen.",
+  "direct.ask_on": "Einschalten",
+  "direct.st_once": "Zuerst einmal im selben WLAN verbinden",
+  "direct.st_off": "Auf diesem PC „Auch von unterwegs erreichbar“ einschalten",
+  "direct.st_tick": "Dieses Handy auf dem PC unter „Auch von unterwegs erreichbar“ ankreuzen",
+  "out.fail_switch": "„{name}“ nicht erreichbar. Wenn du unterwegs bist, schalte in den Handy-Einstellungen „PCs von unterwegs erreichen“ ein.",
+  "out.fail_notfound": "„{name}“ wurde nicht gefunden: vielleicht aus, im Ruhezustand oder nicht online.",
+  "out.fail_nodirect": "Die Netze dieses Handys und von „{name}“ lassen keine direkte Verbindung zu. Versuche ein anderes Netz (z. B. mobile Daten statt WLAN)."
 }

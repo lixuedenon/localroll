@@ -750,5 +750,16 @@
   "out.can_reach": "Kết nối được từ ngoài",
   "out.home_only": "Chỉ ở nhà",
   "out.cell_note": "Đang dùng dữ liệu di động — kết nối máy này từ bên ngoài",
-  "out.via": "Qua “{pc}” (“{pc}” phải đang bật)"
+  "out.via": "Qua “{pc}” (“{pc}” phải đang bật)",
+  "direct.title": "Kết nối PC từ bên ngoài",
+  "direct.body": "Không cần mở cổng trên bộ định tuyến. Ảnh và tệp chỉ đi thẳng giữa điện thoại và PC.",
+  "direct.ask_title": "Bật “Kết nối PC từ bên ngoài”?",
+  "direct.ask_body": "Điện thoại sẽ liên hệ máy chủ của Iroh (iroh.network) để tìm PC của bạn.\n\nHọ thấy: địa chỉ mạng của điện thoại và PC.\nHọ không thấy: ảnh, tệp và tên của chúng.",
+  "direct.ask_on": "Bật",
+  "direct.st_once": "Hãy kết nối một lần trong cùng Wi-Fi trước",
+  "direct.st_off": "Bật “Kết nối được cả từ bên ngoài” trên PC này",
+  "direct.st_tick": "Đánh dấu điện thoại này trong “Kết nối được cả từ bên ngoài” trên PC này",
+  "out.fail_switch": "Không kết nối được “{name}”. Nếu bạn không ở nhà, hãy bật “Kết nối PC từ bên ngoài” trong cài đặt điện thoại.",
+  "out.fail_notfound": "Không tìm thấy “{name}”: có thể PC đang tắt, ngủ hoặc không có mạng.",
+  "out.fail_nodirect": "Mạng của điện thoại này và “{name}” không cho kết nối trực tiếp. Hãy thử mạng khác (ví dụ dữ liệu di động thay cho Wi-Fi)."
 }

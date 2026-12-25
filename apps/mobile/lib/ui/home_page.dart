@@ -10,6 +10,7 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../l10n/l10n.dart';
 import '../services/auto_sender.dart';
+import '../services/direct_link.dart';
 import '../services/discovery.dart';
 import '../services/file_sender.dart';
 import '../services/live_service.dart';
@@ -373,6 +374,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// without it are reopened so the PCs learn where to send.
   Future<void> _comeBack() async {
     if (_saidBye || !mounted) return; // left again meanwhile
+    DirectLink.instance.resumed();
     final had = _server.running;
     await _server.start();
     if (_saidBye || !mounted) return;

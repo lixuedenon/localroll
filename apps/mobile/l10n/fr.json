@@ -750,5 +750,16 @@
   "out.can_reach": "Joignable de l’extérieur",
   "out.home_only": "Maison uniquement",
   "out.cell_note": "Données mobiles : connexion à ce PC depuis l’extérieur",
-  "out.via": "Via « {pc} » (« {pc} » doit être allumé)"
+  "out.via": "Via « {pc} » (« {pc} » doit être allumé)",
+  "direct.title": "Joindre les PC depuis l’extérieur",
+  "direct.body": "Aucun port à ouvrir sur la box. Photos et fichiers passent directement entre le téléphone et le PC.",
+  "direct.ask_title": "Activer « Joindre les PC depuis l’extérieur » ?",
+  "direct.ask_body": "Le téléphone contactera les serveurs d’Iroh (iroh.network), qui l’aident à trouver votre PC.\n\nIls voient : les adresses réseau du téléphone et du PC.\nIls ne voient pas : les photos, les fichiers ni leurs noms.",
+  "direct.ask_on": "Activer",
+  "direct.st_once": "Connectez-vous d’abord une fois sur le même Wi-Fi",
+  "direct.st_off": "Activez « Joignable aussi de l’extérieur » sur ce PC",
+  "direct.st_tick": "Cochez ce téléphone sous « Joignable aussi de l’extérieur » sur ce PC",
+  "out.fail_switch": "Impossible de joindre « {name} ». Si vous n’êtes pas chez vous, activez « Joindre les PC depuis l’extérieur » dans les réglages du téléphone.",
+  "out.fail_notfound": "« {name} » est introuvable : il est peut-être éteint, en veille ou hors ligne.",
+  "out.fail_nodirect": "Les réseaux de ce téléphone et de « {name} » ne permettent pas de connexion directe. Essayez un autre réseau (par exemple les données mobiles au lieu du Wi-Fi)."
 }

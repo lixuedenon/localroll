@@ -750,5 +750,16 @@
   "out.can_reach": "Dışarıdan erişilebilir",
   "out.home_only": "Yalnızca evde",
   "out.cell_note": "Mobil veridesiniz — bu PC’ye dışarıdan bağlanılıyor",
-  "out.via": "“{pc}” üzerinden (“{pc}” açık olmalı)"
+  "out.via": "“{pc}” üzerinden (“{pc}” açık olmalı)",
+  "direct.title": "PC’lere dışarıdan bağlan",
+  "direct.body": "Yönlendiricide port açmak gerekmez. Fotoğraflar ve dosyalar yalnızca telefon ile PC arasında doğrudan gider.",
+  "direct.ask_title": "“PC’lere dışarıdan bağlan” açılsın mı?",
+  "direct.ask_body": "Telefon, PC’nizi bulmaya yardım eden Iroh sunucularına (iroh.network) bağlanır.\n\nGörebildikleri: telefonun ve PC’nin ağ adresleri.\nGöremedikleri: fotoğraflar, dosyalar ve adları.",
+  "direct.ask_on": "Aç",
+  "direct.st_once": "Önce aynı Wi-Fi’de bir kez bağlanın",
+  "direct.st_off": "Bu PC’de “Dışarıdan da bağlan” seçeneğini açın",
+  "direct.st_tick": "Bu PC’de “Dışarıdan da bağlan” altında bu telefonu işaretleyin",
+  "out.fail_switch": "“{name}” ile bağlantı kurulamadı. Evde değilseniz telefon ayarlarından “PC’lere dışarıdan bağlan”ı açın.",
+  "out.fail_notfound": "“{name}” bulunamadı: kapalı, uykuda veya çevrimdışı olabilir.",
+  "out.fail_nodirect": "Bu telefonun ve “{name}” cihazının ağları doğrudan bağlantıya izin vermiyor. Başka bir ağ deneyin (örneğin Wi-Fi yerine mobil veri)."
 }

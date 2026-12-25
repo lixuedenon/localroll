@@ -9,6 +9,7 @@ import 'package:localroll_core/localroll_core.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'direct_link.dart';
 import 'outside.dart';
 
 import 'backup_plan.dart';
@@ -35,7 +36,18 @@ class PairedDesktop {
     this.outPort,
     this.outVia,
     this.outViaName,
+    this.p2p,
+    this.p2pState,
   });
+
+  /// Where it is met for a direct connection from outside (beta.221), told
+  /// by it at home; and why that does not work now: 'off' (switched off on
+  /// the PC), 'tick' (this phone is not ticked there), null = nothing known.
+  String? p2p;
+  String? p2pState;
+
+  /// Can be reached directly from outside.
+  bool get directKnown => DirectLink.instance.on && p2p != null && p2pState == null && fingerprint != null;
 
   /// Reached from outside through another PC of the same home last time
   /// (its id and name; beta.210), or null — its own port.
@@ -48,7 +60,10 @@ class PairedDesktop {
   int? outPort;
 
   /// Can be tried from outside (its address there is known; beta.208).
-  bool get outsideKnown => outHost != null && outPort != null && fingerprint != null;
+  bool get outsideKnown => directKnown || portKnown;
+
+  /// Its router port is known (beta.206).
+  bool get portKnown => outHost != null && outPort != null && fingerprint != null;
 
   final String id;
 
@@ -106,6 +121,8 @@ class PairedDesktop {
         if (outPort != null) 'outPort': outPort,
         if (outVia != null) 'outVia': outVia,
         if (outViaName != null) 'outViaName': outViaName,
+        if (p2p != null) 'p2p': p2p,
+        if (p2pState != null) 'p2pState': p2pState,
       };
 
   factory PairedDesktop.fromJson(Map<String, dynamic> j) => PairedDesktop(
@@ -125,6 +142,8 @@ class PairedDesktop {
         outPort: (j['outPort'] as num?)?.toInt(),
         outVia: j['outVia'] as String?,
         outViaName: j['outViaName'] as String?,
+        p2p: j['p2p'] as String?,
+        p2pState: j['p2pState'] as String?,
         family: j['family'] as bool?,
         libraryId: j['libraryId'] as String?,
       );
@@ -449,6 +468,9 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
   }
 
   Future<void> saveDesktop() async => _save();
+
+  /// Something about a PC changed that is shown.
+  void changed() => notifyListeners();
 
   /// The PC no longer has these (deleted or changed there): drop the ✓ so
   /// they count as not backed up again.

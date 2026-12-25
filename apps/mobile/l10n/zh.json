@@ -750,5 +750,16 @@
   "out.can_reach": "在外面可连",
   "out.home_only": "只能在家连",
   "out.cell_note": "你现在用的是流量，会从外面连到这台电脑",
-  "out.via": "经「{pc}」转交（「{pc}」要开着）"
+  "out.via": "经「{pc}」转交（「{pc}」要开着）",
+  "direct.title": "在外面也能连电脑",
+  "direct.body": "不用在路由器上开端口。照片和文件只在手机和电脑之间直接传。",
+  "direct.ask_title": "打开「在外面也能连电脑」？",
+  "direct.ask_body": "手机会连到 Iroh 的服务器（iroh.network），请它帮忙找到你的电脑。\n\n它能看到：手机和电脑的网络地址。\n它看不到：照片、文件和它们的名字。",
+  "direct.ask_on": "打开",
+  "direct.st_once": "先在同一个 Wi-Fi 里连一次",
+  "direct.st_off": "请在这台电脑上打开「在外面也能连」",
+  "direct.st_tick": "请在这台电脑的「在外面也能连」里勾选这部手机",
+  "out.fail_switch": "连不上「{name}」。如果你现在不在家，可以在手机设置里打开「在外面也能连电脑」。",
+  "out.fail_notfound": "找不到「{name}」：电脑可能没开、睡眠了，或者没有联网。",
+  "out.fail_nodirect": "手机和「{name}」所在的网络不让直接连。换一个网络（例如从 Wi-Fi 换成流量）再试。"
 }
