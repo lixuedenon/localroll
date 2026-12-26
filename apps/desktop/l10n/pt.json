@@ -2893,5 +2893,8 @@
   "xfer.broken": "Conexão perdida, aguardando o outro dispositivo. {pct}% enviado; continuará sozinho",
   "xfer.resumed": "Conectado de novo, continuando de {pct}%",
   "xfer.slow": "A rede está muito lenta, o envio continua",
-  "fw.body_direct": "O Firewall do Windows está bloqueando o programa de conexão direta do Keepnear; fora de casa, celulares e outros PCs podem não alcançar este PC.\n\nDepois de clicar em “Permitir”, o Windows pergunta uma vez se permite alterações: clique em “Sim”. Não perguntará de novo."
+  "fw.body_direct": "O Firewall do Windows está bloqueando o programa de conexão direta do Keepnear; fora de casa, celulares e outros PCs podem não alcançar este PC.\n\nDepois de clicar em “Permitir”, o Windows pergunta uma vez se permite alterações: clique em “Sim”. Não perguntará de novo.",
+  "send.held_away": "“{name}” está fora e não pode receber agora. Será enviado sozinho quando voltar à mesma rede",
+  "send.queued_away": "“{name}” está fora; enviando direto. Aceite no celular",
+  "net.dev_away": "“{name}” está fora, conectado"
 }

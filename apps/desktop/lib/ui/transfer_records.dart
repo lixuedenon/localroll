@@ -14,7 +14,7 @@ import '../services/receive_hub.dart';
 import '../services/transfer_log.dart';
 import 'app_nav.dart';
 import 'format.dart';
-import 'send_page.dart' show jobStatus;
+import 'send_page.dart' show heldKey, jobStatus;
 import 'send_paths.dart';
 
 enum _Tab { all, now, waiting, received, sent }
@@ -277,7 +277,7 @@ class _TransferRecordsState extends State<TransferRecords> {
       middle: paused
           ? Text(tr('xfer.paused', {'pct': (j.fraction * 100).round()}), style: const TextStyle(color: _soft, fontSize: 13))
           : waiting
-              ? Text(j.brokenAt != null ? tr('xfer.broken', {'pct': (j.fraction * 100).floor()}) : tr(j.blocked ? 'send.held_blocked' : 'send.held', {'name': j.peer.name}), style: const TextStyle(color: _soft, fontSize: 13))
+              ? Text(j.brokenAt != null ? tr('xfer.broken', {'pct': (j.fraction * 100).floor()}) : tr(heldKey(j), {'name': j.peer.name}), style: const TextStyle(color: _soft, fontSize: 13))
               : Row(children: [
                   _bar(j.fraction),
                   const SizedBox(width: 10),

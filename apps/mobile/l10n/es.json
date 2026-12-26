@@ -761,5 +761,6 @@
   "direct.st_tick": "Marca este teléfono en «Accesible también desde fuera» en este PC",
   "out.fail_switch": "No se puede conectar con «{name}». Si no estás en casa, activa «Conectar con los PC desde fuera» en los ajustes del teléfono.",
   "out.fail_notfound": "No se encontró «{name}»: puede estar apagado, en reposo o sin conexión.",
-  "out.fail_nodirect": "Las redes de este teléfono y de «{name}» no permiten una conexión directa. Prueba con otra red (por ejemplo, datos móviles en vez de Wi-Fi)."
+  "out.fail_nodirect": "Las redes de este teléfono y de «{name}» no permiten una conexión directa. Prueba con otra red (por ejemplo, datos móviles en vez de Wi-Fi).",
+  "incoming.data": "Estás usando datos móviles; son unos {size}"
 }

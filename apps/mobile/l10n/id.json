@@ -761,5 +761,6 @@
   "direct.st_tick": "Centang ponsel ini di “Bisa dihubungi dari luar juga” pada PC ini",
   "out.fail_switch": "Tidak dapat menghubungi “{name}”. Jika Anda tidak di rumah, aktifkan “Hubungi PC dari luar” di pengaturan ponsel.",
   "out.fail_notfound": "“{name}” tidak ditemukan: mungkin mati, tidur, atau tidak online.",
-  "out.fail_nodirect": "Jaringan ponsel ini dan “{name}” tidak mengizinkan koneksi langsung. Coba jaringan lain (misalnya data seluler, bukan Wi-Fi)."
+  "out.fail_nodirect": "Jaringan ponsel ini dan “{name}” tidak mengizinkan koneksi langsung. Coba jaringan lain (misalnya data seluler, bukan Wi-Fi).",
+  "incoming.data": "Anda memakai data seluler; sekitar {size}"
 }

@@ -2899,6 +2899,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Connected again, continuing from {pct}%',
     'xfer.slow': 'The network is very slow, still sending',
     'fw.body_direct': 'Windows Firewall is blocking Keepnear’s program for direct connections, so phones and other PCs may not reach this PC when you are away.\n\nAfter you click “Allow”, Windows asks once whether to allow changes to your device: click “Yes”. It won’t ask again.',
+    'send.held_away': '“{name}” is away and can’t be reached for sending. It goes by itself once the phone is back on the same network',
+    'send.queued_away': '“{name}” is away; sending directly to it. Tap “Accept” on the phone',
+    'net.dev_away': '“{name}” is away, connected',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5796,6 +5799,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': '已连上，从 {pct}% 接着传',
     'xfer.slow': '网络很慢，还在传',
     'fw.body_direct': 'Windows 防火墙挡着 Keepnear 的直连程序，你在外面时，手机和其他电脑可能连不上这台电脑。\n\n点「允许」后，Windows 会问一次「是否允许此应用更改你的设备」，点「是」就好，以后不会再问。',
+    'send.held_away': '「{name}」在外面，现在发不到。它回到同一个网络后会自动发',
+    'send.queued_away': '「{name}」在外面，正在直接发过去。请在手机上点「接受」',
+    'net.dev_away': '「{name}」在外面，已连上',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8693,6 +8699,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': '已連上，從 {pct}% 接著傳',
     'xfer.slow': '網路很慢，還在傳',
     'fw.body_direct': 'Windows 防火牆擋著 Keepnear 的直連程式，你在外面時，手機和其他電腦可能連不上這臺電腦。\n\n點「允許」後，Windows 會問一次「是否允許此應用更改你的裝置」，點「是」就好，以後不會再問。',
+    'send.held_away': '「{name}」在外面，現在發不到。它回到同一個網路後會自動發',
+    'send.queued_away': '「{name}」在外面，正在直接發過去。請在手機上點「接受」',
+    'net.dev_away': '「{name}」在外面，已連上',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11590,6 +11599,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': '再接続しました。{pct}% から続けます',
     'xfer.slow': 'ネットワークがとても遅いですが、送信を続けています',
     'fw.body_direct': 'Windows ファイアウォールが Keepnear の直接接続用プログラムをブロックしています。外出先からスマホや他の PC がこの PC に接続できないことがあります。\n\n「許可」を押すと、Windows が一度だけ変更を許可するか確認します。「はい」を押してください。次回からは表示されません。',
+    'send.held_away': '「{name}」は外出先のため、今は送れません。同じネットワークに戻ると自動で送ります',
+    'send.queued_away': '「{name}」は外出先です。直接送信中です。スマホで「許可」を押してください',
+    'net.dev_away': '「{name}」は外出先から接続中',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14487,6 +14499,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': '다시 연결됨, {pct}%부터 계속합니다',
     'xfer.slow': '네트워크가 매우 느리지만 계속 보내는 중입니다',
     'fw.body_direct': 'Windows 방화벽이 Keepnear의 직접 연결 프로그램을 막고 있어, 외부에서 휴대폰이나 다른 PC가 이 PC에 연결하지 못할 수 있습니다.\n\n「허용」을 누르면 Windows가 변경 허용 여부를 한 번 묻습니다. 「예」를 누르면 다시 묻지 않습니다.',
+    'send.held_away': '“{name}”이(가) 밖에 있어 지금은 보낼 수 없습니다. 같은 네트워크로 돌아오면 자동으로 보냅니다',
+    'send.queued_away': '“{name}”이(가) 밖에 있어 직접 보내는 중입니다. 휴대폰에서 수락을 누르세요',
+    'net.dev_away': '“{name}”이(가) 밖에서 연결됨',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17384,6 +17399,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Conectado de nuevo, continúa desde el {pct} %',
     'xfer.slow': 'La red va muy lenta, se sigue enviando',
     'fw.body_direct': 'El Firewall de Windows bloquea el programa de conexión directa de Keepnear, así que los móviles y otros PC quizá no lleguen a este PC cuando estés fuera.\n\nAl pulsar «Permitir», Windows pregunta una vez si se permiten los cambios: pulsa «Sí». No volverá a preguntar.',
+    'send.held_away': '«{name}» está fuera y ahora no puede recibir. Se enviará solo cuando vuelva a la misma red',
+    'send.queued_away': '«{name}» está fuera; se envía directamente. Acepta en el teléfono',
+    'net.dev_away': '«{name}» está fuera, conectado',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -20281,6 +20299,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Reconnecté, reprise à {pct} %',
     'xfer.slow': 'Le réseau est très lent, l’envoi continue',
     'fw.body_direct': 'Le pare-feu Windows bloque le programme de connexion directe de Keepnear : à l’extérieur, les téléphones et autres PC risquent de ne pas joindre ce PC.\n\nAprès « Autoriser », Windows demande une fois s’il faut autoriser les modifications : cliquez sur « Oui ». Il ne le redemandera plus.',
+    'send.held_away': '« {name} » est à l’extérieur et ne peut pas recevoir pour l’instant. L’envoi se fera tout seul une fois de retour sur le même réseau',
+    'send.queued_away': '« {name} » est à l’extérieur, envoi direct en cours. Acceptez sur le téléphone',
+    'net.dev_away': '« {name} » est à l’extérieur, connecté',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -23178,6 +23199,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Wieder verbunden, weiter ab {pct} %',
     'xfer.slow': 'Das Netz ist sehr langsam, es wird weiter gesendet',
     'fw.body_direct': 'Die Windows-Firewall blockiert das Programm von Keepnear für Direktverbindungen. Unterwegs erreichen Handys und andere PCs diesen PC deshalb vielleicht nicht.\n\nNach „Zulassen“ fragt Windows einmal, ob Änderungen erlaubt sind: „Ja“ anklicken. Danach wird nicht mehr gefragt.',
+    'send.held_away': '„{name}“ ist unterwegs und gerade nicht erreichbar. Es wird automatisch gesendet, sobald das Handy wieder im selben Netz ist',
+    'send.queued_away': '„{name}“ ist unterwegs, wird direkt gesendet. Bitte auf dem Handy annehmen',
+    'net.dev_away': '„{name}“ ist unterwegs, verbunden',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -26075,6 +26099,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Conectado de novo, continuando de {pct}%',
     'xfer.slow': 'A rede está muito lenta, o envio continua',
     'fw.body_direct': 'O Firewall do Windows está bloqueando o programa de conexão direta do Keepnear; fora de casa, celulares e outros PCs podem não alcançar este PC.\n\nDepois de clicar em “Permitir”, o Windows pergunta uma vez se permite alterações: clique em “Sim”. Não perguntará de novo.',
+    'send.held_away': '“{name}” está fora e não pode receber agora. Será enviado sozinho quando voltar à mesma rede',
+    'send.queued_away': '“{name}” está fora; enviando direto. Aceite no celular',
+    'net.dev_away': '“{name}” está fora, conectado',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -28972,6 +28999,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Связь восстановлена, продолжаем с {pct}%',
     'xfer.slow': 'Сеть очень медленная, отправка продолжается',
     'fw.body_direct': 'Брандмауэр Windows блокирует программу прямых соединений Keepnear: вне дома телефоны и другие ПК могут не подключиться к этому ПК.\n\nПосле нажатия «Разрешить» Windows один раз спросит, разрешить ли изменения: нажмите «Да». Больше вопросов не будет.',
+    'send.held_away': '«{name}» вне дома и сейчас недоступен для отправки. Отправится само, когда телефон вернётся в ту же сеть',
+    'send.queued_away': '«{name}» вне дома, отправляем напрямую. Примите на телефоне',
+    'net.dev_away': '«{name}» вне дома, на связи',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -31869,6 +31899,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Di nuovo connesso, riprende dal {pct}%',
     'xfer.slow': 'La rete è molto lenta, l’invio continua',
     'fw.body_direct': 'Il firewall di Windows blocca il programma di Keepnear per le connessioni dirette: fuori casa, telefoni e altri PC potrebbero non raggiungere questo PC.\n\nDopo «Consenti», Windows chiede una volta se autorizzare le modifiche: fai clic su «Sì». Non lo chiederà più.',
+    'send.held_away': '«{name}» è fuori e ora non può ricevere. Verrà inviato da solo quando tornerà sulla stessa rete',
+    'send.queued_away': '«{name}» è fuori, invio diretto in corso. Accetta sul telefono',
+    'net.dev_away': '«{name}» è fuori, connesso',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -34766,6 +34799,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'عاد الاتصال، المتابعة من {pct}%',
     'xfer.slow': 'الشبكة بطيئة جدًا، والإرسال مستمر',
     'fw.body_direct': 'يحظر جدار حماية Windows برنامج الاتصال المباشر الخاص بـ Keepnear، فقد لا تتمكن الهواتف والحواسيب الأخرى من الوصول إلى هذا الحاسوب عندما تكون خارج المنزل.\n\nبعد النقر على «سماح» يسأل Windows مرة واحدة عن السماح بالتغييرات: انقر «نعم»، ولن يسأل مجددًا.',
+    'send.held_away': '«{name}» خارج المنزل ولا يمكن الإرسال إليه الآن. سيُرسل تلقائيًا عند عودته إلى الشبكة نفسها',
+    'send.queued_away': '«{name}» خارج المنزل، يجري الإرسال إليه مباشرة. وافق على الهاتف',
+    'net.dev_away': '«{name}» خارج المنزل، متصل',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -37663,6 +37699,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'फिर से जुड़ गया, {pct}% से आगे जारी',
     'xfer.slow': 'नेटवर्क बहुत धीमा है, भेजना जारी है',
     'fw.body_direct': 'Windows फ़ायरवॉल Keepnear के सीधे कनेक्शन वाले प्रोग्राम को रोक रहा है, इसलिए बाहर होने पर फ़ोन और दूसरे PC इस PC तक शायद न पहुँच पाएँ।\n\n“अनुमति दें” दबाने पर Windows एक बार बदलाव की अनुमति पूछेगा: “हाँ” दबाएँ। फिर नहीं पूछेगा।',
+    'send.held_away': '“{name}” बाहर है, अभी भेजा नहीं जा सकता। उसी नेटवर्क पर लौटने पर अपने आप भेजा जाएगा',
+    'send.queued_away': '“{name}” बाहर है, सीधे भेजा जा रहा है। फ़ोन पर स्वीकार करें',
+    'net.dev_away': '“{name}” बाहर है, जुड़ा हुआ',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -40560,6 +40599,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Tersambung lagi, lanjut dari {pct}%',
     'xfer.slow': 'Jaringan sangat lambat, pengiriman tetap berjalan',
     'fw.body_direct': 'Windows Firewall memblokir program koneksi langsung Keepnear, sehingga ponsel dan PC lain mungkin tidak bisa menjangkau PC ini saat Anda di luar.\n\nSetelah mengklik “Izinkan”, Windows bertanya sekali apakah perubahan diizinkan: klik “Ya”. Tidak akan ditanya lagi.',
+    'send.held_away': '“{name}” sedang di luar dan belum bisa menerima. Akan terkirim sendiri saat kembali ke jaringan yang sama',
+    'send.queued_away': '“{name}” sedang di luar, dikirim langsung. Terima di ponsel',
+    'net.dev_away': '“{name}” sedang di luar, terhubung',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -43457,6 +43499,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Đã kết nối lại, tiếp tục từ {pct}%',
     'xfer.slow': 'Mạng rất chậm, vẫn đang gửi',
     'fw.body_direct': 'Tường lửa Windows đang chặn chương trình kết nối trực tiếp của Keepnear, nên khi bạn ở ngoài, điện thoại và máy tính khác có thể không kết nối được tới máy này.\n\nSau khi bấm “Cho phép”, Windows sẽ hỏi một lần có cho phép thay đổi không: bấm “Có”. Sau đó sẽ không hỏi lại.',
+    'send.held_away': '“{name}” đang ở ngoài, hiện chưa gửi được. Sẽ tự gửi khi điện thoại về cùng mạng',
+    'send.queued_away': '“{name}” đang ở ngoài, đang gửi thẳng tới. Hãy bấm chấp nhận trên điện thoại',
+    'net.dev_away': '“{name}” đang ở ngoài, đã kết nối',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -46354,6 +46399,9 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'เชื่อมต่อแล้ว ส่งต่อจาก {pct}%',
     'xfer.slow': 'เครือข่ายช้ามาก แต่ยังส่งอยู่',
     'fw.body_direct': 'ไฟร์วอลล์ของ Windows กำลังบล็อกโปรแกรมเชื่อมต่อโดยตรงของ Keepnear เมื่ออยู่นอกบ้าน โทรศัพท์และพีซีเครื่องอื่นอาจเชื่อมต่อพีซีนี้ไม่ได้\n\nหลังคลิก “อนุญาต” Windows จะถามหนึ่งครั้งว่าจะอนุญาตการเปลี่ยนแปลงหรือไม่ ให้คลิก “ใช่” และจะไม่ถามอีก',
+    'send.held_away': '“{name}” อยู่ข้างนอก ตอนนี้ส่งไม่ได้ จะส่งเองเมื่อกลับมาอยู่ในเครือข่ายเดียวกัน',
+    'send.queued_away': '“{name}” อยู่ข้างนอก กำลังส่งตรงไป โปรดกดรับบนโทรศัพท์',
+    'net.dev_away': '“{name}” อยู่ข้างนอก เชื่อมต่อแล้ว',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -49251,5 +49299,8 @@ const Map<String, Map<String, String>> translations = {
     'xfer.resumed': 'Yeniden bağlandı, %{pct} noktasından sürüyor',
     'xfer.slow': 'Ağ çok yavaş, gönderim sürüyor',
     'fw.body_direct': 'Windows Güvenlik Duvarı, Keepnear’ın doğrudan bağlantı programını engelliyor; dışarıdayken telefonlar ve diğer bilgisayarlar bu bilgisayara ulaşamayabilir.\n\n“İzin ver”e tıkladıktan sonra Windows bir kez değişikliklere izin verilip verilmeyeceğini sorar: “Evet”e tıklayın. Bir daha sormaz.',
+    'send.held_away': '“{name}” dışarıda ve şu an alamıyor. Aynı ağa dönünce kendiliğinden gönderilecek',
+    'send.queued_away': '“{name}” dışarıda, doğrudan gönderiliyor. Telefonda kabul edin',
+    'net.dev_away': '“{name}” dışarıda, bağlı',
   },
 };

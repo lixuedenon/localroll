@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../services/media_saver.dart';
 import '../services/phone_server.dart';
 import 'breathing.dart';
+import 'cleanup_page.dart' show formatSize;
 import 'open_file.dart';
 import 'theme.dart';
 
@@ -42,6 +43,14 @@ Future<IncomingReply> askIncoming(BuildContext context, IncomingAsk ask) async {
       title: Text(tr('incoming.title', {'name': ask.from.name})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr('incoming.body', {'count': ask.count})),
+        if (ask.dataBytes case final n?) ...[
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.signal_cellular_alt_rounded, size: 20, color: LrColors.safelight),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('incoming.data', {'size': formatSize(n)}))),
+          ]),
+        ],
         // Names and ids can be copied by anyone on the Wi‑Fi: say so unless
         // it is a PC paired with this phone that proved it.
         if (!ask.verified) ...[

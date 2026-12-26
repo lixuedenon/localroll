@@ -36,7 +36,11 @@ class IncomingReply {
 
 /// Someone nearby wants to send: the UI asks "Accept / Decline".
 class IncomingAsk {
-  IncomingAsk(this.from, this.count, {this.verified = false});
+  IncomingAsk(this.from, this.count, {this.verified = false, this.dataBytes});
+
+  /// On mobile data now (and its owner wants to be asked): about this many
+  /// bytes would come over it.
+  final int? dataBytes;
 
   final DeviceInfo from;
 
@@ -142,6 +146,13 @@ class PhoneServer extends ChangeNotifier {
   /// Accepted (until), per sender — a verified PC by its id; anyone else by
   /// id and address, so a look-alike can't ride on someone else's "Accept".
   final Map<String, DateTime> _acceptedUntil = {};
+
+  /// Accepted knowing that it goes over mobile data. What was accepted on
+  /// Wi-Fi is asked once more when it would go on over mobile data.
+  final Set<String> _dataOk = {};
+
+  /// On mobile data now, and to be asked before it is used (beta.223)?
+  Future<bool> Function(bool onlyPhotos)? asksForData;
 
   /// PCs this phone asked to send ("save to my phone"): taken without
   /// asking for a while — only when the PC proves who it is.
@@ -345,10 +356,11 @@ class PhoneServer extends ChangeNotifier {
         return _json(req.response, 507, {'error': 'phone_full', 'free': max(0, free - keepFree), 'need': need});
       }
     }
-    if (!_asking.containsKey(key) && _asking.length >= maxOpenAsks && !_mayGoAhead(key, sender, verified)) {
+    final data = await asksForData?.call(body.files.every((f) => f.kind == MediaKind.image)) ?? false;
+    if (!_asking.containsKey(key) && _asking.length >= maxOpenAsks && !_mayGoAhead(key, sender, verified, data)) {
       return _json(req.response, 429, {'error': 'too_many_attempts'});
     }
-    final refused = await _mayReceive(from, body.batch ?? body.files.length, key: key, verified: verified);
+    final refused = await _mayReceive(from, body.batch ?? body.files.length, key: key, verified: verified, dataBytes: data ? need : null);
     if (refused != null) {
       final reason = refused.reason?.trim();
       return _json(req.response, 403, {
@@ -378,17 +390,17 @@ class PhoneServer extends ChangeNotifier {
   /// Null = go ahead. Otherwise why not: declined (with its reason) or —
   /// `accept: true` used as a marker — nobody answered.
   /// Already allowed without a question (accepted a moment ago, or asked for).
-  bool _mayGoAhead(String key, String sender, bool verified) {
+  bool _mayGoAhead(String key, String sender, bool verified, bool data) {
     final now = DateTime.now();
     final ok = _acceptedUntil[key];
-    if (ok != null && ok.isAfter(now)) return true;
+    if (ok != null && ok.isAfter(now) && (!data || _dataOk.contains(key))) return true;
     final asked = _expected[sender];
     return verified && asked != null && asked.isAfter(now);
   }
 
-  Future<IncomingReply?> _mayReceive(DeviceInfo from, int count, {required String key, required bool verified}) async {
+  Future<IncomingReply?> _mayReceive(DeviceInfo from, int count, {required String key, required bool verified, int? dataBytes}) async {
     final now = DateTime.now();
-    if (_mayGoAhead(key, from.id, verified)) {
+    if (_mayGoAhead(key, from.id, verified, dataBytes != null)) {
       // The rest of an accepted transfer (each file is its own request).
       _acceptedUntil[key] = now.add(const Duration(minutes: 2));
       return null;
@@ -396,7 +408,7 @@ class PhoneServer extends ChangeNotifier {
     final no = _declinedUntil[key];
     if (no != null && no.isAfter(now)) return _lastDecline[key] ?? const IncomingReply(accept: false);
     final ask = _asking[key] ??= () {
-      final a = IncomingAsk(from, count, verified: verified);
+      final a = IncomingAsk(from, count, verified: verified, dataBytes: dataBytes);
       asks.value = [...asks.value, a];
       return a;
     }();
@@ -414,6 +426,7 @@ class PhoneServer extends ChangeNotifier {
         '${from.name}${verified ? '' : ' (not verified)'}: ${reply == null ? 'no answer' : reply.accept ? 'accepted' : 'declined'}');
     if (reply == null) return const IncomingReply(accept: true); // no answer
     if (reply.accept) {
+      if (dataBytes != null) _dataOk.add(key);
       _acceptedUntil[key] = DateTime.now().add(const Duration(minutes: 2));
       return null;
     }

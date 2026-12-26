@@ -1137,6 +1137,9 @@ class SendJob {
   /// (most often its firewall).
   bool blocked = false;
 
+  /// Waiting for a phone that is away and cannot be sent to there.
+  bool away = false;
+
   /// Blocked: tried again quietly (no transfer shown) after a growing
   /// pause — 30 s, 1, 2, then every 5 minutes.
   int tries = 0;
@@ -1302,7 +1305,11 @@ class PeerSender extends ChangeNotifier {
     return j;
   }
 
+  /// Is phone [id] away, linked, but not able to receive there (beta.223)?
+  bool Function(String id)? stuckAway;
+
   void _hold(SendJob j, {bool tried = false}) {
+    j.away = j.toPhone && (stuckAway?.call(j.peer.id) ?? false);
     // (Never got going: simply waits, as before.)
     if (tried && j.sentBytes > 0) j._broke();
     j
@@ -1408,6 +1415,11 @@ class PeerSender extends ChangeNotifier {
     for (final j in jobs) {
       if (j.state != SendJobState.held) continue;
       final since = j.heldSince ?? now;
+      final away = j.toPhone && (stuckAway?.call(j.peer.id) ?? false);
+      if (away != j.away) {
+        j.away = away;
+        changed = true;
+      }
       if (now.difference(since) > holdFor) {
         j
           ..state = SendJobState.failed
@@ -1815,6 +1827,10 @@ class PeerSender extends ChangeNotifier {
         final p = phoneTarget?.call(j.peer.id) ?? j.peer;
         final host = p.lastHost;
         if (host == null || p.fingerprint == null) throw const PeerError('phone_closed');
+        // Away from here: over a connection it opens back to us when asked.
+        final reach = remoteReach;
+        final back = host == PhoneEndpoint.backHost;
+        if (back && reach == null) throw const PeerError('phone_closed');
         c = LrClient(
           host: host,
           port: p.port,
@@ -1822,6 +1838,7 @@ class PeerSender extends ChangeNotifier {
           pin: p.fingerprint,
           deviceId: settings.deviceId,
           token: p.token.isEmpty ? null : p.token,
+          dial: back ? (_, _) => reach!.reverse(p.id) : null,
         );
       } else {
         c = await _connect(j.peer);

@@ -11,11 +11,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localroll_core/localroll_core.dart' show joinSockets;
+import 'package:localroll_core/localroll_core.dart' show LiveLink, LiveTarget, connectBack, joinSockets, lrHttpClient;
+import 'package:localroll_desktop/server/transfer_server.dart' show PhoneEndpoint;
 import 'package:localroll_desktop/services/net_helper.dart';
 import 'package:localroll_desktop/services/network.dart';
 import 'package:localroll_desktop/services/peers.dart';
 import 'package:localroll_desktop/services/remote_invite.dart';
+import 'package:localroll_desktop/services/settings.dart';
 import 'package:localroll_desktop/services/tls_identity.dart';
 
 import 'support/harness.dart';
@@ -27,6 +29,98 @@ void main() {
     expect(await inSameHome(InternetAddress('172.56.126.177')), isFalse);
     expect(await inSameHome(InternetAddress('100.70.1.2')), isFalse);
     expect(await inSameHome(InternetAddress('2607:fb90:bd26:b3e3::1')), isFalse);
+  });
+
+  test('a phone away from home: it connects back and gets the file (beta.223)', () async {
+    final a = await TestPc.start();
+    // Stands in for the phone's receiver (same protocol, own certificate).
+    final phone = await TestPc.start();
+    final dir = await Directory.systemTemp.createTemp('lr_phone_cert');
+    final cert = await PcOutsideCert.load(dir);
+    final id = phone.settings.deviceId;
+    const tokenAtA = 'phone-token-at-a-0123456789abcdefghijkl', secret = 'secret-for-a-0123456789abcdefghijklmnop';
+    await a.settings.update((s) => s.trusted[id] =
+        TrustedDevice(id: id, name: 'Phone', platform: 'ios', token: tokenAtA, pairedMs: 1, secure: true, outsideCert: cert.$1));
+    await phone.settings.update((s) => s.trusted[a.settings.deviceId] =
+        TrustedDevice(id: a.settings.deviceId, name: 'A', platform: 'windows', token: secret, pairedMs: 1, secure: true));
+    final door = (await a.server.openOutside())!;
+    Future<Socket> dial(String _, int _) async {
+      final s = await Socket.connect(InternetAddress.loopbackIPv4, door);
+      s.add(ascii.encode('KN p2p:203.0.113.7\n'));
+      return s;
+    }
+
+    var backs = 0;
+    var knowsBack = false;
+    LiveLink link() => LiveLink(
+          deviceId: id,
+          onConnected: (_) {},
+          onMessage: (m) {
+            if (m.type != 'rev') return;
+            backs++;
+            final http = lrHttpClient(pin: a.tls.fingerprint, clientCert: cert, dial: dial);
+            unawaited(connectBack(http: http, host: 'afar.keepnear', port: 1, id: m.json['id'] as String, deviceId: id, token: tokenAtA, entry: phone.port)
+                .catchError((Object _) {})
+                .whenComplete(http.close));
+          },
+        )
+          ..session = 'one'
+          ..extraQuery = (() => {'rport': '${phone.port}', 'rfp': phone.tls.fingerprint, 'rtk': secret, if (knowsBack) 'rback': '1'})
+          ..target = () async =>
+              LiveTarget(host: 'afar.keepnear', port: 1, token: tokenAtA, secure: true, pin: a.tls.fingerprint, clientCert: cert, dial: dial);
+    remoteReach = RemoteReach(
+      way: ({String? p2p, String? host, int? port, bool patient = false}) async => throw const NetError('no'),
+      notDirect: (_) => false,
+      cert: () => null,
+      reverse: a.server.reverseSocket,
+      linked: a.server.hasLiveLink,
+    );
+    final send = PeerSender(settings: a.settings, peers: PeerDirectory(settings: a.settings, server: a.server))
+      ..stuckAway = (x) => a.server.phoneAway(x)?.canSend == false
+      ..isOnline = (x) => a.server.phoneEndpoint(x) != null;
+    send.phoneTarget = (x) {
+      final ep = a.server.phoneEndpoint(x);
+      return ep == null
+          ? null
+          : PeerPc(id: x, name: 'Phone', hosts: [ep.host], port: ep.port, token: ep.token ?? '', pairedMs: 1, lastHost: ep.host, fingerprint: ep.fingerprint);
+    };
+    var l = link()..start();
+    try {
+      // An older phone away: not said to be ready; what is sent waits.
+      await eventually(() => a.server.hasLiveLink(id), within: const Duration(seconds: 20));
+      expect(a.server.phoneEndpoint(id), isNull);
+      expect(a.server.phoneAway(id)?.canSend, isFalse);
+      final f = File('${dir.path}${Platform.pathSeparator}to_phone.jpg');
+      await f.writeAsBytes(bytesOf(20 * 1024 * 1024, 7));
+      final j = send.add(PeerPc(id: id, name: 'Phone', hosts: const [], port: 0, token: '', pairedMs: 1),
+          [SendFile.plain(f, 'to_phone.jpg', toLibrary: true)!], 'test', toPhone: true, platform: 'ios');
+      expect((j.state, j.away), (SendJobState.held, true));
+
+      // It is updated and comes back: the same file goes there now.
+      await l.stop();
+      await eventually(() => !a.server.hasLiveLink(id), within: const Duration(seconds: 10));
+      knowsBack = true;
+      l = link()..session = 'two';
+      l.start();
+      await eventually(() => a.server.phoneEndpoint(id) != null, within: const Duration(seconds: 20));
+      expect((a.server.phoneAway(id)?.canSend, a.server.phoneEndpoint(id)!.host), (true, PhoneEndpoint.backHost));
+      send.online(id, justCame: true);
+      await eventually(() => j.over, within: const Duration(seconds: 60));
+      expect((j.state, j.sentFiles, j.way), (SendJobState.done, 1, 'from afar'), reason: j.error);
+      expect(backs, greaterThan(0));
+      final got = phone.library.items.where((i) => i.name == 'to_phone.jpg').single;
+      expect(await File(phone.library.absPath(got)).readAsBytes(), await f.readAsBytes());
+    } finally {
+      remoteReach = null;
+      await l.stop();
+      send.dispose();
+      await a.server.closeOutside();
+      await a.close();
+      await phone.close();
+      try {
+        await dir.delete(recursive: true);
+      } catch (_) {}
+    }
   });
 
   test('paired with a code from a home without an open port; files go both ways', () async {

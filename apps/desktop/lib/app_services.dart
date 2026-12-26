@@ -370,6 +370,7 @@ class AppServices {
     s.sender.formatter = PhoneFormatter(ffmpeg);
     // A phone can be sent to while LocalRoll is open on it; a PC while it answers.
     s.sender.isOnline = (id) => s.settings.peers.containsKey(id) ? s.isOnline(id) : s.phoneTarget(id) != null;
+    s.sender.stuckAway = (id) => s.server.phoneAway(id)?.canSend == false;
     await s.sender.loadHeld();
     await s.transferLog.load();
     server.log = s.transferLog;

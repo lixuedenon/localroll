@@ -2893,5 +2893,8 @@
   "xfer.broken": "連線斷了，正在等對方回來。已傳 {pct}%，會自動接著傳",
   "xfer.resumed": "已連上，從 {pct}% 接著傳",
   "xfer.slow": "網路很慢，還在傳",
-  "fw.body_direct": "Windows 防火牆擋著 Keepnear 的直連程式，你在外面時，手機和其他電腦可能連不上這臺電腦。\n\n點「允許」後，Windows 會問一次「是否允許此應用更改你的裝置」，點「是」就好，以後不會再問。"
+  "fw.body_direct": "Windows 防火牆擋著 Keepnear 的直連程式，你在外面時，手機和其他電腦可能連不上這臺電腦。\n\n點「允許」後，Windows 會問一次「是否允許此應用更改你的裝置」，點「是」就好，以後不會再問。",
+  "send.held_away": "「{name}」在外面，現在發不到。它回到同一個網路後會自動發",
+  "send.queued_away": "「{name}」在外面，正在直接發過去。請在手機上點「接受」",
+  "net.dev_away": "「{name}」在外面，已連上"
 }

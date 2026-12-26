@@ -761,5 +761,6 @@
   "direct.st_tick": "Tick this phone under “Reach it from outside too” on this PC",
   "out.fail_switch": "Cannot reach “{name}”. If you are away from home, switch on “Reach PCs from outside” in this phone’s settings.",
   "out.fail_notfound": "“{name}” was not found: it may be off, asleep or not online.",
-  "out.fail_nodirect": "The networks of this phone and “{name}” do not allow a direct connection. Try another network (for example mobile data instead of Wi-Fi)."
+  "out.fail_nodirect": "The networks of this phone and “{name}” do not allow a direct connection. Try another network (for example mobile data instead of Wi-Fi).",
+  "incoming.data": "You’re on mobile data; this is about {size}"
 }

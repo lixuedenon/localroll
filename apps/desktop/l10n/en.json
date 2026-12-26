@@ -2893,5 +2893,8 @@
   "xfer.broken": "Connection lost, waiting for the other device. {pct}% sent; it continues by itself",
   "xfer.resumed": "Connected again, continuing from {pct}%",
   "xfer.slow": "The network is very slow, still sending",
-  "fw.body_direct": "Windows Firewall is blocking Keepnear’s program for direct connections, so phones and other PCs may not reach this PC when you are away.\n\nAfter you click “Allow”, Windows asks once whether to allow changes to your device: click “Yes”. It won’t ask again."
+  "fw.body_direct": "Windows Firewall is blocking Keepnear’s program for direct connections, so phones and other PCs may not reach this PC when you are away.\n\nAfter you click “Allow”, Windows asks once whether to allow changes to your device: click “Yes”. It won’t ask again.",
+  "send.held_away": "“{name}” is away and can’t be reached for sending. It goes by itself once the phone is back on the same network",
+  "send.queued_away": "“{name}” is away; sending directly to it. Tap “Accept” on the phone",
+  "net.dev_away": "“{name}” is away, connected"
 }

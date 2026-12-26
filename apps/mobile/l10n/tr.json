@@ -761,5 +761,6 @@
   "direct.st_tick": "Bu PC’de “Dışarıdan da bağlan” altında bu telefonu işaretleyin",
   "out.fail_switch": "“{name}” ile bağlantı kurulamadı. Evde değilseniz telefon ayarlarından “PC’lere dışarıdan bağlan”ı açın.",
   "out.fail_notfound": "“{name}” bulunamadı: kapalı, uykuda veya çevrimdışı olabilir.",
-  "out.fail_nodirect": "Bu telefonun ve “{name}” cihazının ağları doğrudan bağlantıya izin vermiyor. Başka bir ağ deneyin (örneğin Wi-Fi yerine mobil veri)."
+  "out.fail_nodirect": "Bu telefonun ve “{name}” cihazının ağları doğrudan bağlantıya izin vermiyor. Başka bir ağ deneyin (örneğin Wi-Fi yerine mobil veri).",
+  "incoming.data": "Mobil veri kullanıyorsunuz; yaklaşık {size}"
 }

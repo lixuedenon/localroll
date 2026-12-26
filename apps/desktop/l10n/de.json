@@ -2893,5 +2893,8 @@
   "xfer.broken": "Verbindung unterbrochen, warte auf das andere Gerät. {pct} % gesendet, geht von selbst weiter",
   "xfer.resumed": "Wieder verbunden, weiter ab {pct} %",
   "xfer.slow": "Das Netz ist sehr langsam, es wird weiter gesendet",
-  "fw.body_direct": "Die Windows-Firewall blockiert das Programm von Keepnear für Direktverbindungen. Unterwegs erreichen Handys und andere PCs diesen PC deshalb vielleicht nicht.\n\nNach „Zulassen“ fragt Windows einmal, ob Änderungen erlaubt sind: „Ja“ anklicken. Danach wird nicht mehr gefragt."
+  "fw.body_direct": "Die Windows-Firewall blockiert das Programm von Keepnear für Direktverbindungen. Unterwegs erreichen Handys und andere PCs diesen PC deshalb vielleicht nicht.\n\nNach „Zulassen“ fragt Windows einmal, ob Änderungen erlaubt sind: „Ja“ anklicken. Danach wird nicht mehr gefragt.",
+  "send.held_away": "„{name}“ ist unterwegs und gerade nicht erreichbar. Es wird automatisch gesendet, sobald das Handy wieder im selben Netz ist",
+  "send.queued_away": "„{name}“ ist unterwegs, wird direkt gesendet. Bitte auf dem Handy annehmen",
+  "net.dev_away": "„{name}“ ist unterwegs, verbunden"
 }

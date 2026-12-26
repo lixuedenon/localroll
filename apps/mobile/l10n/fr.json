@@ -761,5 +761,6 @@
   "direct.st_tick": "Cochez ce téléphone sous « Joignable aussi de l’extérieur » sur ce PC",
   "out.fail_switch": "Impossible de joindre « {name} ». Si vous n’êtes pas chez vous, activez « Joindre les PC depuis l’extérieur » dans les réglages du téléphone.",
   "out.fail_notfound": "« {name} » est introuvable : il est peut-être éteint, en veille ou hors ligne.",
-  "out.fail_nodirect": "Les réseaux de ce téléphone et de « {name} » ne permettent pas de connexion directe. Essayez un autre réseau (par exemple les données mobiles au lieu du Wi-Fi)."
+  "out.fail_nodirect": "Les réseaux de ce téléphone et de « {name} » ne permettent pas de connexion directe. Essayez un autre réseau (par exemple les données mobiles au lieu du Wi-Fi).",
+  "incoming.data": "Vous utilisez les données mobiles ; environ {size}"
 }

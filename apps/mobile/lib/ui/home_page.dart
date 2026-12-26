@@ -15,6 +15,7 @@ import '../services/discovery.dart';
 import '../services/file_sender.dart';
 import '../services/live_service.dart';
 import '../services/mobile_settings.dart';
+import '../services/outside.dart';
 import '../services/phone_names.dart';
 import 'phone_name_dialog.dart';
 import '../services/clipboard_sync.dart';
@@ -146,7 +147,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _receivedSub = _server.finished.listen((r) {
       if (mounted) unawaited(showReceived(context, r, onOpen: _openMyLibrary));
     });
+    _server.asksForData = (onlyPhotos) async {
+      final p = widget.settings.cellPolicy;
+      if (p == CellPolicy.all || (p == CellPolicy.photos && onlyPhotos)) return false;
+      return Outside.onCellular();
+    };
     _live.receiveInfo = (pcId) => {
+          // Connects back when the PC wants to send while we are away.
+          'rback': '1',
           if (_server.running) 'rport': '${_server.port}',
           if (_server.fingerprint != null) 'rfp': _server.fingerprint!,
           // The secret this PC shows when it sends here — only over an

@@ -94,6 +94,10 @@ class _NetCheckState extends State<_NetCheck> {
         host = pc.lastHost ?? pc.hosts.firstOrNull;
         port = pc.port;
       } else {
+        if (s.server.phoneAway(id) != null) {
+          items.add(_Item(_Level.ok, tr('net.dev_away', {'name': name}), ''));
+          continue;
+        }
         final ep = s.server.phoneEndpoint(id);
         host = ep?.host;
         port = ep?.port;

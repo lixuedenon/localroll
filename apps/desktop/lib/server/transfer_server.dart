@@ -75,7 +75,17 @@ class MembershipAsk {
 
 /// Where a linked phone receives (it listens only while LocalRoll is open).
 class PhoneEndpoint {
-  const PhoneEndpoint(this.host, this.port, this.fingerprint, [this.token]);
+  const PhoneEndpoint(this.host, this.port, this.fingerprint, [this.token, this.away = false, this.back = false]);
+
+  /// In place of the address of a phone that is away: it is asked over its
+  /// live link to connect back (beta.223).
+  static const String backHost = 'back.keepnear';
+
+  /// Linked from outside: no address this PC could send to…
+  final bool away;
+
+  /// …but it connects back when asked (its version knows how).
+  final bool back;
 
   final String host;
   final int port;
@@ -595,12 +605,25 @@ class TransferServer extends ChangeNotifier {
   final Map<String, PhoneEndpoint> _phoneAt = {};
 
   /// Where phone [id] receives now, or null (app closed / older version).
-  PhoneEndpoint? phoneEndpoint(String id) => hasLiveLink(id) ? _phoneAt[id] : null;
+  PhoneEndpoint? phoneEndpoint(String id) {
+    final e = hasLiveLink(id) ? _phoneAt[id] : null;
+    return e != null && e.away && !e.back ? null : e;
+  }
+
+  /// Phone [id] is linked from outside now, and whether it can be sent to
+  /// there; null: not away.
+  ({bool canSend})? phoneAway(String id) {
+    final d = settings.trusted[id];
+    if (d == null || isDesktopPlatform(d.platform) || !linkedFromOutside(id)) return null;
+    return (canSend: phoneEndpoint(id) != null);
+  }
 
   OnlineDevice? _describe(String id) {
     final t = settings.trusted[id];
     if (t == null) return null;
-    final ep = phoneEndpoint(id);
+    // Away: other devices cannot send to it (it connects back only here).
+    final at = phoneEndpoint(id);
+    final ep = at == null || at.away ? null : at;
     return OnlineDevice(id: id, name: t.name, platform: t.platform, host: ep?.host, port: ep?.port, fingerprint: ep?.fingerprint);
   }
 
@@ -647,7 +670,10 @@ class TransferServer extends ChangeNotifier {
     final conn = _LiveConn(ws, session, outside: outside);
     list.add(conn);
     if (rport != null && rfp != null && rfp.isNotEmpty && host != null && !isDesktopPlatform(device.platform)) {
-      _phoneAt[device.id] = PhoneEndpoint(host, rport, rfp, (rtk == null || rtk.isEmpty || rtk.length > 128) ? null : rtk);
+      // From outside it comes in through the helper on 127.0.0.1: that is
+      // not where the phone is (until beta.223 it was taken for it).
+      _phoneAt[device.id] = PhoneEndpoint(outside ? PhoneEndpoint.backHost : host, outside ? 1 : rport, rfp,
+          (rtk == null || rtk.isEmpty || rtk.length > 128) ? null : rtk, outside, outside && req.uri.queryParameters['rback'] == '1');
     }
     _presenceSession[device.id] = session;
     lastSeen[device.id] = DateTime.now();

@@ -1,6 +1,6 @@
 // apps/mobile/lib/services/live_service.dart
 import 'dart:async';
-import 'dart:io' show Socket;
+import 'dart:io' show HttpClient, Socket;
 
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -59,6 +59,32 @@ class LiveService extends ChangeNotifier {
   /// Where this phone receives (port and certificate), told to each PC so
   /// it can send here.
   Map<String, String> Function(String pcId)? receiveInfo;
+
+  int _backs = 0;
+
+  /// PC [pcId] wants to send here but cannot reach this phone (it is away
+  /// from home): it is connected back to, the way the link to it goes, and
+  /// what it sends goes to this phone's receiver — which asks "Accept?" as
+  /// always (beta.223).
+  Future<void> _connectBack(String pcId, String? rid) async {
+    final pc = settings.byId(pcId);
+    final r = _viaOutside[pcId] == true ? _usedRoute[pcId] : null;
+    final entry = int.tryParse(receiveInfo?.call(pcId)['rport'] ?? '');
+    final pin = pc?.fingerprint;
+    if (pc == null || rid == null || rid.length > 200 || r == null || entry == null || pin == null || _backs >= 4) return;
+    _backs++;
+    HttpClient? http;
+    try {
+      http = lrHttpClient(pin: pin, clientCert: await OutsideCert.load(), via: r.lan, dial: await r.dial());
+      DiagLog.log('outside', '${pc.name} wants to send: connecting back at ${r.label}');
+      await connectBack(http: http, host: r.host, port: r.port, id: rid, deviceId: settings.deviceId, token: pc.token, entry: entry);
+    } catch (e) {
+      DiagLog.log('outside', 'connecting back to ${pc.name}: ${outsideReason(e)}');
+    } finally {
+      _backs--;
+      http?.close();
+    }
+  }
 
   /// Others online as last reported (to tell what changed).
   Map<String, OnlineDevice> _others = {};
@@ -345,6 +371,9 @@ class LiveService extends ChangeNotifier {
         return;
       case 'added':
         _added.add(pcId);
+        return;
+      case 'rev':
+        unawaited(_connectBack(pcId, m.json['id'] as String?));
         return;
       case 'backup':
         onBackupAsked?.call(pcId);

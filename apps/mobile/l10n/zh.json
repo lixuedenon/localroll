@@ -761,5 +761,6 @@
   "direct.st_tick": "请在这台电脑的「在外面也能连」里勾选这部手机",
   "out.fail_switch": "连不上「{name}」。如果你现在不在家，可以在手机设置里打开「在外面也能连电脑」。",
   "out.fail_notfound": "找不到「{name}」：电脑可能没开、睡眠了，或者没有联网。",
-  "out.fail_nodirect": "手机和「{name}」所在的网络不让直接连。换一个网络（例如从 Wi-Fi 换成流量）再试。"
+  "out.fail_nodirect": "手机和「{name}」所在的网络不让直接连。换一个网络（例如从 Wi-Fi 换成流量）再试。",
+  "incoming.data": "你现在用的是流量，这次大约 {size}"
 }

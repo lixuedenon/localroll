@@ -761,5 +761,6 @@
   "direct.st_tick": "請在這臺電腦的「在外面也能連」裡勾選這部手機",
   "out.fail_switch": "連不上「{name}」。如果你現在不在家，可以在手機設定裡開啟「在外面也能連電腦」。",
   "out.fail_notfound": "找不到「{name}」：電腦可能沒開、睡眠了，或者沒有聯網。",
-  "out.fail_nodirect": "手機和「{name}」所在的網路不讓直接連。換一個網路（例如從 Wi-Fi 換成流量）再試。"
+  "out.fail_nodirect": "手機和「{name}」所在的網路不讓直接連。換一個網路（例如從 Wi-Fi 換成流量）再試。",
+  "incoming.data": "你現在用的是流量，這次大約 {size}"
 }

@@ -24,9 +24,19 @@ String peerErrorText(String? code) {
 }
 
 /// What a transfer is doing now, and its colour.
+/// Why it waits.
+String heldKey(SendJob j) => j.away ? 'send.held_away' : (j.blocked ? 'send.held_blocked' : 'send.held');
+
+/// What to say about sending to phone [id] now when it is away from this
+/// network; null: nothing special.
+String? awayNote(AppServices s, String id) {
+  final a = s.server.phoneAway(id);
+  return a == null ? null : tr(a.canSend ? 'send.queued_away' : 'send.held_away', {'name': s.deviceName(id)});
+}
+
 (String, Color) jobStatus(SendJob j) => switch (j.state) {
       SendJobState.waiting => (tr('send.waiting'), LrColors.muted),
-      SendJobState.held => (tr(j.blocked ? 'send.held_blocked' : 'send.held', {'name': j.peer.name}), LrColors.muted),
+      SendJobState.held => (tr(heldKey(j), {'name': j.peer.name}), LrColors.muted),
       SendJobState.converting => (
           [
             tr(j.convertHw ? 'send.converting_hw' : 'send.converting',
@@ -196,7 +206,7 @@ void _queuedNote(BuildContext context, AppServices s, PeerPc p) {
   if (!context.mounted) return;
   final online = s.sender.isOnline?.call(p.id) ?? true;
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(tr(online ? 'send.queued' : 'send.queued_held', {'name': p.name})),
+    content: Text(awayNote(s, p.id) ?? tr(online ? 'send.queued' : 'send.queued_held', {'name': p.name})),
     action: SnackBarAction(label: tr('xfer.title'), onPressed: () => showTransfers(context, s)),
   ));
 }

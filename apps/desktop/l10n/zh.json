@@ -2893,5 +2893,8 @@
   "xfer.broken": "连接断了，正在等对方回来。已传 {pct}%，会自动接着传",
   "xfer.resumed": "已连上，从 {pct}% 接着传",
   "xfer.slow": "网络很慢，还在传",
-  "fw.body_direct": "Windows 防火墙挡着 Keepnear 的直连程序，你在外面时，手机和其他电脑可能连不上这台电脑。\n\n点「允许」后，Windows 会问一次「是否允许此应用更改你的设备」，点「是」就好，以后不会再问。"
+  "fw.body_direct": "Windows 防火墙挡着 Keepnear 的直连程序，你在外面时，手机和其他电脑可能连不上这台电脑。\n\n点「允许」后，Windows 会问一次「是否允许此应用更改你的设备」，点「是」就好，以后不会再问。",
+  "send.held_away": "「{name}」在外面，现在发不到。它回到同一个网络后会自动发",
+  "send.queued_away": "「{name}」在外面，正在直接发过去。请在手机上点「接受」",
+  "net.dev_away": "「{name}」在外面，已连上"
 }

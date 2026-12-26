@@ -2893,5 +2893,8 @@
   "xfer.broken": "Mất kết nối, đang chờ thiết bị kia. Đã gửi {pct}%, sẽ tự tiếp tục",
   "xfer.resumed": "Đã kết nối lại, tiếp tục từ {pct}%",
   "xfer.slow": "Mạng rất chậm, vẫn đang gửi",
-  "fw.body_direct": "Tường lửa Windows đang chặn chương trình kết nối trực tiếp của Keepnear, nên khi bạn ở ngoài, điện thoại và máy tính khác có thể không kết nối được tới máy này.\n\nSau khi bấm “Cho phép”, Windows sẽ hỏi một lần có cho phép thay đổi không: bấm “Có”. Sau đó sẽ không hỏi lại."
+  "fw.body_direct": "Tường lửa Windows đang chặn chương trình kết nối trực tiếp của Keepnear, nên khi bạn ở ngoài, điện thoại và máy tính khác có thể không kết nối được tới máy này.\n\nSau khi bấm “Cho phép”, Windows sẽ hỏi một lần có cho phép thay đổi không: bấm “Có”. Sau đó sẽ không hỏi lại.",
+  "send.held_away": "“{name}” đang ở ngoài, hiện chưa gửi được. Sẽ tự gửi khi điện thoại về cùng mạng",
+  "send.queued_away": "“{name}” đang ở ngoài, đang gửi thẳng tới. Hãy bấm chấp nhận trên điện thoại",
+  "net.dev_away": "“{name}” đang ở ngoài, đã kết nối"
 }

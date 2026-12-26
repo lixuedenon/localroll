@@ -761,5 +761,6 @@
   "direct.st_tick": "Marque este celular em “Acessível também de fora” neste PC",
   "out.fail_switch": "Não foi possível conectar a “{name}”. Se você não está em casa, ative “Acessar os PCs de fora” nos ajustes do celular.",
   "out.fail_notfound": "“{name}” não foi encontrado: pode estar desligado, suspenso ou sem internet.",
-  "out.fail_nodirect": "As redes deste celular e de “{name}” não permitem conexão direta. Tente outra rede (por exemplo, dados móveis em vez de Wi-Fi)."
+  "out.fail_nodirect": "As redes deste celular e de “{name}” não permitem conexão direta. Tente outra rede (por exemplo, dados móveis em vez de Wi-Fi).",
+  "incoming.data": "Você está usando dados móveis; são cerca de {size}"
 }

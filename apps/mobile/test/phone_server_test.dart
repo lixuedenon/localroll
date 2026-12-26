@@ -104,6 +104,37 @@ void main() {
     return c.complete(s.sessionId, 'f1', CompleteRequest(size: data.length, sha256: await sha(data)));
   }
 
+  test('on mobile data: asked with the size, also what was accepted on Wi-Fi (beta.223)', () async {
+    var data = false;
+    server.asksForData = (_) async => data;
+    final seen = <int?>[];
+    void listen() {
+      for (final a in server.asks.value) {
+        seen.add(a.dataBytes);
+        server.answer(a, const IncomingReply(accept: true));
+      }
+    }
+
+    server.asks.addListener(listen);
+    final c = sender('pc-1');
+    SessionRequest rq() => SessionRequest(files: [
+          const FileOffer(id: 'f0', assetId: 'x', name: 'a.jpg', kind: MediaKind.image, createdMs: 1, modifiedMs: 1, size: 5000),
+        ], from: who('pc-1'), batch: 1, transfer: 't1');
+    try {
+      await c.createSession(rq());
+      expect(seen, [null]);
+      data = true;
+      await c.createSession(rq());
+      expect(seen, [null, 5000]);
+      // Said yes knowing it: the rest is not asked again.
+      await c.createSession(rq());
+      expect(seen, [null, 5000]);
+    } finally {
+      c.close();
+      server.asks.removeListener(listen);
+    }
+  });
+
   test('its certificate is what senders pin', () async {
     final info = await LrClient(host: '127.0.0.1', port: server.port, secure: true, pin: server.fingerprint).info();
     expect(info.id, 'phone-under-test');

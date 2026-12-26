@@ -761,5 +761,6 @@
   "direct.st_tick": "Dieses Handy auf dem PC unter „Auch von unterwegs erreichbar“ ankreuzen",
   "out.fail_switch": "„{name}“ nicht erreichbar. Wenn du unterwegs bist, schalte in den Handy-Einstellungen „PCs von unterwegs erreichen“ ein.",
   "out.fail_notfound": "„{name}“ wurde nicht gefunden: vielleicht aus, im Ruhezustand oder nicht online.",
-  "out.fail_nodirect": "Die Netze dieses Handys und von „{name}“ lassen keine direkte Verbindung zu. Versuche ein anderes Netz (z. B. mobile Daten statt WLAN)."
+  "out.fail_nodirect": "Die Netze dieses Handys und von „{name}“ lassen keine direkte Verbindung zu. Versuche ein anderes Netz (z. B. mobile Daten statt WLAN).",
+  "incoming.data": "Du nutzt mobile Daten; das sind etwa {size}"
 }

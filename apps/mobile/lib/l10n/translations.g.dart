@@ -762,6 +762,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Cannot reach “{name}”. If you are away from home, switch on “Reach PCs from outside” in this phone’s settings.',
     'out.fail_notfound': '“{name}” was not found: it may be off, asleep or not online.',
     'out.fail_nodirect': 'The networks of this phone and “{name}” do not allow a direct connection. Try another network (for example mobile data instead of Wi-Fi).',
+    'incoming.data': 'You’re on mobile data; this is about {size}',
   },
   'zh': {
     'common.cancel': '取消',
@@ -1522,6 +1523,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '连不上「{name}」。如果你现在不在家，可以在手机设置里打开「在外面也能连电脑」。',
     'out.fail_notfound': '找不到「{name}」：电脑可能没开、睡眠了，或者没有联网。',
     'out.fail_nodirect': '手机和「{name}」所在的网络不让直接连。换一个网络（例如从 Wi-Fi 换成流量）再试。',
+    'incoming.data': '你现在用的是流量，这次大约 {size}',
   },
   'zh_Hant': {
     'common.cancel': '取消',
@@ -2282,6 +2284,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '連不上「{name}」。如果你現在不在家，可以在手機設定裡開啟「在外面也能連電腦」。',
     'out.fail_notfound': '找不到「{name}」：電腦可能沒開、睡眠了，或者沒有聯網。',
     'out.fail_nodirect': '手機和「{name}」所在的網路不讓直接連。換一個網路（例如從 Wi-Fi 換成流量）再試。',
+    'incoming.data': '你現在用的是流量，這次大約 {size}',
   },
   'ja': {
     'common.cancel': 'キャンセル',
@@ -3042,6 +3045,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '「{name}」に接続できません。外出中の場合は、スマホの設定で「外出先からも PC に接続」をオンにしてください。',
     'out.fail_notfound': '「{name}」が見つかりません。電源オフ、スリープ、またはオフラインの可能性があります。',
     'out.fail_nodirect': 'このスマホと「{name}」のネットワークは直接接続を許可していません。別のネットワーク（Wi-Fi の代わりにモバイル通信など）でお試しください。',
+    'incoming.data': 'モバイル通信を使用中です。約 {size} を受信します',
   },
   'ko': {
     'common.cancel': '취소',
@@ -3802,6 +3806,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '“{name}”에 연결할 수 없습니다. 집 밖이라면 휴대폰 설정에서 “밖에서도 PC에 연결”을 켜세요.',
     'out.fail_notfound': '“{name}”을(를) 찾을 수 없습니다. 꺼져 있거나 절전 중이거나 인터넷에 연결되지 않았을 수 있습니다.',
     'out.fail_nodirect': '이 휴대폰과 “{name}”의 네트워크가 직접 연결을 허용하지 않습니다. 다른 네트워크(예: Wi-Fi 대신 모바일 데이터)로 다시 시도하세요.',
+    'incoming.data': '지금 모바일 데이터를 사용 중입니다. 약 {size}입니다',
   },
   'es': {
     'common.cancel': 'Cancelar',
@@ -4562,6 +4567,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'No se puede conectar con «{name}». Si no estás en casa, activa «Conectar con los PC desde fuera» en los ajustes del teléfono.',
     'out.fail_notfound': 'No se encontró «{name}»: puede estar apagado, en reposo o sin conexión.',
     'out.fail_nodirect': 'Las redes de este teléfono y de «{name}» no permiten una conexión directa. Prueba con otra red (por ejemplo, datos móviles en vez de Wi-Fi).',
+    'incoming.data': 'Estás usando datos móviles; son unos {size}',
   },
   'fr': {
     'common.cancel': 'Annuler',
@@ -5322,6 +5328,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Impossible de joindre « {name} ». Si vous n’êtes pas chez vous, activez « Joindre les PC depuis l’extérieur » dans les réglages du téléphone.',
     'out.fail_notfound': '« {name} » est introuvable : il est peut-être éteint, en veille ou hors ligne.',
     'out.fail_nodirect': 'Les réseaux de ce téléphone et de « {name} » ne permettent pas de connexion directe. Essayez un autre réseau (par exemple les données mobiles au lieu du Wi-Fi).',
+    'incoming.data': 'Vous utilisez les données mobiles ; environ {size}',
   },
   'de': {
     'common.cancel': 'Abbrechen',
@@ -6082,6 +6089,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '„{name}“ nicht erreichbar. Wenn du unterwegs bist, schalte in den Handy-Einstellungen „PCs von unterwegs erreichen“ ein.',
     'out.fail_notfound': '„{name}“ wurde nicht gefunden: vielleicht aus, im Ruhezustand oder nicht online.',
     'out.fail_nodirect': 'Die Netze dieses Handys und von „{name}“ lassen keine direkte Verbindung zu. Versuche ein anderes Netz (z. B. mobile Daten statt WLAN).',
+    'incoming.data': 'Du nutzt mobile Daten; das sind etwa {size}',
   },
   'pt': {
     'common.cancel': 'Cancelar',
@@ -6842,6 +6850,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Não foi possível conectar a “{name}”. Se você não está em casa, ative “Acessar os PCs de fora” nos ajustes do celular.',
     'out.fail_notfound': '“{name}” não foi encontrado: pode estar desligado, suspenso ou sem internet.',
     'out.fail_nodirect': 'As redes deste celular e de “{name}” não permitem conexão direta. Tente outra rede (por exemplo, dados móveis em vez de Wi-Fi).',
+    'incoming.data': 'Você está usando dados móveis; são cerca de {size}',
   },
   'ru': {
     'common.cancel': 'Отмена',
@@ -7602,6 +7611,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Не удаётся связаться с «{name}». Если вы не дома, включите «Связь с ПК вне дома» в настройках телефона.',
     'out.fail_notfound': '«{name}» не найден: возможно, он выключен, спит или не в сети.',
     'out.fail_nodirect': 'Сети этого телефона и «{name}» не допускают прямого соединения. Попробуйте другую сеть (например, мобильный интернет вместо Wi-Fi).',
+    'incoming.data': 'Вы используете мобильный интернет; примерно {size}',
   },
   'it': {
     'common.cancel': 'Annulla',
@@ -8362,6 +8372,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Impossibile raggiungere «{name}». Se non sei a casa, attiva «Raggiungi i PC da fuori» nelle impostazioni del telefono.',
     'out.fail_notfound': '«{name}» non trovato: potrebbe essere spento, in sospensione o non in linea.',
     'out.fail_nodirect': 'Le reti di questo telefono e di «{name}» non permettono un collegamento diretto. Prova un’altra rete (ad esempio i dati mobili invece del Wi-Fi).',
+    'incoming.data': 'Stai usando i dati mobili; circa {size}',
   },
   'ar': {
     'common.cancel': 'إلغاء',
@@ -9122,6 +9133,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'تعذّر الوصول إلى «{name}». إذا كنت خارج المنزل فشغّل «الوصول إلى الحواسيب من الخارج» في إعدادات الهاتف.',
     'out.fail_notfound': 'لم يُعثر على «{name}»: قد يكون مطفأً أو في وضع السكون أو غير متصل بالإنترنت.',
     'out.fail_nodirect': 'شبكتا هذا الهاتف و«{name}» لا تسمحان باتصال مباشر. جرّب شبكة أخرى (مثل بيانات الهاتف بدل Wi-Fi).',
+    'incoming.data': 'أنت تستخدم بيانات الهاتف؛ الحجم نحو {size}',
   },
   'hi': {
     'common.cancel': 'रद्द करें',
@@ -9882,6 +9894,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '“{name}” से नहीं जुड़ सके। अगर आप घर पर नहीं हैं, तो फ़ोन की सेटिंग में “बाहर से भी PC से जुड़ें” चालू करें।',
     'out.fail_notfound': '“{name}” नहीं मिला: शायद वह बंद है, स्लीप में है या ऑनलाइन नहीं है।',
     'out.fail_nodirect': 'इस फ़ोन और “{name}” के नेटवर्क सीधे जुड़ने नहीं देते। दूसरा नेटवर्क आज़माएँ (जैसे Wi-Fi की जगह मोबाइल डेटा)।',
+    'incoming.data': 'आप मोबाइल डेटा पर हैं; यह लगभग {size} है',
   },
   'id': {
     'common.cancel': 'Batal',
@@ -10642,6 +10655,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Tidak dapat menghubungi “{name}”. Jika Anda tidak di rumah, aktifkan “Hubungi PC dari luar” di pengaturan ponsel.',
     'out.fail_notfound': '“{name}” tidak ditemukan: mungkin mati, tidur, atau tidak online.',
     'out.fail_nodirect': 'Jaringan ponsel ini dan “{name}” tidak mengizinkan koneksi langsung. Coba jaringan lain (misalnya data seluler, bukan Wi-Fi).',
+    'incoming.data': 'Anda memakai data seluler; sekitar {size}',
   },
   'vi': {
     'common.cancel': 'Hủy',
@@ -11402,6 +11416,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'Không kết nối được “{name}”. Nếu bạn không ở nhà, hãy bật “Kết nối PC từ bên ngoài” trong cài đặt điện thoại.',
     'out.fail_notfound': 'Không tìm thấy “{name}”: có thể PC đang tắt, ngủ hoặc không có mạng.',
     'out.fail_nodirect': 'Mạng của điện thoại này và “{name}” không cho kết nối trực tiếp. Hãy thử mạng khác (ví dụ dữ liệu di động thay cho Wi-Fi).',
+    'incoming.data': 'Bạn đang dùng dữ liệu di động; khoảng {size}',
   },
   'th': {
     'common.cancel': 'ยกเลิก',
@@ -12162,6 +12177,7 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': 'เชื่อมต่อ “{name}” ไม่ได้ ถ้าไม่ได้อยู่บ้าน ให้เปิด “เชื่อมต่อพีซีจากข้างนอก” ในการตั้งค่าของโทรศัพท์',
     'out.fail_notfound': 'ไม่พบ “{name}” อาจปิดอยู่ หลับอยู่ หรือไม่ได้ออนไลน์',
     'out.fail_nodirect': 'เครือข่ายของโทรศัพท์นี้และ “{name}” ไม่อนุญาตให้เชื่อมต่อโดยตรง ลองเครือข่ายอื่น (เช่น ใช้เน็ตมือถือแทน Wi-Fi)',
+    'incoming.data': 'คุณกำลังใช้เน็ตมือถือ ครั้งนี้ประมาณ {size}',
   },
   'tr': {
     'common.cancel': 'İptal',
@@ -12922,5 +12938,6 @@ const Map<String, Map<String, String>> translations = {
     'out.fail_switch': '“{name}” ile bağlantı kurulamadı. Evde değilseniz telefon ayarlarından “PC’lere dışarıdan bağlan”ı açın.',
     'out.fail_notfound': '“{name}” bulunamadı: kapalı, uykuda veya çevrimdışı olabilir.',
     'out.fail_nodirect': 'Bu telefonun ve “{name}” cihazının ağları doğrudan bağlantıya izin vermiyor. Başka bir ağ deneyin (örneğin Wi-Fi yerine mobil veri).',
+    'incoming.data': 'Mobil veri kullanıyorsunuz; yaklaşık {size}',
   },
 };

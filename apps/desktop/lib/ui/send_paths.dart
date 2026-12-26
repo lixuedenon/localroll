@@ -66,8 +66,9 @@ Future<int> sendPathsTo(BuildContext context, AppServices s, List<String> ids, L
   }
   if (n > 0 && context.mounted) {
     final waiting = ids.where((id) => !(s.sender.isOnline?.call(id) ?? true)).length;
+    final away = [for (final id in ids) ?awayNote(s, id)];
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      content: Text(tr(waiting > 0 ? 'send.sent_to_some_wait' : 'send.sent_to', {'count': n, 'wait': waiting})),
+      content: Text(away.isNotEmpty ? away.join('\n') : tr(waiting > 0 ? 'send.sent_to_some_wait' : 'send.sent_to', {'count': n, 'wait': waiting})),
     ));
   }
   return n;

@@ -761,5 +761,6 @@
   "direct.st_tick": "Spunta questo telefono in «Raggiungibile anche da fuori» su questo PC",
   "out.fail_switch": "Impossibile raggiungere «{name}». Se non sei a casa, attiva «Raggiungi i PC da fuori» nelle impostazioni del telefono.",
   "out.fail_notfound": "«{name}» non trovato: potrebbe essere spento, in sospensione o non in linea.",
-  "out.fail_nodirect": "Le reti di questo telefono e di «{name}» non permettono un collegamento diretto. Prova un’altra rete (ad esempio i dati mobili invece del Wi-Fi)."
+  "out.fail_nodirect": "Le reti di questo telefono e di «{name}» non permettono un collegamento diretto. Prova un’altra rete (ad esempio i dati mobili invece del Wi-Fi).",
+  "incoming.data": "Stai usando i dati mobili; circa {size}"
 }
