@@ -117,7 +117,7 @@ void main() {
       expect(asked, [OwnerCheck.read, OwnerCheck.change, OwnerCheck.change]);
       // Sending, and everything at home, goes without.
       asked.clear();
-      await c.createSession(SessionRequest(files: [FileOffer(fileId: 'f1', name: 'a.txt', size: 3)]));
+      await c.createSession(SessionRequest(files: [FileOffer(id: 'f1', name: 'a.jpg', kind: MediaKind.image, assetId: 'a1', createdMs: 1, modifiedMs: 1, size: 3)]));
       await home.library();
       expect(asked, isEmpty);
     } finally {

@@ -14,6 +14,7 @@ import '../services/peers.dart';
 import '../services/receive_hub.dart';
 import '../services/converter.dart' show ConvertJob, JobState;
 import '../services/settings.dart' show TrustedDevice;
+import '../services/settings.dart' show ownPc;
 import '../services/update_inbox.dart';
 import '../services/update_restart.dart';
 import 'app_nav.dart';

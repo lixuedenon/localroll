@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/peers.dart';
+import '../services/settings.dart' show PeerPc;
 import 'lr_dialog.dart';
 import 'net_ui.dart' show ensureNetHelper, ownerSaysYes;
 import 'send_page.dart' show peerErrorText;
