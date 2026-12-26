@@ -52,10 +52,12 @@ void main() {
 
     var backs = 0;
     var knowsBack = false;
+    final met = <Object?>[];
     LiveLink link() => LiveLink(
           deviceId: id,
           onConnected: (_) {},
           onMessage: (m) {
+            if (m.type == 'met') met.add(m.json['p2p']);
             if (m.type != 'rev') return;
             backs++;
             final http = lrHttpClient(pin: a.tls.fingerprint, clientCert: cert, dial: dial);
@@ -104,6 +106,11 @@ void main() {
       l.start();
       await eventually(() => a.server.phoneEndpoint(id) != null, within: const Duration(seconds: 20));
       expect((a.server.phoneAway(id)?.canSend, a.server.phoneEndpoint(id)!.host), (true, PhoneEndpoint.backHost));
+      // Switched on / off on the PC: a linked phone hears it at once (beta.224).
+      a.server.p2pAddress = 'k@https://one.example/';
+      a.server.p2pAddress = null;
+      await eventually(() => met.length == 2, within: const Duration(seconds: 5));
+      expect(met, ['k@https://one.example/', null]);
       send.online(id, justCame: true);
       await eventually(() => j.over, within: const Duration(seconds: 60));
       expect((j.state, j.sentFiles, j.way), (SendJobState.done, 1, 'from afar'), reason: j.error);

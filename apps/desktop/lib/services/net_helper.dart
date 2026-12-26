@@ -532,9 +532,16 @@ class NetHelper extends ChangeNotifier {
   Future<void> setEnabled(bool on) async {
     if (on) {
       if (_offMark.existsSync()) _offMark.deleteSync();
+      // Reached from outside again at once, not at the next start.
+      if (outsideOn) unawaited(startOutside());
     } else {
       _offMark.writeAsStringSync('off');
       await stop();
+      _direct = null;
+      directOnline = false;
+      server?.p2pAddress = null;
+      server?.outsideEndpoint = null;
+      outside = const {};
     }
     notifyListeners();
   }

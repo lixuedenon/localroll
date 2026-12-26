@@ -140,6 +140,9 @@ class LiveService extends ChangeNotifier {
     _running = false;
     final links = _links.values.toList();
     _links.clear();
+    for (final d in settings.desktops) {
+      Outside.instance.linked(d.id, home: false);
+    }
     await Future.wait([for (final l in links) l.stop()]);
   }
 
@@ -247,7 +250,7 @@ class LiveService extends ChangeNotifier {
   final Map<String, bool> _viaOutside = {};
 
   /// At home: ask the PC where it is reached from outside (kept for later).
-  Future<void> _learnOutside(String pcId, {bool again = false}) async {
+  Future<void> _learnOutside(String pcId, {bool again = false, int tries = 0}) async {
     final pc = settings.byId(pcId);
     if (pc == null) return;
     try {
@@ -284,10 +287,31 @@ class LiveService extends ChangeNotifier {
       }
     } catch (e) {
       DiagLog.log('outside', 'could not ask ${pc.name} for its outside address: ${outsideReason(e)}');
+      // Just joined this network, perhaps: asked again, a few times.
+      if (tries < 4) {
+        Timer(Duration(seconds: const [3, 10, 30, 60][tries]), () {
+          if (Outside.instance.home(pcId)) unawaited(_learnOutside(pcId, again: again, tries: tries + 1));
+        });
+      }
     }
   }
 
+  /// Told over the link where [pc] is met directly, or that it is not (any
+  /// more). Whether this phone is ticked there is asked separately.
+  void _met(PairedDesktop pc, String? address) {
+    if (address != null && address.length >= 300) return;
+    final state = address == null ? 'off' : (pc.p2pState == 'off' ? null : pc.p2pState);
+    if ((address == null || address == pc.p2p) && state == pc.p2pState) return;
+    pc
+      ..p2p = address ?? pc.p2p
+      ..p2pState = state;
+    unawaited(settings.saveDesktop());
+    settings.changed();
+    DiagLog.log('outside', '${pc.name}: directly from outside: ${state ?? 'known'} (told)');
+  }
+
   void _onConnected(String pcId, bool up) {
+    Outside.instance.linked(pcId, home: up && !(_viaOutside[pcId] ?? false));
     if (up) {
       final out = _viaOutside[pcId] ?? false;
       Outside.instance.mark(pcId, out);
@@ -327,10 +351,7 @@ class LiveService extends ChangeNotifier {
         // Where it is met directly may have changed (also told from afar).
         final met = m.json['p2p'];
         final pc = settings.byId(pcId);
-        if (met is String && met.length < 300 && pc != null && pc.p2p != met) {
-          pc.p2p = met;
-          unawaited(settings.saveDesktop());
-        }
+        if (met is String && pc != null) _met(pc, met);
         // A change of "who can see what I sent" made while this PC was off.
         unawaited(VisibilitySync.push(settings, discovery, pcId));
         final f = m.family;
@@ -371,6 +392,10 @@ class LiveService extends ChangeNotifier {
         return;
       case 'added':
         _added.add(pcId);
+        return;
+      case 'met':
+        final pc = settings.byId(pcId), met = m.json['p2p'];
+        if (pc != null) _met(pc, met is String ? met : null);
         return;
       case 'rev':
         unawaited(_connectBack(pcId, m.json['id'] as String?));

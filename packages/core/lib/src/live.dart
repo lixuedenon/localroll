@@ -64,6 +64,10 @@ class LiveMessage {
   /// (the PC with the open port sends there through it; [id] names it).
   static String reverse(String id) => jsonEncode({'t': 'rev', 'id': id});
 
+  /// PC → phone (beta.224): where it is met directly from outside changed
+  /// while linked — null: switched off there.
+  static String met(String? address) => jsonEncode({'t': 'met', 'p2p': address});
+
   /// PC → phone: "back up to me now" (the PC's "Back up now" button).
   static String backup() => jsonEncode({'t': 'backup'});
 

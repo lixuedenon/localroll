@@ -23,6 +23,12 @@ class Outside extends ChangeNotifier {
   /// PC [id] is reached from outside now.
   bool away(String id) => _away.contains(id);
 
+  final Set<String> _home = {};
+
+  /// Its live link stands in this very network now.
+  bool home(String id) => _home.contains(id);
+  void linked(String id, {required bool home}) => home ? _home.add(id) : _home.remove(id);
+
   void mark(String id, bool outside) {
     final changed = outside ? _away.add(id) : _away.remove(id);
     if (changed) notifyListeners();

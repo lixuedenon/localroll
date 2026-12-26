@@ -80,13 +80,13 @@ class SettingsPage extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: Icon(d.directKnown ? Icons.circle : Icons.circle_outlined, size: 10, color: d.directKnown ? LrColors.verified : LrColors.muted),
+                child: Icon(d.directReady ? Icons.circle : Icons.circle_outlined, size: 10, color: d.directReady ? LrColors.verified : LrColors.muted),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${d.name} · ${tr(d.directKnown ? 'out.can_reach' : switch (d.p2pState) { 'off' => 'direct.st_off', 'tick' => 'direct.st_tick', _ => 'direct.st_once' })}',
-                  style: d.directKnown ? soft?.copyWith(color: LrColors.verified) : soft,
+                  '${d.name} · ${tr(d.directReady ? 'out.can_reach' : switch (d.p2pState) { 'off' => 'direct.st_off', 'tick' => 'direct.st_tick', _ => 'direct.st_once' })}',
+                  style: d.directReady ? soft?.copyWith(color: LrColors.verified) : soft,
                 ),
               ),
             ]),

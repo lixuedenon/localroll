@@ -46,8 +46,12 @@ class PairedDesktop {
   String? p2p;
   String? p2pState;
 
-  /// Can be reached directly from outside.
-  bool get directKnown => DirectLink.instance.on && p2p != null && p2pState == null && fingerprint != null;
+  /// Can be tried directly from outside. Also when it said "off" at home:
+  /// that may have changed since, and only a try tells (beta.224).
+  bool get directKnown => DirectLink.instance.on && p2p != null && p2pState != 'tick' && fingerprint != null;
+
+  /// …and nothing we were told speaks against it.
+  bool get directReady => directKnown && p2pState == null;
 
   /// Reached from outside through another PC of the same home last time
   /// (its id and name; beta.210), or null — its own port.

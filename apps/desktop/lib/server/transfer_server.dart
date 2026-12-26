@@ -284,7 +284,24 @@ class TransferServer extends ChangeNotifier {
 
   /// How PCs in other homes reach this one directly, no port open
   /// (beta.217; from the helper), or null.
-  String? p2pAddress;
+  String? get p2pAddress => _p2pAddress;
+  String? _p2pAddress;
+
+  /// Linked phones are told at once (beta.224): one that heard "off" once
+  /// kept to it until it asked again at home.
+  set p2pAddress(String? v) {
+    if (v == _p2pAddress) return;
+    _p2pAddress = v;
+    for (final e in _live.entries) {
+      final d = settings.trusted[e.key];
+      if (d == null || isDesktopPlatform(d.platform) || d.outsideCert == null) continue;
+      for (final c in e.value) {
+        try {
+          c.ws.add(LiveMessage.met(v));
+        } catch (_) {}
+      }
+    }
+  }
 
   /// An address that tried wrongly too often: the helper stops it.
   void Function(String address)? onOutsideBlocked;

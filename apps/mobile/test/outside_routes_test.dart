@@ -19,16 +19,28 @@ void main() {
     expect(b.outsideKnown, isTrue);
   });
 
-  test('switched off here or on the PC: not that way', () {
+  test('the PC said "off" at home: tried all the same, shown as told', () {
+    DirectLink.instance.forTest = true;
+    final b = pc('b', p2p: 'x@y', state: 'off');
+    expect(outsideRoutes([b], b).map((r) => r.label), ['direct']);
+    expect((b.outsideKnown, b.directReady), (true, false));
+  });
+
+  test('linked at home counts only while the link stands', () {
+    Outside.instance.linked('b', home: true);
+    expect(Outside.instance.home('b'), isTrue);
+    Outside.instance.linked('b', home: false);
+    expect(Outside.instance.home('b'), isFalse);
+  });
+
+  test('switched off here or not ticked on the PC: not that way', () {
     final a = pc('a', p2p: 'x@y', host: '1.2.3.4', port: 5);
     DirectLink.instance.forTest = false;
     expect(outsideRoutes([a], a).map((r) => r.label), ['1.2.3.4:5']);
     DirectLink.instance.forTest = true;
-    for (final s in ['off', 'tick']) {
-      final b = pc('b', p2p: 'x@y', state: s);
-      expect(outsideRoutes([b], b), isEmpty);
-      expect(b.outsideKnown, isFalse);
-    }
+    final b = pc('b', p2p: 'x@y', state: 'tick');
+    expect(outsideRoutes([b], b), isEmpty);
+    expect(b.outsideKnown, isFalse);
   });
 
   test('kept with the PC', () {

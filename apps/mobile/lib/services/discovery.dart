@@ -656,7 +656,9 @@ Future<DesktopClient> connectToDesktop(
   final seen = <String>{};
   // On mobile data the home addresses can't answer: outside first, and
   // only outside (beta.208).
-  final cell = await Outside.onCellular();
+  // Linked at home this moment: it is reached there, whatever the system
+  // says (it still says mobile data for a moment after joining a Wi-Fi).
+  final cell = !Outside.instance.home(d.id) && await Outside.onCellular();
   OutsideFail? outFail;
   if (cell) {
     final r = await _tryOutside(settings, d, tried);
@@ -767,7 +769,15 @@ Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, Pair
 
 /// Keeps the way [d] was reached from outside (tried first next time).
 Future<void> rememberRoute(MobileSettings settings, PairedDesktop d, OutsideRoute r) async {
-  if (r.p2p != null) return; // always first anyway
+  if (r.p2p != null) {
+    // Always first anyway. It is not switched off (any more), it seems.
+    if (d.p2pState != null) {
+      d.p2pState = null;
+      await settings.saveDesktop();
+      settings.changed();
+    }
+    return;
+  }
   if (d.outVia == r.viaId && d.outViaName == r.viaName) return;
   d.outVia = r.viaId;
   d.outViaName = r.viaName;
