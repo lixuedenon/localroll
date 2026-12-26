@@ -2891,5 +2891,7 @@
   "find.paired_on": "已配對 · 已連上",
   "find.paired_off": "已配對 · 還沒連上",
   "xfer.broken": "連線斷了，正在等對方回來。已傳 {pct}%，會自動接著傳",
-  "xfer.resumed": "已連上，從 {pct}% 接著傳"
+  "xfer.resumed": "已連上，從 {pct}% 接著傳",
+  "xfer.slow": "網路很慢，還在傳",
+  "fw.body_direct": "Windows 防火牆擋著 Keepnear 的直連程式，你在外面時，手機和其他電腦可能連不上這臺電腦。\n\n點「允許」後，Windows 會問一次「是否允許此應用更改你的裝置」，點「是」就好，以後不會再問。"
 }

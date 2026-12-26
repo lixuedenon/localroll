@@ -8,12 +8,14 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../server/transfer_server.dart';
+import '../ui/format.dart' show formatBytes;
 import 'keep_awake.dart';
 import 'lan_finder.dart';
 import 'library_index.dart';
 import 'net_helper.dart' show NetError;
 import 'network.dart';
 import 'phone_formats.dart';
+import 'piece_size.dart';
 import 'remote_invite.dart';
 import 'tls_identity.dart' show PcOutsideCert;
 import 'settings.dart';
@@ -185,6 +187,11 @@ class PeerDirectory extends ChangeNotifier {
     if (p == null || p.afar || !_looking.add(id)) return;
     try {
       await _checkOne(p).timeout(const Duration(seconds: 12), onTimeout: () {});
+      // Not at an address known: asked for in this network (a hotspot never
+      // used before, beta.222).
+      if (_reachable[id] == null && _users > 0) await _askAround(pairedOnly: true);
+    } catch (e) {
+      DiagLog.log('net', 'looking for ${p.name}: $e');
     } finally {
       _looking.remove(id);
     }
@@ -202,6 +209,9 @@ class PeerDirectory extends ChangeNotifier {
   void _watchNetwork() {
     if (_netTimer != null || _users == 0) return;
     unawaited(_lookAgain());
+    // From now on, not from the first look 4 s later: a hotspot switched on
+    // in between went unnoticed (beta.222).
+    unawaited(networkMark().then((m) => _netMark ??= m));
     _netTimer = Timer.periodic(const Duration(seconds: 4), (t) async {
       final now = await networkMark();
       final before = _netMark;
@@ -1182,19 +1192,18 @@ class SendJob {
   bool get brokenNow => brokenAt != null && DateTime.now().difference(brokenAt!) < const Duration(minutes: 15);
   bool get justResumed => resumedAt != null && DateTime.now().difference(resumedAt!) < const Duration(seconds: 8);
 
-  /// How much is sent at a time: about 2 seconds' worth, so the amount
-  /// shown (what has really arrived) moves on a slow line too, and a break
-  /// costs little (beta.220). [LrProtocol.chunkSize] at most.
-  int _chunk = 1024 * 1024;
+  /// How much is sent at a time: little, so the amount shown (what has
+  /// really arrived) moves on a slow line too and a break costs little
+  /// (beta.220) — but never so little that it costs speed (beta.222).
+  final PieceSize _piece = PieceSize(most: LrProtocol.chunkSize);
+  final RecentSpeed _recent = RecentSpeed();
+  DateTime? _slowSaid;
 
-  void _took(int bytes, Duration time) {
-    final ms = max(1, time.inMilliseconds);
-    final want = bytes * 2000 ~/ ms;
-    // Upwards at most fourfold a step: one quick piece proves little.
-    _chunk = want.clamp(256 * 1024, min(_chunk * 4, LrProtocol.chunkSize)).toInt();
-  }
+  /// Which way it goes now (for the log).
+  String? way;
 
   void _broke() {
+    _recent.clear();
     brokenAt ??= DateTime.now();
     resumedAt = null;
   }
@@ -1212,13 +1221,38 @@ class SendJob {
 
   double get fraction => totalBytes == 0 ? (files.isEmpty ? 1 : processed / files.length) : (sentBytes / totalBytes).clamp(0, 1);
 
+  /// Bytes per second: now (the last seconds, beta.222); of the whole
+  /// transfer when it is over or has only just begun.
+  double get speed => (over ? null : _recent.value) ?? average;
+
   /// Bytes per second since the start.
-  double get speed {
+  double get average {
     final s = started;
     if (s == null || sentBytes <= hadBytes) return 0;
     final secs = (finished ?? DateTime.now()).difference(s).inMilliseconds / 1000;
     return secs <= 0 ? 0 : (sentBytes - hadBytes) / secs;
   }
+
+  /// Hardly anything gets through, but it goes on: said, or it looks stuck.
+  bool get slow {
+    if (state != SendJobState.sending || checking || brokenAt != null) return false;
+    final v = _recent.value;
+    return v != null && v < 200 * 1024 && totalBytes - sentBytes > 1024 * 1024 && DateTime.now().difference(started ?? DateTime.now()) > const Duration(seconds: 10);
+  }
+}
+
+/// The connection a transfer goes over; another one when a nearer way is
+/// found in the middle (beta.222).
+class _Line {
+  _Line(this.client);
+
+  LrClient client;
+  LrClient? found;
+  bool looking = false;
+  bool over = false;
+  DateTime looked = DateTime.now();
+
+  String get way => client.dial == null ? 'in this network (${client.host})' : 'from afar';
 }
 
 /// Sends files to paired PCs, one job at a time, with resume: an interrupted
@@ -1538,12 +1572,14 @@ class PeerSender extends ChangeNotifier {
 
   /// Where the PC answers now: last address, then what discovery saw.
   Future<LrClient?> _connect(PeerPc p) async {
-    // At home first (a PC paired from afar has no home address) — last when
-    // it is linked from another network just now: each old address would
-    // take 3 s (beta.220).
+    // At home first (a PC paired from afar has no home address). Linked
+    // from another network just now: all home addresses are only knocked on
+    // at once, for a moment — each old one would take 3 s (beta.220), but
+    // the link may just not have noticed that both are in one network
+    // (beta.222).
     final far = peers.linkedFar(p.id) || (remoteReach?.linkedFar?.call(p.id) ?? false);
-    if (!p.afar && !far) {
-      final c = await _connectHome(p);
+    if (!p.afar) {
+      final c = far ? await _homeNow(p, const Duration(milliseconds: 1500)) : await _connectHome(p);
       if (c != null) return c;
     }
     // Its home's public address, through the helper (an open port there).
@@ -1566,6 +1602,71 @@ class PeerSender extends ChangeNotifier {
     }
     if (!p.afar && far) return _connectHome(p);
     return null;
+  }
+
+  /// Its home addresses all at once: the first that answers within [wait].
+  Future<LrClient?> _homeNow(PeerPc p, Duration wait) async {
+    final seen = peers.where(p.id);
+    final at = <(String, int)>{
+      if (seen != null) for (final h in seen.hosts) (h, seen.port),
+      for (final h in p.tryHosts) (h, p.port),
+    };
+    if (at.isEmpty) return null;
+    final done = Completer<LrClient?>();
+    var left = at.length;
+    for (final (host, port) in at) {
+      unawaited(() async {
+        LrClient? c;
+        try {
+          c = await openPeer(settings, p, host, port);
+        } catch (_) {}
+        if (c != null && !done.isCompleted) return done.complete(c);
+        c?.close();
+        if (--left == 0 && !done.isCompleted) done.complete(null);
+      }());
+    }
+    final c = await done.future.timeout(wait, onTimeout: () {
+      if (!done.isCompleted) done.complete(null);
+      return null;
+    });
+    if (c != null && (p.lastHost != c.host)) {
+      final host = c.host;
+      await settings.update((_) => p.lastHost = host);
+    }
+    return c;
+  }
+
+  @visibleForTesting
+  static Duration lookNearer = const Duration(seconds: 10);
+
+  /// Sending from afar: found in this network meanwhile, the rest goes
+  /// there (looked for beside the sending, every 10 s — beta.222).
+  void _nearer(SendJob j, _Line line) {
+    final found = line.found;
+    if (found != null) {
+      line
+        ..found = null
+        ..client.close()
+        ..client = found;
+      j
+        ..way = line.way
+        .._recent.clear();
+      DiagLog.log('send', '${j.peer.name}: nearer now, goes on ${line.way}');
+      return;
+    }
+    if (j.toPhone || j.peer.afar || line.client.dial == null || line.looking) return;
+    if (DateTime.now().difference(line.looked) < lookNearer) return;
+    line
+      ..looking = true
+      ..looked = DateTime.now();
+    unawaited(_homeNow(j.peer, const Duration(seconds: 3)).then((c) {
+      line.looking = false;
+      if (line.over) {
+        c?.close();
+      } else {
+        line.found = c;
+      }
+    }, onError: (Object _) => line.looking = false));
   }
 
   void _cannot(PeerPc p, String why) {
@@ -1676,6 +1777,8 @@ class PeerSender extends ChangeNotifier {
       ..error = null;
     _tick(force: true);
     LrClient? c;
+    _Line? line;
+    Timer? look;
     Directory? temp;
     // Waited for the device: what was deleted or changed meanwhile is left out.
     if (j.heldSince != null) {
@@ -1724,7 +1827,14 @@ class PeerSender extends ChangeNotifier {
         c = await _connect(j.peer);
       }
       if (c == null) throw const PeerError('peer_offline');
-      j.state = SendJobState.sending;
+      line = _Line(c);
+      final way = line;
+      j
+        ..way = way.way
+        .._recent.clear()
+        ..state = SendJobState.sending;
+      // The speed shown sinks also while nothing arrives.
+      look = Timer.periodic(const Duration(seconds: 2), (_) => _tick(force: true));
       _tick(force: true);
       // Run before and interrupted: counted anew, what arrived then comes
       // back as "already there".
@@ -1738,7 +1848,7 @@ class PeerSender extends ChangeNotifier {
         final request = j.toPhone
             ? SessionRequest(files: offers, from: settings.deviceInfo, batch: files.length, transfer: j.id)
             : SessionRequest(files: offers);
-        final session = await _retry(() => c!.createSession(request));
+        final session = await _retry(() => way.client.createSession(request));
         if (start == 0) {
           j
             ..sentFiles = 0
@@ -1767,7 +1877,7 @@ class PeerSender extends ChangeNotifier {
           j.current = f.relPath ?? f.name;
           _tick();
           try {
-            await _sendFile(c, j, session.sessionId, offer, f, r.offset);
+            await _sendFile(way, j, session.sessionId, offer, f, r.offset);
             j.sentFiles++;
           } on PeerError catch (e) {
             if (e.code == 'cancelled') break;
@@ -1800,7 +1910,15 @@ class PeerSender extends ChangeNotifier {
       _hold(j, tried: true);
       debugPrint('send failed: $e');
     } finally {
-      c?.close();
+      look?.cancel();
+      if (line != null) {
+        line
+          ..over = true
+          ..found?.close()
+          ..client.close();
+      } else {
+        c?.close();
+      }
       // Converted copies were only for this transfer.
       try {
         if (temp != null && await temp.exists()) await temp.delete(recursive: true);
@@ -1810,7 +1928,8 @@ class PeerSender extends ChangeNotifier {
         ..finished = j.state == SendJobState.held ? null : DateTime.now();
       unawaited(_saveHeld());
       DiagLog.log('send', 'to ${j.peer.name}${j.toPhone ? ' (phone)' : ''}: ${j.state.name}, ${j.sentFiles} sent, '
-          '${j.skippedFiles} already there, ${j.failedFiles} failed${j.error == null ? '' : ', ${j.error}'}');
+          '${j.skippedFiles} already there, ${j.failedFiles} failed${j.error == null ? '' : ', ${j.error}'}'
+          '${line == null ? '' : ' · ${line.way}, ${formatBytes(max(0, j.sentBytes - j.hadBytes))}, ${formatBytes(j.average.round())}/s'}');
       _tick(force: true);
     }
   }
@@ -1869,7 +1988,7 @@ class PeerSender extends ChangeNotifier {
     }
   }
 
-  Future<void> _sendFile(LrClient c, SendJob j, String sessionId, FileOffer offer, SendFile f, int offset) async {
+  Future<void> _sendFile(_Line line, SendJob j, String sessionId, FileOffer offer, SendFile f, int offset) async {
     final file = File(f.path);
     if (!await file.exists()) throw const PeerError('file_missing');
     if (await file.length() != f.size) throw const PeerError('file_changed');
@@ -1879,6 +1998,7 @@ class PeerSender extends ChangeNotifier {
     j.hadBytes += pos;
     // Only now: the amount shown is the true one.
     j._goesOn();
+    j._recent.add(j.sentBytes - j.hadBytes);
     _tick(force: true);
     void broke() {
       j.sentBytes = before + pos;
@@ -1891,20 +2011,29 @@ class PeerSender extends ChangeNotifier {
       while (pos < f.size) {
         if (j._cancel) throw const PeerError('cancelled');
         KeepAwake.instance.ping();
-        final n = min(min(j._chunk, LrProtocol.chunkSize), f.size - pos);
+        _nearer(j, line);
+        final n = min(j._piece.size, f.size - pos);
         await raf.setPosition(pos);
         final chunk = await raf.read(n);
         final clock = Stopwatch()..start();
         try {
-          pos = await _retry(() => c.putChunk(sessionId, offer.id, pos, f.size, chunk), broke: broke);
-          j._took(n, clock.elapsed);
+          pos = await _retry(() => line.client.putChunk(sessionId, offer.id, pos, f.size, chunk), broke: broke);
+          j._piece.took(n, clock.elapsed);
           j._goesOn();
         } on LrHttpError catch (e) {
           // The other side has a different amount: continue from there.
           if (e.status != 409) rethrow;
-          pos = (e.body['offset'] as num?)?.toInt() ?? await _retry(() => c.status(sessionId, offer.id));
+          pos = (e.body['offset'] as num?)?.toInt() ?? await _retry(() => line.client.status(sessionId, offer.id));
         }
         j.sentBytes = before + pos;
+        j._recent.add(j.sentBytes - j.hadBytes);
+        // For the log: slow, and where the time goes (the other PC's log
+        // says when its disk is what takes long).
+        if (j.slow && (j._slowSaid == null || DateTime.now().difference(j._slowSaid!) > const Duration(minutes: 1))) {
+          j._slowSaid = DateTime.now();
+          DiagLog.log('send', 'slow to ${j.peer.name}: ${formatBytes(j.speed.round())}/s now, ${line.way}, '
+              '${formatBytes(n)} took ${clock.elapsedMilliseconds} ms');
+        }
         _tick();
       }
     } finally {
@@ -1915,7 +2044,7 @@ class PeerSender extends ChangeNotifier {
     final CompleteResponse res;
     try {
       final hash = await sha256OfFile(file);
-      res = await _retry(() => c.complete(sessionId, offer.id, CompleteRequest(size: f.size, sha256: hash)), broke: broke);
+      res = await _retry(() => line.client.complete(sessionId, offer.id, CompleteRequest(size: f.size, sha256: hash)), broke: broke);
       j._goesOn();
     } on LrHttpError catch (e) {
       throw PeerError(e.code);

@@ -2891,5 +2891,7 @@
   "find.paired_on": "Associé · connecté",
   "find.paired_off": "Associé · non connecté",
   "xfer.broken": "Connexion perdue, en attente de l’autre appareil. {pct} % envoyés, la suite reprendra toute seule",
-  "xfer.resumed": "Reconnecté, reprise à {pct} %"
+  "xfer.resumed": "Reconnecté, reprise à {pct} %",
+  "xfer.slow": "Le réseau est très lent, l’envoi continue",
+  "fw.body_direct": "Le pare-feu Windows bloque le programme de connexion directe de Keepnear : à l’extérieur, les téléphones et autres PC risquent de ne pas joindre ce PC.\n\nAprès « Autoriser », Windows demande une fois s’il faut autoriser les modifications : cliquez sur « Oui ». Il ne le redemandera plus."
 }

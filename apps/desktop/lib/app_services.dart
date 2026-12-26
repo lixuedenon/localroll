@@ -32,6 +32,8 @@ import 'services/picture_index.dart';
 import 'services/picture_model.dart';
 import 'services/player_memory.dart';
 import 'services/recordings.dart';
+import 'services/firewall_guard.dart';
+import 'services/hotspot.dart';
 import 'services/phone_formats.dart';
 import 'services/receive_hub.dart';
 import 'services/remote_invite.dart';
@@ -513,7 +515,12 @@ class AppServices {
     if (server.running) {
       await mdns.start(name: settings.deviceName, deviceId: settings.deviceId, port: server.port);
       // Heard when another PC of ours asks who is here (beta.219).
-      peers.onNetworkChanged = () => unawaited(refreshAddresses());
+      peers.onNetworkChanged = () {
+        unawaited(refreshAddresses());
+        net.networkChanged();
+      };
+      Hotspot.instance.onChanged = net.networkChanged;
+      FirewallGuard.instance.directExe = () => net.directExe;
       unawaited(LanFinder.instance.open(() => server.running ? server.port : 0));
     }
   }

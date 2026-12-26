@@ -25,6 +25,14 @@ class FirewallGuard extends ChangeNotifier {
   /// Others can't send here (shown, with "Allow", until fixed).
   bool blocked = false;
 
+  /// Only the program for direct connections is kept out (beta.222): PCs
+  /// and phones away from home can't get through. Windows makes such a rule
+  /// by itself when only one network type was ticked when it asked.
+  bool onlyDirect = false;
+
+  /// That program, while this PC may be reached from outside.
+  File? Function()? directExe;
+
   /// The user said "later" this time: not asked again until it changes.
   bool _putOff = false;
 
@@ -56,12 +64,14 @@ class FirewallGuard extends ChangeNotifier {
     if (_looking) return;
     _looking = true;
     try {
-      final ok = await _letIn();
+      var ok = await _letIn();
       if (ok == null) return; // could not tell: leave it
+      onlyDirect = ok && await _directKeptOut();
+      if (onlyDirect) ok = false;
       final was = blocked;
       blocked = !ok;
       if (blocked != was) {
-        DiagLog.log('firewall', blocked ? 'Keepnear is not let in: other devices can\'t send here' : 'let in');
+        DiagLog.log('firewall', onlyDirect ? 'direct connections are kept out' : (blocked ? 'Keepnear is not let in: other devices can\'t send here' : 'let in'));
         if (!blocked) _putOff = false;
         notifyListeners();
       }
@@ -81,6 +91,27 @@ class FirewallGuard extends ChangeNotifier {
 
   /// "Later": still shown on the home page, not asked again for now.
   void later() => _putOff = true;
+
+  /// A rule keeps the direct connection's program out in the network used
+  /// now. (No rule at all does not: it opens its way from the inside.)
+  Future<bool> _directKeptOut() async {
+    final exe = directExe?.call()?.path.replaceAll("'", "''");
+    if (exe == null) return false;
+    final script = "\$ErrorActionPreference='SilentlyContinue';"
+        "if(@(Get-NetFirewallProfile | Where-Object {\$_.Enabled -eq 'True'}).Count -eq 0){'ok';exit};"
+        "\$cats=@(Get-NetConnectionProfile | ForEach-Object {[string]\$_.NetworkCategory});"
+        "\$b=@(Get-NetFirewallApplicationFilter -Program '$exe' | Get-NetFirewallRule | Where-Object {\$_.Enabled -eq 'True' -and [string]\$_.Direction -eq 'Inbound' -and [string]\$_.Action -eq 'Block'});"
+        "foreach(\$c in \$cats){\$need=if(\$c -like 'Domain*'){'Domain'}else{\$c};"
+        "if(@(\$b | Where-Object {([string]\$_.Profile) -eq 'Any' -or ([string]\$_.Profile) -like \"*\$need*\"}).Count -gt 0){'blocked';exit}};"
+        "'ok'";
+    try {
+      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(script)])
+          .timeout(const Duration(seconds: 30));
+      return '${r.stdout}'.trim().endsWith('blocked');
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Null: could not tell.
   Future<bool?> _letIn() async {
@@ -114,16 +145,24 @@ class FirewallGuard extends ChangeNotifier {
   /// type (one "allow changes?" from Windows). True when let in after.
   Future<bool> fix() async {
     final exe = _exe.replaceAll("'", "''");
+    // The direct connection's program with it, so nobody is asked twice.
+    final direct = directExe?.call()?.path.replaceAll("'", "''");
+    final forDirect = direct == null
+        ? ''
+        : ";Get-NetFirewallApplicationFilter -Program '$direct' | Get-NetFirewallRule | Where-Object {[string]\$_.Action -eq 'Block'} | Remove-NetFirewallRule;"
+            "Get-NetFirewallRule -DisplayName 'Keepnear direct' -ErrorAction SilentlyContinue | Remove-NetFirewallRule;"
+            "New-NetFirewallRule -DisplayName 'Keepnear direct' -Direction Inbound -Action Allow -Program '$direct' -Profile Any | Out-Null";
     final inner = "Get-NetFirewallApplicationFilter -Program '$exe' | Get-NetFirewallRule | Where-Object {[string]\$_.Action -eq 'Block'} | Remove-NetFirewallRule;"
         "Get-NetFirewallRule -DisplayName 'Keepnear' -ErrorAction SilentlyContinue | Remove-NetFirewallRule;"
-        "New-NetFirewallRule -DisplayName 'Keepnear' -Direction Inbound -Action Allow -Program '$exe' -Profile Any | Out-Null";
+        "New-NetFirewallRule -DisplayName 'Keepnear' -Direction Inbound -Action Allow -Program '$exe' -Profile Any | Out-Null"
+        "$forDirect";
     final outer = "Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${_encode(inner)}'";
     try {
       await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(outer)]).timeout(const Duration(minutes: 2));
     } catch (e) {
       DiagLog.log('firewall', 'fix: $e');
     }
-    final ok = await _letIn() ?? false;
+    final ok = (await _letIn() ?? false) && !await _directKeptOut();
     DiagLog.log('firewall', ok ? 'fixed: other devices can send here' : 'not fixed (declined?)');
     if (ok != !blocked) {
       blocked = !ok;

@@ -2891,5 +2891,7 @@
   "find.paired_on": "페어링됨 · 연결됨",
   "find.paired_off": "페어링됨 · 연결 안 됨",
   "xfer.broken": "연결이 끊겨 상대를 기다리는 중입니다. {pct}% 전송됨, 자동으로 이어집니다",
-  "xfer.resumed": "다시 연결됨, {pct}%부터 계속합니다"
+  "xfer.resumed": "다시 연결됨, {pct}%부터 계속합니다",
+  "xfer.slow": "네트워크가 매우 느리지만 계속 보내는 중입니다",
+  "fw.body_direct": "Windows 방화벽이 Keepnear의 직접 연결 프로그램을 막고 있어, 외부에서 휴대폰이나 다른 PC가 이 PC에 연결하지 못할 수 있습니다.\n\n「허용」을 누르면 Windows가 변경 허용 여부를 한 번 묻습니다. 「예」를 누르면 다시 묻지 않습니다."
 }

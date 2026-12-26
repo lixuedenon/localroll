@@ -2891,5 +2891,7 @@
   "find.paired_on": "Gekoppelt · verbunden",
   "find.paired_off": "Gekoppelt · nicht verbunden",
   "xfer.broken": "Verbindung unterbrochen, warte auf das andere Gerät. {pct} % gesendet, geht von selbst weiter",
-  "xfer.resumed": "Wieder verbunden, weiter ab {pct} %"
+  "xfer.resumed": "Wieder verbunden, weiter ab {pct} %",
+  "xfer.slow": "Das Netz ist sehr langsam, es wird weiter gesendet",
+  "fw.body_direct": "Die Windows-Firewall blockiert das Programm von Keepnear für Direktverbindungen. Unterwegs erreichen Handys und andere PCs diesen PC deshalb vielleicht nicht.\n\nNach „Zulassen“ fragt Windows einmal, ob Änderungen erlaubt sind: „Ja“ anklicken. Danach wird nicht mehr gefragt."
 }

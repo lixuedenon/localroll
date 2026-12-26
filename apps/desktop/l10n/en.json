@@ -2891,5 +2891,7 @@
   "find.paired_on": "Paired · connected",
   "find.paired_off": "Paired · not connected",
   "xfer.broken": "Connection lost, waiting for the other device. {pct}% sent; it continues by itself",
-  "xfer.resumed": "Connected again, continuing from {pct}%"
+  "xfer.resumed": "Connected again, continuing from {pct}%",
+  "xfer.slow": "The network is very slow, still sending",
+  "fw.body_direct": "Windows Firewall is blocking Keepnear’s program for direct connections, so phones and other PCs may not reach this PC when you are away.\n\nAfter you click “Allow”, Windows asks once whether to allow changes to your device: click “Yes”. It won’t ask again."
 }

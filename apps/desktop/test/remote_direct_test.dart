@@ -137,8 +137,33 @@ void main() {
       expect(m.resumedFrom * m.totalBytes, greaterThanOrEqualTo(atCut * 0.99));
       expect(m.state, SendJobState.done, reason: m.error);
       expect(b.library.items.where((i) => i.name == 'big_a.jpg'), hasLength(1));
+
+      // A turns out to be in B's own network while B sends to it from afar:
+      // the rest goes there, in one piece (beta.222).
+      PeerSender.lookNearer = Duration.zero;
+      final near = File('${src.path}${Platform.pathSeparator}near_b.jpg');
+      await near.writeAsBytes(bytesOf(96 * 1024 * 1024, 4));
+      final toA = b.settings.peers[idA]!;
+      final n = sendB.add(toA, [SendFile.plain(near, 'near_b.jpg', toLibrary: true)!], 'test');
+      await eventually(() => n.sentBytes > 0, within: const Duration(seconds: 40));
+      expect(n.way, 'from afar');
+      toA
+        ..port = a.port
+        ..hosts = ['127.0.0.1'];
+      await eventually(() => n.over, within: const Duration(seconds: 60));
+      expect((n.state, n.sentFiles, n.sentBytes), (SendJobState.done, 1, n.totalBytes), reason: n.error);
+      expect(n.way, 'in this network (127.0.0.1)');
+      expect(a.library.items.where((i) => i.name == 'near_b.jpg'), hasLength(1));
+
+      // Still linked as if from afar: the next one goes there at once.
+      final again = File('${src.path}${Platform.pathSeparator}near_c.jpg');
+      await again.writeAsBytes(bytesOf(1024 * 1024, 5));
+      final o = sendB.add(toA, [SendFile.plain(again, 'near_c.jpg', toLibrary: true)!], 'test');
+      await eventually(() => o.over, within: const Duration(seconds: 40));
+      expect((o.state, o.way), (SendJobState.done, 'in this network (127.0.0.1)'), reason: o.error);
       dirB.release();
     } finally {
+      PeerSender.lookNearer = const Duration(seconds: 10);
       remoteReach = null;
       await between.close();
       sendA.dispose();

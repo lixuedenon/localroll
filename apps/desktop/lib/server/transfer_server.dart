@@ -12,6 +12,7 @@ import 'package:localroll_core/localroll_core.dart';
 import '../services/file_actions.dart';
 import '../services/keep_awake.dart';
 import '../services/network.dart' show inSameHome;
+import '../ui/format.dart' show formatBytes;
 import '../services/tls_identity.dart';
 import '../services/library_index.dart';
 import '../services/receive_hub.dart';
@@ -2177,6 +2178,8 @@ class TransferServer extends ChangeNotifier {
     }
   }
 
+  DateTime _slowDiskSaid = DateTime.fromMillisecondsSinceEpoch(0);
+
   /// One chunk. It is received in full first and only then appended: a
   /// chunk cut off by a lost Wi-Fi leaves nothing behind, so a resumed send
   /// (on a new connection) can never be mixed with the remains of the old.
@@ -2198,6 +2201,7 @@ class TransferServer extends ChangeNotifier {
 
     final buf = BytesBuilder(copy: false);
     var over = false;
+    final clock = Stopwatch()..start();
     try {
       await for (final data in req) {
         if (over) continue; // drain the rest
@@ -2219,6 +2223,7 @@ class TransferServer extends ChangeNotifier {
       return _json(req.response, 400, {'error': 'bad_request', 'offset': current});
     }
     final bytes = buf.takeBytes();
+    final came = clock.elapsedMilliseconds;
     final at = await _withPart(path, () async {
       // Another request may have written meanwhile: append only where we
       // were told to.
@@ -2227,7 +2232,11 @@ class TransferServer extends ChangeNotifier {
       final raf = await part.open(mode: FileMode.append);
       try {
         await raf.writeFrom(bytes);
-        await raf.flush();
+        // Down to the disk every 8 MB and at the end, not with every small
+        // piece (some disks take seconds for it, beta.222). The whole file
+        // is checked in the end anyway.
+        final to = offset + bytes.length;
+        if (to ~/ LrProtocol.chunkSize != offset ~/ LrProtocol.chunkSize || to >= total) await raf.flush();
       } on FileSystemException catch (e) {
         if (!isDiskFull(e)) rethrow;
         // Cut what was half written: the file stays a clean prefix.
@@ -2240,6 +2249,11 @@ class TransferServer extends ChangeNotifier {
       }
       return offset + bytes.length;
     });
+    final wrote = clock.elapsedMilliseconds - came;
+    if (wrote > 1500 && DateTime.now().difference(_slowDiskSaid) > const Duration(minutes: 1)) {
+      _slowDiskSaid = DateTime.now();
+      DiagLog.log('receive', '${device.name}: the disk is slow: ${formatBytes(bytes.length)} came in $came ms, writing took $wrote ms');
+    }
     if (at == _diskFull) {
       _freeAt = DateTime.fromMillisecondsSinceEpoch(0); // ask again next time
       DiagLog.log('receive', '${device.name}: disk full while writing ${offer.name}');

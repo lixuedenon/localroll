@@ -2891,5 +2891,7 @@
   "find.paired_on": "Đã ghép nối · đã kết nối",
   "find.paired_off": "Đã ghép nối · chưa kết nối",
   "xfer.broken": "Mất kết nối, đang chờ thiết bị kia. Đã gửi {pct}%, sẽ tự tiếp tục",
-  "xfer.resumed": "Đã kết nối lại, tiếp tục từ {pct}%"
+  "xfer.resumed": "Đã kết nối lại, tiếp tục từ {pct}%",
+  "xfer.slow": "Mạng rất chậm, vẫn đang gửi",
+  "fw.body_direct": "Tường lửa Windows đang chặn chương trình kết nối trực tiếp của Keepnear, nên khi bạn ở ngoài, điện thoại và máy tính khác có thể không kết nối được tới máy này.\n\nSau khi bấm “Cho phép”, Windows sẽ hỏi một lần có cho phép thay đổi không: bấm “Có”. Sau đó sẽ không hỏi lại."
 }

@@ -2891,5 +2891,7 @@
   "find.paired_on": "Dipasangkan · terhubung",
   "find.paired_off": "Dipasangkan · tidak terhubung",
   "xfer.broken": "Koneksi terputus, menunggu perangkat lain. {pct}% terkirim, akan berlanjut sendiri",
-  "xfer.resumed": "Tersambung lagi, lanjut dari {pct}%"
+  "xfer.resumed": "Tersambung lagi, lanjut dari {pct}%",
+  "xfer.slow": "Jaringan sangat lambat, pengiriman tetap berjalan",
+  "fw.body_direct": "Windows Firewall memblokir program koneksi langsung Keepnear, sehingga ponsel dan PC lain mungkin tidak bisa menjangkau PC ini saat Anda di luar.\n\nSetelah mengklik “Izinkan”, Windows bertanya sekali apakah perubahan diizinkan: klik “Ya”. Tidak akan ditanya lagi."
 }

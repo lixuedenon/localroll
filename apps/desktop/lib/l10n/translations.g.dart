@@ -2897,6 +2897,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Paired · not connected',
     'xfer.broken': 'Connection lost, waiting for the other device. {pct}% sent; it continues by itself',
     'xfer.resumed': 'Connected again, continuing from {pct}%',
+    'xfer.slow': 'The network is very slow, still sending',
+    'fw.body_direct': 'Windows Firewall is blocking Keepnear’s program for direct connections, so phones and other PCs may not reach this PC when you are away.\n\nAfter you click “Allow”, Windows asks once whether to allow changes to your device: click “Yes”. It won’t ask again.',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5792,6 +5794,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': '已配对 · 还没连上',
     'xfer.broken': '连接断了，正在等对方回来。已传 {pct}%，会自动接着传',
     'xfer.resumed': '已连上，从 {pct}% 接着传',
+    'xfer.slow': '网络很慢，还在传',
+    'fw.body_direct': 'Windows 防火墙挡着 Keepnear 的直连程序，你在外面时，手机和其他电脑可能连不上这台电脑。\n\n点「允许」后，Windows 会问一次「是否允许此应用更改你的设备」，点「是」就好，以后不会再问。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8687,6 +8691,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': '已配對 · 還沒連上',
     'xfer.broken': '連線斷了，正在等對方回來。已傳 {pct}%，會自動接著傳',
     'xfer.resumed': '已連上，從 {pct}% 接著傳',
+    'xfer.slow': '網路很慢，還在傳',
+    'fw.body_direct': 'Windows 防火牆擋著 Keepnear 的直連程式，你在外面時，手機和其他電腦可能連不上這臺電腦。\n\n點「允許」後，Windows 會問一次「是否允許此應用更改你的裝置」，點「是」就好，以後不會再問。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11582,6 +11588,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'ペアリング済み · 未接続',
     'xfer.broken': '接続が切れました。相手を待っています。{pct}% 送信済み、自動で再開します',
     'xfer.resumed': '再接続しました。{pct}% から続けます',
+    'xfer.slow': 'ネットワークがとても遅いですが、送信を続けています',
+    'fw.body_direct': 'Windows ファイアウォールが Keepnear の直接接続用プログラムをブロックしています。外出先からスマホや他の PC がこの PC に接続できないことがあります。\n\n「許可」を押すと、Windows が一度だけ変更を許可するか確認します。「はい」を押してください。次回からは表示されません。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14477,6 +14485,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': '페어링됨 · 연결 안 됨',
     'xfer.broken': '연결이 끊겨 상대를 기다리는 중입니다. {pct}% 전송됨, 자동으로 이어집니다',
     'xfer.resumed': '다시 연결됨, {pct}%부터 계속합니다',
+    'xfer.slow': '네트워크가 매우 느리지만 계속 보내는 중입니다',
+    'fw.body_direct': 'Windows 방화벽이 Keepnear의 직접 연결 프로그램을 막고 있어, 외부에서 휴대폰이나 다른 PC가 이 PC에 연결하지 못할 수 있습니다.\n\n「허용」을 누르면 Windows가 변경 허용 여부를 한 번 묻습니다. 「예」를 누르면 다시 묻지 않습니다.',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17372,6 +17382,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Emparejado · sin conexión',
     'xfer.broken': 'Se perdió la conexión, esperando al otro dispositivo. {pct} % enviado; continuará solo',
     'xfer.resumed': 'Conectado de nuevo, continúa desde el {pct} %',
+    'xfer.slow': 'La red va muy lenta, se sigue enviando',
+    'fw.body_direct': 'El Firewall de Windows bloquea el programa de conexión directa de Keepnear, así que los móviles y otros PC quizá no lleguen a este PC cuando estés fuera.\n\nAl pulsar «Permitir», Windows pregunta una vez si se permiten los cambios: pulsa «Sí». No volverá a preguntar.',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -20267,6 +20279,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Associé · non connecté',
     'xfer.broken': 'Connexion perdue, en attente de l’autre appareil. {pct} % envoyés, la suite reprendra toute seule',
     'xfer.resumed': 'Reconnecté, reprise à {pct} %',
+    'xfer.slow': 'Le réseau est très lent, l’envoi continue',
+    'fw.body_direct': 'Le pare-feu Windows bloque le programme de connexion directe de Keepnear : à l’extérieur, les téléphones et autres PC risquent de ne pas joindre ce PC.\n\nAprès « Autoriser », Windows demande une fois s’il faut autoriser les modifications : cliquez sur « Oui ». Il ne le redemandera plus.',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -23162,6 +23176,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Gekoppelt · nicht verbunden',
     'xfer.broken': 'Verbindung unterbrochen, warte auf das andere Gerät. {pct} % gesendet, geht von selbst weiter',
     'xfer.resumed': 'Wieder verbunden, weiter ab {pct} %',
+    'xfer.slow': 'Das Netz ist sehr langsam, es wird weiter gesendet',
+    'fw.body_direct': 'Die Windows-Firewall blockiert das Programm von Keepnear für Direktverbindungen. Unterwegs erreichen Handys und andere PCs diesen PC deshalb vielleicht nicht.\n\nNach „Zulassen“ fragt Windows einmal, ob Änderungen erlaubt sind: „Ja“ anklicken. Danach wird nicht mehr gefragt.',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -26057,6 +26073,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Pareado · não conectado',
     'xfer.broken': 'Conexão perdida, aguardando o outro dispositivo. {pct}% enviado; continuará sozinho',
     'xfer.resumed': 'Conectado de novo, continuando de {pct}%',
+    'xfer.slow': 'A rede está muito lenta, o envio continua',
+    'fw.body_direct': 'O Firewall do Windows está bloqueando o programa de conexão direta do Keepnear; fora de casa, celulares e outros PCs podem não alcançar este PC.\n\nDepois de clicar em “Permitir”, o Windows pergunta uma vez se permite alterações: clique em “Sim”. Não perguntará de novo.',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -28952,6 +28970,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Сопряжён · не подключён',
     'xfer.broken': 'Связь прервана, ждём другое устройство. Отправлено {pct}%, продолжится само',
     'xfer.resumed': 'Связь восстановлена, продолжаем с {pct}%',
+    'xfer.slow': 'Сеть очень медленная, отправка продолжается',
+    'fw.body_direct': 'Брандмауэр Windows блокирует программу прямых соединений Keepnear: вне дома телефоны и другие ПК могут не подключиться к этому ПК.\n\nПосле нажатия «Разрешить» Windows один раз спросит, разрешить ли изменения: нажмите «Да». Больше вопросов не будет.',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -31847,6 +31867,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Associato · non connesso',
     'xfer.broken': 'Connessione persa, in attesa dell’altro dispositivo. {pct}% inviato, riprenderà da solo',
     'xfer.resumed': 'Di nuovo connesso, riprende dal {pct}%',
+    'xfer.slow': 'La rete è molto lenta, l’invio continua',
+    'fw.body_direct': 'Il firewall di Windows blocca il programma di Keepnear per le connessioni dirette: fuori casa, telefoni e altri PC potrebbero non raggiungere questo PC.\n\nDopo «Consenti», Windows chiede una volta se autorizzare le modifiche: fai clic su «Sì». Non lo chiederà più.',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -34742,6 +34764,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'مقترن · غير متصل',
     'xfer.broken': 'انقطع الاتصال، في انتظار الجهاز الآخر. أُرسل {pct}% وسيُستأنف تلقائيًا',
     'xfer.resumed': 'عاد الاتصال، المتابعة من {pct}%',
+    'xfer.slow': 'الشبكة بطيئة جدًا، والإرسال مستمر',
+    'fw.body_direct': 'يحظر جدار حماية Windows برنامج الاتصال المباشر الخاص بـ Keepnear، فقد لا تتمكن الهواتف والحواسيب الأخرى من الوصول إلى هذا الحاسوب عندما تكون خارج المنزل.\n\nبعد النقر على «سماح» يسأل Windows مرة واحدة عن السماح بالتغييرات: انقر «نعم»، ولن يسأل مجددًا.',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -37637,6 +37661,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'पेयर किया हुआ · जुड़ा नहीं',
     'xfer.broken': 'कनेक्शन टूट गया, दूसरे डिवाइस का इंतज़ार है। {pct}% भेजा गया, अपने आप आगे बढ़ेगा',
     'xfer.resumed': 'फिर से जुड़ गया, {pct}% से आगे जारी',
+    'xfer.slow': 'नेटवर्क बहुत धीमा है, भेजना जारी है',
+    'fw.body_direct': 'Windows फ़ायरवॉल Keepnear के सीधे कनेक्शन वाले प्रोग्राम को रोक रहा है, इसलिए बाहर होने पर फ़ोन और दूसरे PC इस PC तक शायद न पहुँच पाएँ।\n\n“अनुमति दें” दबाने पर Windows एक बार बदलाव की अनुमति पूछेगा: “हाँ” दबाएँ। फिर नहीं पूछेगा।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -40532,6 +40558,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Dipasangkan · tidak terhubung',
     'xfer.broken': 'Koneksi terputus, menunggu perangkat lain. {pct}% terkirim, akan berlanjut sendiri',
     'xfer.resumed': 'Tersambung lagi, lanjut dari {pct}%',
+    'xfer.slow': 'Jaringan sangat lambat, pengiriman tetap berjalan',
+    'fw.body_direct': 'Windows Firewall memblokir program koneksi langsung Keepnear, sehingga ponsel dan PC lain mungkin tidak bisa menjangkau PC ini saat Anda di luar.\n\nSetelah mengklik “Izinkan”, Windows bertanya sekali apakah perubahan diizinkan: klik “Ya”. Tidak akan ditanya lagi.',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -43427,6 +43455,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Đã ghép nối · chưa kết nối',
     'xfer.broken': 'Mất kết nối, đang chờ thiết bị kia. Đã gửi {pct}%, sẽ tự tiếp tục',
     'xfer.resumed': 'Đã kết nối lại, tiếp tục từ {pct}%',
+    'xfer.slow': 'Mạng rất chậm, vẫn đang gửi',
+    'fw.body_direct': 'Tường lửa Windows đang chặn chương trình kết nối trực tiếp của Keepnear, nên khi bạn ở ngoài, điện thoại và máy tính khác có thể không kết nối được tới máy này.\n\nSau khi bấm “Cho phép”, Windows sẽ hỏi một lần có cho phép thay đổi không: bấm “Có”. Sau đó sẽ không hỏi lại.',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -46322,6 +46352,8 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'จับคู่แล้ว · ยังไม่เชื่อมต่อ',
     'xfer.broken': 'การเชื่อมต่อขาด กำลังรออีกเครื่อง ส่งแล้ว {pct}% จะส่งต่อเองโดยอัตโนมัติ',
     'xfer.resumed': 'เชื่อมต่อแล้ว ส่งต่อจาก {pct}%',
+    'xfer.slow': 'เครือข่ายช้ามาก แต่ยังส่งอยู่',
+    'fw.body_direct': 'ไฟร์วอลล์ของ Windows กำลังบล็อกโปรแกรมเชื่อมต่อโดยตรงของ Keepnear เมื่ออยู่นอกบ้าน โทรศัพท์และพีซีเครื่องอื่นอาจเชื่อมต่อพีซีนี้ไม่ได้\n\nหลังคลิก “อนุญาต” Windows จะถามหนึ่งครั้งว่าจะอนุญาตการเปลี่ยนแปลงหรือไม่ ให้คลิก “ใช่” และจะไม่ถามอีก',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -49217,5 +49249,7 @@ const Map<String, Map<String, String>> translations = {
     'find.paired_off': 'Eşleştirilmiş · bağlı değil',
     'xfer.broken': 'Bağlantı koptu, diğer cihaz bekleniyor. %{pct} gönderildi, kendiliğinden sürecek',
     'xfer.resumed': 'Yeniden bağlandı, %{pct} noktasından sürüyor',
+    'xfer.slow': 'Ağ çok yavaş, gönderim sürüyor',
+    'fw.body_direct': 'Windows Güvenlik Duvarı, Keepnear’ın doğrudan bağlantı programını engelliyor; dışarıdayken telefonlar ve diğer bilgisayarlar bu bilgisayara ulaşamayabilir.\n\n“İzin ver”e tıkladıktan sonra Windows bir kez değişikliklere izin verilip verilmeyeceğini sorar: “Evet”e tıklayın. Bir daha sormaz.',
   },
 };

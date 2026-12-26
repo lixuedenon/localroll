@@ -286,6 +286,7 @@ class _TransferFloatState extends State<TransferFloat> {
             : r.outgoing
         ? '${r.done} / ${r.total} · ${formatBytes(j?.sentBytes ?? 0)} / ${formatBytes(j?.totalBytes ?? 0)}'
         : '${formatBytes(r.done)} / ${formatBytes(r.total)}';
+    final slow = j != null && j.slow;
     String right = '';
     if (broken) {
       // Nothing: no speed, no time left.
@@ -318,13 +319,14 @@ class _TransferFloatState extends State<TransferFloat> {
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(5),
-          child: LinearProgressIndicator(value: r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: broken ? LightLook.amberText : LightLook.blue),
+          child: LinearProgressIndicator(value: r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: broken || slow ? LightLook.amberText : LightLook.blue),
         ),
         const SizedBox(height: 4),
         Row(children: [
           Expanded(child: Text(left, style: TextStyle(fontSize: 11.5, color: broken ? LightLook.amberText : LightLook.muted))),
           Text(right, style: const TextStyle(fontSize: 11.5, color: LightLook.muted)),
         ]),
+        if (slow) Text(tr('xfer.slow'), style: const TextStyle(fontSize: 11.5, color: LightLook.amberText)),
       ]),
     );
   }

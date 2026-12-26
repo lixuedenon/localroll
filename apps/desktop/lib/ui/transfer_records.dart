@@ -288,6 +288,7 @@ class _TransferRecordsState extends State<TransferRecords> {
                               '${(j.fraction * 100).round()}%',
                               if (j.speed > 0) '${formatBytes(j.speed.round())}/s',
                               if (left != null) tr('xfer.left', {'time': _dur(left)}),
+                              if (j.slow) tr('xfer.slow'),
                             ].join(' · ')
                           : jobStatus(j).$1,
                       maxLines: 1,

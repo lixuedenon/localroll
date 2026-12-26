@@ -66,6 +66,9 @@ class Hotspot extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Switched on or off: this PC's network is another one now.
+  void Function()? onChanged;
+
   Future<bool> start() => _run('start');
   Future<bool> stop() => _run('stop');
   Future<bool> refresh() => _run('state');
@@ -103,6 +106,7 @@ class Hotspot extends ChangeNotifier {
       why = null;
       if (clients > 0 || on != was) _lastClient = DateTime.now();
       if (op != 'state' || on != was) DiagLog.log('hotspot', '$op: ${on ? 'on' : 'off'}, $clients joined');
+      if (on != was) onChanged?.call();
       _watch();
       return true;
     } catch (e) {

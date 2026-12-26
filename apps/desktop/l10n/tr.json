@@ -2891,5 +2891,7 @@
   "find.paired_on": "Eşleştirilmiş · bağlı",
   "find.paired_off": "Eşleştirilmiş · bağlı değil",
   "xfer.broken": "Bağlantı koptu, diğer cihaz bekleniyor. %{pct} gönderildi, kendiliğinden sürecek",
-  "xfer.resumed": "Yeniden bağlandı, %{pct} noktasından sürüyor"
+  "xfer.resumed": "Yeniden bağlandı, %{pct} noktasından sürüyor",
+  "xfer.slow": "Ağ çok yavaş, gönderim sürüyor",
+  "fw.body_direct": "Windows Güvenlik Duvarı, Keepnear’ın doğrudan bağlantı programını engelliyor; dışarıdayken telefonlar ve diğer bilgisayarlar bu bilgisayara ulaşamayabilir.\n\n“İzin ver”e tıkladıktan sonra Windows bir kez değişikliklere izin verilip verilmeyeceğini sorar: “Evet”e tıklayın. Bir daha sormaz."
 }

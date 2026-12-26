@@ -270,6 +270,33 @@ class NetHelper extends ChangeNotifier {
 
   final Set<String> _directSaid = {};
 
+  Timer? _netSoon;
+
+  /// Another Wi-Fi, a hotspot on or off (beta.222): the direct connection
+  /// looks at the network anew. It once stayed blind for hours after a
+  /// hotspot came on: others met this PC but could not get through.
+  void networkChanged() {
+    if (_p == null || _direct == null) return;
+    // Several changes come at once.
+    _netSoon?.cancel();
+    _netSoon = Timer(const Duration(seconds: 3), () async {
+      if (_p == null || _direct == null) return;
+      try {
+        await call('p2p_network');
+        DiagLog.log('net', 'direct: the network changed, looked at anew');
+      } catch (e) {
+        DiagLog.log('net', 'direct: ${'$e'.contains('unknown op') ? 'needs a newer helper to follow the network' : '$e'.split('\n').first}');
+      }
+      await _startDirect(null);
+    });
+  }
+
+  /// The direct connection's program, when it may be reached from outside.
+  File? get directExe {
+    final f = File('${dir.path}${Platform.pathSeparator}keepnear-p2p.exe');
+    return outsideOn && f.existsSync() ? f : null;
+  }
+
   /// Whether an invitation code made here can work: directly, or the port
   /// is open.
   Future<bool> canInvite() async {

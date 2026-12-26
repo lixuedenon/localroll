@@ -2891,5 +2891,7 @@
   "find.paired_on": "Associato · connesso",
   "find.paired_off": "Associato · non connesso",
   "xfer.broken": "Connessione persa, in attesa dell’altro dispositivo. {pct}% inviato, riprenderà da solo",
-  "xfer.resumed": "Di nuovo connesso, riprende dal {pct}%"
+  "xfer.resumed": "Di nuovo connesso, riprende dal {pct}%",
+  "xfer.slow": "La rete è molto lenta, l’invio continua",
+  "fw.body_direct": "Il firewall di Windows blocca il programma di Keepnear per le connessioni dirette: fuori casa, telefoni e altri PC potrebbero non raggiungere questo PC.\n\nDopo «Consenti», Windows chiede una volta se autorizzare le modifiche: fai clic su «Sì». Non lo chiederà più."
 }

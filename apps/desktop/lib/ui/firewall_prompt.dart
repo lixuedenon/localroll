@@ -18,7 +18,7 @@ Future<void> askFirewall() async {
     builder: (c) => AlertDialog(
       icon: const Icon(Icons.shield_rounded, color: LightLook.blue, size: 34),
       title: Text(tr('fw.title')),
-      content: SizedBox(width: 440, child: Text(tr('fw.body'))),
+      content: SizedBox(width: 440, child: Text(tr(FirewallGuard.instance.onlyDirect ? 'fw.body_direct' : 'fw.body'))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('fw.later'))),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('fw.allow'))),
