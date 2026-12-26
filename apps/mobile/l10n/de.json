@@ -284,7 +284,7 @@
   "incoming.body": "{count} Elemente. Fotos und Videos landen in deiner Mediathek (Album „{app}“).",
   "received.title": "{count} Elemente von „{name}“ empfangen",
   "received.album": "{count} Fotos/Videos sind in deiner Mediathek, Album „{album}“.",
-  "received.files_ios": "{count} weitere Dateien sind in der Dateien-App: Auf meinem iPhone › {app} › {folder}.",
+  "received.files_ios": "{count} weitere Dateien sind in der Dateien-App: Auf meinem iPhone › {app}.",
   "received.files_android": "{count} weitere Dateien sind in Download/{folder}.",
   "received.receiving": "Empfange von „{name}“ · {done}/{total}",
   "send.choose_title": "Senden an…",
@@ -565,7 +565,6 @@
   "clip.taken": "Kopiert – bereit zum Einfügen",
   "home.pc_asked_backup": "Der PC hat um eine Sicherung gebeten – startet…",
   "received.open_photos": "Fotos öffnen",
-  "received.open_files": "Dateien öffnen",
   "ptool.section": "Werkzeuge",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Öffnet sich überall",
@@ -766,5 +765,8 @@
   "out.auth_change": "Änderung auf „{name}“ bestätigen",
   "out.owner_no_lock": "Richten Sie zuerst eine Displaysperre ein; dann können Sie Inhalte des PCs von außen ansehen oder löschen",
   "out.owner_unset": "Verbinden Sie das Handy einmal im selben Netz mit „{name}“; danach geht das Ansehen auch von außen",
-  "out.owner_cancelled": "Nicht bestätigt"
+  "out.owner_cancelled": "Nicht bestätigt",
+  "received.taken_on": "In „Fotos“ nach Aufnahmedatum sortiert: {day}",
+  "received.by_day": "„Fotos“ sortiert nach Aufnahmedatum, daher stehen sie evtl. nicht am Ende",
+  "received.look": "Ansehen"
 }

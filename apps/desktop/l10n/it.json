@@ -2899,9 +2899,6 @@
   "away.never": "Sempre attivo",
   "away.mine": "I miei dispositivi",
   "away.friends": "PC di amici",
-  "away.now_away": "Fuori adesso",
-  "away.now_home": "In questa rete adesso",
-  "away.count": "{n} dispositivi fuori: invia da «Fuori»",
   "away.closed_title": "L’accesso da fuori si è disattivato da solo",
   "away.closed_body": "Nessun dispositivo si è collegato da fuori per {n} giorni. Riattivalo quando ti serve.",
   "away.reopen": "Riattiva",
@@ -2911,5 +2908,8 @@
   "prog.from": "Da «{name}».",
   "prog.body": "Un programma aperto può modificare questo PC. Se non sai cos’è, non aprirlo.",
   "prog.open": "Apri comunque",
-  "prog.no": "Non aprire"
+  "prog.no": "Non aprire",
+  "dev.here": "Online · questa rete",
+  "dev.away": "Online · fuori",
+  "send.err_phone_save": "il telefono non è riuscito a salvarlo; controlla lo spazio libero e l’accesso alle foto"
 }

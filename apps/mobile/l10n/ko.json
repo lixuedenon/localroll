@@ -284,7 +284,7 @@
   "incoming.body": "{count}개 항목. 사진과 동영상은 사진 보관함(\"{app}\" 앨범)에 저장됩니다.",
   "received.title": "“{name}”에게서 {count}개를 받았습니다",
   "received.album": "사진/동영상 {count}개가 \"{album}\" 앨범에 있습니다.",
-  "received.files_ios": "다른 파일 {count}개는 파일 앱의 \"나의 iPhone › {app} › {folder}\"에 있습니다.",
+  "received.files_ios": "다른 파일 {count}개는 파일 앱의 \"나의 iPhone › {app}\"에 있습니다.",
   "received.files_android": "다른 파일 {count}개는 Download/{folder}에 있습니다.",
   "received.receiving": "“{name}”에게서 받는 중 · {done}/{total}",
   "send.choose_title": "보낼 곳…",
@@ -565,7 +565,6 @@
   "clip.taken": "복사됨 — 붙여넣을 수 있습니다",
   "home.pc_asked_backup": "PC가 백업을 요청했습니다 — 시작합니다…",
   "received.open_photos": "사진 열기",
-  "received.open_files": "파일 열기",
   "ptool.section": "도구",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "어디서나 열림",
@@ -766,5 +765,8 @@
   "out.auth_change": "“{name}”의 내용 변경 확인",
   "out.owner_no_lock": "먼저 휴대폰에 화면 잠금을 설정하세요. 그러면 외부에서 PC의 내용을 보거나 삭제할 수 있습니다",
   "out.owner_unset": "먼저 “{name}”과 같은 네트워크에서 한 번 연결하세요. 그다음부터 외부에서 볼 수 있습니다",
-  "out.owner_cancelled": "확인되지 않았습니다"
+  "out.owner_cancelled": "확인되지 않았습니다",
+  "received.taken_on": "‘사진’에서는 촬영 날짜순으로 정렬됩니다: {day}",
+  "received.by_day": "‘사진’에서는 촬영 날짜순이라 맨 끝에 없을 수 있습니다",
+  "received.look": "보기"
 }

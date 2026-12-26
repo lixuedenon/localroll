@@ -284,7 +284,7 @@
   "incoming.body": "{count} éléments. Les photos et vidéos vont dans ta photothèque (album « {app} »).",
   "received.title": "{count} éléments reçus de « {name} »",
   "received.album": "{count} photos/vidéos sont dans ta photothèque, album « {album} ».",
-  "received.files_ios": "{count} autres fichiers sont dans l'app Fichiers : Sur mon iPhone › {app} › {folder}.",
+  "received.files_ios": "{count} autres fichiers sont dans l'app Fichiers : Sur mon iPhone › {app}.",
   "received.files_android": "{count} autres fichiers sont dans Download/{folder}.",
   "received.receiving": "Réception depuis « {name} » · {done}/{total}",
   "send.choose_title": "Envoyer à…",
@@ -565,7 +565,6 @@
   "clip.taken": "Copié — prêt à coller",
   "home.pc_asked_backup": "Le PC a demandé une sauvegarde — démarrage…",
   "received.open_photos": "Ouvrir Photos",
-  "received.open_files": "Ouvrir les fichiers",
   "ptool.section": "Outils",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "S’ouvre partout",
@@ -766,5 +765,8 @@
   "out.auth_change": "Confirmer la modification sur « {name} »",
   "out.owner_no_lock": "Définissez d’abord un code sur ce téléphone ; vous pourrez ensuite voir ou supprimer le contenu du PC de l’extérieur",
   "out.owner_unset": "Connectez une fois ce téléphone à « {name} » sur le même réseau ; ensuite, vous pourrez le consulter de l’extérieur",
-  "out.owner_cancelled": "Non confirmé"
+  "out.owner_cancelled": "Non confirmé",
+  "received.taken_on": "Dans Photos, classé à la date de prise de vue : {day}",
+  "received.by_day": "Photos les classe par date de prise de vue ; elles ne sont pas forcément à la fin",
+  "received.look": "Voir"
 }

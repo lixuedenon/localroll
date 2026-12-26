@@ -29,6 +29,10 @@ class Outside extends ChangeNotifier {
   bool home(String id) => _home.contains(id);
   void linked(String id, {required bool home}) => home ? _home.add(id) : _home.remove(id);
 
+  /// PC [id] was just reached from outside (the owner tapped it): the live
+  /// link follows at once (LiveService, beta.226).
+  void Function(String id)? reached;
+
   void mark(String id, bool outside) {
     final changed = outside ? _away.add(id) : _away.remove(id);
     if (changed) notifyListeners();

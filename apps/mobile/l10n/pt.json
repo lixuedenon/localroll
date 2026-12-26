@@ -284,7 +284,7 @@
   "incoming.body": "{count} itens. Fotos e vídeos vão para a galeria (álbum “{app}”).",
   "received.title": "Recebidos {count} itens de “{name}”",
   "received.album": "{count} fotos/vídeos estão na galeria, álbum “{album}”.",
-  "received.files_ios": "{count} outros arquivos estão no app Arquivos: No Meu iPhone › {app} › {folder}.",
+  "received.files_ios": "{count} outros arquivos estão no app Arquivos: No Meu iPhone › {app}.",
   "received.files_android": "{count} outros arquivos estão em Download/{folder}.",
   "received.receiving": "Recebendo de “{name}” · {done}/{total}",
   "send.choose_title": "Enviar para…",
@@ -565,7 +565,6 @@
   "clip.taken": "Copiado — pronto para colar",
   "home.pc_asked_backup": "O PC pediu um backup — começando…",
   "received.open_photos": "Abrir Fotos",
-  "received.open_files": "Abrir arquivos",
   "ptool.section": "Ferramentas",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Abre em qualquer lugar",
@@ -766,5 +765,8 @@
   "out.auth_change": "Confirmar a alteração em “{name}”",
   "out.owner_no_lock": "Primeiro defina um bloqueio de tela no celular; depois você poderá ver ou apagar o conteúdo do PC de fora",
   "out.owner_unset": "Conecte o celular a “{name}” na mesma rede uma vez; depois você poderá ver de fora",
-  "out.owner_cancelled": "Não confirmado"
+  "out.owner_cancelled": "Não confirmado",
+  "received.taken_on": "Em Fotos aparece na data em que foi tirada: {day}",
+  "received.by_day": "Fotos ordena pela data da captura; podem não estar no final",
+  "received.look": "Ver"
 }

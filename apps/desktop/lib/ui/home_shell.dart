@@ -412,13 +412,16 @@ class _RailItemState extends State<_RailItem> with SingleTickerProviderStateMixi
                 ),
               ),
               if (widget.state case (final on, final text))
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: on ? const Color(0xFF3EE08A) : Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(8),
+                Tooltip(
+                  message: text,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: on ? const Color(0xFF3EE08A) : Colors.white.withValues(alpha: 0.35),
+                    ),
                   ),
-                  child: Text(text, style: TextStyle(color: on ? const Color(0xFF06301A) : Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                 ),
               if (widget.count > 0)
                 Container(

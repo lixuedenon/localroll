@@ -86,7 +86,7 @@ class _TargetSheetState extends State<_TargetSheet> {
                       leading: DeviceBadge(icon: d.icon, color: d.color, size: 38),
                       title: d.name,
                       subtitle: [
-                        widget.discovery.isOnline(d.id) ? tr('home.pc_online') : tr('home.pc_offline'),
+                        pcStateText(widget.discovery, d.id),
                         if (d.id == widget.settings.current?.id) tr('home.backup_pc'),
                       ].join(' · '),
                       onTap: () => Navigator.pop(context, d),

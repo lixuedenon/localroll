@@ -284,7 +284,7 @@
   "incoming.body": "{count} item. Foto dan video masuk ke galeri (album “{app}”).",
   "received.title": "Menerima {count} item dari “{name}”",
   "received.album": "{count} foto/video ada di galeri, album “{album}”.",
-  "received.files_ios": "{count} file lain ada di app File: Di iPhone Saya › {app} › {folder}.",
+  "received.files_ios": "{count} file lain ada di app File: Di iPhone Saya › {app}.",
   "received.files_android": "{count} file lain ada di Download/{folder}.",
   "received.receiving": "Menerima dari “{name}” · {done}/{total}",
   "send.choose_title": "Kirim ke…",
@@ -565,7 +565,6 @@
   "clip.taken": "Disalin — siap ditempel",
   "home.pc_asked_backup": "PC meminta pencadangan — memulai…",
   "received.open_photos": "Buka Foto",
-  "received.open_files": "Buka file",
   "ptool.section": "Alat",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Bisa dibuka di mana saja",
@@ -766,5 +765,8 @@
   "out.auth_change": "Konfirmasi perubahan di “{name}”",
   "out.owner_no_lock": "Pasang kunci layar di ponsel dulu; setelah itu isi PC bisa dilihat atau dihapus dari luar",
   "out.owner_unset": "Hubungkan ponsel ke “{name}” sekali di jaringan yang sama; setelah itu bisa dilihat dari luar",
-  "out.owner_cancelled": "Tidak dikonfirmasi"
+  "out.owner_cancelled": "Tidak dikonfirmasi",
+  "received.taken_on": "Di Foto diurutkan menurut tanggal pengambilan: {day}",
+  "received.by_day": "Foto mengurutkan menurut tanggal pengambilan, jadi mungkin tidak di bagian akhir",
+  "received.look": "Lihat"
 }

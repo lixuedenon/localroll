@@ -284,7 +284,7 @@
   "incoming.body": "{count} आइटम। फ़ोटो और वीडियो आपकी फ़ोटो लाइब्रेरी (\"{app}\" एल्बम) में जाएँगे।",
   "received.title": "“{name}” से {count} आइटम मिले",
   "received.album": "{count} फ़ोटो/वीडियो फ़ोटो लाइब्रेरी के \"{album}\" एल्बम में हैं।",
-  "received.files_ios": "{count} अन्य फ़ाइलें Files ऐप में हैं: On My iPhone › {app} › {folder}।",
+  "received.files_ios": "{count} अन्य फ़ाइलें Files ऐप में हैं: On My iPhone › {app}।",
   "received.files_android": "{count} अन्य फ़ाइलें Download/{folder} में हैं।",
   "received.receiving": "“{name}” से प्राप्त हो रहा है · {done}/{total}",
   "send.choose_title": "किसे भेजें…",
@@ -565,7 +565,6 @@
   "clip.taken": "कॉपी हुआ — पेस्ट करने के लिए तैयार",
   "home.pc_asked_backup": "PC ने बैकअप माँगा — शुरू हो रहा है…",
   "received.open_photos": "फ़ोटो खोलें",
-  "received.open_files": "फ़ाइलें खोलें",
   "ptool.section": "टूल",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "हर जगह खुलती है",
@@ -766,5 +765,8 @@
   "out.auth_change": "“{name}” में बदलाव की पुष्टि करें",
   "out.owner_no_lock": "पहले फ़ोन में स्क्रीन लॉक लगाएँ; फिर बाहर से PC की चीज़ें देख या हटा सकेंगे",
   "out.owner_unset": "पहले फ़ोन को उसी नेटवर्क पर एक बार “{name}” से जोड़ें; फिर बाहर से देख सकेंगे",
-  "out.owner_cancelled": "पुष्टि नहीं हुई"
+  "out.owner_cancelled": "पुष्टि नहीं हुई",
+  "received.taken_on": "“फ़ोटो” में खींचने की तारीख पर दिखेगी: {day}",
+  "received.by_day": "“फ़ोटो” में खींचने की तारीख के हिसाब से क्रम होता है, इसलिए ये अंत में न भी हों",
+  "received.look": "देखें"
 }

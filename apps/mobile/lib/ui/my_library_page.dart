@@ -403,6 +403,10 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
   }
 }
 
+/// Opens one photo / video of "My files" large.
+Future<void> openMyMedia(BuildContext context, MyItem i) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MediaViewer(items: [i], start: 0)));
+
 /// An item's small picture: a thumbnail, or the file's kind and name.
 class MyItemThumb extends StatelessWidget {
   const MyItemThumb({super.key, required this.item});

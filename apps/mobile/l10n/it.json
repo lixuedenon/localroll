@@ -284,7 +284,7 @@
   "incoming.body": "{count} elementi. Foto e video vanno nella libreria foto (album «{app}»).",
   "received.title": "Ricevuti {count} elementi da «{name}»",
   "received.album": "{count} foto/video sono nella libreria, album «{album}».",
-  "received.files_ios": "{count} altri file sono nell'app File: Sul mio iPhone › {app} › {folder}.",
+  "received.files_ios": "{count} altri file sono nell'app File: Sul mio iPhone › {app}.",
   "received.files_android": "{count} altri file sono in Download/{folder}.",
   "received.receiving": "Ricezione da «{name}» · {done}/{total}",
   "send.choose_title": "Invia a…",
@@ -565,7 +565,6 @@
   "clip.taken": "Copiato, pronto da incollare",
   "home.pc_asked_backup": "Il PC ha chiesto un backup, avvio…",
   "received.open_photos": "Apri Foto",
-  "received.open_files": "Apri file",
   "ptool.section": "Strumenti",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Si apre ovunque",
@@ -766,5 +765,8 @@
   "out.auth_change": "Confermare la modifica su «{name}»",
   "out.owner_no_lock": "Imposta prima un blocco schermo sul telefono; poi potrai vedere o eliminare i contenuti del PC da fuori",
   "out.owner_unset": "Collega una volta il telefono a «{name}» nella stessa rete; poi potrai vederlo anche da fuori",
-  "out.owner_cancelled": "Non confermato"
+  "out.owner_cancelled": "Non confermato",
+  "received.taken_on": "In Foto è ordinata per data di scatto: {day}",
+  "received.by_day": "Foto le ordina per data di scatto, quindi potrebbero non essere in fondo",
+  "received.look": "Vedi"
 }

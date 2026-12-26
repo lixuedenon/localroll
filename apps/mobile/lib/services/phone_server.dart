@@ -63,6 +63,9 @@ class Receiving {
   int done = 0;
   int toAlbum = 0;
   int toFiles = 0;
+
+  /// When the last photo / video was taken (the photo library sorts by it).
+  int takenMs = 0;
   String? file;
   int bytes = 0;
   int size = 0;
@@ -210,7 +213,7 @@ class PhoneServer extends ChangeNotifier {
       } catch (_) {}
     }
     DiagLog.log('receiver', _http == null ? 'could not listen' : 'listening on $port');
-    unawaited(_tidyInbox());
+    unawaited(_inbox().then(saver.recover).then((_) => _tidyInbox()));
     if (_http == null) return;
     // Show up for nearby phones (PCs ignore entries marked as phones).
     if (advertise) {
@@ -440,7 +443,7 @@ class PhoneServer extends ChangeNotifier {
     try {
       final now = DateTime.now();
       await for (final e in (await _inbox()).list()) {
-        if (e is File && now.difference(await e.lastModified()) > const Duration(days: 7)) await e.delete();
+        if (e is File && !e.path.endsWith('.held') && now.difference(await e.lastModified()) > const Duration(days: 7)) await e.delete();
       }
     } catch (_) {}
   }
@@ -568,7 +571,22 @@ class PhoneServer extends ChangeNotifier {
     // Named like the original (the photo library looks at the extension).
     final named = File('${part.parent.path}/${shortKey(part.path)}_${offer.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}');
     await part.rename(named.path);
-    final where = await saver.save(named, offer, from: Sender(s.from.id, s.from.name));
+    final SavedTo where;
+    try {
+      where = await saver.save(
+        named,
+        offer,
+        from: Sender(s.from.id, s.from.name),
+        liveComing: s.offers.values.any((o) => o.id != offer.id && isLiveCompanion(o.assetId) && livePhotoIdOf(o.assetId) == offer.assetId),
+      );
+    } catch (e) {
+      // Neither library nor folder took it: said, and kept for another try.
+      DiagLog.log('receiver', '${s.from.name}: arrived, but not stored: $e');
+      try {
+        if (await named.exists()) await named.rename(part.path);
+      } catch (_) {}
+      return _json(req.response, 507, {'saved': false, 'error': 'phone_save'});
+    }
     final r = receiving;
     if (r != null && r.from.id == s.from.id) {
       // A Live Photo's video is part of its photo: count the photo only.
@@ -576,6 +594,7 @@ class PhoneServer extends ChangeNotifier {
         r.done++;
         if (where == SavedTo.album) {
           r.toAlbum++;
+          r.takenMs = offer.createdMs;
         } else {
           r.toFiles++;
         }

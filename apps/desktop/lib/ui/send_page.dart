@@ -11,6 +11,7 @@ import '../services/settings.dart';
 import 'app_nav.dart';
 import 'breathing.dart';
 import 'device_badge.dart';
+import 'device_state.dart';
 import 'format.dart';
 import 'theme.dart';
 import 'transfers_panel.dart';
@@ -140,12 +141,16 @@ Future<bool> sendToPc(BuildContext context, AppServices s, List<SendFile> files,
     builder: (ctx) => ListenableBuilder(
       listenable: Listenable.merge([s.server, s.peers, s.settings]),
       builder: (ctx, _) {
-        final phones = s.phones;
+        final phones = s.phones.toList()..sort((a, b) => (s.isOnline(b.id) ? 1 : 0) - (s.isOnline(a.id) ? 1 : 0));
         final peers = s.settings.peers.values.toList()
           ..sort((a, b) => (s.isOnline(b.id) ? 1 : 0) - (s.isOnline(a.id) ? 1 : 0));
-        Widget state(bool on) => on
-            ? const Icon(Icons.circle, size: 10, color: onlineGlow)
-            : Text(tr('send.offline'), style: const TextStyle(color: LrColors.muted, fontSize: 12));
+        Widget state(String id) {
+          final at = deviceAt(s, id);
+          return Row(mainAxisSize: MainAxisSize.min, children: [
+            if (at != DeviceAt.off) ...[Icon(Icons.circle, size: 10, color: deviceAtColor(at)), const SizedBox(width: 6)],
+            Text(at == DeviceAt.off ? tr('send.offline') : deviceAtText(at), style: TextStyle(color: deviceAtColor(at), fontSize: 12)),
+          ]);
+        }
         return SimpleDialog(
           title: Text(tr('send.choose_pc', {'what': title})),
           children: [
@@ -154,12 +159,12 @@ Future<bool> sendToPc(BuildContext context, AppServices s, List<SendFile> files,
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, (t.id, true)),
                 child: Opacity(
-                  opacity: s.phoneTarget(t.id) != null ? 1 : 0.55,
+                  opacity: s.isOnline(t.id) ? 1 : 0.55,
                   child: Row(children: [
                     const CircleAvatar(radius: 16, backgroundColor: LrColors.raised, child: Icon(Icons.smartphone_rounded, size: 18)),
                     const SizedBox(width: 12),
                     Expanded(child: Text(t.name)),
-                    state(s.phoneTarget(t.id) != null),
+                    state(t.id),
                   ]),
                 ),
               ),
@@ -172,7 +177,7 @@ Future<bool> sendToPc(BuildContext context, AppServices s, List<SendFile> files,
                     DeviceBadge(icon: p.icon, color: p.color, size: 32),
                     const SizedBox(width: 12),
                     Expanded(child: Text(p.name)),
-                    state(s.isOnline(p.id)),
+                    state(p.id),
                   ]),
                 ),
               ),

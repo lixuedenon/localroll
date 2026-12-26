@@ -284,7 +284,7 @@
   "incoming.body": "共 {count} 项。照片和视频会存进相册（“{app}”相簿）。",
   "received.title": "已收到「{name}」发来的 {count} 项",
   "received.album": "{count} 张照片/视频已存进相册“{album}”。",
-  "received.files_ios": "{count} 个其他文件在“文件”App：我的 iPhone › {app} › {folder}。",
+  "received.files_ios": "{count} 个其他文件在“文件”App：我的 iPhone › {app}。",
   "received.files_android": "{count} 个其他文件在“下载/{folder}”文件夹。",
   "received.receiving": "正在接收「{name}」· {done}/{total}",
   "send.choose_title": "发送到…",
@@ -565,7 +565,6 @@
   "clip.taken": "已复制，可以粘贴了",
   "home.pc_asked_backup": "电脑请你备份，正在开始…",
   "received.open_photos": "打开相册",
-  "received.open_files": "打开文件",
   "ptool.section": "常用工具",
   "ptool.heicJpg": "HEIC 转 JPG",
   "ptool.heicJpg_sub": "哪都能看",
@@ -766,5 +765,8 @@
   "out.auth_change": "确认修改「{name}」里的内容",
   "out.owner_no_lock": "请先给手机设锁屏密码，才能在外面查看或删除电脑里的内容",
   "out.owner_unset": "请先让手机和「{name}」在同一个网络里连一次，之后在外面就能查看",
-  "out.owner_cancelled": "没有通过验证"
+  "out.owner_cancelled": "没有通过验证",
+  "received.taken_on": "「照片」里按拍摄日期排：在 {day} 那天",
+  "received.by_day": "「照片」里按拍摄日期排，不一定在最下面",
+  "received.look": "查看"
 }

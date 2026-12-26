@@ -637,6 +637,13 @@ class TransferServer extends ChangeNotifier {
   /// worth trying first.
   bool linkedFromOutside(String deviceId) => _live[deviceId]?.any((c) => c.outside) ?? false;
 
+  /// Whose last request came from outside.
+  final Set<String> _cameFromOutside = {};
+
+  /// [deviceId] is in another network, as far as is known: its live link —
+  /// or, right after it came on, its last request.
+  bool isFromOutside(String deviceId) => hasLiveLink(deviceId) ? linkedFromOutside(deviceId) : isOnline(deviceId) && _cameFromOutside.contains(deviceId);
+
   /// Phones that told us (over their live link) where they receive.
   final Map<String, PhoneEndpoint> _phoneAt = {};
 
@@ -1311,6 +1318,8 @@ class TransferServer extends ChangeNotifier {
       }
       final wasOnline = isOnline(device.id);
       lastSeen[device.id] = DateTime.now();
+      final moved = outside ? _cameFromOutside.add(device.id) : _cameFromOutside.remove(device.id);
+      if (moved && wasOnline) notifyListeners();
       if (!outside) _followPort(device.id, req.headers.value(LrProtocol.headerPort), ip);
       if (!wasOnline && !(path == LrProtocol.pathLive)) notifyListeners(); // came online
       try {

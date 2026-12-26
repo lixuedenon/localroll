@@ -2899,9 +2899,6 @@
   "away.never": "계속 켜기",
   "away.mine": "내 기기",
   "away.friends": "친구 PC",
-  "away.now_away": "지금 외부에 있음",
-  "away.now_home": "지금 이 네트워크에 있음",
-  "away.count": "기기 {n}대가 외부에 있습니다. ‘외부’에서 보내세요",
   "away.closed_title": "‘외부에서도 연결’이 자동으로 꺼졌습니다",
   "away.closed_body": "{n}일 동안 외부에서 연결한 기기가 없었습니다. 필요할 때 다시 켜세요.",
   "away.reopen": "다시 켜기",
@@ -2911,5 +2908,8 @@
   "prog.from": "“{name}”에서 받았습니다.",
   "prog.body": "프로그램은 이 PC를 변경할 수 있습니다. 무엇인지 모르면 열지 마세요.",
   "prog.open": "그래도 열기",
-  "prog.no": "열지 않기"
+  "prog.no": "열지 않기",
+  "dev.here": "온라인 · 같은 네트워크",
+  "dev.away": "온라인 · 외부",
+  "send.err_phone_save": "휴대폰에 저장하지 못했습니다. 남은 공간과 사진 권한을 확인하세요"
 }

@@ -284,7 +284,7 @@
   "incoming.body": "{count} öğe. Fotoğraf ve videolar fotoğraf arşivine (“{app}” albümü) gider.",
   "received.title": "“{name}” cihazından {count} öğe alındı",
   "received.album": "{count} fotoğraf/video arşivde, “{album}” albümünde.",
-  "received.files_ios": "{count} diğer dosya Dosyalar uygulamasında: iPhone'umda › {app} › {folder}.",
+  "received.files_ios": "{count} diğer dosya Dosyalar uygulamasında: iPhone'umda › {app}.",
   "received.files_android": "{count} diğer dosya Download/{folder} içinde.",
   "received.receiving": "“{name}” cihazından alınıyor · {done}/{total}",
   "send.choose_title": "Gönder…",
@@ -565,7 +565,6 @@
   "clip.taken": "Kopyalandı — yapıştırmaya hazır",
   "home.pc_asked_backup": "Bilgisayar yedekleme istedi — başlıyor…",
   "received.open_photos": "Fotoğraflar'ı aç",
-  "received.open_files": "Dosyaları aç",
   "ptool.section": "Araçlar",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Her yerde açılır",
@@ -766,5 +765,8 @@
   "out.auth_change": "“{name}” içindeki değişikliği onayla",
   "out.owner_no_lock": "Önce telefona ekran kilidi koyun; sonra bilgisayardakileri dışarıdan görebilir veya silebilirsiniz",
   "out.owner_unset": "Telefonu aynı ağda bir kez “{name}” ile bağlayın; sonra dışarıdan da görebilirsiniz",
-  "out.owner_cancelled": "Onaylanmadı"
+  "out.owner_cancelled": "Onaylanmadı",
+  "received.taken_on": "Fotoğraflar’da çekim tarihine göre: {day}",
+  "received.by_day": "Fotoğraflar çekim tarihine göre sıralar; en sonda olmayabilir",
+  "received.look": "Görüntüle"
 }

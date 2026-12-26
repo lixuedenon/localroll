@@ -2899,9 +2899,6 @@
   "away.never": "Immer an",
   "away.mine": "Meine Geräte",
   "away.friends": "PCs von Freunden",
-  "away.now_away": "Gerade unterwegs",
-  "away.now_home": "Gerade in diesem Netz",
-  "away.count": "{n} Gerät(e) unterwegs – senden unter „Unterwegs“",
   "away.closed_title": "„Von außen erreichbar“ wurde automatisch ausgeschaltet",
   "away.closed_body": "Seit {n} Tag(en) hat sich kein Gerät von außen verbunden. Bei Bedarf einfach wieder einschalten.",
   "away.reopen": "Wieder einschalten",
@@ -2911,5 +2908,8 @@
   "prog.from": "Von „{name}“.",
   "prog.body": "Ein geöffnetes Programm kann diesen PC verändern. Wenn Sie nicht wissen, was es ist, öffnen Sie es nicht.",
   "prog.open": "Trotzdem öffnen",
-  "prog.no": "Nicht öffnen"
+  "prog.no": "Nicht öffnen",
+  "dev.here": "Online · in diesem Netz",
+  "dev.away": "Online · unterwegs",
+  "send.err_phone_save": "das Handy konnte es nicht speichern; bitte Speicherplatz und Fotozugriff prüfen"
 }

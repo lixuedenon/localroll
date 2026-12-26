@@ -284,7 +284,7 @@
   "incoming.body": "Элементов: {count}. Фото и видео попадут в медиатеку (альбом «{app}»).",
   "received.title": "Получено от «{name}»: {count}",
   "received.album": "{count} фото/видео в медиатеке, альбом «{album}».",
-  "received.files_ios": "Другие файлы ({count}) — в приложении «Файлы»: На iPhone › {app} › {folder}.",
+  "received.files_ios": "Другие файлы ({count}) — в приложении «Файлы»: На iPhone › {app}.",
   "received.files_android": "Другие файлы ({count}) — в Download/{folder}.",
   "received.receiving": "Приём от «{name}» · {done}/{total}",
   "send.choose_title": "Отправить…",
@@ -565,7 +565,6 @@
   "clip.taken": "Скопировано — можно вставлять",
   "home.pc_asked_backup": "ПК попросил резервную копию — начинаем…",
   "received.open_photos": "Открыть «Фото»",
-  "received.open_files": "Открыть файлы",
   "ptool.section": "Инструменты",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Открывается везде",
@@ -766,5 +765,8 @@
   "out.auth_change": "Подтвердите изменение на «{name}»",
   "out.owner_no_lock": "Сначала установите код блокировки на телефоне; тогда можно будет смотреть и удалять файлы ПК извне",
   "out.owner_unset": "Один раз подключите телефон к «{name}» в одной сети; потом просмотр будет работать и извне",
-  "out.owner_cancelled": "Не подтверждено"
+  "out.owner_cancelled": "Не подтверждено",
+  "received.taken_on": "В «Фото» снимки идут по дате съёмки: {day}",
+  "received.by_day": "В «Фото» снимки идут по дате съёмки, поэтому могут быть не в конце",
+  "received.look": "Показать"
 }

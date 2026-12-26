@@ -2,11 +2,13 @@
 import 'dart:async';
 import 'dart:io' show HttpClient, Socket;
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import 'discovery.dart';
 import 'mobile_settings.dart';
+import 'direct_link.dart';
 import 'outside.dart';
 import 'owner_key.dart';
 import 'tls_identity.dart' show OutsideCert;
@@ -133,12 +135,23 @@ class LiveService extends ChangeNotifier {
     _quietUntil = DateTime.now().add(const Duration(seconds: 15));
     _session = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     _running = true;
+    _watchNetwork();
+    Outside.instance.reached = (id) {
+      _refusedAt.remove(id);
+      _brokeOff.remove(id);
+      _links[id]?.kick();
+    };
     sync();
   }
 
   /// App left the screen: close every link (the PCs see us leave at once).
   Future<void> stop() async {
     _running = false;
+    _netSoon?.cancel();
+    // (Changes while away do not matter: coming back starts anew.)
+    unawaited(_net?.cancel());
+    _net = null;
+    _netNow = null;
     final links = _links.values.toList();
     _links.clear();
     for (final d in settings.desktops) {
@@ -164,8 +177,15 @@ class LiveService extends ChangeNotifier {
         ..onError = ((t, e) {
           if (_viaOutside[id] != true) return;
           final k = outsideKind(e);
-          if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) {
-            _refusedAt[id] = DateTime.now();
+          // "No" from the PC itself. A handshake that broke off looks the
+          // same when the network changed under it: believed the second time
+          // in a row (beta.226).
+          if (k == OutsideFail.refusedCert) {
+            final n = _brokeOff[id] = (_brokeOff[id] ?? 0) + 1;
+            if (n >= 2) _refusedAt[id] = DateTime.now();
+          } else {
+            _brokeOff.remove(id);
+            if (k == OutsideFail.refusedSignIn) _refusedAt[id] = DateTime.now();
           }
           final r = _usedRoute[id];
           _note(id, 'outside ${settings.byId(id)?.name ?? id} via ${r?.label ?? '${t.host}:${t.port}'} failed: ${outsideReason(e)}');
@@ -229,6 +249,66 @@ class LiveService extends ChangeNotifier {
 
   final Map<String, OutsideRoute> _usedRoute = {};
   final Map<String, DateTime> _refusedAt = {};
+  final Map<String, int> _brokeOff = {};
+
+  // ------------------------------------------- the network changed (beta.226)
+  //
+  // With the app on screen, going from Wi-Fi to mobile data (or back) told
+  // nobody: the old link had to time out first, and the direct connection
+  // still looked through the old network. Now all is tried anew at once.
+
+  StreamSubscription<List<ConnectivityResult>>? _net;
+  String? _netNow;
+  Timer? _netSoon;
+  int _netGen = 0;
+
+  static String _netKey(List<ConnectivityResult> l) => (l.map((r) => r.name).toList()..sort()).join('+');
+
+  void _watchNetwork() {
+    if (_net != null) return;
+    try {
+      _net = Connectivity().onConnectivityChanged.listen((l) {
+        final k = _netKey(l), was = _netNow;
+        _netNow = k;
+        if (was == null || was == k) return;
+        DiagLog.log('live', 'network: $was → $k');
+        _netSoon?.cancel();
+        if (k == 'none') return;
+        // (It settles for a moment: an address, a route.)
+        _netSoon = Timer(const Duration(milliseconds: 1200), () => unawaited(_lookAnew()));
+      }, onError: (Object _) {});
+      unawaited(Connectivity().checkConnectivity().then((l) => _netNow ??= _netKey(l), onError: (Object _) => ''));
+    } catch (_) {}
+  }
+
+  Future<void> _lookAnew() async {
+    if (!_running) return;
+    final gen = ++_netGen;
+    DirectLink.instance.resumed();
+    _refusedAt.clear();
+    _brokeOff.clear();
+    _tries.clear();
+    await Future.wait([
+      for (final e in _links.entries.toList())
+        () async {
+          for (var i = 0; i < 4; i++) {
+            if (!_running || gen != _netGen || _links[e.key] != e.value) return;
+            // Not linked: it goes on trying by itself, every few seconds.
+            if (!e.value.connected) return e.value.kick();
+            if (await e.value.relink()) return _placed(e.key);
+            await Future<void>.delayed(const Duration(seconds: 2));
+          }
+        }(),
+    ]);
+  }
+
+  /// Where the link to PC [pcId] goes now: this network or from outside.
+  void _placed(String pcId) {
+    final out = _viaOutside[pcId] ?? false;
+    Outside.instance.linked(pcId, home: !out);
+    Outside.instance.mark(pcId, out);
+    if (!out) unawaited(_learnOutside(pcId));
+  }
 
   /// Log lines about outside, each said again only when it changes or after
   /// 10 minutes (the link retries every few seconds).
@@ -308,6 +388,7 @@ class LiveService extends ChangeNotifier {
         DiagLog.log('outside', '${pc.name} linked at ${r.label}');
       }
       _tries[pcId] = 0;
+      _brokeOff.remove(pcId);
       if (!out) unawaited(_learnOutside(pcId));
     }
     final name = settings.byId(pcId)?.name ?? '';

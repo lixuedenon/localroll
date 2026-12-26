@@ -146,7 +146,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.discovery.selfId = widget.settings.deviceId;
     _server.asks.addListener(_onAsks);
     _receivedSub = _server.finished.listen((r) {
-      if (mounted) unawaited(showReceived(context, r, onOpen: _openMyLibrary));
+      if (mounted) unawaited(showReceived(context, r, onOpen: () => _lookAt(r)));
     });
     _server.asksForData = (onlyPhotos) async {
       final p = widget.settings.cellPolicy;
@@ -746,6 +746,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// "My files": what arrived here, by sender.
   void _openMyLibrary() => _selectTab(2);
 
+  /// "Look" after receiving: one photo opens at once, several are the
+  /// newest in "Received files".
+  void _lookAt(Receiving r) {
+    _openMyLibrary();
+    final i = MyLibrary.instance.items.firstOrNull;
+    if (r.done != 1 || r.toAlbum != 1 || i == null || !i.kind.isMedia || i.fromId != r.from.id) return;
+    unawaited(openMyMedia(context, i));
+  }
+
   /// Scan paper into a PDF, then send / share / keep it.
   Future<void> _openScan() => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => DocumentScanPage(settings: widget.settings, discovery: widget.discovery),
@@ -910,7 +919,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           size: 36,
                         ),
                         title: Text(d.name),
-                        subtitle: Text(tr(widget.discovery.isOnline(d.id) ? 'home.pc_online' : 'home.pc_offline')),
+                        subtitle: Text(pcStateText(widget.discovery, d.id)),
                         trailing: d.id == pc.id ? const Icon(Icons.check_rounded, color: LrColors.safelight) : null,
                         onTap: () => Navigator.pop(c, d.id),
                       ),

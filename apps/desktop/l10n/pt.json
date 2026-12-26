@@ -2899,9 +2899,6 @@
   "away.never": "Sempre ligado",
   "away.mine": "Meus dispositivos",
   "away.friends": "PCs de amigos",
-  "away.now_away": "Fora agora",
-  "away.now_home": "Nesta rede agora",
-  "away.count": "{n} dispositivo(s) fora: envie em “Fora”",
   "away.closed_title": "O acesso de fora foi desligado sozinho",
   "away.closed_body": "Nenhum dispositivo se conectou de fora em {n} dia(s). Ligue de novo quando precisar.",
   "away.reopen": "Ligar de novo",
@@ -2911,5 +2908,8 @@
   "prog.from": "De “{name}”.",
   "prog.body": "Um programa aberto pode alterar este PC. Se não souber o que é, não abra.",
   "prog.open": "Abrir mesmo assim",
-  "prog.no": "Não abrir"
+  "prog.no": "Não abrir",
+  "dev.here": "On-line · nesta rede",
+  "dev.away": "On-line · fora",
+  "send.err_phone_save": "o celular não conseguiu salvar; verifique o espaço livre e o acesso às fotos"
 }

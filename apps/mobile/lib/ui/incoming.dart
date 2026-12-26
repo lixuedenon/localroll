@@ -130,10 +130,18 @@ Future<void> showReceived(BuildContext context, Receiving r, {VoidCallback? onOp
         title: Text(tr('received.title', {'count': r.done, 'name': r.from.name})),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (r.toAlbum > 0) Text(tr('received.album', {'count': r.toAlbum, 'album': MediaSaver.albumFor(Sender(r.from.id, r.from.name))})),
+          if (r.toAlbum == 1 && r.takenMs > 0) ...[
+            const SizedBox(height: 6),
+            Text(tr('received.taken_on', {'day': MaterialLocalizations.of(c).formatMediumDate(DateTime.fromMillisecondsSinceEpoch(r.takenMs))}),
+                style: const TextStyle(color: LrColors.muted, fontSize: 13)),
+          ] else if (r.toAlbum > 1) ...[
+            const SizedBox(height: 6),
+            Text(tr('received.by_day'), style: const TextStyle(color: LrColors.muted, fontSize: 13)),
+          ],
           if (r.toFiles > 0) ...[
             const SizedBox(height: 6),
             Text(tr(Theme.of(c).platform == TargetPlatform.iOS ? 'received.files_ios' : 'received.files_android',
-                {'count': r.toFiles, 'folder': MediaSaver.albumName})),
+                {'count': r.toFiles, 'folder': MediaSaver.folderName})),
           ],
         ]),
         actions: [
@@ -145,13 +153,13 @@ Future<void> showReceived(BuildContext context, Receiving r, {VoidCallback? onOp
               },
               child: Text(tr('received.open_photos')),
             ),
-          if (onOpen != null && r.toFiles > 0)
+          if (onOpen != null)
             TextButton(
               onPressed: () {
                 Navigator.pop(c);
                 onOpen();
               },
-              child: Text(tr('received.open_files')),
+              child: Text(tr('received.look')),
             ),
           FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
         ],

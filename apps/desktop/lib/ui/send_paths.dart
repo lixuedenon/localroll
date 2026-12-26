@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import '../services/peers.dart';
 import '../services/settings.dart';
 import 'app_nav.dart';
+import 'device_state.dart';
 import 'send_page.dart';
 import 'theme.dart';
 import 'lr_dialog.dart';
@@ -100,7 +101,10 @@ Future<List<String>?> pickDevices(BuildContext context, AppServices s, {required
   return showLrDialog<List<String>>(
     context: context,
     builder: (c) => StatefulBuilder(
-      builder: (c, set) => AlertDialog(
+      // (Who comes and goes meanwhile shows.)
+      builder: (c, set) => ListenableBuilder(
+        listenable: Listenable.merge([s.server, s.peers]),
+        builder: (c, _) => AlertDialog(
         icon: const Icon(Icons.send_rounded, size: 30),
         title: Text(tr('send.pick_title', {'count': count, 'name': first})),
         content: SizedBox(
@@ -114,11 +118,11 @@ Future<List<String>?> pickDevices(BuildContext context, AppServices s, {required
                       onChanged: (v) => set(() => v == true ? picked.add(id) : picked.remove(id)),
                       secondary: Icon(
                         s.settings.peers.containsKey(id) ? Icons.computer_rounded : Icons.smartphone_rounded,
-                        color: s.isOnline(id) || s.phoneTarget(id) != null ? LrColors.verified : LrColors.muted,
+                        color: deviceAtColor(deviceAt(s, id)),
                       ),
                       title: Text(s.deviceName(id)),
-                      subtitle: Text(tr(s.isOnline(id) || s.phoneTarget(id) != null ? 'dev.online' : 'send.when_back'),
-                          style: const TextStyle(fontSize: 12, color: LrColors.muted)),
+                      subtitle: Text(s.isOnline(id) ? deviceAtText(deviceAt(s, id)) : tr('send.when_back'),
+                          style: TextStyle(fontSize: 12, color: deviceAtColor(deviceAt(s, id)))),
                     ),
                 ]),
         ),
@@ -129,6 +133,7 @@ Future<List<String>?> pickDevices(BuildContext context, AppServices s, {required
             child: Text(tr('send.to_n', {'count': picked.length})),
           ),
         ],
+        ),
       ),
     ),
   );

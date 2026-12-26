@@ -738,6 +738,7 @@ Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, Pair
       if (!await outsideOwnerCheck()) throw Exception(tr('out.auth_needed'));
       Outside.instance.mark(d.id, true);
       await reachedDirectly(settings, d);
+      Outside.instance.reached?.call(d.id);
       DiagLog.log('outside', '${d.name} reached: ${r.label}');
       return (probe, null);
     }
@@ -753,6 +754,14 @@ Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, Pair
     return (null, outsideKind(e));
   }
 }
+
+/// A PC's state in words, the same everywhere (beta.226): online — and
+/// from where —, or not found.
+String pcStateText(DesktopDiscovery discovery, String id) => !discovery.isOnline(id)
+    ? tr('home.pc_offline')
+    : Outside.instance.away(id)
+        ? '${tr('home.pc_online')} · ${tr('out.away')}'
+        : tr('home.pc_online');
 
 /// [d] was reached directly: it is not switched off (any more), it seems.
 Future<void> reachedDirectly(MobileSettings settings, PairedDesktop d) async {

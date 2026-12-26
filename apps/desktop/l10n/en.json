@@ -2899,9 +2899,6 @@
   "away.never": "Stay on",
   "away.mine": "My devices",
   "away.friends": "Friends’ PCs",
-  "away.now_away": "Away now",
-  "away.now_home": "On this network now",
-  "away.count": "{n} device(s) away — send to them under “Away”",
   "away.closed_title": "“Reach this PC from outside” turned itself off",
   "away.closed_body": "No device connected from outside for {n} day(s). Turn it on again when you need it.",
   "away.reopen": "Turn on again",
@@ -2911,5 +2908,8 @@
   "prog.from": "From “{name}”.",
   "prog.body": "Once opened, a program can change this PC. If you are not sure what it is, don’t open it.",
   "prog.open": "Open anyway",
-  "prog.no": "Don’t open"
+  "prog.no": "Don’t open",
+  "dev.here": "Online · this network",
+  "dev.away": "Online · away",
+  "send.err_phone_save": "the phone could not store it; check its free space and photo access"
 }

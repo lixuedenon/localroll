@@ -2899,9 +2899,6 @@
   "away.never": "Hep açık",
   "away.mine": "Cihazlarım",
   "away.friends": "Arkadaşların bilgisayarları",
-  "away.now_away": "Şu an dışarıda",
-  "away.now_home": "Şu an bu ağda",
-  "away.count": "{n} cihaz dışarıda; “Dışarıda” bölümünden gönderin",
   "away.closed_title": "Dışarıdan erişim kendiliğinden kapandı",
   "away.closed_body": "{n} gündür dışarıdan bağlanan cihaz yok. Gerektiğinde yeniden açın.",
   "away.reopen": "Yeniden aç",
@@ -2911,5 +2908,8 @@
   "prog.from": "Gönderen: “{name}”.",
   "prog.body": "Açılan bir program bu bilgisayarı değiştirebilir. Ne olduğundan emin değilseniz açmayın.",
   "prog.open": "Yine de aç",
-  "prog.no": "Açma"
+  "prog.no": "Açma",
+  "dev.here": "Çevrimiçi · bu ağda",
+  "dev.away": "Çevrimiçi · dışarıda",
+  "send.err_phone_save": "telefon kaydedemedi; boş alanı ve fotoğraf iznini kontrol edin"
 }

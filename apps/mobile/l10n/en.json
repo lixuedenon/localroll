@@ -284,7 +284,7 @@
   "incoming.body": "{count} items. Photos and videos go into your photo library (album “{app}”).",
   "received.title": "Received {count} items from “{name}”",
   "received.album": "{count} photos/videos are in your photo library, album “{album}”.",
-  "received.files_ios": "{count} other files are in the Files app: On My iPhone › {app} › {folder}.",
+  "received.files_ios": "{count} other files are in the Files app: On My iPhone › {app}.",
   "received.files_android": "{count} other files are in Download/{folder}.",
   "received.receiving": "Receiving from “{name}” · {done}/{total}",
   "send.choose_title": "Send to…",
@@ -565,7 +565,6 @@
   "clip.taken": "Copied — ready to paste",
   "home.pc_asked_backup": "The PC asked for a backup — starting…",
   "received.open_photos": "Open Photos",
-  "received.open_files": "Open files",
   "ptool.section": "Tools",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Opens anywhere",
@@ -766,5 +765,8 @@
   "out.auth_change": "Confirm changing what is on “{name}”",
   "out.owner_no_lock": "Set a passcode on this phone first; then you can see or delete what is on the PC from outside",
   "out.owner_unset": "Connect this phone to “{name}” on the same network once; after that you can look at it from outside",
-  "out.owner_cancelled": "Not confirmed"
+  "out.owner_cancelled": "Not confirmed",
+  "received.taken_on": "In Photos it is sorted by when it was taken: {day}",
+  "received.by_day": "Photos sorts them by when they were taken, so they may not be at the end",
+  "received.look": "View"
 }

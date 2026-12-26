@@ -115,11 +115,15 @@ void main() {
       await c.libraryDelete(['none.jpg']);
       await c.libraryDelete(['none.jpg']);
       expect(asked, [OwnerCheck.read, OwnerCheck.change, OwnerCheck.change]);
+      // Only asked from outside so far, no live link: known to be away
+      // (every list says so, beta.226); at home again: here.
+      expect((a.server.isOnline('phone'), a.server.isFromOutside('phone')), (true, true));
       // Sending, and everything at home, goes without.
       asked.clear();
       await c.createSession(SessionRequest(files: [FileOffer(id: 'f1', name: 'a.jpg', kind: MediaKind.image, assetId: 'a1', createdMs: 1, modifiedMs: 1, size: 3)]));
       await home.library();
       expect(asked, isEmpty);
+      expect(a.server.isFromOutside('phone'), isFalse);
     } finally {
       c.close();
       home.close();

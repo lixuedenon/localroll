@@ -284,7 +284,7 @@
   "incoming.body": "{count} mục. Ảnh và video sẽ vào thư viện ảnh (album “{app}”).",
   "received.title": "Đã nhận {count} mục từ “{name}”",
   "received.album": "{count} ảnh/video đã vào album “{album}”.",
-  "received.files_ios": "{count} tệp khác nằm trong ứng dụng Tệp: Trên iPhone › {app} › {folder}.",
+  "received.files_ios": "{count} tệp khác nằm trong ứng dụng Tệp: Trên iPhone › {app}.",
   "received.files_android": "{count} tệp khác nằm trong Download/{folder}.",
   "received.receiving": "Đang nhận từ “{name}” · {done}/{total}",
   "send.choose_title": "Gửi đến…",
@@ -565,7 +565,6 @@
   "clip.taken": "Đã sao chép — có thể dán",
   "home.pc_asked_backup": "PC yêu cầu sao lưu — đang bắt đầu…",
   "received.open_photos": "Mở Ảnh",
-  "received.open_files": "Mở tệp",
   "ptool.section": "Công cụ",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "Mở được mọi nơi",
@@ -766,5 +765,8 @@
   "out.auth_change": "Xác nhận thay đổi trên “{name}”",
   "out.owner_no_lock": "Hãy đặt khóa màn hình cho điện thoại trước; sau đó bạn có thể xem hoặc xóa nội dung trên PC từ bên ngoài",
   "out.owner_unset": "Hãy kết nối điện thoại với “{name}” một lần trong cùng mạng; sau đó có thể xem từ bên ngoài",
-  "out.owner_cancelled": "Chưa xác nhận"
+  "out.owner_cancelled": "Chưa xác nhận",
+  "received.taken_on": "Trong Ảnh xếp theo ngày chụp: {day}",
+  "received.by_day": "Ảnh xếp theo ngày chụp nên có thể không nằm ở cuối",
+  "received.look": "Xem"
 }

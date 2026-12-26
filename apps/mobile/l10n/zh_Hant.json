@@ -284,7 +284,7 @@
   "incoming.body": "共 {count} 項。照片和影片會存進相簿（「{app}」相簿）。",
   "received.title": "已收到「{name}」傳來的 {count} 項",
   "received.album": "{count} 張照片/影片已存進相簿「{album}」。",
-  "received.files_ios": "{count} 個其他檔案在「檔案」App：我的 iPhone › {app} › {folder}。",
+  "received.files_ios": "{count} 個其他檔案在「檔案」App：我的 iPhone › {app}。",
   "received.files_android": "{count} 個其他檔案在「下載/{folder}」資料夾。",
   "received.receiving": "正在接收「{name}」· {done}/{total}",
   "send.choose_title": "傳送到…",
@@ -565,7 +565,6 @@
   "clip.taken": "已複製，可以貼上了",
   "home.pc_asked_backup": "電腦請你備份，正在開始…",
   "received.open_photos": "打開相簿",
-  "received.open_files": "打開檔案",
   "ptool.section": "常用工具",
   "ptool.heicJpg": "HEIC 轉 JPG",
   "ptool.heicJpg_sub": "哪都能看",
@@ -766,5 +765,8 @@
   "out.auth_change": "確認修改「{name}」裡的內容",
   "out.owner_no_lock": "請先給手機設鎖屏密碼，才能在外面檢視或刪除電腦裡的內容",
   "out.owner_unset": "請先讓手機和「{name}」在同一個網路裡連一次，之後在外面就能檢視",
-  "out.owner_cancelled": "沒有透過驗證"
+  "out.owner_cancelled": "沒有透過驗證",
+  "received.taken_on": "「照片」裡按拍攝日期排：在 {day} 那天",
+  "received.by_day": "「照片」裡按拍攝日期排，不一定在最下面",
+  "received.look": "檢視"
 }

@@ -2899,9 +2899,6 @@
   "away.never": "Luôn bật",
   "away.mine": "Thiết bị của tôi",
   "away.friends": "PC của bạn bè",
-  "away.now_away": "Đang ở ngoài",
-  "away.now_home": "Đang ở trong mạng này",
-  "away.count": "{n} thiết bị đang ở ngoài; gửi trong mục “Bên ngoài”",
   "away.closed_title": "Kết nối từ bên ngoài đã tự tắt",
   "away.closed_body": "{n} ngày không có thiết bị nào kết nối từ bên ngoài. Khi cần hãy bật lại.",
   "away.reopen": "Bật lại",
@@ -2911,5 +2908,8 @@
   "prog.from": "Từ “{name}”.",
   "prog.body": "Chương trình khi mở có thể thay đổi PC này. Nếu không chắc đó là gì, đừng mở.",
   "prog.open": "Vẫn mở",
-  "prog.no": "Không mở"
+  "prog.no": "Không mở",
+  "dev.here": "Trực tuyến · cùng mạng",
+  "dev.away": "Trực tuyến · ở ngoài",
+  "send.err_phone_save": "điện thoại không lưu được; hãy kiểm tra dung lượng trống và quyền truy cập ảnh"
 }

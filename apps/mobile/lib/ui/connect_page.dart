@@ -341,7 +341,7 @@ class _ConnectPageState extends State<ConnectPage> {
                             Text(d.name, style: theme.textTheme.titleMedium),
                             const SizedBox(height: 2),
                             Text(
-                              widget.discovery.isOnline(d.id) ? tr('connect.online') : tr('connect.offline'),
+                              widget.discovery.isOnline(d.id) ? pcStateText(widget.discovery, d.id) : tr('connect.offline'),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: widget.discovery.isOnline(d.id) ? onlineGlow : LrColors.muted,
                               ),

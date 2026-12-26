@@ -23,8 +23,14 @@ class _Me implements PhoneIdentity {
 class _FakeSaver extends MediaSaver {
   final List<(FileOffer, List<int>)> saved = [];
 
+  /// For each: was its Live Photo video still to come?
+  final List<bool> waits = [];
+  bool broken = false;
+
   @override
-  Future<SavedTo> save(File file, FileOffer offer, {Sender from = const Sender('', '')}) async {
+  Future<SavedTo> save(File file, FileOffer offer, {Sender from = const Sender('', ''), bool liveComing = false}) async {
+    waits.add(liveComing);
+    if (broken) throw const FileSystemException('no room anywhere');
     saved.add((offer, await file.readAsBytes()));
     await file.delete();
     return offer.kind == MediaKind.other ? SavedTo.files : SavedTo.album;
@@ -132,6 +138,35 @@ void main() {
     } finally {
       c.close();
       server.asks.removeListener(listen);
+    }
+  });
+
+  test('a photo waits only for a Live Photo video of the same transfer; not stored is said, and can be tried again (beta.226)', () async {
+    final stop = answering(const IncomingReply(accept: true));
+    final c = sender('pc-1');
+    FileOffer o(String id, String asset, String name, MediaKind kind) =>
+        FileOffer(id: id, assetId: asset, name: name, kind: kind, createdMs: 1, modifiedMs: 1, size: 40);
+    final data = bytesOf(40);
+    try {
+      final s = await c.createSession(SessionRequest(files: [
+        o('a', 'plain', 'A.JPG', MediaKind.image),
+        o('b', 'live1', 'B.HEIC', MediaKind.image),
+        o('c', 'live1${LrProtocol.liveSuffix}', 'B.MOV', MediaKind.video),
+      ], from: who('pc-1'), batch: 3));
+      saver.broken = true;
+      await c.putChunk(s.sessionId, 'a', 0, 40, data);
+      final done = CompleteRequest(size: 40, sha256: await sha(data));
+      await expectLater(c.complete(s.sessionId, 'a', done), throwsA(isA<LrHttpError>().having((e) => e.code, 'code', 'phone_save')));
+      saver.broken = false;
+      expect((await c.complete(s.sessionId, 'a', done)).saved, isTrue);
+      for (final f in ['b', 'c']) {
+        await c.putChunk(s.sessionId, f, 0, 40, data);
+        await c.complete(s.sessionId, f, done);
+      }
+      expect(saver.waits, [false, false, true, false]);
+    } finally {
+      c.close();
+      stop();
     }
   });
 

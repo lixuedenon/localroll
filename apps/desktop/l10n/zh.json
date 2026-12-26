@@ -2899,9 +2899,6 @@
   "away.never": "一直开",
   "away.mine": "我的设备",
   "away.friends": "朋友的电脑",
-  "away.now_away": "现在在外面",
-  "away.now_home": "现在在本地",
-  "away.count": "{n} 台设备在外面，去「在外面」给它们发",
   "away.closed_title": "「在外面也能连」已自动关上",
   "away.closed_body": "{n} 天没有设备从外面连。要用时再打开就行。",
   "away.reopen": "重新打开",
@@ -2911,5 +2908,8 @@
   "prog.from": "来自「{name}」。",
   "prog.body": "程序打开后可以改动这台电脑。不确定是什么，就不要打开。",
   "prog.open": "仍然打开",
-  "prog.no": "不打开"
+  "prog.no": "不打开",
+  "dev.here": "在线 · 同一个网络",
+  "dev.away": "在线 · 在外面",
+  "send.err_phone_save": "手机没能存下来，请看手机的剩余空间和照片权限"
 }

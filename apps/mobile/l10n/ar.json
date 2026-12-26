@@ -284,7 +284,7 @@
   "incoming.body": "{count} عناصر. تُحفظ الصور والفيديو في مكتبة الصور (ألبوم \"{app}\").",
   "received.title": "تم استلام {count} عناصر من \"{name}\"",
   "received.album": "{count} صور/فيديو في مكتبة الصور، ألبوم \"{album}\".",
-  "received.files_ios": "{count} ملفات أخرى في تطبيق الملفات: على هاتفي › {app} › {folder}.",
+  "received.files_ios": "{count} ملفات أخرى في تطبيق الملفات: على هاتفي › {app}.",
   "received.files_android": "{count} ملفات أخرى في Download/{folder}.",
   "received.receiving": "جارٍ الاستلام من \"{name}\" · {done}/{total}",
   "send.choose_title": "إرسال إلى…",
@@ -565,7 +565,6 @@
   "clip.taken": "تم النسخ — جاهز للصق",
   "home.pc_asked_backup": "طلب الكمبيوتر نسخًا احتياطيًا — جارٍ البدء…",
   "received.open_photos": "فتح الصور",
-  "received.open_files": "فتح الملفات",
   "ptool.section": "الأدوات",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "يفتح في أي مكان",
@@ -766,5 +765,8 @@
   "out.auth_change": "تأكيد التغيير على «{name}»",
   "out.owner_no_lock": "عيّن أولًا رمز قفل للهاتف؛ بعدها يمكنك عرض محتوى الحاسوب أو حذفه من الخارج",
   "out.owner_unset": "صِل الهاتف مرة واحدة بـ«{name}» على الشبكة نفسها؛ بعدها يمكنك العرض من الخارج",
-  "out.owner_cancelled": "لم يتم التأكيد"
+  "out.owner_cancelled": "لم يتم التأكيد",
+  "received.taken_on": "في «الصور» الترتيب حسب تاريخ الالتقاط: {day}",
+  "received.by_day": "يرتّب تطبيق «الصور» حسب تاريخ الالتقاط، فقد لا تكون في النهاية",
+  "received.look": "عرض"
 }

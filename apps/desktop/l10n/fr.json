@@ -2899,9 +2899,6 @@
   "away.never": "Toujours activé",
   "away.mine": "Mes appareils",
   "away.friends": "PC d’amis",
-  "away.now_away": "À l’extérieur en ce moment",
-  "away.now_home": "Sur ce réseau en ce moment",
-  "away.count": "{n} appareil(s) à l’extérieur : envoyez depuis « À l’extérieur »",
   "away.closed_title": "L’accès de l’extérieur s’est désactivé tout seul",
   "away.closed_body": "Aucun appareil ne s’est connecté de l’extérieur depuis {n} jour(s). Réactivez-le quand vous en avez besoin.",
   "away.reopen": "Réactiver",
@@ -2911,5 +2908,8 @@
   "prog.from": "Reçu de « {name} ».",
   "prog.body": "Une fois ouvert, un programme peut modifier ce PC. Si vous ne savez pas ce que c’est, ne l’ouvrez pas.",
   "prog.open": "Ouvrir quand même",
-  "prog.no": "Ne pas ouvrir"
+  "prog.no": "Ne pas ouvrir",
+  "dev.here": "En ligne · ce réseau",
+  "dev.away": "En ligne · à l’extérieur",
+  "send.err_phone_save": "le téléphone n’a pas pu l’enregistrer ; vérifiez l’espace libre et l’accès aux photos"
 }

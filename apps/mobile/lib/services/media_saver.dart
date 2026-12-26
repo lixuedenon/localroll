@@ -1,5 +1,6 @@
 // apps/mobile/lib/services/media_saver.dart
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:localroll_core/localroll_core.dart';
@@ -21,7 +22,7 @@ class Sender {
 
 /// Puts received files where people look for them, sorted by sender:
 ///  * photos and videos → the phone's photo library, album
-///    "LocalRoll · <sender>" (capture date and place travel inside the file);
+///    "Keepnear · <sender>" (capture date and place travel inside the file);
 ///  * a Live Photo (photo + its MOV, sent one after the other) → one Live
 ///    Photo on iPhone;
 ///  * anything else → LocalRoll's folder (iPhone: Files › On My iPhone ›
@@ -32,7 +33,11 @@ class MediaSaver {
     MyLibrary.rootDir ??= filesFolder;
   }
 
-  static const String albumName = 'LocalRoll';
+  static const String albumName = 'Keepnear';
+
+  /// The folder for other files on Android (Download/LocalRoll; its name
+  /// from the beginning, kept so that all stays in one place).
+  static const String folderName = 'LocalRoll';
 
   /// Album / folder name for photos from [from].
   static String albumFor(Sender from) => '$albumName · ${MyFolders.safe(from.name)}';
@@ -46,8 +51,11 @@ class MediaSaver {
   PermissionState? _access;
 
   /// Saves [file] (a finished download named like the original) for [offer]
-  /// from [from]. [file] is moved or deleted afterwards.
-  Future<SavedTo> save(File file, FileOffer offer, {Sender from = const Sender('', '')}) async {
+  /// from [from]. [file] is moved or deleted afterwards — kept when this
+  /// throws (nowhere to put it). [liveComing]: its Live Photo video comes in
+  /// the same transfer; without one a photo is stored at once, so "done" on
+  /// the sender means done (beta.226).
+  Future<SavedTo> save(File file, FileOffer offer, {Sender from = const Sender('', ''), bool liveComing = false}) async {
     var kind = offer.kind;
     if (kind == MediaKind.other) kind = MediaKind.fromName(offer.name);
     if (kind != MediaKind.image && kind != MediaKind.video) return _toFiles(file, offer, from);
@@ -65,13 +73,18 @@ class MediaSaver {
           await _intoAlbum(a, from);
           await _list(a, held.offer.name, MyKind.photo, from);
           paired = true;
-        } catch (_) {
+        } catch (e) {
+          DiagLog.log('album', 'Live Photo not joined, kept as two: $e');
           // Could not pair them: keep both as separate items (video below).
           try {
             await _saveImage(held.file, held.offer, held.from);
-          } catch (_) {}
+          } catch (e) {
+            DiagLog.log('album', 'photo not stored in the library: $e');
+            await _toFiles(held.file, held.offer, held.from);
+          }
         } finally {
           await _delete(held.file);
+          await _delete(_noteOf(held.file));
         }
         if (paired) {
           await _delete(file);
@@ -80,10 +93,11 @@ class MediaSaver {
       }
     }
 
-    // iPhone: a photo may be followed by its Live Photo video — wait briefly.
-    if (Platform.isIOS && kind == MediaKind.image && !isLiveCompanion(offer.assetId)) {
+    // iPhone: its Live Photo video follows — wait briefly.
+    if (liveComing && Platform.isIOS && kind == MediaKind.image && !isLiveCompanion(offer.assetId)) {
       final key = offer.assetId;
       _held.remove(key)?.timer.cancel();
+      await _keepNote(file, offer, from);
       _held[key] = _Held(file, offer, from, Timer(const Duration(seconds: 20), () => unawaited(_flush(key))));
       return SavedTo.album;
     }
@@ -101,12 +115,43 @@ class MediaSaver {
         await _intoAlbum(a, from);
         await _list(a, offer.name, MyKind.video, from);
       }
-      return SavedTo.album;
-    } catch (_) {
-      // The library would not take it (format, permission): keep the file.
-      return _toFiles(file, offer, from);
-    } finally {
       await _delete(file);
+      return SavedTo.album;
+    } catch (e) {
+      // The library would not take it (format, permission): keep the file.
+      DiagLog.log('album', '${extensionOf(offer.name)} not stored in the library, kept as a file: $e');
+      return _toFiles(file, offer, from);
+    }
+  }
+
+  // A held photo is already "saved" for the sender: were the app ended in
+  // these seconds, the next start still stores it (beta.226).
+
+  static File _noteOf(File f) => File('${f.path}.held');
+
+  Future<void> _keepNote(File file, FileOffer offer, Sender from) async {
+    try {
+      await _noteOf(file).writeAsString(jsonEncode({'offer': offer.toJson(), 'id': from.id, 'name': from.name}));
+    } catch (_) {}
+  }
+
+  /// Photos left held in [inbox] by an app that was ended: stored now.
+  Future<void> recover(Directory inbox) async {
+    try {
+      await for (final e in inbox.list()) {
+        if (e is! File || !e.path.endsWith('.held')) continue;
+        final file = File(e.path.substring(0, e.path.length - '.held'.length));
+        if (_held.values.any((h) => h.file.path == file.path)) continue;
+        if (await file.exists()) {
+          final j = jsonDecode(await e.readAsString()) as Map<String, dynamic>;
+          final to = await save(file, FileOffer.fromJson(j['offer'] as Map<String, dynamic>),
+              from: Sender('${j['id']}', '${j['name']}'));
+          DiagLog.log('album', 'a photo left from last time stored now (${to.name})');
+        }
+        await _delete(e);
+      }
+    } catch (e) {
+      DiagLog.log('album', 'left from last time, not stored: $e');
     }
   }
 
@@ -123,11 +168,12 @@ class MediaSaver {
     h.timer.cancel();
     try {
       await _saveImage(h.file, h.offer, h.from);
-    } catch (_) {
+    } catch (e) {
+      DiagLog.log('album', 'photo not stored in the library, kept as a file: $e');
       await _toFiles(h.file, h.offer, h.from);
-    } finally {
-      await _delete(h.file);
     }
+    await _delete(h.file);
+    await _delete(_noteOf(h.file));
   }
 
   Future<void> _saveImage(File file, FileOffer offer, Sender from) async {
@@ -199,13 +245,13 @@ class MediaSaver {
   /// LocalRoll's folder for files that are not photos or videos.
   static Future<Directory> filesFolder() async {
     if (Platform.isAndroid) {
-      final d = Directory('/storage/emulated/0/Download/$albumName');
+      final d = Directory('/storage/emulated/0/Download/$folderName');
       try {
         await d.create(recursive: true);
         return d;
       } catch (_) {
         final ext = await getExternalStorageDirectory();
-        if (ext != null) return Directory('${ext.path}/$albumName')..createSync(recursive: true);
+        if (ext != null) return Directory('${ext.path}/$folderName')..createSync(recursive: true);
       }
     }
     // iPhone: the app's own folder is what Files shows as

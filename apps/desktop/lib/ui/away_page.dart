@@ -8,6 +8,7 @@ import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/net_helper.dart';
 import '../services/win_dialogs.dart';
+import 'device_state.dart';
 import 'file_drop_zone.dart';
 import 'library_picker.dart';
 import 'lr_dialog.dart';
@@ -17,16 +18,9 @@ import 'send_page.dart' show jobStatus;
 import 'send_paths.dart';
 import 'theme.dart';
 
-/// Device [id] is linked now, but from another network.
-bool isAway(AppServices s, String id) => s.server.linkedFromOutside(id) || s.peers.linkedFar(id);
-
-/// A PC in another home (paired with an invitation code): never here.
-bool isFriend(AppServices s, String id) =>
-    (s.settings.trusted[id]?.remote ?? false) || (s.settings.peers[id]?.afar ?? false);
-
 /// The left bar's "remote" part (beta.225): reaching this PC from outside
 /// and all that is somewhere else — the own devices away from home, friends'
-/// PCs. What is in this network stays on "Send and receive".
+/// PCs. ("Send and receive" lists every device, wherever it is.)
 class AwayPage extends StatelessWidget {
   const AwayPage({super.key, required this.services});
 
@@ -264,11 +258,7 @@ class _Row extends StatelessWidget {
     final job = s.sender.jobs.where((j) => j.peer.id == id && !j.over).firstOrNull;
     final (String text, Color color) = job != null
         ? jobStatus(job)
-        : friend
-            ? (tr(online ? 'rp.online' : 'rp.offline'), online ? _green : _soft)
-            : away
-                ? (tr('away.now_away'), _green)
-                : (tr(online ? 'away.now_home' : 'rp.offline'), _soft);
+        : (deviceAtText(deviceAt(s, id)), online ? (away ? LrColors.safelight : _green) : _soft);
     // Here: sent to from "Send and receive".
     final canSend = friend || away;
     return FileDropZone(

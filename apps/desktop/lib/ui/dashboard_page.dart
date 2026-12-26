@@ -19,6 +19,7 @@ import 'feature_list.dart';
 import 'firewall_prompt.dart';
 import 'breathing.dart';
 import 'device_badge.dart';
+import 'device_state.dart';
 import 'files_view.dart';
 import 'format.dart';
 import 'library_recovery.dart';
@@ -257,11 +258,16 @@ class _DashboardPageState extends State<DashboardPage> {
     final t = s.settings.trusted[id];
     final p = s.settings.peers[id];
     final isPc = p != null || isDesktopPlatform(t?.platform ?? '');
-    final online = s.isOnline(id);
+    final online = s.isOnline(id), at = deviceAt(s, id);
+    final atColor = switch (at) {
+      DeviceAt.off => LightLook.muted,
+      DeviceAt.here => LightLook.green,
+      DeviceAt.away => const Color(0xFFB26A00),
+    };
     final family = t?.familyMember ?? true;
     return LightCard(
       onTap: () => AppNav.instance.openDevice(id),
-      border: online ? LightLook.green.withValues(alpha: 0.6) : null,
+      border: online ? atColor.withValues(alpha: 0.6) : null,
       padding: const EdgeInsets.all(12),
       child: Row(children: [
             if (p != null)
@@ -271,7 +277,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 radius: 20,
                 backgroundColor: const Color(0xFFE8EEFB),
                 child: Icon(isPc ? Icons.computer_rounded : Icons.smartphone_rounded,
-                    size: 20, color: online ? LightLook.green : LightLook.muted),
+                    size: 20, color: atColor),
               ),
             const SizedBox(width: 12),
             Expanded(
@@ -279,11 +285,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(s.deviceName(id), overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, color: LightLook.text)),
                 Text(
                   [
-                    tr(online ? 'dev.online' : 'dev.offline'),
+                    deviceAtText(at),
                     tr(family ? 'dev.role_family' : 'dev.role_guest'),
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: online ? LightLook.green : LightLook.muted),
+                  style: TextStyle(fontSize: 12, color: atColor),
                 ),
               ]),
             ),

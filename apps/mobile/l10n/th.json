@@ -284,7 +284,7 @@
   "incoming.body": "{count} รายการ รูปและวิดีโอจะเก็บในคลังรูปภาพ (อัลบั้ม \"{app}\")",
   "received.title": "ได้รับ {count} รายการจาก “{name}”",
   "received.album": "รูป/วิดีโอ {count} รายการอยู่ในอัลบั้ม \"{album}\"",
-  "received.files_ios": "ไฟล์อื่น {count} ไฟล์อยู่ในแอปไฟล์: ใน iPhone ของฉัน › {app} › {folder}",
+  "received.files_ios": "ไฟล์อื่น {count} ไฟล์อยู่ในแอปไฟล์: ใน iPhone ของฉัน › {app}",
   "received.files_android": "ไฟล์อื่น {count} ไฟล์อยู่ใน Download/{folder}",
   "received.receiving": "กำลังรับจาก “{name}” · {done}/{total}",
   "send.choose_title": "ส่งไปยัง…",
@@ -565,7 +565,6 @@
   "clip.taken": "คัดลอกแล้ว — วางได้เลย",
   "home.pc_asked_backup": "PC ขอให้สำรองข้อมูล — กำลังเริ่ม…",
   "received.open_photos": "เปิดรูปภาพ",
-  "received.open_files": "เปิดไฟล์",
   "ptool.section": "เครื่องมือ",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "เปิดได้ทุกที่",
@@ -766,5 +765,8 @@
   "out.auth_change": "ยืนยันการเปลี่ยนแปลงใน “{name}”",
   "out.owner_no_lock": "ตั้งรหัสล็อกหน้าจอโทรศัพท์ก่อน แล้วจึงดูหรือลบข้อมูลในพีซีจากข้างนอกได้",
   "out.owner_unset": "เชื่อมต่อโทรศัพท์กับ “{name}” ในเครือข่ายเดียวกันหนึ่งครั้งก่อน หลังจากนั้นดูจากข้างนอกได้",
-  "out.owner_cancelled": "ไม่ได้ยืนยัน"
+  "out.owner_cancelled": "ไม่ได้ยืนยัน",
+  "received.taken_on": "ในแอปรูปภาพเรียงตามวันที่ถ่าย: {day}",
+  "received.by_day": "แอปรูปภาพเรียงตามวันที่ถ่าย จึงอาจไม่ได้อยู่ท้ายสุด",
+  "received.look": "ดู"
 }

@@ -2899,9 +2899,6 @@
   "away.never": "Selalu aktif",
   "away.mine": "Perangkat saya",
   "away.friends": "PC teman",
-  "away.now_away": "Sedang di luar",
-  "away.now_home": "Sedang di jaringan ini",
-  "away.count": "{n} perangkat di luar; kirim lewat “Di luar”",
   "away.closed_title": "Akses dari luar mati sendiri",
   "away.closed_body": "Tidak ada perangkat yang terhubung dari luar selama {n} hari. Aktifkan lagi saat diperlukan.",
   "away.reopen": "Aktifkan lagi",
@@ -2911,5 +2908,8 @@
   "prog.from": "Dari “{name}”.",
   "prog.body": "Program yang dibuka bisa mengubah PC ini. Jika tidak yakin apa itu, jangan dibuka.",
   "prog.open": "Tetap buka",
-  "prog.no": "Jangan buka"
+  "prog.no": "Jangan buka",
+  "dev.here": "Online · jaringan ini",
+  "dev.away": "Online · di luar",
+  "send.err_phone_save": "ponsel tidak bisa menyimpannya; periksa ruang kosong dan izin foto"
 }

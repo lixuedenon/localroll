@@ -284,7 +284,7 @@
   "incoming.body": "{count} 件。写真とビデオは写真ライブラリ（アルバム「{app}」）に保存されます。",
   "received.title": "「{name}」から {count} 件を受け取りました",
   "received.album": "写真/ビデオ {count} 件をアルバム「{album}」に保存しました。",
-  "received.files_ios": "その他のファイル {count} 件は「ファイル」App の「このiPhone内 › {app} › {folder}」にあります。",
+  "received.files_ios": "その他のファイル {count} 件は「ファイル」App の「このiPhone内 › {app}」にあります。",
   "received.files_android": "その他のファイル {count} 件は Download/{folder} にあります。",
   "received.receiving": "「{name}」から受信中 · {done}/{total}",
   "send.choose_title": "送信先…",
@@ -565,7 +565,6 @@
   "clip.taken": "コピーしました — 貼り付けられます",
   "home.pc_asked_backup": "PC からバックアップの依頼がありました — 開始します…",
   "received.open_photos": "写真を開く",
-  "received.open_files": "ファイルを開く",
   "ptool.section": "ツール",
   "ptool.heicJpg": "HEIC → JPG",
   "ptool.heicJpg_sub": "どこでも開ける",
@@ -766,5 +765,8 @@
   "out.auth_change": "「{name}」の内容の変更を確認",
   "out.owner_no_lock": "先にスマホの画面ロックを設定してください。外からパソコンの内容を見たり削除したりできます",
   "out.owner_unset": "一度「{name}」と同じネットワークで接続してください。その後は外からも見られます",
-  "out.owner_cancelled": "確認できませんでした"
+  "out.owner_cancelled": "確認できませんでした",
+  "received.taken_on": "「写真」では撮影日順に並びます：{day}",
+  "received.by_day": "「写真」では撮影日順に並ぶため、最後にあるとは限りません",
+  "received.look": "表示"
 }

@@ -9,6 +9,7 @@ import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/bg_tasks.dart';
 import 'lr_dialog.dart';
+import 'device_state.dart';
 import 'send_paths.dart';
 
 /// The newest Windows installer (the same address every release).
@@ -39,7 +40,7 @@ Future<void> sendUpdateToPcs(BuildContext context, AppServices s) async {
                 value: chosen.contains(p.id),
                 onChanged: (v) => set(() => v == true ? chosen.add(p.id) : chosen.remove(p.id)),
                 title: Text(p.name),
-                subtitle: Text(tr(s.isOnline(p.id) ? 'update.online' : 'update.offline')),
+                subtitle: Text(s.isOnline(p.id) ? deviceAtText(deviceAt(s, p.id)) : tr('update.offline')),
                 controlAffinity: ListTileControlAffinity.leading,
                 dense: true,
               ),

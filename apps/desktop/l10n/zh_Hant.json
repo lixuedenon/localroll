@@ -2899,9 +2899,6 @@
   "away.never": "一直開",
   "away.mine": "我的裝置",
   "away.friends": "朋友的電腦",
-  "away.now_away": "現在在外面",
-  "away.now_home": "現在在本地",
-  "away.count": "{n} 臺裝置在外面，去「在外面」給它們發",
   "away.closed_title": "「在外面也能連」已自動關上",
   "away.closed_body": "{n} 天沒有裝置從外面連。要用時再開啟就行。",
   "away.reopen": "重新開啟",
@@ -2911,5 +2908,8 @@
   "prog.from": "來自「{name}」。",
   "prog.body": "程式開啟後可以改動這臺電腦。不確定是什麼，就不要開啟。",
   "prog.open": "仍然開啟",
-  "prog.no": "不開啟"
+  "prog.no": "不開啟",
+  "dev.here": "線上 · 同一個網路",
+  "dev.away": "線上 · 在外面",
+  "send.err_phone_save": "手機沒能存下來，請看手機的剩餘空間和照片許可權"
 }
