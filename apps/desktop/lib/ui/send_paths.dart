@@ -12,7 +12,6 @@ import '../services/settings.dart';
 import 'app_nav.dart';
 import 'device_state.dart';
 import 'send_page.dart';
-import 'theme.dart';
 import 'lr_dialog.dart';
 
 /// Where to send to device [id]: a PC, a phone with Keepnear open, or — a

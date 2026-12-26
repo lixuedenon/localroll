@@ -9,7 +9,6 @@ import '../services/peers.dart';
 import '../services/phone_formats.dart';
 import '../services/settings.dart';
 import 'app_nav.dart';
-import 'breathing.dart';
 import 'device_badge.dart';
 import 'device_state.dart';
 import 'format.dart';
