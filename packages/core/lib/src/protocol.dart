@@ -109,8 +109,13 @@ class LrProtocol {
   static const String pathRemote = '/api/v1/remote';
 
   /// A paired phone asks (at home) where this PC can be reached from
-  /// outside: {host, port}, or {} when that is off (beta.206).
+  /// outside: {p2p}, or {} when that is off; hands over its certificate and
+  /// its owner key (beta.206 / 225).
   static const String pathOutside = '/api/v1/outside';
+
+  /// From outside: POST {what, n, sig} — the owner confirmed (see
+  /// owner_gate.dart); the answer is a {pass}.
+  static const String pathOwner = '/api/v1/owner';
   static const String pathLibraryThumb = '/api/v1/library/thumb';
   static const String pathLibraryView = '/api/v1/library/view';
   static const String pathLibraryFile = '/api/v1/library/file';
@@ -151,6 +156,9 @@ class LrProtocol {
   /// that remembered an old one learns the new one at once.
   static const String headerPort = 'x-lr-port';
   static const String headerToken = 'x-lr-token';
+
+  /// From outside: the PC's pass after the phone's owner confirmed.
+  static const String headerPass = 'x-lr-pass';
 }
 
 /// Asset id of the video half of a Live Photo.

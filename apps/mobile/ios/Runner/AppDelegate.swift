@@ -1,7 +1,9 @@
 // apps/mobile/ios/Runner/AppDelegate.swift
 import AVFoundation
 import BackgroundTasks
+import CryptoKit
 import Flutter
+import LocalAuthentication
 import PDFKit
 import QuickLook
 import QuickLookThumbnailing
@@ -38,6 +40,7 @@ import UIKit
     }
     if let reg = engineBridge.pluginRegistry.registrar(forPlugin: "LocalRollFiles") {
       FilePreview.register(messenger: reg.messenger())
+      OwnerKey.register(messenger: reg.messenger())
     }
     if let reg = engineBridge.pluginRegistry.registrar(forPlugin: "LocalRollClip") {
       ClipMaker.register(messenger: reg.messenger())
@@ -790,5 +793,64 @@ enum ClipMaker {
         done(ex.error?.localizedDescription ?? "export status \(ex.status.rawValue)")
       }
     }
+  }
+}
+
+/// The key in the Secure Enclave that signs only after the phone's owner
+/// confirmed (Face ID, Touch ID or the code): what a PC reached from outside
+/// asks for (beta.225). Kept as the chip's own sealed blob, useless on any
+/// other device. Channel: localroll/owner.
+enum OwnerKey {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "localroll/owner", binaryMessenger: messenger)
+    ch.setMethodCallHandler { call, result in
+      let args = call.arguments as? [String: Any] ?? [:]
+      switch call.method {
+      case "public":
+        DispatchQueue.global(qos: .userInitiated).async {
+          let der = try? load(context: nil).publicKey.derRepresentation.base64EncodedString()
+          DispatchQueue.main.async { result(der) }
+        }
+      case "sign":
+        guard let data = (args["data"] as? FlutterStandardTypedData)?.data else { return result(nil) }
+        let ctx = LAContext()
+        ctx.localizedReason = args["reason"] as? String ?? "Keepnear"
+        guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
+          return result(FlutterError(code: "no_lock", message: nil, details: nil))
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let out: Any
+          do {
+            out = try load(context: ctx).signature(for: data).derRepresentation.base64EncodedString()
+          } catch {
+            out = FlutterError(code: "refused", message: "\(error)", details: nil)
+          }
+          DispatchQueue.main.async { result(out) }
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func file() throws -> URL {
+    let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    return dir.appendingPathComponent("owner.key")
+  }
+
+  /// The key; made anew when there is none (needs a code set on the phone).
+  private static func load(context: LAContext?) throws -> SecureEnclave.P256.Signing.PrivateKey {
+    let f = try file()
+    if let blob = try? Data(contentsOf: f),
+      let key = try? SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob, authenticationContext: context) {
+      return key
+    }
+    var error: Unmanaged<CFError>?
+    guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, [.privateKeyUsage, .userPresence], &error) else {
+      throw error!.takeRetainedValue() as Error
+    }
+    let key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: access, authenticationContext: context)
+    try key.dataRepresentation.write(to: f, options: .atomic)
+    return key
   }
 }

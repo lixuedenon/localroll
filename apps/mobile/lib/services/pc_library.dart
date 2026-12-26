@@ -15,6 +15,7 @@ import 'live_service.dart';
 import 'media_saver.dart';
 import 'mobile_settings.dart';
 import 'my_library.dart';
+import 'owner_key.dart';
 import 'phone_server.dart';
 
 /// The PC's library as seen from this phone: pages of items (newest first),
@@ -135,6 +136,11 @@ class PcLibrary extends ChangeNotifier {
         token: d.token,
         secure: true,
         pin: d.pin,
+        // From outside: this phone's certificate, the direct way, and its
+        // owner confirming when the PC asks (beta.225).
+        clientCert: d.clientCert,
+        dial: d.dial,
+        gate: d.outside ? OwnerKey.gate(desktop.id, settings.deviceId, desktop.name) : null,
       );
     } finally {
       d.close();
@@ -232,6 +238,8 @@ class PcLibrary extends ChangeNotifier {
   /// Something the person can read.
   String describe(Object e) {
     if (e is _Plain) return tr('pclib.need_update');
+    final owner = OwnerKey.text(e, desktop.name);
+    if (owner != null) return owner;
     if (e is LrHttpError) {
       return switch (e.code) {
         'no_access' => tr('pclib.no_access', {'pc': desktop.name}),

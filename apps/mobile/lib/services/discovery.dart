@@ -708,7 +708,7 @@ String _notFoundText(PairedDesktop d, bool cell, OutsideFail? fail) {
   if (!canOut) return tr(cell ? 'out.fail_noaddr' : 'err.pc_not_found', {'name': d.name});
   if (fail == null) return tr('err.pc_not_found', {'name': d.name});
   return switch (fail) {
-    OutsideFail.noAnswer => tr('out.fail_noanswer', {'name': d.name, 'port': '${d.outPort}'}),
+    OutsideFail.noAnswer => tr('out.fail_noanswer', {'name': d.name}),
     OutsideFail.notFound => tr('out.fail_notfound', {'name': d.name}),
     OutsideFail.noDirect => tr('out.fail_nodirect', {'name': d.name}),
     OutsideFail.refusedCert || OutsideFail.refusedSignIn => tr('out.fail_refused', {'name': d.name}),
@@ -716,72 +716,50 @@ String _notFoundText(PairedDesktop d, bool cell, OutsideFail? fail) {
   };
 }
 
-/// Tries from outside, through the PC's network helper (beta.206): HTTPS
-/// with the PC's own certificate only, this phone's certificate shown. Its
-/// own router port, or through another PC of the same home (beta.210); the
-/// way that works is remembered. Null client + the reason when all failed;
-/// (null, null) when there is no outside address for [d].
+/// Tries from outside, directly (beta.221): HTTPS with the PC's own
+/// certificate only, this phone's certificate shown. Null client + the
+/// reason when it failed; (null, null) when there is no way to try.
 Future<(DesktopClient?, OutsideFail?)> _tryOutside(MobileSettings settings, PairedDesktop d, List<String> tried) async {
   final pin = d.fingerprint;
-  final routes = outsideRoutes(settings.desktops, d);
-  if (routes.isEmpty || pin == null) {
+  final r = outsideRoute(d);
+  if (r == null || pin == null) {
     DiagLog.log('outside', 'no outside address for ${d.name}');
     return (null, null);
   }
   final cert = await OutsideCert.load();
-  OutsideFail? fail;
-  for (final r in routes) {
-    DesktopClient? probe;
-    try {
-      final dial = await r.dial();
-      probe = DesktopClient(
-          host: r.host, port: r.port, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert, via: r.lan, dial: dial);
-      final info = await probe.info(timeout: const Duration(seconds: 6));
-      if (info.id == d.id) {
-        // There: the owner, once a day, before anything else (a lost phone
-        // opens nothing from outside). Asked only when the PC is reachable.
-        if (!await outsideOwnerCheck()) {
-          probe.close();
-          throw Exception(tr('out.auth_needed'));
-        }
-        Outside.instance.mark(d.id, true);
-        await rememberRoute(settings, d, r);
-        DiagLog.log('outside', '${d.name} reached at ${r.label}');
-        return (probe, null);
-      }
-      tried.add('${r.label} other PC');
-      probe.close();
-      DiagLog.log('outside', '${d.name}: ${r.label} is another PC');
-      fail ??= OutsideFail.wrongPc;
-    } catch (e) {
-      probe?.close();
-      if (e.toString().contains(tr('out.auth_needed'))) rethrow;
-      tried.add('outside ${r.label} ${_short(e)}');
-      DiagLog.log('outside', '${d.name} via ${r.label} failed: ${outsideReason(e)}');
-      final k = outsideKind(e);
-      // The PC itself said no: every way ends at the same PC.
-      if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) return (null, k);
-      if (fail == null || fail == OutsideFail.noAnswer) fail = k;
+  DesktopClient? probe;
+  try {
+    probe = DesktopClient(
+        host: r.host, port: r.port, secure: true, pin: pin, deviceId: settings.deviceId, token: d.token, clientCert: cert, dial: await r.dial());
+    final info = await probe.info(timeout: const Duration(seconds: 6));
+    if (info.id == d.id) {
+      // There: the owner, once a day, before anything else (a lost phone
+      // opens nothing from outside). Asked only when the PC is reachable.
+      if (!await outsideOwnerCheck()) throw Exception(tr('out.auth_needed'));
+      Outside.instance.mark(d.id, true);
+      await reachedDirectly(settings, d);
+      DiagLog.log('outside', '${d.name} reached: ${r.label}');
+      return (probe, null);
     }
+    probe.close();
+    tried.add('${r.label} other PC');
+    DiagLog.log('outside', '${d.name}: ${r.label} is another PC');
+    return (null, OutsideFail.wrongPc);
+  } catch (e) {
+    probe?.close();
+    if (e.toString().contains(tr('out.auth_needed'))) rethrow;
+    tried.add('outside ${r.label} ${_short(e)}');
+    DiagLog.log('outside', '${d.name} via ${r.label} failed: ${outsideReason(e)}');
+    return (null, outsideKind(e));
   }
-  return (null, fail);
 }
 
-/// Keeps the way [d] was reached from outside (tried first next time).
-Future<void> rememberRoute(MobileSettings settings, PairedDesktop d, OutsideRoute r) async {
-  if (r.p2p != null) {
-    // Always first anyway. It is not switched off (any more), it seems.
-    if (d.p2pState != null) {
-      d.p2pState = null;
-      await settings.saveDesktop();
-      settings.changed();
-    }
-    return;
-  }
-  if (d.outVia == r.viaId && d.outViaName == r.viaName) return;
-  d.outVia = r.viaId;
-  d.outViaName = r.viaName;
+/// [d] was reached directly: it is not switched off (any more), it seems.
+Future<void> reachedDirectly(MobileSettings settings, PairedDesktop d) async {
+  if (d.p2pState == null) return;
+  d.p2pState = null;
   await settings.saveDesktop();
+  settings.changed();
 }
 
 String _short(Object e) {

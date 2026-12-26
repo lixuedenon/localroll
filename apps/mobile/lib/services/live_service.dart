@@ -8,6 +8,7 @@ import 'package:localroll_core/localroll_core.dart';
 import 'discovery.dart';
 import 'mobile_settings.dart';
 import 'outside.dart';
+import 'owner_key.dart';
 import 'tls_identity.dart' show OutsideCert;
 import 'visibility_sync.dart';
 
@@ -75,7 +76,7 @@ class LiveService extends ChangeNotifier {
     _backs++;
     HttpClient? http;
     try {
-      http = lrHttpClient(pin: pin, clientCert: await OutsideCert.load(), via: r.lan, dial: await r.dial());
+      http = lrHttpClient(pin: pin, clientCert: await OutsideCert.load(), dial: await r.dial());
       DiagLog.log('outside', '${pc.name} wants to send: connecting back at ${r.label}');
       await connectBack(http: http, host: r.host, port: r.port, id: rid, deviceId: settings.deviceId, token: pc.token, entry: entry);
     } catch (e) {
@@ -165,8 +166,6 @@ class LiveService extends ChangeNotifier {
           final k = outsideKind(e);
           if (k == OutsideFail.refusedCert || k == OutsideFail.refusedSignIn) {
             _refusedAt[id] = DateTime.now();
-          } else {
-            _route[id] = (_route[id] ?? 0) + 1; // next time the next way (beta.210)
           }
           final r = _usedRoute[id];
           _note(id, 'outside ${settings.byId(id)?.name ?? id} via ${r?.label ?? '${t.host}:${t.port}'} failed: ${outsideReason(e)}');
@@ -182,9 +181,9 @@ class LiveService extends ChangeNotifier {
           // on mobile data always from outside (beta.208 — a PC the Wi-Fi
           // search saw earlier is no reason to skip it).
           final tries = _tries[id] = (_tries[id] ?? 0) + 1;
-          final routes = outsideRoutes(settings.desktops, pc);
+          final r = outsideRoute(pc);
           final cell = await Outside.onCellular();
-          final canOut = routes.isNotEmpty;
+          final canOut = r != null;
           if (cell && !canOut) _note(id, 'no outside address for ${pc.name} (connect once at home with the PC\'s "reach from outside" on)');
           // Refused by the PC a moment ago: wait 5 minutes (beta.209) —
           // trying every few seconds would get this phone's address stopped.
@@ -194,20 +193,16 @@ class LiveService extends ChangeNotifier {
           if (cell && rest) return null;
           _viaOutside[id] = out;
           if (out) {
-            // Its own router port, or through another PC of the same home
-            // (beta.210): after a failure the next way.
-            final r = routes[(_route[id] ?? 0) % routes.length];
             _usedRoute[id] = r;
-            final Future<Socket> Function(String, int)? dial;
+            final Future<Socket> Function(String, int) dial;
             try {
               dial = await r.dial();
             } catch (e) {
-              _route[id] = (_route[id] ?? 0) + 1;
               _note(id, 'outside ${pc.name} via ${r.label} failed: ${outsideReason(e)}');
               return null;
             }
             return LiveTarget(
-                host: r.host, port: r.port, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load(), via: r.lan, dial: dial);
+                host: r.host, port: r.port, token: pc.token, secure: true, pin: pc.fingerprint, clientCert: await OutsideCert.load(), dial: dial);
           }
           if (host == null) return null;
           return LiveTarget(
@@ -232,8 +227,6 @@ class LiveService extends ChangeNotifier {
 
   final Map<String, int> _tries = {};
 
-  /// Which way from outside to try next / was tried last (beta.210).
-  final Map<String, int> _route = {};
   final Map<String, OutsideRoute> _usedRoute = {};
   final Map<String, DateTime> _refusedAt = {};
 
@@ -257,15 +250,9 @@ class LiveService extends ChangeNotifier {
       final c = await connectToDesktop(settings, pc, discovered: discovery.found);
       try {
         if (c.outside) return;
-        final e = await c.outsideEndpoint((await OutsideCert.load()).$1);
+        final e = await c.outsideEndpoint((await OutsideCert.load()).$1, ownerKey: await OwnerKey.public());
         _refusedAt.remove(pcId); // certificate handed over again: may try now
         if (e == null) return;
-        if (e.port?.$1 != pc.outHost || e.port?.$2 != pc.outPort) {
-          pc.outHost = e.port?.$1;
-          pc.outPort = e.port?.$2;
-          await settings.saveDesktop();
-          DiagLog.log('outside', e.port == null ? '${pc.name}: no router port for outside' : '${pc.name}: from outside at ${e.port!.$1}:${e.port!.$2}');
-        }
         // A PC just started is met a few seconds later: asked once more
         // before "off" is believed.
         if (e.p2p == null && !again) {
@@ -317,8 +304,7 @@ class LiveService extends ChangeNotifier {
       Outside.instance.mark(pcId, out);
       final pc = settings.byId(pcId), r = _usedRoute[pcId];
       if (out && pc != null && r != null) {
-        _route[pcId] = 0; // the remembered way comes first from now on
-        unawaited(rememberRoute(settings, pc, r));
+        unawaited(reachedDirectly(settings, pc));
         DiagLog.log('outside', '${pc.name} linked at ${r.label}');
       }
       _tries[pcId] = 0;

@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -65,29 +64,108 @@ class NetHelper extends ChangeNotifier {
 
   // ---------------------------------------------------------- from outside
   //
-  // Paired phones away from home (beta.206): on here, the helper listens on
-  // a port of its own choosing (kept), asks the router for it (UPnP, where
-  // allowed), finds the home's public address, and hands connections to
-  // Keepnear's entry on 127.0.0.1 (see TransferServer.openOutside).
+  // Paired devices away from home (beta.206): on here, the helper has this
+  // PC met by others and lets them in directly (beta.217) — no port opened,
+  // nothing asked of the router (beta.225: the open-port way is gone) — and
+  // hands connections to Keepnear's entry on 127.0.0.1 (see
+  // TransferServer.openOutside). Off again by itself after a while without
+  // anybody coming (beta.225).
 
   /// Set by AppServices.
   TransferServer? server;
 
   File get _outsideFile => File('${dir.path}${Platform.pathSeparator}outside');
 
-  /// On (the file holds the port used outside).
+  /// On (the file is there; it once held the port used outside).
   bool get outsideOn => enabled && _outsideFile.existsSync();
 
-  int get outsidePort {
+  /// It could not be started (for the user), or null.
+  String? outsideError;
+
+  // --- off by itself
+
+  File get _daysFile => File('${dir.path}${Platform.pathSeparator}outside-days');
+  File get _usedFile => File('${dir.path}${Platform.pathSeparator}outside-used');
+  File get _closedFile => File('${dir.path}${Platform.pathSeparator}outside-closed');
+
+  static const List<int> offAfterChoices = [1, 7, 0];
+
+  /// Off after so many days without any device coming (0: stays on).
+  int get offAfterDays {
     try {
-      final p = int.parse(_outsideFile.readAsStringSync().trim());
-      if (p >= 1024 && p < 65536) return p;
+      final d = int.parse(_daysFile.readAsStringSync().trim());
+      if (offAfterChoices.contains(d)) return d;
     } catch (_) {}
-    return 0;
+    return 7;
   }
 
-  /// From the helper: listening, port, public, lan, upnp, listenError.
-  Map<String, Object?> outside = const {};
+  set offAfterDays(int d) {
+    try {
+      dir.createSync(recursive: true);
+      _daysFile.writeAsStringSync('$d');
+    } catch (_) {}
+    DiagLog.log('net', 'outside: off by itself after $d days (0: never)');
+    notifyListeners();
+  }
+
+  /// A device came from outside, or it was switched on: counted from now.
+  void _used([DateTime? at]) {
+    try {
+      _usedFile.writeAsStringSync('${(at ?? DateTime.now()).millisecondsSinceEpoch}');
+    } catch (_) {}
+  }
+
+  DateTime? get _lastUsed {
+    try {
+      return DateTime.fromMillisecondsSinceEpoch(int.parse(_usedFile.readAsStringSync().trim()));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Closed by itself and not yet said (kept until seen, also over a
+  /// restart): after so many days, else null.
+  int? get closedByItself {
+    try {
+      return int.parse(_closedFile.readAsStringSync().trim());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void closedSeen() {
+    try {
+      if (_closedFile.existsSync()) _closedFile.deleteSync();
+    } catch (_) {}
+  }
+
+  /// Looked at now and then: nobody for [offAfterDays]? Then off.
+  Future<void> checkIdle({DateTime? now}) async {
+    final srv = server, days = offAfterDays, at = now ?? DateTime.now();
+    if (!outsideOn || srv == null) return;
+    var last = _lastUsed;
+    // On since before beta.225: counted from now. A clock set back too.
+    if (last == null || last.isAfter(at.add(const Duration(minutes: 5)))) {
+      last = at;
+      _used(at);
+    }
+    // Somebody is here (a transfer goes over such a link too).
+    if (srv.anyFromOutside) {
+      _used(at);
+      return;
+    }
+    if (srv.lastOutsideMs > last.millisecondsSinceEpoch) {
+      last = DateTime.fromMillisecondsSinceEpoch(srv.lastOutsideMs);
+      _used(last);
+    }
+    if (days == 0 || at.difference(last) < Duration(days: days)) return;
+    DiagLog.log('net', 'outside: nobody for $days days, off by itself');
+    await setOutside(false);
+    try {
+      _closedFile.writeAsStringSync('$days');
+    } catch (_) {}
+    notifyListeners();
+  }
 
   /// A device connected from outside: the corner note (Notices).
   void Function(TrustedDevice d, String address)? onArrived;
@@ -114,10 +192,11 @@ class NetHelper extends ChangeNotifier {
 
   Future<void> setOutside(bool on) async {
     if (on) {
-      var port = outsidePort;
-      if (port == 0) port = 40000 + Random.secure().nextInt(20000);
       dir.createSync(recursive: true);
-      _outsideFile.writeAsStringSync('$port');
+      _outsideFile.writeAsStringSync('on');
+      _used();
+      closedSeen();
+      notifyListeners();
       await startOutside();
     } else {
       // Still starting: finished first, or what it opens would stay open.
@@ -128,15 +207,12 @@ class NetHelper extends ChangeNotifier {
         if (_outsideFile.existsSync()) _outsideFile.deleteSync();
       } catch (_) {}
       try {
-        if (_p != null) await call('outside_stop');
-      } catch (_) {}
-      try {
         if (_p != null && _direct != null) await call('p2p_stop');
       } catch (_) {}
       _direct = null;
       directOnline = false;
       await server?.closeOutside();
-      outside = const {};
+      outsideError = null;
       notifyListeners();
     }
   }
@@ -151,28 +227,21 @@ class NetHelper extends ChangeNotifier {
     try {
       final to = await srv.openOutside();
       if (to == null) throw const NetError('no certificate');
-      final direct = _startDirect(to);
       srv.onOutsideBlocked = (a) => unawaited(call('ban', {'address': a, 'minutes': 60}).catchError((Object _) => <String, Object?>{}));
-      srv.onOutsideGood = (a) {
-        _proven(a);
-        unawaited(call('good', {'address': a}).catchError((Object _) => <String, Object?>{}));
-      };
+      srv.onOutsideGood = (a) => unawaited(call('good', {'address': a}).catchError((Object _) => <String, Object?>{}));
       srv.onOutsideBrake = (d) => unawaited(call('brake', {'minutes': d.inMinutes}).catchError((Object _) => <String, Object?>{}));
       srv.onOutsideEvent = (what) {
         outsideEvents.insert(0, (DateTime.now(), what));
         if (outsideEvents.length > 20) outsideEvents.removeLast();
         notifyListeners();
       };
-      srv.onOutsideArrived = (d, address) => onArrived?.call(d, address);
-      try {
-        outside = await call('outside_start', {'ext': outsidePort, 'to': to});
-      } finally {
-        await direct;
-      }
-      _endpoint();
-      DiagLog.log('net', 'outside: ${outside['listening']} port ${outside['port']} upnp ${outside['upnp']} public ${outside['public'] != null}');
+      srv.onOutsideArrived = (d, address) {
+        _used();
+        onArrived?.call(d, address);
+      };
+      await _startDirect(to);
     } catch (e) {
-      outside = {'listening': false, 'error': '$e'};
+      outsideError = '$e'.split('\n').first;
       DiagLog.log('net', 'outside: $e');
     } finally {
       _startingOutside = false;
@@ -180,29 +249,12 @@ class NetHelper extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The public address may change: looked at again (every few hours).
-  Future<void> _refreshOutside() async {
-    if (!outsideOn || _p == null) return;
-    unawaited(_startDirect(null));
-    try {
-      outside = await call('outside_status', {'refresh': true});
-      _endpoint();
-      notifyListeners();
-    } catch (_) {}
-  }
-
-  void _endpoint() {
-    final pub = outside['public'] as String?;
-    server?.outsideEndpoint = outside['listening'] == true && pub != null ? (host: pub, port: outsidePort) : null;
-  }
-
   // ------------------------------------------- directly (beta.217)
   //
   // Two PCs in different homes reach each other without any open port: the
   // helper (1.5+) has both sides knock at the same moment, introduced by
   // Iroh's servers; Keepnear's own TLS runs over it as ever, and never
-  // through those servers — no direct way: said so, then the open port (if
-  // there is one).
+  // through those servers — no direct way: said so.
 
   /// This PC's address for it, when others may come in.
   String? _direct;
@@ -216,9 +268,11 @@ class NetHelper extends ChangeNotifier {
       _direct = r['me'] as String?;
       directOnline = r['online'] == true;
       if (outsideOn) server?.p2pAddress = _direct;
+      outsideError = null;
       DiagLog.log('net', 'direct: ${directOnline ? 'ready' : 'the servers do not answer'}');
     } catch (e) {
       directOnline = false;
+      outsideError = '$e'.split('\n').first;
       DiagLog.log('net', 'direct: ${'$e'.contains('unknown op') ? 'needs a newer helper' : '$e'.split('\n').first}');
     }
   }
@@ -229,43 +283,30 @@ class NetHelper extends ChangeNotifier {
 
   bool notDirect(String? p2p) => p2p != null && (_directFailed[p2p.split('@').first]?.$2 ?? false);
 
-  /// The way to a PC in another home: directly first, else its open port.
-  /// [patient]: pairing — the direct way gets all the time it needs.
-  Future<Future<Socket> Function(String, int)> wayTo({String? p2p, String? host, int? port, bool patient = false}) async {
-    final hasPort = host != null && port != null;
-    if (p2p != null) {
-      final id = p2p.split('@').first;
-      final last = _directFailed[id];
-      // Reached directly before in this run: only away for a moment, so the
-      // direct way gets its time, and its (perhaps long closed) port is not
-      // tried in between (beta.220).
-      final worked = _directSaid.contains(id) && !(last?.$2 ?? false);
-      final fresh = last != null && DateTime.now().difference(last.$1) < Duration(seconds: worked ? 2 : (hasPort && last.$2 ? 60 : 10));
-      if (!fresh || patient) {
-        final go = call('p2p_connect', {'peer': p2p}).then((r) {
-          if (_directFailed.remove(id) != null || !_directSaid.contains(id)) {
-            _directSaid.add(id);
-            DiagLog.log('net', 'direct: connected to ${r['address']}, ${r['ms']} ms');
-          }
-          return r;
-        }, onError: (Object e, StackTrace s) {
-          final old = '$e'.contains('unknown op');
-          _directFailed[id] = (DateTime.now(), '$e'.contains('no direct way'));
-          if (last == null) DiagLog.log('net', 'direct: ${'$e'.split('\n').first}');
-          Error.throwWithStackTrace(old ? const NetError('helper_old') : e, s);
-        });
-        try {
-          await (hasPort && !patient && !worked ? go.timeout(const Duration(seconds: 4)) : go);
-          return (_, _) => _out('p2p:$p2p');
-        } catch (_) {
-          if (!hasPort || worked) rethrow;
-        }
-      } else if (!hasPort || worked) {
-        throw NetError(last.$2 ? 'no direct way' : 'not found');
-      }
+  /// The direct way to a PC in another home. [patient]: pairing — it is
+  /// tried even right after a failure.
+  Future<Future<Socket> Function(String, int)> wayTo({String? p2p, bool patient = false}) async {
+    if (p2p == null) throw const NetError('no way there');
+    final id = p2p.split('@').first;
+    final last = _directFailed[id];
+    // Reached before in this run: only away for a moment (beta.220).
+    final worked = _directSaid.contains(id) && !(last?.$2 ?? false);
+    if (!patient && last != null && DateTime.now().difference(last.$1) < Duration(seconds: worked ? 2 : 10)) {
+      throw NetError(last.$2 ? 'no direct way' : 'not found');
     }
-    if (!hasPort) throw const NetError('no way there');
-    return (_, _) => dial(host, port);
+    try {
+      final r = await call('p2p_connect', {'peer': p2p});
+      if (_directFailed.remove(id) != null || !_directSaid.contains(id)) {
+        _directSaid.add(id);
+        DiagLog.log('net', 'direct: connected to ${r['address']}, ${r['ms']} ms');
+      }
+    } catch (e) {
+      _directFailed[id] = (DateTime.now(), '$e'.contains('no direct way'));
+      if (last == null) DiagLog.log('net', 'direct: ${'$e'.split('\n').first}');
+      if ('$e'.contains('unknown op')) throw const NetError('helper_old');
+      rethrow;
+    }
+    return (_, _) => _out('p2p:$p2p');
   }
 
   final Set<String> _directSaid = {};
@@ -297,8 +338,7 @@ class NetHelper extends ChangeNotifier {
     return outsideOn && f.existsSync() ? f : null;
   }
 
-  /// Whether an invitation code made here can work: directly, or the port
-  /// is open.
+  /// Whether an invitation code made here can work: this PC is met.
   Future<bool> canInvite() async {
     for (var i = 0; i < 60 && _startingOutside; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -307,86 +347,7 @@ class NetHelper extends ChangeNotifier {
       final to = await server?.openOutside();
       if (to != null) await _startDirect(to);
     }
-    return directOnline && server?.p2pAddress != null || await checkOpen();
-  }
-
-  // ------------------------------------------------ is the port open?
-  //
-  // "Connect a PC in another home" (beta.214) decides by itself who gives
-  // out the invitation code: this PC when it can be reached from outside.
-
-  File get _provenFile => File('${dir.path}${Platform.pathSeparator}outside-proven');
-
-  String? get _endpointText {
-    final e = server?.outsideEndpoint;
-    return e == null ? null : '${e.host}:${e.port}';
-  }
-
-  /// A device came in from the internet at the present address: proof.
-  void _proven(String address) {
-    final at = _endpointText;
-    final ip = InternetAddress.tryParse(address);
-    if (at == null || ip == null || ip.type != InternetAddressType.IPv4 || address == server?.outsideEndpoint?.host) return;
-    final b = ip.rawAddress;
-    // Home (also a router showing itself for a loop back) proves nothing.
-    if (b[0] == 10 || b[0] == 127 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 169 && b[1] == 254)) return;
-    try {
-      if (!_provenFile.existsSync() || _provenFile.readAsStringSync().trim() != at) _provenFile.writeAsStringSync(at);
-    } catch (_) {}
-  }
-
-  /// Whether this PC can be reached from outside: a device did before at
-  /// this address, this PC reaches itself at its public address (many
-  /// routers allow that; not all — then false though open), or the router
-  /// opened the port when asked.
-  Future<bool> checkOpen() async {
-    final srv = server;
-    if (srv == null || !outsideOn) return false;
-    for (var i = 0; i < 60 && (_startingOutside || outside['listening'] == null); i++) {
-      if (!_startingOutside && i % 20 == 0) unawaited(startOutside());
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-    }
-    await _refreshOutside();
-    final e = srv.outsideEndpoint;
-    if (e == null) {
-      DiagLog.log('net', 'open? no public address');
-      return false;
-    }
-    try {
-      if (_provenFile.readAsStringSync().trim() == '${e.host}:${e.port}') {
-        DiagLog.log('net', 'open? yes: a device came in before');
-        return true;
-      }
-    } catch (_) {}
-    final pin = srv.tls?.fingerprint.toLowerCase();
-    if (pin != null) {
-      Socket? raw;
-      srv.checkingOutside = true;
-      try {
-        final s = raw = await dial(e.host, e.port);
-        await s.flush();
-        final t = await SecureSocket.secure(
-          s,
-          host: e.host,
-          context: SecurityContext(withTrustedRoots: false),
-          onBadCertificate: (c) => certFingerprint(c.der) == pin,
-        ).timeout(const Duration(seconds: 10));
-        // Hung up too early, the other end would count a failed try.
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        t.destroy();
-        DiagLog.log('net', 'open? yes: reached itself at ${e.host}:${e.port}');
-        return true;
-      } catch (err) {
-        DiagLog.log('net', 'open? not reached from here: ${'$err'.split('\n').first}');
-      } finally {
-        raw?.destroy();
-        // The other end finishes a moment later.
-        Timer(const Duration(seconds: 2), () => srv.checkingOutside = false);
-      }
-    }
-    final upnp = outside['upnp'] == 'ok';
-    DiagLog.log('net', 'open? ${upnp ? 'yes: the router opened it' : 'no'}');
-    return upnp;
+    return directOnline && server?.p2pAddress != null;
   }
 
   // ------------------------------------------------------- out to afar
@@ -398,9 +359,7 @@ class NetHelper extends ChangeNotifier {
 
   (int, String)? _dialAt;
 
-  Future<Socket> dial(String host, int port) => _out('${host.contains(':') ? '[$host]' : host}:$port');
-
-  /// One connection out: [to] is "host:port" or "p2p:<address>".
+  /// One connection out: [to] is "p2p:<address>".
   Future<Socket> _out(String to) async {
     var at = _dialAt;
     if (at == null || _p == null) {
@@ -422,6 +381,8 @@ class NetHelper extends ChangeNotifier {
   /// A new version fetched while something ran: put in when idle.
   (String, String)? _waiting;
   Timer? _daily;
+  Timer? _idle;
+  Timer? _again;
 
   void start() {
     _daily?.cancel();
@@ -429,7 +390,18 @@ class NetHelper extends ChangeNotifier {
     Timer(const Duration(seconds: 40), () => unawaited(autoCheck()));
     _daily = Timer.periodic(const Duration(hours: 4), (_) {
       unawaited(autoCheck());
-      unawaited(_refreshOutside());
+      // Met still? (also gets the address back after a network failure)
+      if (outsideOn && _p != null) unawaited(_startDirect(null));
+    });
+    _idle?.cancel();
+    Timer(const Duration(seconds: 90), () => unawaited(checkIdle()));
+    _idle = Timer.periodic(const Duration(minutes: 30), (_) => unawaited(checkIdle()));
+    // Not met yet (no internet at the start…): tried again.
+    _again?.cancel();
+    _again = Timer.periodic(const Duration(minutes: 2), (_) async {
+      if (!outsideOn || directOnline || _startingOutside) return;
+      _p == null || _direct == null ? await startOutside() : await _startDirect(null);
+      notifyListeners();
     });
     // From outside was on: on again (the helper starts with it).
     if (outsideOn) Timer(const Duration(seconds: 8), () => unawaited(startOutside()));
@@ -540,8 +512,7 @@ class NetHelper extends ChangeNotifier {
       _direct = null;
       directOnline = false;
       server?.p2pAddress = null;
-      server?.outsideEndpoint = null;
-      outside = const {};
+      outsideError = null;
     }
     notifyListeners();
   }

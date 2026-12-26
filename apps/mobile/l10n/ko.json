@@ -744,13 +744,12 @@
   "out.auth_reason": "밖에서 PC에 연결",
   "out.auth_needed": "확인되지 않아 밖에서 연결할 수 없습니다",
   "out.fail_noaddr": "「{name}」을(를) 찾을 수 없습니다. 아직 밖에서 연결하는 방법을 모릅니다: PC에서 「밖에서도 연결」을 켜고 집 Wi-Fi에서 한 번 연결하세요.",
-  "out.fail_noanswer": "밖에서 「{name}」에 연결할 수 없습니다: PC가 꺼져 있거나 공유기가 포트 {port}을(를) 이 PC로 전달하지 않습니다.",
+  "out.fail_noanswer": "외부에서 “{name}”에 연결할 수 없습니다. PC가 꺼져 있거나 오프라인일 수 있습니다.",
   "out.fail_refused": "「{name}」이(가) 이 휴대폰을 받아들이지 않았습니다: PC의 「밖에서도 연결」에서 이 휴대폰을 체크하고 집에서 한 번 연결한 뒤 다시 시도하세요.",
   "out.fail_other": "밖에서 「{name}」에 연결할 수 없습니다.",
   "out.can_reach": "밖에서 연결 가능",
   "out.home_only": "집에서만",
   "out.cell_note": "모바일 데이터 사용 중 — 밖에서 이 PC에 연결합니다",
-  "out.via": "「{pc}」을(를) 거쳐 연결(「{pc}」이(가) 켜져 있어야 함)",
   "direct.title": "밖에서도 PC에 연결",
   "direct.body": "공유기 포트를 열 필요가 없습니다. 사진과 파일은 휴대폰과 PC 사이에서만 직접 전송됩니다.",
   "direct.ask_title": "“밖에서도 PC에 연결”을 켤까요?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "“{name}”에 연결할 수 없습니다. 집 밖이라면 휴대폰 설정에서 “밖에서도 PC에 연결”을 켜세요.",
   "out.fail_notfound": "“{name}”을(를) 찾을 수 없습니다. 꺼져 있거나 절전 중이거나 인터넷에 연결되지 않았을 수 있습니다.",
   "out.fail_nodirect": "이 휴대폰과 “{name}”의 네트워크가 직접 연결을 허용하지 않습니다. 다른 네트워크(예: Wi-Fi 대신 모바일 데이터)로 다시 시도하세요.",
-  "incoming.data": "지금 모바일 데이터를 사용 중입니다. 약 {size}입니다"
+  "incoming.data": "지금 모바일 데이터를 사용 중입니다. 약 {size}입니다",
+  "out.auth_read": "“{name}”의 사진과 파일 보기",
+  "out.auth_change": "“{name}”의 내용 변경 확인",
+  "out.owner_no_lock": "먼저 휴대폰에 화면 잠금을 설정하세요. 그러면 외부에서 PC의 내용을 보거나 삭제할 수 있습니다",
+  "out.owner_unset": "먼저 “{name}”과 같은 네트워크에서 한 번 연결하세요. 그다음부터 외부에서 볼 수 있습니다",
+  "out.owner_cancelled": "확인되지 않았습니다"
 }

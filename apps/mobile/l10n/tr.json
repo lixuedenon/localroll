@@ -744,13 +744,12 @@
   "out.auth_reason": "PC’nize dışarıdan ulaşın",
   "out.auth_needed": "Doğrulanmadı: dışarıdan bağlanılamaz",
   "out.fail_noaddr": "“{name}” bulunamadı. Telefon dışarıdan nasıl bağlanacağını henüz bilmiyor: PC’de “dışarıdan erişim”i açın, ardından ev Wi-Fi’ında bir kez bağlanın.",
-  "out.fail_noanswer": "“{name}” dışarıdan erişilemiyor: PC kapalı olabilir ya da modem {port} portunu bu PC’ye yönlendirmiyor.",
+  "out.fail_noanswer": "“{name}” cihazına dışarıdan ulaşılamıyor: bilgisayar kapalı veya çevrimdışı olabilir.",
   "out.fail_refused": "“{name}” bu telefonu kabul etmedi: PC’de “dışarıdan erişim” altında bu telefonu işaretleyin, evde bir kez bağlanıp tekrar deneyin.",
   "out.fail_other": "“{name}” dışarıdan erişilemiyor.",
   "out.can_reach": "Dışarıdan erişilebilir",
   "out.home_only": "Yalnızca evde",
   "out.cell_note": "Mobil veridesiniz — bu PC’ye dışarıdan bağlanılıyor",
-  "out.via": "“{pc}” üzerinden (“{pc}” açık olmalı)",
   "direct.title": "PC’lere dışarıdan bağlan",
   "direct.body": "Yönlendiricide port açmak gerekmez. Fotoğraflar ve dosyalar yalnızca telefon ile PC arasında doğrudan gider.",
   "direct.ask_title": "“PC’lere dışarıdan bağlan” açılsın mı?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "“{name}” ile bağlantı kurulamadı. Evde değilseniz telefon ayarlarından “PC’lere dışarıdan bağlan”ı açın.",
   "out.fail_notfound": "“{name}” bulunamadı: kapalı, uykuda veya çevrimdışı olabilir.",
   "out.fail_nodirect": "Bu telefonun ve “{name}” cihazının ağları doğrudan bağlantıya izin vermiyor. Başka bir ağ deneyin (örneğin Wi-Fi yerine mobil veri).",
-  "incoming.data": "Mobil veri kullanıyorsunuz; yaklaşık {size}"
+  "incoming.data": "Mobil veri kullanıyorsunuz; yaklaşık {size}",
+  "out.auth_read": "“{name}” içindeki fotoğraf ve dosyaları gör",
+  "out.auth_change": "“{name}” içindeki değişikliği onayla",
+  "out.owner_no_lock": "Önce telefona ekran kilidi koyun; sonra bilgisayardakileri dışarıdan görebilir veya silebilirsiniz",
+  "out.owner_unset": "Telefonu aynı ağda bir kez “{name}” ile bağlayın; sonra dışarıdan da görebilirsiniz",
+  "out.owner_cancelled": "Onaylanmadı"
 }

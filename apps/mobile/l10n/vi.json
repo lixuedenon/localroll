@@ -744,13 +744,12 @@
   "out.auth_reason": "Kết nối PC từ bên ngoài",
   "out.auth_needed": "Chưa xác minh: không thể kết nối từ ngoài",
   "out.fail_noaddr": "Không tìm thấy “{name}”. Điện thoại chưa biết cách kết nối từ bên ngoài: bật “kết nối từ bên ngoài” trên máy tính, rồi kết nối Wi-Fi nhà một lần.",
-  "out.fail_noanswer": "Không kết nối được “{name}” từ bên ngoài: máy tính có thể đang tắt, hoặc router chưa chuyển cổng {port} tới máy này.",
+  "out.fail_noanswer": "Không kết nối được “{name}” từ bên ngoài: PC có thể đang tắt hoặc ngoại tuyến.",
   "out.fail_refused": "“{name}” không chấp nhận điện thoại này: đánh dấu điện thoại trong “kết nối từ bên ngoài” trên máy tính, kết nối ở nhà một lần rồi thử lại.",
   "out.fail_other": "Không kết nối được “{name}” từ bên ngoài.",
   "out.can_reach": "Kết nối được từ ngoài",
   "out.home_only": "Chỉ ở nhà",
   "out.cell_note": "Đang dùng dữ liệu di động — kết nối máy này từ bên ngoài",
-  "out.via": "Qua “{pc}” (“{pc}” phải đang bật)",
   "direct.title": "Kết nối PC từ bên ngoài",
   "direct.body": "Không cần mở cổng trên bộ định tuyến. Ảnh và tệp chỉ đi thẳng giữa điện thoại và PC.",
   "direct.ask_title": "Bật “Kết nối PC từ bên ngoài”?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "Không kết nối được “{name}”. Nếu bạn không ở nhà, hãy bật “Kết nối PC từ bên ngoài” trong cài đặt điện thoại.",
   "out.fail_notfound": "Không tìm thấy “{name}”: có thể PC đang tắt, ngủ hoặc không có mạng.",
   "out.fail_nodirect": "Mạng của điện thoại này và “{name}” không cho kết nối trực tiếp. Hãy thử mạng khác (ví dụ dữ liệu di động thay cho Wi-Fi).",
-  "incoming.data": "Bạn đang dùng dữ liệu di động; khoảng {size}"
+  "incoming.data": "Bạn đang dùng dữ liệu di động; khoảng {size}",
+  "out.auth_read": "Xem ảnh và tệp trên “{name}”",
+  "out.auth_change": "Xác nhận thay đổi trên “{name}”",
+  "out.owner_no_lock": "Hãy đặt khóa màn hình cho điện thoại trước; sau đó bạn có thể xem hoặc xóa nội dung trên PC từ bên ngoài",
+  "out.owner_unset": "Hãy kết nối điện thoại với “{name}” một lần trong cùng mạng; sau đó có thể xem từ bên ngoài",
+  "out.owner_cancelled": "Chưa xác nhận"
 }

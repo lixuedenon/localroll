@@ -744,13 +744,12 @@
   "out.auth_reason": "Conectar con tu PC desde fuera",
   "out.auth_needed": "Sin verificar: no se puede conectar desde fuera",
   "out.fail_noaddr": "No se encuentra «{name}». El teléfono aún no sabe llegar desde fuera: activa «acceso desde fuera» en el PC y conéctate una vez en el Wi-Fi de casa.",
-  "out.fail_noanswer": "No se puede llegar a «{name}» desde fuera: el PC puede estar apagado o el router no reenvía el puerto {port} a él.",
+  "out.fail_noanswer": "No se puede acceder a «{name}» desde fuera: puede que el PC esté apagado o sin conexión.",
   "out.fail_refused": "«{name}» no aceptó este teléfono: márcalo en «acceso desde fuera» en el PC, conéctate una vez en casa y vuelve a intentarlo.",
   "out.fail_other": "No se puede llegar a «{name}» desde fuera.",
   "out.can_reach": "Accesible desde fuera",
   "out.home_only": "Solo en casa",
   "out.cell_note": "Estás con datos móviles: se conecta a este PC desde fuera",
-  "out.via": "A través de «{pc}» («{pc}» debe estar encendido)",
   "direct.title": "Conectar con los PC desde fuera",
   "direct.body": "No hace falta abrir puertos en el router. Las fotos y los archivos van directamente entre el teléfono y el PC.",
   "direct.ask_title": "¿Activar «Conectar con los PC desde fuera»?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "No se puede conectar con «{name}». Si no estás en casa, activa «Conectar con los PC desde fuera» en los ajustes del teléfono.",
   "out.fail_notfound": "No se encontró «{name}»: puede estar apagado, en reposo o sin conexión.",
   "out.fail_nodirect": "Las redes de este teléfono y de «{name}» no permiten una conexión directa. Prueba con otra red (por ejemplo, datos móviles en vez de Wi-Fi).",
-  "incoming.data": "Estás usando datos móviles; son unos {size}"
+  "incoming.data": "Estás usando datos móviles; son unos {size}",
+  "out.auth_read": "Ver las fotos y archivos de «{name}»",
+  "out.auth_change": "Confirmar el cambio en «{name}»",
+  "out.owner_no_lock": "Primero pon un bloqueo de pantalla en el móvil; después podrás ver o borrar contenido del PC desde fuera",
+  "out.owner_unset": "Conecta una vez el móvil a «{name}» en la misma red; después podrás verlo desde fuera",
+  "out.owner_cancelled": "Sin confirmar"
 }

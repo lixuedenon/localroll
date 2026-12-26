@@ -744,13 +744,12 @@
   "out.auth_reason": "Ihren PC von unterwegs erreichen",
   "out.auth_needed": "Nicht bestätigt: keine Verbindung von außen",
   "out.fail_noaddr": "„{name}“ nicht gefunden. Das Telefon weiß noch nicht, wie es ihn von außen erreicht: „Von außen erreichbar“ am PC einschalten und einmal im Heim-WLAN verbinden.",
-  "out.fail_noanswer": "„{name}“ von außen nicht erreichbar: Der PC ist evtl. aus, oder der Router leitet Port {port} nicht an ihn weiter.",
+  "out.fail_noanswer": "„{name}“ ist von außen nicht erreichbar: Der PC ist vielleicht aus oder offline.",
   "out.fail_refused": "„{name}“ hat dieses Telefon nicht angenommen: Telefon am PC unter „Von außen erreichbar“ ankreuzen, einmal zu Hause verbinden, dann erneut versuchen.",
   "out.fail_other": "„{name}“ von außen nicht erreichbar.",
   "out.can_reach": "Von außen erreichbar",
   "out.home_only": "Nur zu Hause",
   "out.cell_note": "Mobile Daten – Verbindung zu diesem PC von außen",
-  "out.via": "Über „{pc}“ („{pc}“ muss an sein)",
   "direct.title": "PCs von unterwegs erreichen",
   "direct.body": "Kein offener Port im Router nötig. Fotos und Dateien gehen nur direkt zwischen Handy und PC.",
   "direct.ask_title": "„PCs von unterwegs erreichen“ einschalten?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "„{name}“ nicht erreichbar. Wenn du unterwegs bist, schalte in den Handy-Einstellungen „PCs von unterwegs erreichen“ ein.",
   "out.fail_notfound": "„{name}“ wurde nicht gefunden: vielleicht aus, im Ruhezustand oder nicht online.",
   "out.fail_nodirect": "Die Netze dieses Handys und von „{name}“ lassen keine direkte Verbindung zu. Versuche ein anderes Netz (z. B. mobile Daten statt WLAN).",
-  "incoming.data": "Du nutzt mobile Daten; das sind etwa {size}"
+  "incoming.data": "Du nutzt mobile Daten; das sind etwa {size}",
+  "out.auth_read": "Fotos und Dateien auf „{name}“ ansehen",
+  "out.auth_change": "Änderung auf „{name}“ bestätigen",
+  "out.owner_no_lock": "Richten Sie zuerst eine Displaysperre ein; dann können Sie Inhalte des PCs von außen ansehen oder löschen",
+  "out.owner_unset": "Verbinden Sie das Handy einmal im selben Netz mit „{name}“; danach geht das Ansehen auch von außen",
+  "out.owner_cancelled": "Nicht bestätigt"
 }

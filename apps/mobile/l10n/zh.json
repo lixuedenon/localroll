@@ -744,13 +744,12 @@
   "out.auth_reason": "从外面连到你的电脑",
   "out.auth_needed": "没有通过验证，不能从外面连接",
   "out.fail_noaddr": "找不到「{name}」。手机还不知道从外面怎么连它：请在电脑上打开「在外面也能连」，再回家连一次 Wi-Fi。",
-  "out.fail_noanswer": "从外面连不上「{name}」：电脑可能没开，或者家里路由器没有把端口 {port} 转到这台电脑。",
+  "out.fail_noanswer": "从外面连不上「{name}」：电脑可能没开，或者没有联网。",
   "out.fail_refused": "「{name}」没有接受这部手机：请在电脑「在外面也能连」里勾选这部手机，回家连一次 Wi-Fi 后再试。",
   "out.fail_other": "从外面连不上「{name}」。",
   "out.can_reach": "在外面可连",
   "out.home_only": "只能在家连",
   "out.cell_note": "你现在用的是流量，会从外面连到这台电脑",
-  "out.via": "经「{pc}」转交（「{pc}」要开着）",
   "direct.title": "在外面也能连电脑",
   "direct.body": "不用在路由器上开端口。照片和文件只在手机和电脑之间直接传。",
   "direct.ask_title": "打开「在外面也能连电脑」？",
@@ -762,5 +761,10 @@
   "out.fail_switch": "连不上「{name}」。如果你现在不在家，可以在手机设置里打开「在外面也能连电脑」。",
   "out.fail_notfound": "找不到「{name}」：电脑可能没开、睡眠了，或者没有联网。",
   "out.fail_nodirect": "手机和「{name}」所在的网络不让直接连。换一个网络（例如从 Wi-Fi 换成流量）再试。",
-  "incoming.data": "你现在用的是流量，这次大约 {size}"
+  "incoming.data": "你现在用的是流量，这次大约 {size}",
+  "out.auth_read": "查看「{name}」里的照片和文件",
+  "out.auth_change": "确认修改「{name}」里的内容",
+  "out.owner_no_lock": "请先给手机设锁屏密码，才能在外面查看或删除电脑里的内容",
+  "out.owner_unset": "请先让手机和「{name}」在同一个网络里连一次，之后在外面就能查看",
+  "out.owner_cancelled": "没有通过验证"
 }

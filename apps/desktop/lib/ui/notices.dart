@@ -27,6 +27,7 @@ import 'reasons.dart';
 import 'send_page.dart' show peerErrorText;
 import 'theme.dart';
 import 'lr_dialog.dart';
+import 'net_ui.dart' show turnOutside;
 import 'title_bar.dart';
 
 /// The dialogs that tell the user something finished or needs an answer:
@@ -48,6 +49,8 @@ class Notices {
     s.library.addListener(_onLibrary);
     s.converter.onIdle = _onConverted;
     s.net.onArrived = _onOutside;
+    s.net.addListener(_onNet);
+    Timer(const Duration(seconds: 5), _onNet);
     for (final j in s.sender.jobs) {
       if (j.over) _announced.add(j.id);
     }
@@ -67,6 +70,7 @@ class Notices {
     _doneNote?.remove();
     s.converter.onIdle = null;
     s.net.onArrived = null;
+    s.net.removeListener(_onNet);
     _outTimer?.cancel();
     _outNote?.remove();
     if (identical(current, this)) current = null;
@@ -129,6 +133,73 @@ class Notices {
     );
     overlay.insert(_outNote!);
     _outTimer = Timer(const Duration(seconds: 30), close);
+  }
+
+  bool _closedShown = false;
+
+  /// "Reach it from outside" went off by itself (beta.225): said once, with
+  /// the way back.
+  void _onNet() {
+    final days = s.net.closedByItself;
+    if (days == null) {
+      _closedShown = false;
+      return;
+    }
+    final overlay = AppNav.instance.navigatorKey.currentState?.overlay;
+    if (_closedShown || overlay == null || !identical(current, this)) return;
+    _closedShown = true;
+    _outTimer?.cancel();
+    _outNote?.remove();
+    void close() {
+      _outTimer?.cancel();
+      _outNote?.remove();
+      _outNote = null;
+    }
+
+    _outNote = OverlayEntry(
+      builder: (c) => Positioned(
+        right: 20,
+        bottom: 24,
+        width: 400,
+        child: Material(
+          color: LrColors.raised,
+          elevation: 8,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.lock_outline_rounded, color: LrColors.verified, size: 22),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('away.closed_title'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              ]),
+              Padding(
+                padding: const EdgeInsets.only(left: 32, top: 4),
+                child: Text(tr('away.closed_body', {'n': days}), style: const TextStyle(fontSize: 13, color: LrColors.muted)),
+              ),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(
+                  onPressed: () {
+                    s.net.closedSeen();
+                    close();
+                    unawaited(turnOutside(true, s));
+                  },
+                  child: Text(tr('away.reopen')),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    s.net.closedSeen();
+                    close();
+                  },
+                  child: Text(tr('common.ok')),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_outNote!);
   }
 
   // ------------------------------------------------------- conversions done
@@ -458,7 +529,7 @@ class Notices {
             t.state == TransferState.saved &&
             t.savedPath != null &&
             RegExp(r'^Keepnear-Setup.*\.exe$', caseSensitive: false).hasMatch(t.fileName) &&
-            s.settings.peers.values.any((p) => p.name == t.deviceName))
+            ownPc(s.settings, t.deviceId))
         .lastOrNull;
     if (setup != null) unawaited(_offerInstall(setup));
     final byDevice = <String, List<TransferProgress>>{};

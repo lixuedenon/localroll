@@ -10,9 +10,11 @@ import '../l10n/l10n.dart';
 import '../services/library_index.dart';
 import '../services/net_helper.dart';
 import '../services/network.dart' show revealInExplorer;
+import '../services/pc_owner.dart';
 import '../services/tool_outputs.dart';
 import '../services/web_downloads.dart' show webFetch;
 import '../services/win_dialogs.dart';
+import 'app_nav.dart';
 import 'light_dialog.dart';
 import 'lr_dialog.dart';
 import 'player/player_page.dart' show openInPlayer;
@@ -436,148 +438,22 @@ String netFailText(NetError e) {
   return e.latest ? tr('nh.failed_latest', {'why': e.message}) : tr('nh.failed', {'why': e.message});
 }
 
-/// How to open the port in the router by hand.
-Future<void> showOutsideSteps(BuildContext context, NetHelper net) async {
-  final o = net.outside;
-  final port = net.outsidePort;
-  final lan = o['lan'] as String?;
-  await showLrDialog<void>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(tr('nh.steps_title')),
-      content: SizedBox(
-        width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // What the router's device list calls this PC (its Windows
-            // name, not the Keepnear name) and its home address (beta.208).
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: Theme.of(c).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(8)),
-              child: SelectableText(
-                '${tr('nh.one_port')}\n\n${tr('nh.steps_pc', {'host': Platform.localHostname, 'lan': lan ?? '?', 'port': port})}',
-                style: TextStyle(height: 1.5, fontWeight: FontWeight.w600, color: Theme.of(c).colorScheme.onPrimaryContainer),
-              ),
-            ),
-            SelectableText(tr('nh.steps_body', {'port': port, 'pc': Platform.localHostname, 'lan': lan ?? '?'}), style: const TextStyle(height: 1.6)),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.254'])),
-          child: const Text('192.168.1.254'),
-        ),
-        TextButton(
-          onPressed: () => unawaited(Process.start('cmd', ['/c', 'start', '', 'http://192.168.1.1'])),
-          child: const Text('192.168.1.1'),
-        ),
-        FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
-      ],
-    ),
-  );
+/// This PC's owner confirms (Windows Hello / password) before it is opened
+/// to the outside; not confirmed: said, and false.
+Future<bool> ownerSaysYes([BuildContext? context]) async {
+  if (await PcOwner.confirm(tr('away.ask_owner'))) return true;
+  final c = context ?? AppNav.instance.navigatorKey.currentContext;
+  if (c != null && c.mounted) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text(tr('away.owner_no'))));
+  return false;
 }
 
-/// Settings → 联网功能 → 在外面也能连 (beta.206): paired phones away
-/// from home reach this PC through the network helper.
-class OutsideCard extends StatefulWidget {
-  const OutsideCard({super.key, required this.services});
-
-  final AppServices services;
-
-  @override
-  State<OutsideCard> createState() => _OutsideCardState();
-}
-
-class _OutsideCardState extends State<OutsideCard> {
-  NetHelper get net => widget.services.net;
-  bool _busy = false;
-
-  Future<void> _toggle(bool on) async {
-    if (on && !await ensureNetHelper(context, widget.services)) return;
-    setState(() => _busy = true);
-    await net.setOutside(on);
-    if (mounted) setState(() => _busy = false);
+/// "Reach it from outside" on (the helper there, the owner confirming) or
+/// off. [context]: null from a corner note.
+Future<void> turnOutside(bool on, AppServices s, [BuildContext? context]) async {
+  if (on) {
+    final c = context ?? AppNav.instance.navigatorKey.currentContext;
+    if (c == null || !c.mounted || !await ensureNetHelper(c, s)) return;
+    if (!await ownerSaysYes(c.mounted ? c : null)) return;
   }
-
-  Future<void> _steps() => showOutsideSteps(context, net);
-
-  static String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-  Widget _line(bool ok, String text, {Widget? trailing}) => Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Row(children: [
-          Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 17, color: ok ? LrColors.verified : LrColors.safelight),
-          const SizedBox(width: 8),
-          Flexible(child: Text(text, style: const TextStyle(fontSize: 13))),
-          ?trailing,
-        ]),
-      );
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: net,
-        builder: (context, _) {
-          final small = Theme.of(context).textTheme.bodySmall;
-          final on = net.outsideOn;
-          final o = net.outside;
-          final listening = o['listening'] == true;
-          final pub = o['public'] as String?;
-          final upnpOk = o['upnp'] == 'ok';
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const Icon(Icons.travel_explore_rounded),
-                const SizedBox(width: 12),
-                Text(tr('nh.out_title'), style: const TextStyle(fontWeight: FontWeight.w600)),
-                const Spacer(),
-                if (_busy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                Switch(value: on, onChanged: _busy ? null : (v) => unawaited(_toggle(v))),
-              ]),
-              Text(tr('nh.out_why'), style: small),
-              if (on) ...[
-                const SizedBox(height: 6),
-                if (o['error'] != null || o['listenError'] != null)
-                  _line(false, tr('nh.failed', {'why': '${o['error'] ?? o['listenError']}'}))
-                else ...[
-                  _line(listening && pub != null, pub == null ? tr('nh.out_no_public') : tr('nh.out_public', {'ip': pub, 'port': net.outsidePort})),
-                  _line(
-                    upnpOk,
-                    upnpOk ? tr('nh.out_upnp_ok') : tr('nh.out_upnp_no'),
-                    trailing: upnpOk ? null : TextButton(onPressed: _steps, child: Text(tr('nh.out_steps'))),
-                  ),
-                  _line(true, tr('nh.out_test')),
-                ],
-                // Which devices may (default: yes, once they have their
-                // certificate — they send it at home by themselves).
-                const SizedBox(height: 8),
-                Text(tr('nh.out_devices'), style: const TextStyle(fontSize: 13)),
-                for (final d in widget.services.settings.trusted.values.where((d) => d.secure && !isDesktopPlatform(d.platform)))
-                  Row(children: [
-                    Checkbox(
-                      value: d.outsideCert != null && d.outsideOn,
-                      onChanged: d.outsideCert == null ? null : (v) => unawaited(net.allowFromOutside(d, v == true)),
-                    ),
-                    Flexible(child: Text(d.name, style: const TextStyle(fontSize: 13))),
-                    if (d.outsideCert == null) ...[
-                      const SizedBox(width: 8),
-                      Flexible(child: Text(tr('nh.out_needs_home'), style: small)),
-                    ],
-                  ]),
-                if (net.outsideEvents.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(tr('nh.out_recent'), style: const TextStyle(fontSize: 13)),
-                  for (final (t, what) in net.outsideEvents.take(6))
-                    Text('${_hm(t)}  ${what == '!brake' ? tr('nh.out_braked') : what}', style: small),
-                ],
-              ],
-            ]),
-          );
-        },
-      );
+  await s.net.setOutside(on);
 }

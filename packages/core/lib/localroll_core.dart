@@ -15,6 +15,7 @@ export 'src/exif.dart';
 export 'src/family.dart';
 export 'src/version.dart';
 export 'src/lr_client.dart';
+export 'src/owner_gate.dart';
 export 'src/tls.dart';
 export 'src/connect_back.dart';
 export 'src/join_sockets.dart';

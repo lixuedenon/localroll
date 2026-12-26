@@ -17,10 +17,14 @@ class TransferProgress {
     required this.deviceName,
     required this.fileName,
     required this.total,
+    this.deviceId = '',
   });
 
   final String key;
   final String deviceName;
+
+  /// Who sent it (names are not unique).
+  final String deviceId;
   final String fileName;
 
   /// Total size, or 0 while unknown.
@@ -48,10 +52,10 @@ class ReceiveHub extends ChangeNotifier {
 
   int get savedCount => _byKey.values.where((t) => t.state == TransferState.saved).length;
 
-  TransferProgress track(String key, String deviceName, String fileName, int total) {
+  TransferProgress track(String key, String deviceName, String fileName, int total, {String deviceId = ''}) {
     final t = _byKey.putIfAbsent(
       key,
-      () => TransferProgress(key: key, deviceName: deviceName, fileName: fileName, total: total),
+      () => TransferProgress(key: key, deviceName: deviceName, fileName: fileName, total: total, deviceId: deviceId),
     );
     if (total > 0) t.total = total;
     t.state = TransferState.receiving;
@@ -62,10 +66,10 @@ class ReceiveHub extends ChangeNotifier {
   }
 
   /// Offered, but this PC already has it (nothing is transferred).
-  void alreadyHad(String key, String deviceName, String fileName, int total) {
+  void alreadyHad(String key, String deviceName, String fileName, int total, {String deviceId = ''}) {
     final t = _byKey.putIfAbsent(
       key,
-      () => TransferProgress(key: key, deviceName: deviceName, fileName: fileName, total: total),
+      () => TransferProgress(key: key, deviceName: deviceName, fileName: fileName, total: total, deviceId: deviceId),
     );
     t
       ..state = TransferState.alreadyHad

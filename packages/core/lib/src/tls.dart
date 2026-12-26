@@ -48,11 +48,6 @@ String shortFingerprint(String fp) {
 /// [clientCert] (certificate PEM, key PEM): shown to the server — a PC
 /// reached from outside lets in only devices with their registered one.
 ///
-/// [via] (beta.210, from outside): "lan-ip:port" of a PC at home reached
-/// through another PC of that home — its network helper is told "KNTO
-/// [via]" first and passes the still-encrypted connection on; the
-/// certificate checked is still the one of the PC at [via].
-///
 /// [dial] (beta.211, a PC paired from afar): opens the plain connection
 /// instead of connecting directly — on a PC, through its network helper,
 /// which Keepnear itself never goes online without. TLS (with [pin]) runs
@@ -61,7 +56,6 @@ HttpClient lrHttpClient({
   String? pin,
   void Function(String fingerprint)? onCertificate,
   (String, String)? clientCert,
-  String? via,
   Future<Socket> Function(String host, int port)? dial,
 }) {
   // No public roots: every certificate goes through the check below, so a
@@ -83,7 +77,7 @@ HttpClient lrHttpClient({
     onCertificate?.call(fp);
     return pin == null ? onCertificate != null : fp == pin.toLowerCase();
   };
-  if (via != null || dial != null) {
+  if (dial != null) {
     bool check(X509Certificate cert) {
       final fp = certFingerprint(cert.der);
       onCertificate?.call(fp);
@@ -94,16 +88,13 @@ HttpClient lrHttpClient({
       Socket? raw;
       var cancelled = false;
       Future<Socket> open() async {
-        raw = dial != null
-            ? await dial(uri.host, uri.port).timeout(const Duration(seconds: 6))
-            : await Socket.connect(uri.host, uri.port, timeout: const Duration(seconds: 4));
+        raw = await dial(uri.host, uri.port).timeout(const Duration(seconds: 6));
         if (cancelled) {
           raw!.destroy();
           throw const SocketException('cancelled');
         }
         try {
-          if (via != null) raw!.add(ascii.encode('KNTO $via\n'));
-          // What [dial] or the line above wrote must be out before TLS takes
+          // What [dial] wrote must be out before TLS takes
           // the socket over (unwritten bytes would be lost).
           await raw!.flush();
           return await SecureSocket.secure(raw!, host: uri.host, context: ctx, onBadCertificate: check)

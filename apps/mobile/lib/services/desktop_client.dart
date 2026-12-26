@@ -43,11 +43,10 @@ class DesktopClient {
     this.secure = false,
     this.pin,
     this.clientCert,
-    this.via,
     this.dial,
   }) {
     _http = secure
-        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert, via: via, dial: dial)
+        ? lrHttpClient(pin: pin, onCertificate: (fp) => seenFingerprint = fp, clientCert: clientCert, dial: dial)
         : (HttpClient()
           ..connectionTimeout = const Duration(seconds: 4)
           ..idleTimeout = const Duration(seconds: 30));
@@ -62,9 +61,6 @@ class DesktopClient {
 
   /// Shown to the PC (reaching it from outside).
   final (String, String)? clientCert;
-
-  /// Through another PC of the same home: "lan-ip:port" (beta.210).
-  final String? via;
 
   /// Opens the connection another way (directly, beta.221).
   final Future<Socket> Function(String host, int port)? dial;
@@ -118,13 +114,11 @@ class DesktopClient {
   /// where the PC is reached from outside ({host, port}; null when that is
   /// off or the PC is older) — and where it is met directly (beta.221).
   /// Null: it did not answer.
-  Future<OutsideAnswer?> outsideEndpoint(String certPem) async {
+  Future<OutsideAnswer?> outsideEndpoint(String certPem, {String? ownerKey}) async {
     try {
-      final j = await _send('POST', LrProtocol.pathOutside, json: {'cert': certPem}, timeout: const Duration(seconds: 5));
-      final h = j['host'], p = j['port'];
+      final j = await _send('POST', LrProtocol.pathOutside, json: {'cert': certPem, 'owner': ?ownerKey}, timeout: const Duration(seconds: 5));
       final d = j['p2p'];
       return OutsideAnswer(
-        port: h is String && p is num ? (h, p.toInt()) : null,
         p2p: d is String && d.length < 300 ? d : null,
         allowed: j['allowed'] != false,
       );

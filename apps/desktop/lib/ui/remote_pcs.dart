@@ -7,95 +7,42 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/peers.dart';
-import '../services/settings.dart';
 import 'lr_dialog.dart';
-import 'net_ui.dart' show ensureNetHelper, showOutsideSteps;
+import 'net_ui.dart' show ensureNetHelper, ownerSaysYes;
 import 'send_page.dart' show peerErrorText;
 import 'theme.dart';
 
-/// Settings → 联网功能 → 异地电脑 (beta.211): PCs in other homes.
-///
-/// One button on both sides (beta.214): Keepnear looks whether this PC can
-/// be reached — directly (beta.217, most homes) or through an open port.
-/// It can: an invitation code to send, from either side. It cannot: asks
-/// for the other side's code. Then both check the same three symbols,
-/// the inviting PC allows, and files go both ways.
-class RemotePcCard extends StatelessWidget {
-  const RemotePcCard({super.key, required this.services});
-
-  final AppServices services;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([services.settings, services.peers, services.server, services.net]),
-        builder: (context, _) {
-          final small = Theme.of(context).textTheme.bodySmall;
-          final s = services.settings;
-          // Paired from afar: we reach them (they gave us a code) or they reach us.
-          final mine = [for (final p in s.peers.values) if (p.afar) p];
-          final theirs = [for (final d in s.trusted.values) if (d.remote && !(s.peers[d.id]?.afar ?? false)) d];
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const Icon(Icons.public_rounded),
-                const SizedBox(width: 12),
-                Text(tr('rp.title'), style: const TextStyle(fontWeight: FontWeight.w600)),
-              ]),
-              Text(tr('rp.why'), style: small),
-              Text(tr('rp.meet'), style: small),
-              const SizedBox(height: 6),
-              for (final p in mine)
-                _row(context, p.name, services.peers.isOnline(p.id), () => _forget(context, () => services.peers.forget(p))),
-              for (final d in theirs)
-                _row(context, d.name, services.server.isOnline(d.id), () => _forget(context, () => _drop(d))),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.add_link_rounded, size: 18),
-                label: Text(tr('rp.connect')),
-                onPressed: () => unawaited(connectRemotePc(context, services)),
-              ),
-            ]),
-          );
-        },
-      );
-
-  Widget _row(BuildContext context, String name, bool online, VoidCallback remove) => Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Row(children: [
-          Icon(Icons.computer_rounded, size: 18, color: online ? LrColors.verified : LrColors.muted),
-          const SizedBox(width: 8),
-          Flexible(child: Text(name, style: const TextStyle(fontSize: 13))),
-          const SizedBox(width: 8),
-          Text(tr(online ? 'rp.online' : 'rp.offline'), style: TextStyle(fontSize: 12, color: online ? LrColors.verified : LrColors.muted)),
-          const Spacer(),
-          TextButton(onPressed: remove, child: Text(tr('rp.remove'))),
-        ]),
-      );
-
-  Future<void> _drop(TrustedDevice d) async {
-    await services.settings.update((s) => s.trusted.remove(d.id));
-    await services.server.outsideChanged();
-  }
-
-  Future<void> _forget(BuildContext context, Future<void> Function() go) async {
-    final yes = await showLrDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        content: Text(tr('rp.remove_ask')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('rp.remove'))),
-        ],
-      ),
-    );
-    if (yes == true) await go();
-  }
+/// Unpairs PC [id] in another home, after asking.
+Future<void> removeRemotePc(BuildContext context, AppServices s, String id) async {
+  final yes = await showLrDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(tr('rp.remove_ask')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('rp.remove'))),
+      ],
+    ),
+  );
+  if (yes != true) return;
+  final peer = s.settings.peers[id];
+  if (peer != null) await s.peers.forget(peer);
+  if (s.settings.trusted.containsKey(id)) await s.settings.update((x) => x.trusted.remove(id));
+  await s.server.outsideChanged();
 }
 
+/// PCs in other homes (beta.211), on the page "away".
+///
+/// One button on both sides (beta.214): this PC is met directly (beta.217)
+/// — an invitation code to send, from either side; else it asks for the
+/// other side's code. Then both check the same three symbols, the inviting
+/// PC allows, and files go both ways.
+///
 /// "Connect a PC in another home" (beta.214).
 Future<void> connectRemotePc(BuildContext context, AppServices s) async {
   if (!await ensureNetHelper(context, s)) return;
+  // Opens this PC to someone else: its owner says so (beta.225).
+  if (!context.mounted || !await ownerSaysYes(context)) return;
   if (!context.mounted) return;
   final m = ScaffoldMessenger.maybeOf(context);
   // Someone asks with our code: this dialog makes way for that question.
@@ -148,9 +95,6 @@ class _ConnectDialogState extends State<_ConnectDialog> {
   String _name = '';
   String? _error;
 
-  /// Found, but the two networks let nothing through: one home opens a port.
-  bool _needPort = false;
-
   AppServices get _s => widget.services;
 
   @override
@@ -195,7 +139,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
     final code = _mine ??= _s.server.newInvite();
     setState(() {
       if (code == null) {
-        // No public address known: a code would lead nowhere.
+        // Not met by anybody: a code would lead nowhere.
         _page = _Page.none;
       } else {
         _error = null;
@@ -231,7 +175,6 @@ class _ConnectDialogState extends State<_ConnectDialog> {
           _busy = false;
           _emoji = null;
           _error = _text(e.code);
-          _needPort = e.code == 'no_direct';
         });
       }
     }
@@ -318,13 +261,10 @@ class _ConnectDialogState extends State<_ConnectDialog> {
           if (!_busy) ...[
             const SizedBox(height: 6),
             Wrap(children: [
-              if (_needPort) _link(tr('nh.out_steps'), () => setState(() => _page = _Page.none)),
               if (_mine != null)
                 _link(tr('rp.give_title'), _give)
-              else ...[
+              else
                 _link(tr('rp.no_code'), () => setState(() => _page = _Page.none)),
-                _link(tr('rp.sure_open'), _give),
-              ],
             ]),
           ],
         ];
@@ -334,14 +274,6 @@ class _ConnectDialogState extends State<_ConnectDialog> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton(onPressed: () => unawaited(_check()), child: Text(tr('rp.again'))),
-            OutlinedButton(
-              onPressed: () {
-                // The port in the steps must stay the same from here on.
-                _turnedOn = false;
-                unawaited(showOutsideSteps(context, _s.net));
-              },
-              child: Text(tr('nh.out_steps')),
-            ),
           ]),
           const SizedBox(height: 6),
           _link(tr('rp.have_code'), () => setState(() => _page = _Page.take)),

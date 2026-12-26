@@ -71,7 +71,7 @@ void main() {
           ..target = () async =>
               LiveTarget(host: 'afar.keepnear', port: 1, token: tokenAtA, secure: true, pin: a.tls.fingerprint, clientCert: cert, dial: dial);
     remoteReach = RemoteReach(
-      way: ({String? p2p, String? host, int? port, bool patient = false}) async => throw const NetError('no'),
+      way: ({String? p2p, bool patient = false}) async => throw const NetError('no'),
       notDirect: (_) => false,
       cert: () => null,
       reverse: a.server.reverseSocket,
@@ -151,9 +151,8 @@ void main() {
       ..p2pAddress = '$key@https://one.example/';
     var found = true;
     remoteReach = RemoteReach(
-      way: ({String? p2p, String? host, int? port, bool patient = false}) async {
+      way: ({String? p2p, bool patient = false}) async {
         ways.add(p2p);
-        expect(host, isNull);
         if (!found) throw const NetError('no direct way');
         expect(p2p!.split('@').first, key);
         return (_, _) async {
@@ -175,7 +174,6 @@ void main() {
     try {
       // No port open, so none in the code.
       final code = a.server.newInvite()!;
-      expect(RemoteInviteCode.parse(code)!.hasPort, isFalse);
 
       // The networks let nothing through: said as such.
       found = false;
@@ -190,7 +188,7 @@ void main() {
       await eventually(() => a.server.pairRequests.value.isNotEmpty);
       await a.server.answerPair(a.server.pairRequests.value.single, allow: true);
       final peer = (await joined)!;
-      expect((peer.remote, peer.afar, peer.hasPort), (true, true, false));
+      expect((peer.remote, peer.afar), (true, true));
       final idA = a.settings.deviceId, idB = b.settings.deviceId;
       // Not asked for each transfer in this test.
       a.settings.trusted[idB]!.familyMember = true;

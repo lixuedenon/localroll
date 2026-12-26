@@ -744,13 +744,12 @@
   "out.auth_reason": "Raggiungere il PC da fuori",
   "out.auth_needed": "Non verificato: impossibile collegarsi da fuori",
   "out.fail_noaddr": "Impossibile trovare «{name}». Il telefono non sa ancora raggiungerlo da fuori: attiva «accesso da fuori» sul PC e collegati una volta al Wi-Fi di casa.",
-  "out.fail_noanswer": "Impossibile raggiungere «{name}» da fuori: il PC potrebbe essere spento o il router non inoltra la porta {port} verso di esso.",
+  "out.fail_noanswer": "«{name}» non è raggiungibile da fuori: il PC potrebbe essere spento o offline.",
   "out.fail_refused": "«{name}» non ha accettato questo telefono: spuntalo in «accesso da fuori» sul PC, collegati una volta a casa e riprova.",
   "out.fail_other": "Impossibile raggiungere «{name}» da fuori.",
   "out.can_reach": "Raggiungibile da fuori",
   "out.home_only": "Solo a casa",
   "out.cell_note": "Sei su dati mobili: collegamento a questo PC da fuori",
-  "out.via": "Tramite «{pc}» («{pc}» deve essere acceso)",
   "direct.title": "Raggiungi i PC da fuori",
   "direct.body": "Nessuna porta da aprire sul router. Foto e file passano direttamente tra telefono e PC.",
   "direct.ask_title": "Attivare «Raggiungi i PC da fuori»?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "Impossibile raggiungere «{name}». Se non sei a casa, attiva «Raggiungi i PC da fuori» nelle impostazioni del telefono.",
   "out.fail_notfound": "«{name}» non trovato: potrebbe essere spento, in sospensione o non in linea.",
   "out.fail_nodirect": "Le reti di questo telefono e di «{name}» non permettono un collegamento diretto. Prova un’altra rete (ad esempio i dati mobili invece del Wi-Fi).",
-  "incoming.data": "Stai usando i dati mobili; circa {size}"
+  "incoming.data": "Stai usando i dati mobili; circa {size}",
+  "out.auth_read": "Vedere foto e file su «{name}»",
+  "out.auth_change": "Confermare la modifica su «{name}»",
+  "out.owner_no_lock": "Imposta prima un blocco schermo sul telefono; poi potrai vedere o eliminare i contenuti del PC da fuori",
+  "out.owner_unset": "Collega una volta il telefono a «{name}» nella stessa rete; poi potrai vederlo anche da fuori",
+  "out.owner_cancelled": "Non confermato"
 }

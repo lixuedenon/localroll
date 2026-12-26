@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <commctrl.h>
@@ -12,8 +13,16 @@
 #include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "owner_check.h"
 
 namespace {
+
+// The answer of the owner check, back on the window's thread.
+constexpr UINT kOwnerChecked = WM_APP + 0x225;
+struct OwnerAnswer {
+  std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result;
+  std::string answer;
+};
 
 // The Flutter view's window, subclassed: its WM_DROPFILES comes here.
 LRESULT CALLBACK DropSubclass(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, UINT_PTR, DWORD_PTR data) {
@@ -215,6 +224,22 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(CopyToClipboard(GetHandle(), files, bgra, w, h)));
           return;
         }
+        if (call.method_name() == "owner") {
+          // owner(message) -> "ok" / "no" / "none" / "error"; asked on a
+          // thread of its own, the window goes on.
+          std::wstring text;
+          if (const auto* s = std::get_if<std::string>(call.arguments())) text = Wide(*s);
+          auto* a = new OwnerAnswer{std::move(result), "error"};
+          std::thread([hwnd = GetHandle(), text, a]() {
+            a->answer = CheckOwner(hwnd, text);
+            if (!PostMessageW(hwnd, kOwnerChecked, 0, reinterpret_cast<LPARAM>(a))) {
+              // The window is gone, and with it who asked.
+              a->result.release();
+              delete a;
+            }
+          }).detach();
+          return;
+        }
         if (call.method_name() != "reveal") {
           result->NotImplemented();
           return;
@@ -295,6 +320,16 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == kOwnerChecked) {
+    std::unique_ptr<OwnerAnswer> a(reinterpret_cast<OwnerAnswer*>(lparam));
+    if (flutter_controller_) {
+      a->result->Success(flutter::EncodableValue(a->answer));
+    } else {
+      a->result.release();
+    }
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

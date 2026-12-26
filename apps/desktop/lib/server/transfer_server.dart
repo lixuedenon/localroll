@@ -27,6 +27,7 @@ import '../services/transfer_log.dart';
 import '../services/settings.dart';
 import '../services/update_inbox.dart';
 import '../l10n/l10n.dart';
+import 'owner_passes.dart';
 import 'port_mux.dart';
 
 /// A phone waiting for someone to click Allow / Deny on this PC.
@@ -278,10 +279,6 @@ class TransferServer extends ChangeNotifier {
   OutsideMux? _outMux;
   HttpServer? _outHttp;
 
-  /// Where this PC can be reached from outside (told to paired phones at
-  /// home), or null.
-  ({String host, int port})? outsideEndpoint;
-
   /// How PCs in other homes reach this one directly, no port open
   /// (beta.217; from the helper), or null.
   String? get p2pAddress => _p2pAddress;
@@ -422,11 +419,9 @@ class TransferServer extends ChangeNotifier {
   /// A new invitation code for a PC in another home, or null when this PC
   /// cannot be reached from outside now.
   String? newInvite() {
-    final out = outsideEndpoint, t = tls, inv = invites, direct = p2pAddress;
-    if (out == null && direct == null || t == null || inv == null || _outMux == null) return null;
+    final t = tls, inv = invites, direct = p2pAddress;
+    if (direct == null || t == null || inv == null || _outMux == null) return null;
     final code = RemoteInviteCode(
-      host: out?.host ?? '',
-      port: out?.port ?? 1,
       p2p: direct,
       fingerprint: t.fingerprint,
       id: settings.deviceId,
@@ -439,16 +434,9 @@ class TransferServer extends ChangeNotifier {
 
   /// Connections without a known certificate may ask to pair: while an
   /// invitation is open, or a request from afar still waits / is answered.
-  /// (Also during this PC's own look at whether its port is open — such a
-  /// connection still may only ask to pair, with a code.)
   bool get _joinOpen =>
-      checkingOutside ||
       (invites?.anyOpen ?? false) ||
       _pairs.values.any((p) => p.remote && DateTime.now().difference(p.created) < LrProtocol.pairApprovalTimeout * 2);
-
-  /// This PC is looking whether it can be reached from outside
-  /// (NetHelper.checkOpen, beta.214).
-  bool checkingOutside = false;
 
   /// The port on 127.0.0.1 the helper hands connections to.
   Future<int?> openOutside() async {
@@ -468,9 +456,39 @@ class TransferServer extends ChangeNotifier {
     await _outMux?.close();
     _outHttp = null;
     _outMux = null;
-    outsideEndpoint = null;
     p2pAddress = null;
   }
+
+  // -------------------------------------------- is its owner there? (beta.225)
+
+  final OwnerPasses _owners = OwnerPasses();
+
+  /// What a device from outside needs its owner's word for; null: nothing.
+  static String? ownerNeeded(String method, String path) {
+    if (path == LrProtocol.pathLibraryDelete || path == LrProtocol.pathLibraryVisibility) return OwnerCheck.change;
+    if (path == LrProtocol.pathLibrary || path.startsWith('${LrProtocol.pathLibrary}/')) return OwnerCheck.read;
+    if (method == 'GET' && path == LrProtocol.pathClipboard) return OwnerCheck.read;
+    return null;
+  }
+
+  Future<void> _ownerAnswer(HttpRequest req, TrustedDevice device, String address) async {
+    final body = await _readJson(req);
+    final what = body['what'], n = body['n'], sig = body['sig'];
+    if (what is! String || n is! String || sig is! String || sig.length > 400) return _json(req.response, 400, {'error': 'bad_request'});
+    final pass = _owners.answer(device, pcId: settings.deviceId, what: what, nonce: n, sig: sig);
+    if (pass == null) {
+      _outsideFailed(address, '${device.name}: owner not confirmed');
+      return _json(req.response, 403, {'error': 'owner_bad'});
+    }
+    DiagLog.log('server', 'outside: ${device.name}, owner confirmed ($what)');
+    return _json(req.response, 200, {'pass': pass});
+  }
+
+  /// When a device was last here from outside (0: not in this run).
+  int lastOutsideMs = 0;
+
+  /// Any device linked from outside now.
+  bool get anyFromOutside => _live.values.any((l) => l.any((c) => c.outside));
 
   final Map<String, DateTime> _outsideSaid = {};
 
@@ -501,6 +519,7 @@ class TransferServer extends ChangeNotifier {
   }
 
   void _outsideArrived(TrustedDevice d, String address) {
+    lastOutsideMs = DateTime.now().millisecondsSinceEpoch;
     onOutsideGood?.call(address);
     DiagLog.log('server', 'outside: ${d.name} from $address');
     final shown = address.startsWith('p2p:') ? address.substring(4) : address;
@@ -1210,6 +1229,15 @@ class TransferServer extends ChangeNotifier {
             return _json(res, 403, {'error': 'home_only'});
           }
           _outsideSeen(device, ip.substring(2));
+          // Its owner there? (beta.225; pictures and files, the clipboard,
+          // deleting — sending goes without.)
+          if (req.method == 'POST' && path == LrProtocol.pathOwner) return await _ownerAnswer(req, device, ip.substring(2));
+          final need = ownerNeeded(req.method, path);
+          if (need != null && !_owners.allows(device, need, req.headers.value(LrProtocol.headerPass))) {
+            await req.drain<void>();
+            if (OwnerPasses.key(device.outsideOwner) == null) return _json(res, 403, {'error': 'owner_unset'});
+            return _json(res, 403, {'error': 'owner_check', 'what': need, 'n': _owners.ask(device, need)});
+          }
         }
       } else if (remote == null || !isLanAddress(remote)) {
         // Home / office networks only: a port forwarded from the internet
@@ -1382,13 +1410,18 @@ class TransferServer extends ChangeNotifier {
               DiagLog.log('server', 'outside certificate from ${device.name} unusable: $e');
             }
           }
+          // The key its owner confirms with from outside (beta.225).
+          final owner = body['owner'];
+          if (owner is String && owner != device.outsideOwner && OwnerPasses.key(owner) != null) {
+            device.outsideOwner = owner;
+            _owners.forget(device.id);
+            await settings.save();
+            DiagLog.log('server', 'owner key from ${device.name}');
+          }
         } else {
           await req.drain<void>();
         }
-        final e = outsideEndpoint;
         return _json(res, 200, {
-          if (e != null) 'host': e.host,
-          if (e != null) 'port': e.port,
           'p2p': ?p2pAddress,
           'allowed': device.outsideOn,
           'registered': device.outsideCert != null,
@@ -2128,13 +2161,13 @@ class TransferServer extends ChangeNotifier {
       if (done != null && !File(done).existsSync()) _doneFiles.remove(_hubKey(device, f));
       if (done != null && File(done).existsSync()) {
         results[f.id] = const OfferResult(status: OfferStatus.duplicate);
-        hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0);
+        hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
       }
       final existing = f.isPlainFile ? null : library.findByAsset(device.id, f.assetId);
       if (existing != null && File(library.absPath(existing)).existsSync()) {
         results[f.id] = const OfferResult(status: OfferStatus.duplicate);
-        hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0);
+        hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
       }
       final part = File(_partPath(device, f));
@@ -2236,7 +2269,7 @@ class TransferServer extends ChangeNotifier {
       return _json(req.response, 409, {'offset': current});
     }
     final total = int.tryParse(req.uri.queryParameters['total'] ?? '') ?? (offer.size ?? 0);
-    final t = hub.track(_hubKey(device, offer), device.name, offer.name, total);
+    final t = hub.track(_hubKey(device, offer), device.name, offer.name, total, deviceId: device.id);
     // Never more than the file said it is (a broken or hostile sender
     // can't fill the disk), and never more than two chunks in one request.
     final cap = offer.size ?? (total > 0 ? total : null);
@@ -2327,7 +2360,7 @@ class TransferServer extends ChangeNotifier {
       return _json(req.response, 404, const CompleteResponse(saved: false, error: 'no_data').toJson());
     }
 
-    final t = hub.track(_hubKey(device, offer), device.name, offer.name, body.size);
+    final t = hub.track(_hubKey(device, offer), device.name, offer.name, body.size, deviceId: device.id);
     final length = await part.length();
     if (length != body.size) {
       return _json(req.response, 409, {'offset': length, 'error': 'size_mismatch'});

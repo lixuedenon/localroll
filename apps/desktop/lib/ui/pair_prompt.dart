@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../server/transfer_server.dart';
 import 'app_nav.dart';
 import 'device_badge.dart';
+import 'net_ui.dart' show ownerSaysYes;
 import 'theme.dart';
 import 'lr_dialog.dart';
 
@@ -47,7 +48,9 @@ class PairPrompter {
       barrierDismissible: false,
       builder: (_) => _PairDialog(request: p),
     );
-    await server.answerPair(p, allow: choice != null, family: choice == 'family');
+    // A PC from another home: this PC's owner confirms (beta.225).
+    final ok = choice != null && (!p.remote || await ownerSaysYes());
+    await server.answerPair(p, allow: ok, family: choice == 'family');
   }
 }
 

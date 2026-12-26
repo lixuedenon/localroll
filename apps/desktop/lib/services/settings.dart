@@ -24,6 +24,7 @@ class TrustedDevice {
     this.familyMember = true,
     this.access,
     this.outsideCert,
+    this.outsideOwner,
     this.outsideOn = true,
     this.remote = false,
   }) : _hash = hashed ?? (token.isEmpty ? '' : tokenHash(token));
@@ -32,6 +33,10 @@ class TrustedDevice {
   /// beta.207): a connection from outside must show it, or it is cut off
   /// before anything is read.
   String? outsideCert;
+
+  /// The public key of its owner check (beta.225; handed over at home): from
+  /// outside, looking at files and deleting need a signature by it.
+  String? outsideOwner;
 
   /// Allowed from outside (Settings; default yes once it has a certificate).
   bool outsideOn;
@@ -103,6 +108,7 @@ class TrustedDevice {
         if (!familyMember) 'guest': true,
         if (access != null) 'access': access!.name,
         if (outsideCert != null) 'outsideCert': outsideCert,
+        if (outsideOwner != null) 'outsideOwner': outsideOwner,
         if (!outsideOn) 'outsideOff': true,
         if (remote) 'remote': true,
       };
@@ -122,6 +128,7 @@ class TrustedDevice {
         familyMember: j['guest'] != true,
         access: LibraryAccess.parse(j['access']),
         outsideCert: j['outsideCert'] as String?,
+        outsideOwner: j['outsideOwner'] as String?,
         outsideOn: j['outsideOff'] != true,
         remote: j['remote'] == true,
       );
@@ -142,8 +149,6 @@ class PeerPc {
     this.color,
     this.avatar = 0,
     this.fingerprint,
-    this.remoteHost,
-    this.remotePort,
     this.p2p,
   });
 
@@ -151,17 +156,10 @@ class PeerPc {
   String name;
   List<String> hosts;
 
-  /// Paired from afar (beta.211): where it is reached from outside (its
-  /// home's public address and router port) — always through this PC's
-  /// network helper, with this PC's certificate shown.
-  String? remoteHost;
-  int? remotePort;
-
   /// Its lasting address for a direct connection without any open port
   /// (beta.217): "id@server it is met at", used by the network helper.
   String? p2p;
-  bool get hasPort => remoteHost != null && remotePort != null;
-  bool get remote => hasPort || p2p != null;
+  bool get remote => p2p != null;
 
   /// Only ever from afar (paired with a code, never at home). A PC paired
   /// at home may have an outside address too (beta.213: a laptop taken
@@ -195,8 +193,6 @@ class PeerPc {
         if (color != null) 'color': color,
         if (avatar != 0) 'avatar': avatar,
         if (fingerprint != null) 'fingerprint': fingerprint,
-        if (remoteHost != null) 'remoteHost': remoteHost,
-        if (remotePort != null) 'remotePort': remotePort,
         if (p2p != null) 'p2p': p2p,
       };
 
@@ -214,8 +210,6 @@ class PeerPc {
         color: (j['color'] as num?)?.toInt(),
         avatar: (j['avatar'] as num?)?.toInt() ?? 0,
         fingerprint: j['fingerprint'] as String?,
-        remoteHost: j['remoteHost'] as String?,
-        remotePort: (j['remotePort'] as num?)?.toInt(),
         p2p: j['p2p'] as String?,
       );
 }
@@ -572,3 +566,11 @@ String randomId(int length) {
 
 /// Random 6-digit PIN.
 String randomPin() => (_rng.nextInt(900000) + 100000).toString();
+
+/// Is device [id] one of this person's own PCs: paired at home, in the
+/// family group — not a friend's (beta.225)? Only from such a PC a Keepnear
+/// installer is offered to be installed.
+bool ownPc(AppSettings s, String id) {
+  final t = s.trusted[id];
+  return t != null && !t.remote && t.familyMember && isDesktopPlatform(t.platform);
+}

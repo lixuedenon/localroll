@@ -4,25 +4,27 @@ import 'package:localroll_mobile/services/direct_link.dart';
 import 'package:localroll_mobile/services/mobile_settings.dart';
 import 'package:localroll_mobile/services/outside.dart';
 
-PairedDesktop pc(String id, {String? p2p, String? state, String? host, int? port}) => PairedDesktop(
-    id: id, name: id, hosts: const ['192.168.1.5'], port: 1, token: 't', fingerprint: 'f', p2p: p2p, p2pState: state, outHost: host, outPort: port);
+PairedDesktop pc(String id, {String? p2p, String? state}) => PairedDesktop(
+    id: id, name: id, hosts: const ['192.168.1.5'], port: 1, token: 't', fingerprint: 'f', p2p: p2p, p2pState: state);
 
 void main() {
   tearDown(() => DirectLink.instance.forTest = null);
 
-  test('directly first, the open port after it', () {
+  test('directly, or not at all', () {
     DirectLink.instance.forTest = true;
-    final a = pc('a', p2p: 'x@y', host: '1.2.3.4', port: 5);
-    expect(outsideRoutes([a], a).map((r) => r.label), ['direct', '1.2.3.4:5']);
     final b = pc('b', p2p: 'x@y');
-    expect(outsideRoutes([b], b).map((r) => r.label), ['direct']);
+    expect(outsideRoute(b)?.label, 'direct');
     expect(b.outsideKnown, isTrue);
+    expect(outsideRoute(pc('c')), isNull);
+    // What an older version kept about a router port is dropped.
+    final old = PairedDesktop.fromJson({...pc('d').toJson(), 'outHost': '1.2.3.4', 'outPort': 5});
+    expect((old.outsideKnown, old.toJson().containsKey('outHost')), (false, false));
   });
 
   test('the PC said "off" at home: tried all the same, shown as told', () {
     DirectLink.instance.forTest = true;
     final b = pc('b', p2p: 'x@y', state: 'off');
-    expect(outsideRoutes([b], b).map((r) => r.label), ['direct']);
+    expect(outsideRoute(b)?.label, 'direct');
     expect((b.outsideKnown, b.directReady), (true, false));
   });
 
@@ -34,12 +36,12 @@ void main() {
   });
 
   test('switched off here or not ticked on the PC: not that way', () {
-    final a = pc('a', p2p: 'x@y', host: '1.2.3.4', port: 5);
+    final a = pc('a', p2p: 'x@y');
     DirectLink.instance.forTest = false;
-    expect(outsideRoutes([a], a).map((r) => r.label), ['1.2.3.4:5']);
+    expect(outsideRoute(a), isNull);
     DirectLink.instance.forTest = true;
     final b = pc('b', p2p: 'x@y', state: 'tick');
-    expect(outsideRoutes([b], b), isEmpty);
+    expect(outsideRoute(b), isNull);
     expect(b.outsideKnown, isFalse);
   });
 

@@ -14,6 +14,7 @@ import '../services/settings.dart';
 import '../services/win_dialogs.dart';
 import 'add_device_dialog.dart';
 import 'app_nav.dart';
+import 'away_page.dart' show isAway, isFriend;
 import 'breathing.dart';
 import 'device_badge.dart';
 import 'find_pcs.dart';
@@ -108,6 +109,11 @@ class _DevicesPageState extends State<DevicesPage> {
     final id = AppNav.instance.deviceFocus.value;
     if (id == null) return;
     AppNav.instance.deviceFocus.value = null;
+    // Somewhere else now: shown there (beta.225).
+    if (isAway(widget.services, id) || isFriend(widget.services, id)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => AppNav.instance.selectTab(AppNav.away));
+      return;
+    }
     setState(() => _selected = id);
   }
 
@@ -163,7 +169,12 @@ class _DevicesPageState extends State<DevicesPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([s.peers, s.sender, s.settings, s.server]),
       builder: (context, _) {
-        final all = _devices();
+        // In this network (and those not on); the others: "away" (beta.225).
+        final every = _devices();
+        final all = [for (final d in every) if (!isAway(s, d.id) && !isFriend(s, d.id)) d];
+        final away = every.where((d) => isAway(s, d.id) && !isFriend(s, d.id)).length;
+        // Ticked for sending and gone meanwhile: not sent to unseen.
+        _picked.retainWhere((id) => all.any((d) => d.id == id));
         final family = all.where((d) => d.family).toList();
         final guests = all.where((d) => !d.family).toList();
         final unpaired = s.peers.found.where((f) => !s.settings.peers.containsKey(f.id)).toList();
@@ -234,6 +245,27 @@ class _DevicesPageState extends State<DevicesPage> {
                       label: Text(tr(_multi ? 'dev.multi_done' : 'dev.multi'), style: const TextStyle(color: _Look.soft)),
                     ),
                   ]),
+                  if (away > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Material(
+                        color: _Look.teal.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => AppNav.instance.selectTab(AppNav.away),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            child: Row(children: [
+                              const Icon(Icons.public_rounded, size: 18, color: _Look.teal),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(tr('away.count', {'n': away}), style: const TextStyle(color: Color(0xFFC8D6E5), fontSize: 13.5))),
+                              const Icon(Icons.chevron_right_rounded, color: _Look.soft),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
                   _group(tr('dev.family'), tr('dev.family_hint'), family),
                   _group(tr('dev.guests'), tr('dev.guests_hint'), guests),
                   const SizedBox(height: 18),

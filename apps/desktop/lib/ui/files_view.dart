@@ -398,6 +398,12 @@ Future<void> openReceivedFile(BuildContext context, AppServices services, String
     size = await File(path).length();
   } catch (_) {}
   if (!context.mounted) return;
+  // A program: from anyone, it runs with this person's rights (beta.225).
+  if (isProgram(name)) {
+    if (await _reallyRun(context, services, path)) await Process.run('explorer.exe', [path]);
+    return;
+  }
+  if (!context.mounted) return;
   if (PlayerEntry.playable(name)) {
     await openInPlayer(context, services, [path]);
   } else if (isPdfPath(path)) {
@@ -727,4 +733,36 @@ class _Waiting extends StatelessWidget {
     );
     return box == null ? body : SizedBox(width: box, height: box, child: body);
   }
+}
+
+/// Files Windows runs (or that change its settings / hold programs) when
+/// they are opened.
+bool isProgram(String name) => const {
+      'exe', 'msi', 'msp', 'msix', 'msixbundle', 'appx', 'appxbundle', 'appinstaller', 'bat', 'cmd', 'com', 'scr', 'pif', 'cpl', 'msc',
+      'ps1', 'psm1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'hta', 'jar', 'reg', 'inf', 'lnk', 'url', 'chm', 'gadget', 'iso', 'img', 'vhd', 'vhdx',
+    }.contains(extensionOf(name).toLowerCase());
+
+Future<bool> _reallyRun(BuildContext context, AppServices services, String path) async {
+  final from = (await services.server.files.ownerOf(path))?.deviceName;
+  if (!context.mounted) return false;
+  final go = await showLrDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.warning_amber_rounded, size: 30, color: LrColors.safelight),
+      title: Text(tr('prog.title')),
+      content: SizedBox(
+        width: 440,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(path.split(Platform.pathSeparator).last, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text([if (from != null && from.isNotEmpty) tr('prog.from', {'name': from}), tr('prog.body')].join('\n')),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('prog.open'))),
+        FilledButton(autofocus: true, onPressed: () => Navigator.pop(c, false), child: Text(tr('prog.no'))),
+      ],
+    ),
+  );
+  return go == true;
 }

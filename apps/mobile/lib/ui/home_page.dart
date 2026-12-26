@@ -16,6 +16,7 @@ import '../services/file_sender.dart';
 import '../services/live_service.dart';
 import '../services/mobile_settings.dart';
 import '../services/outside.dart';
+import '../services/owner_key.dart';
 import '../services/phone_names.dart';
 import 'phone_name_dialog.dart';
 import '../services/clipboard_sync.dart';
@@ -342,6 +343,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // background — then the phone is still talking to the PC).
     // "hidden" comes first (as soon as the app leaves the screen); "paused"
     // as a fallback. Once per leaving.
+    // Put away: from outside, whoever opens it next confirms again.
+    if (state == AppLifecycleState.paused) OwnerKey.forget();
     if ((state == AppLifecycleState.hidden || state == AppLifecycleState.paused) && !BackgroundTransfer.active) {
       if (!_saidBye) {
         _saidBye = true;
@@ -1111,8 +1114,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           final t = await ClipboardSync.take(widget.settings, widget.discovery, d);
           m?.showSnackBar(SnackBar(content: Text(t == null ? tr('clip.pc_empty', {'pc': d.name}) : tr('clip.taken'))));
         }
-      } catch (_) {
-        m?.showSnackBar(SnackBar(content: Text(tr('clip.failed', {'pc': d.name}))));
+      } catch (e) {
+        m?.showSnackBar(SnackBar(content: Text(OwnerKey.text(e, d.name) ?? tr('clip.failed', {'pc': d.name}))));
       }
     }
 

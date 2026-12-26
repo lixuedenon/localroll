@@ -744,13 +744,12 @@
   "out.auth_reason": "Reach your PC from outside",
   "out.auth_needed": "Not verified: cannot connect from outside",
   "out.fail_noaddr": "Can’t find “{name}”. This phone doesn’t know how to reach it from outside yet: turn on “reach from outside” on the PC, then connect once on the home Wi-Fi.",
-  "out.fail_noanswer": "Can’t reach “{name}” from outside: the PC may be off, or the home router doesn’t forward port {port} to it.",
+  "out.fail_noanswer": "“{name}” can’t be reached from outside: the PC may be off or offline.",
   "out.fail_refused": "“{name}” didn’t accept this phone: tick this phone under “reach from outside” on the PC, connect once at home, then try again.",
   "out.fail_other": "Can’t reach “{name}” from outside.",
   "out.can_reach": "Reachable from outside",
   "out.home_only": "Home only",
   "out.cell_note": "You’re on mobile data — connecting to this PC from outside",
-  "out.via": "Through “{pc}” (“{pc}” must be on)",
   "direct.title": "Reach PCs from outside",
   "direct.body": "No open port in the router needed. Photos and files go directly between phone and PC only.",
   "direct.ask_title": "Switch on “Reach PCs from outside”?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "Cannot reach “{name}”. If you are away from home, switch on “Reach PCs from outside” in this phone’s settings.",
   "out.fail_notfound": "“{name}” was not found: it may be off, asleep or not online.",
   "out.fail_nodirect": "The networks of this phone and “{name}” do not allow a direct connection. Try another network (for example mobile data instead of Wi-Fi).",
-  "incoming.data": "You’re on mobile data; this is about {size}"
+  "incoming.data": "You’re on mobile data; this is about {size}",
+  "out.auth_read": "See the photos and files on “{name}”",
+  "out.auth_change": "Confirm changing what is on “{name}”",
+  "out.owner_no_lock": "Set a passcode on this phone first; then you can see or delete what is on the PC from outside",
+  "out.owner_unset": "Connect this phone to “{name}” on the same network once; after that you can look at it from outside",
+  "out.owner_cancelled": "Not confirmed"
 }

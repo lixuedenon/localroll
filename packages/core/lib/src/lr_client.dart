@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'media_kind.dart';
 import 'models.dart';
+import 'owner_gate.dart';
 import 'protocol.dart';
 import 'tls.dart';
 
@@ -39,6 +40,7 @@ class LrClient {
     void Function(String fingerprint)? onCertificate,
     this.clientCert,
     this.dial,
+    this.gate,
   }) {
     _http = secure
         ? lrHttpClient(
@@ -71,12 +73,43 @@ class LrClient {
   final (String, String)? clientCert;
   final Future<Socket> Function(String host, int port)? dial;
 
+  /// A PC reached from outside by a phone: its owner confirms when asked.
+  final OwnerGate? gate;
+
   /// Fingerprint of the certificate the server showed (HTTPS only).
   String? seenFingerprint;
 
   late final HttpClient _http;
 
   void close() => _http.close(force: true);
+
+  void _sign(HttpClientRequest req, String? pass) {
+    if (deviceId != null) {
+      req.headers.set(LrProtocol.headerDeviceId, deviceId!);
+      final own = ownPort;
+      if (own != null) req.headers.set(LrProtocol.headerPort, '$own');
+    }
+    if (token != null) req.headers.set(LrProtocol.headerToken, token!);
+    if (pass != null) req.headers.set(LrProtocol.headerPass, pass);
+  }
+
+  /// [go], and once more with a pass when the PC first wants to know that
+  /// the phone's owner is there.
+  Future<T> _asOwner<T>(Future<T> Function(String? pass) go, {bool quiet = false}) async {
+    final g = gate;
+    if (g == null) return go(null);
+    try {
+      return await go(g.pass);
+    } on LrHttpError catch (e) {
+      final n = e.body['n'], what = e.body['what'];
+      if (e.code != 'owner_check' || n is! String || what is! String) rethrow;
+      final pass = await g.get(what, n, (sig) async {
+        final j = await _once('POST', LrProtocol.pathOwner, json: {'what': what, 'n': n, 'sig': sig});
+        return j['pass'] as String;
+      }, quiet: quiet);
+      return go(pass);
+    }
+  }
 
   Future<Map<String, dynamic>> _send(
     String method,
@@ -85,16 +118,22 @@ class LrClient {
     List<int>? bytes,
     Map<String, String>? query,
     Duration timeout = const Duration(seconds: 20),
+  }) =>
+      _asOwner((pass) => _once(method, path, json: json, bytes: bytes, query: query, timeout: timeout, pass: pass));
+
+  Future<Map<String, dynamic>> _once(
+    String method,
+    String path, {
+    Object? json,
+    List<int>? bytes,
+    Map<String, String>? query,
+    Duration timeout = const Duration(seconds: 20),
+    String? pass,
   }) async {
     var uri = Uri(scheme: secure ? 'https' : 'http', host: host, port: port, path: path);
     if (query != null) uri = uri.replace(queryParameters: query);
     final req = await _http.openUrl(method, uri).timeout(timeout);
-    if (deviceId != null) {
-      req.headers.set(LrProtocol.headerDeviceId, deviceId!);
-      final own = ownPort;
-      if (own != null) req.headers.set(LrProtocol.headerPort, '$own');
-    }
-    if (token != null) req.headers.set(LrProtocol.headerToken, token!);
+    _sign(req, pass);
     if (json != null) {
       final b = utf8.encode(jsonEncode(json));
       req.headers.contentType = ContentType.json;
@@ -147,6 +186,11 @@ class LrClient {
       final j = await _send('GET', LrProtocol.pathClipboard, timeout: const Duration(seconds: 5));
       final t = j['text'];
       return t is String && t.isNotEmpty ? t : null;
+    } on OwnerRefused {
+      rethrow;
+    } on LrHttpError catch (e) {
+      if (e.code.startsWith('owner_')) rethrow;
+      return null;
     } catch (_) {
       return null;
     }
@@ -256,27 +300,35 @@ class LrClient {
       Uri(scheme: secure ? 'https' : 'http', host: host, port: port, path: LrProtocol.pathLibraryFile, queryParameters: {'p': path});
 
   /// Signed-in GET of [uri] with optional Range, as a streamed response.
-  Future<HttpClientResponse> open(Uri uri, {String? range}) async {
+  Future<HttpClientResponse> open(Uri uri, {String? range}) => _asOwner((pass) async {
+        final res = await _open(uri, range, pass);
+        // The reason is in the body.
+        if (gate != null && res.statusCode == HttpStatus.forbidden) {
+          Map<String, dynamic> body;
+          try {
+            body = jsonDecode(await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 10))) as Map<String, dynamic>;
+          } catch (_) {
+            body = {'error': 'HTTP ${res.statusCode}'};
+          }
+          throw LrHttpError(res.statusCode, body);
+        }
+        return res;
+      });
+
+  Future<HttpClientResponse> _open(Uri uri, String? range, String? pass) async {
     final req = await _http.getUrl(uri).timeout(const Duration(seconds: 20));
-    if (deviceId != null) {
-      req.headers.set(LrProtocol.headerDeviceId, deviceId!);
-      final own = ownPort;
-      if (own != null) req.headers.set(LrProtocol.headerPort, '$own');
-    }
-    if (token != null) req.headers.set(LrProtocol.headerToken, token!);
+    _sign(req, pass);
     if (range != null) req.headers.set(HttpHeaders.rangeHeader, range);
     return req.close().timeout(const Duration(seconds: 20));
   }
 
-  Future<Uint8List> _bytes(String path, String item, {Duration timeout = const Duration(seconds: 30)}) async {
+  Future<Uint8List> _bytes(String path, String item, {Duration timeout = const Duration(seconds: 30)}) =>
+      _asOwner((pass) => _bytesOnce(path, item, timeout, pass), quiet: true);
+
+  Future<Uint8List> _bytesOnce(String path, String item, Duration timeout, String? pass) async {
     final uri = Uri(scheme: secure ? 'https' : 'http', host: host, port: port, path: path, queryParameters: {'p': item});
     final req = await _http.getUrl(uri).timeout(timeout);
-    if (deviceId != null) {
-      req.headers.set(LrProtocol.headerDeviceId, deviceId!);
-      final own = ownPort;
-      if (own != null) req.headers.set(LrProtocol.headerPort, '$own');
-    }
-    if (token != null) req.headers.set(LrProtocol.headerToken, token!);
+    _sign(req, pass);
     final res = await req.close().timeout(timeout);
     final b = BytesBuilder(copy: false);
     await res.forEach(b.add).timeout(timeout);

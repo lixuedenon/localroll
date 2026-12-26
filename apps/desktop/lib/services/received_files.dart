@@ -298,6 +298,12 @@ class ReceivedFiles {
     return out;
   }
 
+  /// Who sent the file at [path], when it was recorded.
+  Future<FileOwner?> ownerOf(String path) async {
+    final rel = relOf(path);
+    return rel == null ? null : (await _loadOwners())[rel];
+  }
+
   /// The received file at [rel] ("文档/scan.pdf") — only inside the
   /// Documents / Other folders, never anywhere else.
   Future<ReceivedFile?> find(String rel) async {

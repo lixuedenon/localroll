@@ -32,10 +32,6 @@ class PairedDesktop {
     this.fingerprint,
     this.family,
     this.libraryId,
-    this.outHost,
-    this.outPort,
-    this.outVia,
-    this.outViaName,
     this.p2p,
     this.p2pState,
   });
@@ -53,21 +49,8 @@ class PairedDesktop {
   /// …and nothing we were told speaks against it.
   bool get directReady => directKnown && p2pState == null;
 
-  /// Reached from outside through another PC of the same home last time
-  /// (its id and name; beta.210), or null — its own port.
-  String? outVia;
-  String? outViaName;
-
-  /// Where this PC is reached from outside (told by it at home; beta.206),
-  /// or null.
-  String? outHost;
-  int? outPort;
-
   /// Can be tried from outside (its address there is known; beta.208).
-  bool get outsideKnown => directKnown || portKnown;
-
-  /// Its router port is known (beta.206).
-  bool get portKnown => outHost != null && outPort != null && fingerprint != null;
+  bool get outsideKnown => directKnown;
 
   final String id;
 
@@ -121,10 +104,6 @@ class PairedDesktop {
         if (fingerprint != null) 'fingerprint': fingerprint,
         if (family != null) 'family': family,
         if (libraryId != null) 'libraryId': libraryId,
-        if (outHost != null) 'outHost': outHost,
-        if (outPort != null) 'outPort': outPort,
-        if (outVia != null) 'outVia': outVia,
-        if (outViaName != null) 'outViaName': outViaName,
         if (p2p != null) 'p2p': p2p,
         if (p2pState != null) 'p2pState': p2pState,
       };
@@ -142,10 +121,6 @@ class PairedDesktop {
         avatar: (j['avatar'] as num?)?.toInt() ?? 0,
         changesSinceMs: (j['changesSinceMs'] as num?)?.toInt() ?? 0,
         fingerprint: j['fingerprint'] as String?,
-        outHost: j['outHost'] as String?,
-        outPort: (j['outPort'] as num?)?.toInt(),
-        outVia: j['outVia'] as String?,
-        outViaName: j['outViaName'] as String?,
         p2p: j['p2p'] as String?,
         p2pState: j['p2pState'] as String?,
         family: j['family'] as bool?,

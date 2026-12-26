@@ -7,6 +7,7 @@ import 'package:localroll_core/localroll_core.dart' show appName;
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import 'app_nav.dart';
+import 'away_page.dart';
 import 'dashboard_page.dart';
 import 'devices_page.dart';
 import 'jobs_page.dart';
@@ -82,7 +83,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final s = widget.services;
-    // Same order as AppNav.home … AppNav.settings.
+    // Same order as AppNav.home … AppNav.away.
     final pages = [
       DashboardPage(services: s),
       DevicesPage(services: s),
@@ -91,6 +92,7 @@ class _HomeShellState extends State<HomeShell> {
       ScreenPage(services: s),
       JobsPage(services: s),
       SettingsPage(services: s),
+      AwayPage(services: s),
     ];
     return Scaffold(
       body: Row(
@@ -127,7 +129,7 @@ class AppRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = services;
     return ListenableBuilder(
-      listenable: Listenable.merge([s.hub, s.converter, s.library, s.sender, _nav, _nav.attention, ScreenRecorder.instance]),
+      listenable: Listenable.merge([s.hub, s.converter, s.library, s.sender, s.net, s.server, s.peers, _nav, _nav.attention, ScreenRecorder.instance]),
       builder: (context, _) {
         final receiving = s.hub.transfers.any((t) => t.fraction != null && t.fraction! < 1);
         return Container(
@@ -141,9 +143,14 @@ class AppRail extends StatelessWidget {
           ),
           child: Column(
             children: [
-              const SizedBox(height: 22),
+              Expanded(
+                // (A low window: the sections scroll, settings and exit stay.)
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+              const SizedBox(height: 18),
               const _Logo(),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
               _RailItem(
                 icon: Icons.home_outlined,
                 selectedIcon: Icons.home_rounded,
@@ -151,6 +158,8 @@ class AppRail extends StatelessWidget {
                 selected: (selected ?? _nav.tab) == AppNav.home,
                 onTap: () => _go(AppNav.home),
               ),
+              // In this network / somewhere else (beta.225).
+              _RailLabel(tr('nav.local')),
               _RailItem(
                 icon: Icons.devices_other_outlined,
                 selectedIcon: Icons.devices_other_rounded,
@@ -191,6 +200,20 @@ class AppRail extends StatelessWidget {
                 count: s.converter.pending,
                 onTap: () => _go(AppNav.convert),
               ),
+              _RailLabel(tr('nav.remote')),
+              _RailItem(
+                icon: Icons.public_outlined,
+                selectedIcon: Icons.public_rounded,
+                label: tr('nav.away'),
+                selected: (selected ?? _nav.tab) == AppNav.away,
+                state: (s.net.outsideOn, tr(s.net.outsideOn ? 'away.on' : 'away.off')),
+                onTap: () => _go(AppNav.away),
+              ),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
+              ),
               _RailItem(
                 icon: Icons.tune_outlined,
                 selectedIcon: Icons.tune_rounded,
@@ -198,7 +221,6 @@ class AppRail extends StatelessWidget {
                 selected: (selected ?? _nav.tab) == AppNav.settings,
                 onTap: () => _go(AppNav.settings),
               ),
-              const Spacer(),
               _RailItem(
                 icon: Icons.power_settings_new_rounded,
                 selectedIcon: Icons.power_settings_new_rounded,
@@ -238,6 +260,23 @@ class _Logo extends StatelessWidget {
       ]);
 }
 
+/// Names a part of the rail.
+class _RailLabel extends StatelessWidget {
+  const _RailLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(26, 12, 20, 4),
+        child: Row(children: [
+          Text(text, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12.5, fontWeight: FontWeight.w600)),
+          const SizedBox(width: 10),
+          Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.2))),
+        ]),
+      );
+}
+
 /// Rail entry. The selected one glows like a safelight; nothing else moves.
 class _RailItem extends StatefulWidget {
   const _RailItem({
@@ -250,7 +289,11 @@ class _RailItem extends StatefulWidget {
     this.count = 0,
     this.quiet = false,
     this.flash = false,
+    this.state,
   });
+
+  /// On / off, said at the end of the line ("reach it from outside").
+  final (bool, String)? state;
 
   /// Needs the person: pulses until answered.
   final bool flash;
@@ -368,6 +411,15 @@ class _RailItemState extends State<_RailItem> with SingleTickerProviderStateMixi
                   style: TextStyle(fontSize: widget.quiet ? 13 : 15, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: color),
                 ),
               ),
+              if (widget.state case (final on, final text))
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: on ? const Color(0xFF3EE08A) : Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(text, style: TextStyle(color: on ? const Color(0xFF06301A) : Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                ),
               if (widget.count > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),

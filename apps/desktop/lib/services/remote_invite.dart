@@ -16,22 +16,15 @@ import 'settings.dart' show randomId;
 /// PC's user still allows it, the same three symbols on both screens.
 class RemoteInviteCode {
   const RemoteInviteCode({
-    required this.host,
-    required this.port,
     required this.fingerprint,
     required this.id,
     required this.name,
     required this.secret,
-    this.p2p,
+    required this.p2p,
   });
 
-  /// The open port at its home; '' when there is none ([p2p] then).
-  final String host;
-  final int port;
-
-  /// Reached directly, no open port (beta.217).
-  final String? p2p;
-  bool get hasPort => host.isNotEmpty;
+  /// Where it is reached directly (beta.217; the only way since beta.225).
+  final String p2p;
   final String fingerprint;
   final String id;
   final String name;
@@ -40,7 +33,7 @@ class RemoteInviteCode {
   static const String _prefix = 'KN1-';
 
   String encode() {
-    final j = jsonEncode({'h': host, 'p': port, 'f': fingerprint, 'i': id, 'n': name, 's': secret, 'e': ?p2p});
+    final j = jsonEncode({'h': '', 'p': 1, 'f': fingerprint, 'i': id, 'n': name, 's': secret, 'e': p2p});
     return '$_prefix${base64Url.encode(utf8.encode(j)).replaceAll('=', '')}';
   }
 
@@ -56,13 +49,13 @@ class RemoteInviteCode {
     try {
       final j = jsonDecode(utf8.decode(base64Url.decode(b)));
       if (j is! Map) return null;
-      final host = j['h'], port = j['p'], fp = j['f'], id = j['i'], name = j['n'], secret = j['s'];
-      if (host is! String || port is! int || fp is! String || id is! String || secret is! String) return null;
+      final fp = j['f'], id = j['i'], name = j['n'], secret = j['s'];
+      if (fp is! String || id is! String || secret is! String) return null;
       final e = j['e'];
       final p2p = e is String && RegExp(r'^[0-9a-f]{64}(@https://[^\s]{4,200})?$').hasMatch(e) ? e : null;
-      if (host.isEmpty && p2p == null) return null;
-      if (port < 1 || port > 65535 || fp.length != 64 || secret.length < 16) return null;
-      return RemoteInviteCode(host: host, port: port, fingerprint: fp.toLowerCase(), id: id, name: name is String ? name : 'PC', secret: secret, p2p: p2p);
+      // (Older ones with only an open port lead nowhere any more.)
+      if (p2p == null || fp.length != 64 || secret.length < 16) return null;
+      return RemoteInviteCode(fingerprint: fp.toLowerCase(), id: id, name: name is String ? name : 'PC', secret: secret, p2p: p2p);
     } catch (_) {
       return null;
     }

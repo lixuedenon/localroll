@@ -744,13 +744,12 @@
   "out.auth_reason": "Acessar seu PC de fora",
   "out.auth_needed": "Não verificado: não é possível conectar de fora",
   "out.fail_noaddr": "Não foi possível encontrar “{name}”. O telefone ainda não sabe alcançá-lo de fora: ative “acesso de fora” no PC e conecte-se uma vez no Wi-Fi de casa.",
-  "out.fail_noanswer": "Não é possível alcançar “{name}” de fora: o PC pode estar desligado ou o roteador não encaminha a porta {port} para ele.",
+  "out.fail_noanswer": "Não foi possível acessar “{name}” de fora: o PC pode estar desligado ou off-line.",
   "out.fail_refused": "“{name}” não aceitou este telefone: marque-o em “acesso de fora” no PC, conecte-se uma vez em casa e tente de novo.",
   "out.fail_other": "Não é possível alcançar “{name}” de fora.",
   "out.can_reach": "Acessível de fora",
   "out.home_only": "Só em casa",
   "out.cell_note": "Você está nos dados móveis — conectando a este PC de fora",
-  "out.via": "Por meio de “{pc}” (“{pc}” precisa estar ligado)",
   "direct.title": "Acessar os PCs de fora",
   "direct.body": "Não é preciso abrir portas no roteador. Fotos e arquivos vão direto entre o celular e o PC.",
   "direct.ask_title": "Ativar “Acessar os PCs de fora”?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "Não foi possível conectar a “{name}”. Se você não está em casa, ative “Acessar os PCs de fora” nos ajustes do celular.",
   "out.fail_notfound": "“{name}” não foi encontrado: pode estar desligado, suspenso ou sem internet.",
   "out.fail_nodirect": "As redes deste celular e de “{name}” não permitem conexão direta. Tente outra rede (por exemplo, dados móveis em vez de Wi-Fi).",
-  "incoming.data": "Você está usando dados móveis; são cerca de {size}"
+  "incoming.data": "Você está usando dados móveis; são cerca de {size}",
+  "out.auth_read": "Ver as fotos e arquivos de “{name}”",
+  "out.auth_change": "Confirmar a alteração em “{name}”",
+  "out.owner_no_lock": "Primeiro defina um bloqueio de tela no celular; depois você poderá ver ou apagar o conteúdo do PC de fora",
+  "out.owner_unset": "Conecte o celular a “{name}” na mesma rede uma vez; depois você poderá ver de fora",
+  "out.owner_cancelled": "Não confirmado"
 }

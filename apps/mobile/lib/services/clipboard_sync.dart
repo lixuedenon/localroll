@@ -8,6 +8,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import 'discovery.dart';
 import 'mobile_settings.dart';
+import 'owner_key.dart';
 
 /// Clipboard sync with a paired computer (on demand, nothing in the
 /// background): this phone's copied text goes there (ready to paste there
@@ -18,7 +19,8 @@ class ClipboardSync {
   static Future<LrClient> _client(MobileSettings settings, DesktopDiscovery discovery, PairedDesktop desktop) async {
     final d = await connectToDesktop(settings, desktop, discovered: discovery.found);
     try {
-      return LrClient(host: d.host, port: d.port, deviceId: settings.deviceId, token: d.token, secure: d.secure, pin: d.pin);
+      return LrClient(host: d.host, port: d.port, deviceId: settings.deviceId, token: d.token, secure: d.secure, pin: d.pin,
+          clientCert: d.clientCert, dial: d.dial, gate: d.outside ? OwnerKey.gate(desktop.id, settings.deviceId, desktop.name) : null);
     } finally {
       d.close();
     }

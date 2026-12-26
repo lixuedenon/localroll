@@ -156,13 +156,13 @@ class PeerDirectory extends ChangeNotifier {
             if (r == null || cert == null || pc.fingerprint == null) return null;
             _far[id] = true;
             return LiveTarget(
-              host: pc.remoteHost ?? RemoteReach.anyHost,
-              port: pc.remotePort ?? 1,
+              host: RemoteReach.anyHost,
+              port: 1,
               token: pc.token,
               secure: true,
               pin: pc.fingerprint,
               clientCert: cert,
-              dial: await r.way(p2p: pc.p2p, host: pc.remoteHost, port: pc.remotePort),
+              dial: await r.way(p2p: pc.p2p),
             );
           }
           final host = _reachable[id]?.hosts.first ?? pc.lastHost ?? (pc.hosts.isEmpty ? null : pc.hosts.first);
@@ -604,7 +604,7 @@ class PeerDirectory extends ChangeNotifier {
     if (entry == null) return;
     final Future<Socket> Function(String, int) dial;
     try {
-      dial = await r.way(p2p: pc.p2p, host: pc.remoteHost, port: pc.remotePort);
+      dial = await r.way(p2p: pc.p2p);
     } catch (e) {
       DiagLog.log('send', 'connect back to ${pc.name}: ${'$e'.split('\n').first}');
       return;
@@ -612,7 +612,7 @@ class PeerDirectory extends ChangeNotifier {
     final http = lrHttpClient(pin: pc.fingerprint, clientCert: cert, dial: dial);
     try {
       final req = await http
-          .postUrl(Uri(scheme: 'https', host: pc.remoteHost ?? RemoteReach.anyHost, port: pc.remotePort ?? 1, path: LrProtocol.pathReverse, queryParameters: {'id': rid}))
+          .postUrl(Uri(scheme: 'https', host: RemoteReach.anyHost, port: 1, path: LrProtocol.pathReverse, queryParameters: {'id': rid}))
           .timeout(const Duration(seconds: 12));
       req.headers
         ..set(LrProtocol.headerDeviceId, settings.deviceId)
@@ -628,7 +628,7 @@ class PeerDirectory extends ChangeNotifier {
       }
       final up = await res.detachSocket();
       final local = await Socket.connect(InternetAddress.loopbackIPv4, entry, timeout: const Duration(seconds: 3));
-      local.add(ascii.encode('KN ${pc.remoteHost ?? 'p2p:${pc.id.replaceAll(RegExp('[^A-Za-z0-9-]'), '')}'}\n'));
+      local.add(ascii.encode('KN p2p:${pc.id.replaceAll(RegExp('[^A-Za-z0-9-]'), '')}\n'));
       await joinSockets(up, local);
     } catch (e) {
       DiagLog.log('send', 'connect back to ${pc.name}: ${'$e'.split('\n').first}');
@@ -682,10 +682,9 @@ class PeerDirectory extends ChangeNotifier {
       invite: inv.secret,
       cert: cert.$1,
     );
-    final host = inv.hasPort ? inv.host : null, port = inv.hasPort ? inv.port : null;
     final Future<Socket> Function(String, int) dial;
     try {
-      dial = await r.way(p2p: inv.p2p, host: host, port: port, patient: true);
+      dial = await r.way(p2p: inv.p2p, patient: true);
     } on NetError catch (e) {
       throw PeerError(switch (e.message) {
         'helper_old' => 'helper_old',
@@ -693,11 +692,11 @@ class PeerDirectory extends ChangeNotifier {
         _ => e.message.contains('no direct way') ? 'no_direct' : 'cannot_reach',
       }, e.message);
     }
-    final c = LrClient(host: host ?? RemoteReach.anyHost, port: port ?? 1, secure: true, pin: inv.fingerprint, dial: dial);
+    final c = LrClient(host: RemoteReach.anyHost, port: 1, secure: true, pin: inv.fingerprint, dial: dial);
     try {
       var st = await c.requestApproval(settings.deviceInfo, peer: grant);
       onWaiting(pairingEmoji(st.requestId, fingerprint: inv.fingerprint), inv.name);
-      DiagLog.log('pair', 'asked ${inv.name} from afar (${inv.hasPort ? '${inv.host}:${inv.port}' : 'direct'})');
+      DiagLog.log('pair', 'asked ${inv.name} from afar');
       final until = DateTime.now().add(LrProtocol.pairApprovalTimeout + const Duration(seconds: 5));
       while (st.status == PairApprovalStatus.pending) {
         if (cancelled()) return null;
@@ -723,7 +722,7 @@ class PeerDirectory extends ChangeNotifier {
           id: d.id,
           name: d.name,
           hosts: const [],
-          port: inv.hasPort ? inv.port : 0,
+          port: 0,
           token: st.token!,
           pairedMs: DateTime.now().millisecondsSinceEpoch,
           icon: d.icon,
@@ -734,8 +733,6 @@ class PeerDirectory extends ChangeNotifier {
       }
       await settings.update((s) {
         peer
-          ..remoteHost = host
-          ..remotePort = port
           ..p2p = inv.p2p
           ..token = st.token!
           ..fingerprint = inv.fingerprint;
@@ -833,9 +830,8 @@ class RemoteReach {
   /// Stands in for the address where there is none ([way] knows where to).
   static const String anyHost = 'afar.keepnear';
 
-  /// Finds a way there — directly without an open port (beta.217) when it
-  /// has [p2p], else its open port — and gives what opens connections.
-  final Future<Future<Socket> Function(String host, int port)> Function({String? p2p, String? host, int? port, bool patient}) way;
+  /// Finds the direct way there (beta.217) and gives what opens connections.
+  final Future<Future<Socket> Function(String host, int port)> Function({String? p2p, bool patient}) way;
 
   /// The last direct try found the PC, but the networks let nothing through.
   final bool Function(String? p2p) notDirect;
@@ -852,15 +848,15 @@ class RemoteReach {
 
 RemoteReach? remoteReach;
 
-/// A client for PC [p] in another home (directly, or at its home's public
-/// address and router port), or null if another PC answers there.
+/// A client for PC [p] in another home (directly), or null if another PC
+/// answers there.
 Future<LrClient?> openRemote(AppSettings settings, PeerPc p, {Duration timeout = const Duration(seconds: 12)}) async {
   final r = remoteReach, cert = remoteReach?.cert(), pin = p.fingerprint;
   if (r == null || cert == null || pin == null || !p.remote) throw const PeerError('peer_offline');
-  final dial = await r.way(p2p: p.p2p, host: p.remoteHost, port: p.remotePort);
+  final dial = await r.way(p2p: p.p2p);
   final c = LrClient(
-    host: p.remoteHost ?? RemoteReach.anyHost,
-    port: p.remotePort ?? 1,
+    host: RemoteReach.anyHost,
+    port: 1,
     secure: true,
     pin: pin,
     deviceId: settings.deviceId,

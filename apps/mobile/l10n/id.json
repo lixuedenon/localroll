@@ -744,13 +744,12 @@
   "out.auth_reason": "Menjangkau PC dari luar",
   "out.auth_needed": "Belum terverifikasi: tidak bisa terhubung dari luar",
   "out.fail_noaddr": "“{name}” tidak ditemukan. Ponsel belum tahu cara terhubung dari luar: nyalakan “akses dari luar” di PC, lalu sambungkan sekali di Wi-Fi rumah.",
-  "out.fail_noanswer": "Tidak bisa menjangkau “{name}” dari luar: PC mungkin mati, atau router tidak meneruskan port {port} ke PC ini.",
+  "out.fail_noanswer": "“{name}” tidak bisa dijangkau dari luar: PC mungkin mati atau offline.",
   "out.fail_refused": "“{name}” tidak menerima ponsel ini: centang ponsel ini di “akses dari luar” pada PC, sambungkan sekali di rumah, lalu coba lagi.",
   "out.fail_other": "Tidak bisa menjangkau “{name}” dari luar.",
   "out.can_reach": "Bisa dari luar",
   "out.home_only": "Hanya di rumah",
   "out.cell_note": "Anda memakai data seluler — menyambung ke PC ini dari luar",
-  "out.via": "Melalui “{pc}” (“{pc}” harus menyala)",
   "direct.title": "Hubungi PC dari luar",
   "direct.body": "Tidak perlu membuka port di router. Foto dan file langsung antara ponsel dan PC saja.",
   "direct.ask_title": "Aktifkan “Hubungi PC dari luar”?",
@@ -762,5 +761,10 @@
   "out.fail_switch": "Tidak dapat menghubungi “{name}”. Jika Anda tidak di rumah, aktifkan “Hubungi PC dari luar” di pengaturan ponsel.",
   "out.fail_notfound": "“{name}” tidak ditemukan: mungkin mati, tidur, atau tidak online.",
   "out.fail_nodirect": "Jaringan ponsel ini dan “{name}” tidak mengizinkan koneksi langsung. Coba jaringan lain (misalnya data seluler, bukan Wi-Fi).",
-  "incoming.data": "Anda memakai data seluler; sekitar {size}"
+  "incoming.data": "Anda memakai data seluler; sekitar {size}",
+  "out.auth_read": "Lihat foto dan file di “{name}”",
+  "out.auth_change": "Konfirmasi perubahan di “{name}”",
+  "out.owner_no_lock": "Pasang kunci layar di ponsel dulu; setelah itu isi PC bisa dilihat atau dihapus dari luar",
+  "out.owner_unset": "Hubungkan ponsel ke “{name}” sekali di jaringan yang sama; setelah itu bisa dilihat dari luar",
+  "out.owner_cancelled": "Tidak dikonfirmasi"
 }

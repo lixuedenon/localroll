@@ -23,6 +23,9 @@ class AppNav extends ChangeNotifier {
   static const int convert = 5;
   static const int settings = 6;
 
+  /// The remote part (beta.225): from outside, friends' PCs.
+  static const int away = 7;
+
   /// Receiving, sending and the family group all live on "Devices" now.
   static const int receive = devices;
   static const int send = devices;
@@ -103,7 +106,7 @@ class AppNav extends ChangeNotifier {
   bool get deep => _routes > 2;
 
   /// Switch section.
-  static const List<String> _names = ['home', 'devices', 'library', 'player', 'screen', 'convert', 'settings'];
+  static const List<String> _names = ['home', 'devices', 'library', 'player', 'screen', 'convert', 'settings', 'away'];
 
   void selectTab(int i) {
     if (i == tab) return;
