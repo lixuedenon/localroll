@@ -76,8 +76,8 @@ void main() {
       linked: a.server.hasLiveLink,
     );
     final send = PeerSender(settings: a.settings, peers: PeerDirectory(settings: a.settings, server: a.server))
-      ..stuckAway = (x) => a.server.phoneAway(x)?.canSend == false
-      ..isOnline = (x) => a.server.phoneEndpoint(x) != null;
+      ..stuckAway = ((x) => a.server.phoneAway(x)?.canSend == false)
+      ..isOnline = ((x) => a.server.phoneEndpoint(x) != null);
     send.phoneTarget = (x) {
       final ep = a.server.phoneEndpoint(x);
       return ep == null
