@@ -155,28 +155,9 @@ jobs:
       - name: Try sending and receiving on Windows itself
         working-directory: apps/desktop
         shell: bash
-        env:
-          KEEPNEAR_BENCH: '1'
         run: |
           set -o pipefail
-          flutter test test/part_file_test.dart test/peer_sender_test.dart test/bench_send_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
-      - name: Old speed (once, to compare)
-        shell: bash
-        env:
-          KEEPNEAR_BENCH: '1'
-        run: |
-          git fetch -q origin main --unshallow
-          git worktree add ../old 962fe32
-          git worktree add ../new HEAD
-          grep -v "fast_hash\|useWindowsHash" apps/desktop/test/bench_send_test.dart > ../old/apps/desktop/test/bench_send_test.dart
-          one() { (cd ../$1/apps/desktop && flutter pub get >/dev/null && flutter test test/bench_send_test.dart 2>&1 | grep -E "BENCH|passed|\[E\]|Error" | sed "s/^/$1 $2: /"); }
-          one old plain
-          one new plain
-          sed -i 's/await _raf.flush();/await _raf.flush(); await Future<void>.delayed(Duration(milliseconds: _written > 1000000 ? 1500 : 20));/' ../new/apps/desktop/lib/server/part_file.dart
-          sed -i 's/>= total) await raf.flush();/>= total) { await raf.flush(); await Future<void>.delayed(Duration(milliseconds: total > 1000000 ? 1500 : 20)); }/' ../old/apps/desktop/lib/server/transfer_server.dart
-          git -C ../new diff --stat; git -C ../old diff --stat
-          one old slowdisk
-          one new slowdisk
+          flutter test test/part_file_test.dart test/peer_sender_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
       - name: Build
         working-directory: apps/desktop
         shell: bash
