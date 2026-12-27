@@ -57,6 +57,8 @@ flutter {
 }
 
 dependencies {
+    // Confirming the owner with a key (OwnerKey.kt); local_auth uses it too.
+    implementation("androidx.biometric:biometric:1.1.0")
     // A part of a video with the drawings laid in (ClipMaker.kt).
     implementation("androidx.media3:media3-transformer:1.4.1")
     implementation("androidx.media3:media3-effect:1.4.1")

@@ -397,6 +397,20 @@ jobs:
           tar -xzf pdfium.tgz -C pdfium-dl
           cp pdfium-dl/lib/libpdfium.so android/app/src/main/jniLibs/arm64-v8a/
           ls -la android/app/src/main/jniLibs/arm64-v8a/
+      # Reaching PCs from outside directly (beta.227): Keepnear's own library
+      # from open source in keepnear-net (p2p/), exactly this file. Only
+      # loaded when the phone's owner has switched it on.
+      - name: Bundle the direct connection
+        working-directory: apps/mobile/android/app/src/main
+        run: |
+          set -e
+          curl -fsSL --retry 4 -o p2p.zip https://github.com/lixuedenon/keepnear-net/releases/download/p2p-mobile-3/KeepnearP2P-android.zip
+          echo "71a59a2f98a40f3bbe323a27ff5cea03b299a229884f1b8ccd6937b6a928de82  p2p.zip" | sha256sum -c -
+          mkdir -p p2p assets jniLibs/arm64-v8a
+          unzip -q p2p.zip -d p2p
+          mv p2p/libkeepnear_p2p.so jniLibs/arm64-v8a/
+          mv p2p/licences.txt assets/keepnear_p2p_licences.txt
+          rm -r p2p p2p.zip
       - name: Build APK
         working-directory: apps/mobile
         env:
@@ -417,6 +431,12 @@ jobs:
         if: failure()
         working-directory: apps/mobile
         run: grep -iE "error|exception|failed" build.log | tail -40 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+      - name: All of it is in the APK
+        working-directory: apps/mobile/build/app/outputs/flutter-apk
+        run: |
+          unzip -l app-release.apk > all.txt
+          for f in lib/arm64-v8a/libkeepnear_p2p.so lib/arm64-v8a/libpdfium.so assets/keepnear_p2p_licences.txt; do grep -q "$f" all.txt || { echo "::error::$f missing"; exit 1; }; done
+          unzip -p app-release.apk 'classes*.dex' | strings | grep -q "Lio/github/lixuedenon/keepnear/Direct;" || { echo "::error::Direct renamed"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: LocalRoll-Android

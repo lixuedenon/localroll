@@ -13,6 +13,7 @@ import '../app_services.dart';
 import 'library_index.dart';
 import 'network.dart';
 import 'received_files.dart';
+import 'web_mark.dart';
 
 /// A guest's file (shared with them, or received from them).
 class GuestFile {
@@ -303,6 +304,7 @@ class GuestServer extends ChangeNotifier {
       allowed.add(name);
       return _json(req.response, 500, {'ok': false});
     }
+    await markFromElsewhere(part);
     await part.rename(dest);
     if (kind == MediaKind.other) {
       await s.server.files.received(dest, FileOwner('guest', guest));

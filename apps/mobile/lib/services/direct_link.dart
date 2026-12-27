@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:localroll_core/localroll_core.dart' show DiagLog;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,8 +31,10 @@ class DirectLink extends ChangeNotifier {
   static const _pref = 'directOn';
   static const _secretKey = 'directSecret';
 
-  /// The app has the library (iPhone so far).
-  bool get available => _file != null;
+  static const _ch = MethodChannel('localroll/direct');
+
+  /// The app has the library.
+  bool get available => _lib != null;
 
   bool _on = false;
 
@@ -42,13 +45,27 @@ class DirectLink extends ChangeNotifier {
   @visibleForTesting
   set forTest(bool? v) => _forTest = v;
 
-  File? _file;
-  File? get licences => _file == null ? null : File('${_file!.parent.path}/licences.txt');
+  String? _lib;
+
+  /// Of what the library is built from.
+  String? licences;
 
   Future<void> load() async {
     if (Platform.isIOS) {
       final f = File('${File(Platform.resolvedExecutable).parent.path}/Frameworks/KeepnearP2P.framework/KeepnearP2P');
-      if (await f.exists()) _file = f;
+      if (await f.exists()) {
+        _lib = f.path;
+        try {
+          licences = await File('${f.parent.path}/licences.txt').readAsString();
+        } catch (_) {}
+      }
+    } else if (Platform.isAndroid) {
+      try {
+        licences = await _ch.invokeMethod<String>('licences');
+        if (licences != null) _lib = 'libkeepnear_p2p.so';
+      } catch (e) {
+        _log('direct: $e');
+      }
     }
     _on = (await SharedPreferences.getInstance()).getBool(_pref) ?? false;
   }
@@ -117,7 +134,9 @@ class DirectLink extends ChangeNotifier {
 
   Future<void> _open() async {
     final secret = await _secret();
-    final lib = DynamicLibrary.open(_file!.path);
+    // Android: loaded through Java first (it is told the app's context).
+    if (Platform.isAndroid) await _ch.invokeMethod<bool>('load');
+    final lib = DynamicLibrary.open(_lib!);
     final open = lib.lookupFunction<Int32 Function(Pointer<Uint8>, Pointer<NativeFunction<_Hear>>),
         int Function(Pointer<Uint8>, Pointer<NativeFunction<_Hear>>)>('kn_p2p_open');
     _send = lib.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>('kn_p2p_send');

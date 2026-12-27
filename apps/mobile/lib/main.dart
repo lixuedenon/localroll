@@ -27,7 +27,7 @@ Future<void> main() async {
   final licences = DirectLink.instance.licences;
   if (licences != null) {
     LicenseRegistry.addLicense(() async* {
-      yield LicenseEntryWithLineBreaks(['Iroh (direct connection)'], await licences.readAsString());
+      yield LicenseEntryWithLineBreaks(['Iroh (direct connection)'], licences);
     });
   }
   // Discovery starts after the photo permission prompt (see HomePage).

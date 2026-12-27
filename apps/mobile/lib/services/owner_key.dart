@@ -9,15 +9,20 @@ import '../l10n/l10n.dart';
 /// The key in this phone's security chip that signs only after its owner
 /// confirmed (face / fingerprint / code): PCs reached from outside ask for
 /// it before showing files or the clipboard, or deleting (beta.225; see
-/// core owner_gate.dart). iPhone so far — other phones cannot reach a PC
-/// from outside yet.
+/// core owner_gate.dart). iPhone: Secure Enclave; Android: its Keystore
+/// (OwnerKey.kt, beta.227).
 abstract final class OwnerKey {
   static const MethodChannel _ch = MethodChannel('localroll/owner');
 
   static final Map<String, OwnerGate> _gates = {};
 
+  /// Being asked now. Android's lock screen covers the app meanwhile: that
+  /// is not leaving it (HomePage).
+  static bool get asking => _asking > 0;
+  static int _asking = 0;
+
   /// The public half (DER, base64), made the first time; null: this phone
-  /// has none (no code set, or not an iPhone).
+  /// has none (no code set).
   static Future<String?> public() async {
     try {
       return await _ch.invokeMethod<String>('public');
@@ -33,6 +38,7 @@ abstract final class OwnerKey {
         pcId: pcId,
         deviceId: deviceId,
         sign: (what, message) async {
+          _asking++;
           try {
             final sig = await _ch.invokeMethod<String>('sign', {
               'data': Uint8List.fromList(utf8.encode(message)),
@@ -42,9 +48,11 @@ abstract final class OwnerKey {
             return sig;
           } on PlatformException catch (e) {
             DiagLog.log('outside', 'owner not confirmed: ${e.code}');
-            throw OwnerRefused(e.code == 'no_lock' ? 'no_lock' : 'cancelled');
+            throw OwnerRefused(switch (e.code) { 'no_lock' => 'no_lock', 'unset' => 'unset', _ => 'cancelled' });
           } on MissingPluginException {
             throw const OwnerRefused('no_lock');
+          } finally {
+            _asking--;
           }
         },
       );

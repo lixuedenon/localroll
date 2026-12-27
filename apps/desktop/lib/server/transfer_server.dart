@@ -29,6 +29,7 @@ import '../services/update_inbox.dart';
 import '../l10n/l10n.dart';
 import 'owner_passes.dart';
 import 'port_mux.dart';
+import '../services/web_mark.dart';
 
 /// A phone waiting for someone to click Allow / Deny on this PC.
 class PendingPair {
@@ -2383,6 +2384,9 @@ class TransferServer extends ChangeNotifier {
       hub.setState(t, TransferState.failed, error: tr('transfer.verify_failed'));
       return _json(req.response, 422, const CompleteResponse(saved: false, error: 'sha256_mismatch').toJson());
     }
+
+    // From someone else (a friend's PC, a guest): marked for Windows.
+    if (device.remote || !device.familyMember) await markFromElsewhere(part);
 
     // A file from another PC: photos and videos (recognised by name, or by
     // content when the name says nothing) go into the library like any

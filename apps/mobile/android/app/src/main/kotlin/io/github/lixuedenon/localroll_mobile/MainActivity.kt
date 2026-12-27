@@ -21,8 +21,31 @@ import io.flutter.plugin.common.MethodChannel
 
 // A FragmentActivity: the face / fingerprint prompt (local_auth) needs one.
 class MainActivity : FlutterFragmentActivity() {
+    // Made with the activity: it registers for an answer of the lock screen.
+    private val ownerKey = OwnerKey(this)
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ownerKey.register(flutterEngine.dartExecutor.binaryMessenger)
+        // The direct connection's library (see lib/services/direct_link.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "localroll/direct")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Its licences: with them the library is in this app.
+                    "licences" -> result.success(
+                        try {
+                            assets.open("keepnear_p2p_licences.txt").bufferedReader().use { it.readText() }
+                        } catch (e: Exception) { null }
+                    )
+                    "load" -> try {
+                        System.loadLibrary("keepnear_p2p")
+                        result.success(io.github.lixuedenon.keepnear.Direct.init(applicationContext))
+                    } catch (e: Throwable) {
+                        result.error("load", e.toString(), null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // Opening files (see lib/ui/open_file.dart): Android has no system
         // preview, so only web addresses are handled here.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "localroll/files")

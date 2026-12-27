@@ -343,6 +343,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // background — then the phone is still talking to the PC).
     // "hidden" comes first (as soon as the app leaves the screen); "paused"
     // as a fallback. Once per leaving.
+    if (Platform.isAndroid && OwnerKey.asking && state != AppLifecycleState.resumed) return;
     // Put away: from outside, whoever opens it next confirms again.
     if (state == AppLifecycleState.paused) OwnerKey.forget();
     if ((state == AppLifecycleState.hidden || state == AppLifecycleState.paused) && !BackgroundTransfer.active) {
