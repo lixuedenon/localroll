@@ -443,7 +443,17 @@ class AppSettings extends ChangeNotifier {
         fingerprint: tlsFingerprint,
       );
 
-  Future<void> save() async {
+  Future<void> _saving = Future.value();
+
+  /// One after the other: two at once used the same temporary file, and one
+  /// of them failed (beta.229).
+  Future<void> save() {
+    final mine = _saving.then((_) => _saveNow());
+    _saving = mine.catchError((_) {});
+    return mine;
+  }
+
+  Future<void> _saveNow() async {
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(const JsonEncoder.withIndent('  ').convert({
       'deviceId': deviceId,

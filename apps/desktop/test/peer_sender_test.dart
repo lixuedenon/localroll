@@ -7,6 +7,7 @@
 @Timeout(Duration(minutes: 3))
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -299,8 +300,12 @@ void main() {
         } catch (_) {}
       }, onError: (_) => t.destroy(), onDone: t.destroy);
       t.listen((d) {
+        // B says where its HTTPS is: here too.
+        final text = latin1.decode(d);
+        final said = '"tlsPort":${b.port}';
+        final out = text.contains(said) ? latin1.encode(text.replaceAll(said, '"tlsPort":${proxy.port}')) : d;
         try {
-          s.add(d);
+          s.add(out);
         } catch (_) {}
       }, onError: (_) => s.destroy(), onDone: s.destroy);
     });
