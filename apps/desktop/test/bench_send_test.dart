@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localroll_desktop/services/fast_hash.dart';
 import 'package:localroll_desktop/services/peers.dart';
 import 'package:localroll_desktop/services/settings.dart';
 
@@ -16,6 +17,7 @@ import 'support/harness.dart';
 void main() {
   test('speed', () async {
     if (Platform.environment['KEEPNEAR_BENCH'] != '1') return;
+    useWindowsHash();
     TestPc.free = 100 * 1024 * 1024 * 1024;
     final a = await TestPc.start(), b = await TestPc.start();
     const token = 'token-a-at-b-0123456789abcdefghijklmnop';
