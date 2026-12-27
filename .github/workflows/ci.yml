@@ -160,6 +160,15 @@ jobs:
         run: |
           set -o pipefail
           flutter test test/part_file_test.dart test/peer_sender_test.dart test/bench_send_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
+      - name: Old speed (once, to compare)
+        shell: bash
+        env:
+          KEEPNEAR_BENCH: '1'
+        run: |
+          git fetch -q --depth=1 origin 962fe3206e650c5084fae3c07726d4ad2ac1a48b || git fetch -q origin main --unshallow
+          git worktree add ../old 962fe32
+          cp apps/desktop/test/bench_send_test.dart ../old/apps/desktop/test/
+          cd ../old/apps/desktop && flutter pub get >/dev/null && flutter test test/bench_send_test.dart 2>&1 | grep -E "BENCH|passed|\[E\]|Error"
       - name: Build
         working-directory: apps/desktop
         shell: bash

@@ -12,7 +12,6 @@ import 'package:localroll_core/localroll_core.dart';
 import '../services/file_actions.dart';
 import '../services/keep_awake.dart';
 import '../services/network.dart' show inSameHome;
-import '../ui/format.dart' show formatBytes;
 import '../services/tls_identity.dart';
 import '../services/library_index.dart';
 import '../services/receive_hub.dart';
@@ -2317,7 +2316,6 @@ class TransferServer extends ChangeNotifier {
 
     final buf = BytesBuilder(copy: false);
     var over = false;
-    final clock = Stopwatch()..start();
     // Its own checksum, counted while it comes in.
     final sum = req.uri.queryParameters['sum'];
     final hash = sum == null ? null : Sha256Stream();

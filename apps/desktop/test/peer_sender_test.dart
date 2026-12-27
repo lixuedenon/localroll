@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:localroll_desktop/server/transfer_server.dart';
 import 'package:localroll_desktop/services/peers.dart';
+import 'package:localroll_desktop/services/receive_hub.dart';
 import 'package:localroll_desktop/services/settings.dart';
 
 import 'support/harness.dart';
