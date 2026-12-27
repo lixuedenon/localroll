@@ -337,6 +337,8 @@ class _CutCard extends StatelessWidget {
       if (!j.over && (isAway(s, j.peer.id) || isFriend(s, j.peer.id))) s.sender.cancel(j);
     }
     await s.net.cutAll(friends);
+    // Links to the PCs just removed end now.
+    unawaited(s.peers.checkPaired());
     m?.showSnackBar(SnackBar(content: Text(tr('away.cut_done'))));
   }
 

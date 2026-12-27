@@ -174,7 +174,7 @@ void main() {
       expect(await comesIn(), isTrue);
 
       await net.cutAll(['friend']);
-      expect((d.outsideOn, a.settings.trusted.keys.toList(), a.server.p2pAddress), (false, ['phone'], null));
+      expect((d.outsideOn, a.settings.trusted.keys.join(','), a.server.p2pAddress), (false, 'phone', null));
       expect(await comesIn(), isFalse);
       final home = LrClient(host: '127.0.0.1', port: a.port, deviceId: 'phone', token: token, secure: true, pin: a.tls.fingerprint);
       await home.library();
