@@ -174,6 +174,7 @@ class NetHelper extends ChangeNotifier {
   Future<void> stopFromOutside(TrustedDevice d) async {
     d.outsideOn = false;
     await server?.settings.save();
+    server?.tellOutside(d.id);
     await server?.outsideChanged();
     DiagLog.log('net', 'outside: ${d.name} stopped');
     notifyListeners();
@@ -184,6 +185,30 @@ class NetHelper extends ChangeNotifier {
     d.outsideOn = true;
     await server?.settings.save();
     await server?.outsideChanged();
+    server?.tellOutside(d.id);
+    DiagLog.log('net', 'outside: ${d.name} allowed');
+    notifyListeners();
+  }
+
+  /// "Something is wrong" (beta.228): everything from outside cut at once,
+  /// and nobody may come again until allowed anew — own devices by their
+  /// switch, friends' PCs ([friends]: ids) by a new invitation. At home
+  /// nothing changes.
+  Future<void> cutAll(Iterable<String> friends) async {
+    final srv = server;
+    if (srv == null) return;
+    final gone = friends.toSet();
+    srv.invites?.cancelAll();
+    for (final d in srv.settings.trusted.values) {
+      d.outsideOn = false;
+    }
+    await srv.settings.update((s) {
+      s.trusted.removeWhere((id, _) => gone.contains(id));
+      s.peers.removeWhere((id, _) => gone.contains(id));
+    });
+    await srv.outsideChanged();
+    await setOutside(false);
+    DiagLog.log('net', 'outside: all cut, nobody allowed any more (${gone.length} friends\' PCs removed)');
     notifyListeners();
   }
 

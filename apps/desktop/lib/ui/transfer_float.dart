@@ -319,7 +319,7 @@ class _TransferFloatState extends State<TransferFloat> {
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(5),
-          child: LinearProgressIndicator(value: r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: broken || slow ? LightLook.amberText : LightLook.blue),
+          child: LinearProgressIndicator(value: j != null && j.state == SendJobState.sending && j.fraction == 0 && !broken ? null : r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: broken || slow ? LightLook.amberText : LightLook.blue),
         ),
         const SizedBox(height: 4),
         Row(children: [

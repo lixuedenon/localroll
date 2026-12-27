@@ -10,6 +10,7 @@ import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/network.dart';
 import '../services/hotspot.dart';
+import 'device_state.dart';
 import 'hotspot_card.dart';
 import 'light_dialog.dart';
 import 'light_look.dart';
@@ -20,7 +21,8 @@ import 'lr_dialog.dart';
 Future<void> showNetCheck(BuildContext context, AppServices s) =>
     showLrDialog<void>(context: context, builder: (_) => _NetCheck(s: s));
 
-enum _Level { ok, warn, bad }
+/// [away]: not here, and nothing wrong with that.
+enum _Level { ok, warn, bad, away }
 
 class _Item {
   _Item(this.level, this.title, this.sub, {this.fix, this.fixLabel});
@@ -43,6 +45,11 @@ class _NetCheck extends StatefulWidget {
 
 class _NetCheckState extends State<_NetCheck> {
   List<_Item>? _items;
+
+  /// The public network (hotel, café) this PC is on: said on top, with what
+  /// helps there (beta.228). Never "fix" it to private unasked: there that
+  /// would show this PC to strangers.
+  String? _public;
   bool _busy = false;
 
   @override
@@ -62,10 +69,7 @@ class _NetCheckState extends State<_NetCheck> {
     final public = profiles.where((p) => p.$2 == 'Public').toList();
     if (profiles.isEmpty) {
       items.add(_Item(_Level.bad, tr('net.no_network'), tr('net.no_network_sub')));
-    } else if (public.isNotEmpty) {
-      items.add(_Item(_Level.bad, tr('net.public', {'name': public.first.$1}), tr('net.public_sub'),
-          fix: _makePrivate, fixLabel: tr('net.fix')));
-    } else {
+    } else if (public.isEmpty) {
       items.add(_Item(_Level.ok, tr('net.private', {'name': profiles.first.$1}), [
         if (wifi != null) wifi.$2 ? '5 GHz' : '2.4 GHz',
         ...mine,
@@ -89,15 +93,17 @@ class _NetCheckState extends State<_NetCheck> {
       final name = s.deviceName(id);
       String? host;
       int? port;
+      final at = deviceAt(s, id);
+      if (at == DeviceAt.away) {
+        items.add(_Item(_Level.ok, tr('net.dev_away', {'name': name}), ''));
+        continue;
+      }
+      if (at == DeviceAt.off && isFriend(s, id)) continue;
       final pc = s.settings.peers[id];
       if (pc != null) {
         host = pc.lastHost ?? pc.hosts.firstOrNull;
         port = pc.port;
       } else {
-        if (s.server.phoneAway(id) != null) {
-          items.add(_Item(_Level.ok, tr('net.dev_away', {'name': name}), ''));
-          continue;
-        }
         final ep = s.server.phoneEndpoint(id);
         host = ep?.host;
         port = ep?.port;
@@ -107,6 +113,10 @@ class _NetCheckState extends State<_NetCheck> {
         continue;
       }
       final same = mine.any((m) => _subnet(m) == _subnet(host!));
+      if (!same && at == DeviceAt.off && public.isNotEmpty) {
+        items.add(_Item(_Level.away, name, tr('net.elsewhere')));
+        continue;
+      }
       final ms = await _ping(host, port);
       if (same) ms == null ? downSame++ : upSame++;
       if (ms == null) {
@@ -123,7 +133,7 @@ class _NetCheckState extends State<_NetCheck> {
     final h = Hotspot.instance;
     if (h.on) {
       items.add(_Item(_Level.ok, tr('hot.on_title'), tr('hot.on_sub', {'n': h.clients}), fix: () => showHotspot(context), fixLabel: tr('hot.show')));
-    } else if (wifi != null && downSame > 0 && upSame == 0 && await _routerAnswers()) {
+    } else if (public.isEmpty && wifi != null && downSame > 0 && upSame == 0 && await _routerAnswers()) {
       items.add(_Item(_Level.bad, tr('net.isolated'), tr('net.isolated_sub'), fix: () => showHotspot(context), fixLabel: tr('hot.open')));
     }
     // 5. The guest page's port (short address).
@@ -135,7 +145,11 @@ class _NetCheckState extends State<_NetCheck> {
           ? _Item(_Level.ok, tr('net.guest_port_ok', {'port': 80}), tr('net.guest_port_free'))
           : _Item(_Level.warn, tr('net.guest_port_busy'), tr('net.guest_port_busy_sub')));
     }
-    if (mounted) setState(() => _items = items);
+    if (!mounted) return;
+    setState(() {
+      _items = items;
+      _public = public.isEmpty ? null : public.first.$1;
+    });
   }
 
   static String _subnet(String ip) {
@@ -233,8 +247,39 @@ class _NetCheckState extends State<_NetCheck> {
   }
 
   String _report() => [
-        for (final i in _items ?? const <_Item>[]) '${switch (i.level) { _Level.ok => '✓', _Level.warn => '!', _Level.bad => '✕' }} ${i.title} — ${i.sub}',
+        if (_public != null) '! ${tr('net.public_here', {'name': _public!})}',
+        for (final i in _items ?? const <_Item>[]) '${switch (i.level) { _Level.ok => '✓', _Level.warn => '!', _Level.bad => '✕', _Level.away => '–' }} ${i.title} — ${i.sub}',
       ].join('\n');
+
+  /// Runs [what], then looks again.
+  Future<void> _do(Future<void> Function() what) async {
+    setState(() => _busy = true);
+    await what();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await _run();
+  }
+
+  Widget _publicBox(String name) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: const Color(0xFFFFF1DC), borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('net.public_here', {'name': name}), style: const TextStyle(fontWeight: FontWeight.w700, color: LightLook.amberText)),
+          const SizedBox(height: 4),
+          Text(tr('net.public_here_sub'), style: const TextStyle(color: LightLook.text, height: 1.6, fontSize: 13)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 10, runSpacing: 8, children: [
+            if (!Hotspot.instance.on)
+              FilledButton.icon(
+                icon: const Icon(Icons.wifi_tethering_rounded, size: 18),
+                onPressed: _busy ? null : () => _do(() => showHotspot(context)),
+                label: Text(tr('hot.open')),
+              ),
+            OutlinedButton(onPressed: _busy ? null : () => _do(_makePrivate), child: Text(tr('net.my_home'))),
+          ]),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -259,30 +304,26 @@ class _NetCheckState extends State<_NetCheck> {
       child: items == null
           ? const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (_public != null) _publicBox(_public!),
               for (final i in items)
                 LightRow(
-                  icon: switch (i.level) { _Level.ok => Icons.check_rounded, _Level.warn => Icons.priority_high_rounded, _Level.bad => Icons.close_rounded },
-                  iconBg: switch (i.level) { _Level.ok => const Color(0xFFE3F7EC), _Level.warn => const Color(0xFFFFF1DC), _Level.bad => const Color(0xFFFFE3E3) },
-                  iconColor: switch (i.level) { _Level.ok => LightLook.green, _Level.warn => LightLook.amberText, _Level.bad => LightLook.red },
+                  icon: switch (i.level) { _Level.ok => Icons.check_rounded, _Level.warn => Icons.priority_high_rounded, _Level.bad => Icons.close_rounded, _Level.away => Icons.remove_rounded },
+                  iconBg: switch (i.level) { _Level.ok => const Color(0xFFE3F7EC), _Level.warn => const Color(0xFFFFF1DC), _Level.bad => const Color(0xFFFFE3E3), _Level.away => const Color(0xFFECEFF3) },
+                  iconColor: switch (i.level) { _Level.ok => LightLook.green, _Level.warn => LightLook.amberText, _Level.bad => LightLook.red, _Level.away => LightLook.muted },
                   title: i.title,
                   sub: i.sub,
                   trailing: i.fix != null
                       ? FilledButton(
                           onPressed: _busy
                               ? null
-                              : () async {
-                                  setState(() => _busy = true);
-                                  await i.fix!();
-                                  if (!mounted) return;
-                                  setState(() => _busy = false);
-                                  await _run();
-                                },
+                              : () => _do(i.fix!),
                           child: Text(i.fixLabel ?? tr('net.fix')),
                         )
                       : switch (i.level) {
                           _Level.ok => LightChip.ok(tr('net.ok')),
                           _Level.warn => LightChip.warn(tr('net.look')),
                           _Level.bad => LightChip.bad(tr('net.problem')),
+                          _Level.away => LightChip.grey(tr('net.nothing')),
                         },
                 ),
             ]),

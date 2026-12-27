@@ -15,7 +15,6 @@ import 'library_index.dart';
 import 'net_helper.dart' show NetError;
 import 'network.dart';
 import 'phone_formats.dart';
-import 'piece_size.dart';
 import 'remote_invite.dart';
 import 'tls_identity.dart' show PcOutsideCert;
 import 'settings.dart';

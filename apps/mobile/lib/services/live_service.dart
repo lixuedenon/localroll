@@ -182,7 +182,8 @@ class LiveService extends ChangeNotifier {
           // in a row (beta.226).
           if (k == OutsideFail.refusedCert) {
             final n = _brokeOff[id] = (_brokeOff[id] ?? 0) + 1;
-            if (n >= 2) _refusedAt[id] = DateTime.now();
+            // Known not to be allowed there: no second look needed.
+            if (n >= 2 || settings.byId(id)?.p2pState == 'tick') _refusedAt[id] = DateTime.now();
           } else {
             _brokeOff.remove(id);
             if (k == OutsideFail.refusedSignIn) _refusedAt[id] = DateTime.now();
@@ -208,7 +209,7 @@ class LiveService extends ChangeNotifier {
           // Refused by the PC a moment ago: wait 5 minutes (beta.209) —
           // trying every few seconds would get this phone's address stopped.
           final refused = _refusedAt[id];
-          final rest = refused != null && DateTime.now().difference(refused) < const Duration(minutes: 5);
+          final rest = refused != null && DateTime.now().difference(refused) < Duration(seconds: pc.p2pState == 'tick' ? 150 : 300);
           final out = canOut && !rest && (cell || host == null || tries.isEven);
           if (cell && rest) return null;
           _viaOutside[id] = out;
@@ -364,10 +365,14 @@ class LiveService extends ChangeNotifier {
   }
 
   /// Told over the link where [pc] is met directly, or that it is not (any
-  /// more). Whether this phone is ticked there is asked separately.
-  void _met(PairedDesktop pc, String? address) {
+  /// more), and whether this phone may ([allowed]; null: not said).
+  void _met(PairedDesktop pc, String? address, {bool? allowed}) {
     if (address != null && address.length >= 300) return;
-    final state = address == null ? 'off' : (pc.p2pState == 'off' ? null : pc.p2pState);
+    final state = address == null
+        ? 'off'
+        : allowed == null
+            ? (pc.p2pState == 'off' ? null : pc.p2pState)
+            : (allowed ? null : 'tick');
     if ((address == null || address == pc.p2p) && state == pc.p2pState) return;
     pc
       ..p2p = address ?? pc.p2p
@@ -462,7 +467,7 @@ class LiveService extends ChangeNotifier {
         return;
       case 'met':
         final pc = settings.byId(pcId), met = m.json['p2p'];
-        if (pc != null) _met(pc, met is String ? met : null);
+        if (pc != null) _met(pc, met is String ? met : null, allowed: m.json['ok'] as bool?);
         return;
       case 'rev':
         unawaited(_connectBack(pcId, m.json['id'] as String?));

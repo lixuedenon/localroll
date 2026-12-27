@@ -96,7 +96,7 @@ class PortMux {
 /// without any certificate gets through too, marked with the device id ''
 /// — the server lets such a connection only ask to pair.
 class OutsideMux {
-  OutsideMux._(this._server, this._context, this._deviceOf, this._failed, this._joinOpen) {
+  OutsideMux._(this._server, this._context, this._deviceOf, this._failed, this._joinOpen, this._known) {
     secure = SocketSource._(_server);
     _server.listen(_accept, onError: (Object _) {}, onDone: secure._close);
   }
@@ -104,20 +104,23 @@ class OutsideMux {
   /// [context]: asked for each connection (registered certificates change).
   /// [deviceOf]: the device id a certificate fingerprint belongs to (and
   /// may come from outside), else null. [failed]: an address that did not
-  /// get through (for bans and the brake).
+  /// get through (for bans and the brake). [known]: a paired device not
+  /// allowed (now): turned away, but no wrong try.
   static Future<OutsideMux> bind(
     SecurityContext Function() context,
     String? Function(String fingerprint) deviceOf,
     void Function(String address, String why) failed, {
     bool Function()? joinOpen,
+    bool Function(String fingerprint)? known,
   }) async =>
-      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context, deviceOf, failed, joinOpen ?? () => false);
+      OutsideMux._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0), context, deviceOf, failed, joinOpen ?? () => false, known ?? (_) => false);
 
   final ServerSocket _server;
   final SecurityContext Function() _context;
   final String? Function(String fingerprint) _deviceOf;
   final void Function(String address, String why) _failed;
   final bool Function() _joinOpen;
+  final bool Function(String fingerprint) _known;
   late final SocketSource secure;
 
   /// By the helper's side port: the real address, the device the
@@ -171,7 +174,7 @@ class OutsideMux {
         // No certificate while an invitation is open: may only ask to pair.
         final id = fp == null ? (join ? '' : null) : _deviceOf(fp);
         if (id == null) {
-          _failed(who, fp == null ? 'no certificate shown' : 'certificate ${fp.substring(0, 12)} not on the list');
+          if (fp == null || !_known(fp)) _failed(who, fp == null ? 'no certificate shown' : 'certificate ${fp.substring(0, 12)} not on the list');
           t.destroy();
           return;
         }

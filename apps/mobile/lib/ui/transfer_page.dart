@@ -249,7 +249,9 @@ class _TransferPageState extends State<TransferPage> {
               if (total > 1) ...[
                 const SizedBox(height: 10),
                 LinearProgressIndicator(
-                  value: total == 0 ? null : processed / total,
+                  value: total == 0
+                      ? null
+                      : (processed + up.items.where((i) => i.state == UploadState.uploading).fold<double>(0, (a, i) => a + (i.fraction ?? 0))) / total,
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
                 ),
@@ -380,6 +382,8 @@ class _ItemTile extends StatelessWidget {
     final (icon, label) = switch (item.state) {
       UploadState.waiting => (Icons.schedule, tr('state.waiting')),
       UploadState.preparing => (Icons.hourglass_top, tr('state.preparing')),
+      // Nothing confirmed yet: "sending", the bar moving by itself.
+      UploadState.uploading when item.sent == 0 => (Icons.upload, tr('files.sending')),
       UploadState.uploading => (Icons.upload, '${((item.fraction ?? 0) * 100).toStringAsFixed(0)}%'),
       UploadState.verifying => (Icons.verified_outlined, tr('state.verifying')),
       UploadState.done => (Icons.check_circle, tr('state.saved')),
@@ -391,7 +395,7 @@ class _ItemTile extends StatelessWidget {
       leading: Icon(icon, color: item.state == UploadState.failed ? Theme.of(context).colorScheme.error : null),
       title: Text(item.name.isEmpty ? '…' : item.name, overflow: TextOverflow.ellipsis),
       subtitle: item.state == UploadState.uploading
-          ? LinearProgressIndicator(value: item.fraction)
+          ? LinearProgressIndicator(value: item.sent == 0 ? null : item.fraction)
           : Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: item.state == UploadState.uploading ? Text(label) : null,
     );

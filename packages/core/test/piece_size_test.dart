@@ -1,6 +1,6 @@
-// apps/desktop/test/piece_size_test.dart
-import 'package:flutter_test/flutter_test.dart';
-import 'package:localroll_desktop/services/piece_size.dart';
+// packages/core/test/piece_size_test.dart
+import 'package:localroll_core/localroll_core.dart';
+import 'package:test/test.dart';
 
 const mb = 1024 * 1024;
 
@@ -31,6 +31,18 @@ void main() {
         expect(secs, lessThan(best * 1.8 + 15), reason: 'wait $wait line $line: $secs s, best $best s');
       }
     }
+  });
+
+  test('one photo over a slow line: the bar moves several times (beta.228)', () {
+    final p = PieceSize(most: 8 * mb);
+    var left = 4 * mb, steps = 0;
+    while (left > 0) {
+      final n = p.size < left ? p.size : left;
+      p.took(n, Duration(milliseconds: 120 + n ~/ 1000)); // 1 MB/s
+      left -= n;
+      steps++;
+    }
+    expect(steps, greaterThanOrEqualTo(4));
   });
 
   test('uneven times do not pull it down either', () {

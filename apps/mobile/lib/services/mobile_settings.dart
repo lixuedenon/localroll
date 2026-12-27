@@ -42,9 +42,10 @@ class PairedDesktop {
   String? p2p;
   String? p2pState;
 
-  /// Can be tried directly from outside. Also when it said "off" at home:
-  /// that may have changed since, and only a try tells (beta.224).
-  bool get directKnown => DirectLink.instance.on && p2p != null && p2pState != 'tick' && fingerprint != null;
+  /// Can be tried directly from outside. Also when it said "off" (beta.224)
+  /// or "not this phone" (beta.228) at home: that may have changed since,
+  /// and only a try tells. The PC decides, every time.
+  bool get directKnown => DirectLink.instance.on && p2p != null && fingerprint != null;
 
   /// …and nothing we were told speaks against it.
   bool get directReady => directKnown && p2pState == null;

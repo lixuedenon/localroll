@@ -1,4 +1,4 @@
-// apps/desktop/lib/services/piece_size.dart
+// packages/core/lib/src/piece_size.dart
 
 /// How much of a file is sent at a time. Small pieces make the progress
 /// move and a break cheap; but every piece also costs a wait of its own
@@ -7,7 +7,9 @@
 /// pieces shrank to the smallest and the speed with them (150 MB in ten
 /// minutes over a good Wi-Fi).
 ///
-/// Now: smaller only as long as that costs no speed.
+/// Now: smaller only as long as that costs no speed. The first ones are
+/// small (beta.228): over a slow line one photo was a single piece, and the
+/// sender's bar stood at 0 % until all of it was there.
 class PieceSize {
   PieceSize({required this.most, DateTime Function()? now}) : _now = now ?? DateTime.now;
 
@@ -17,7 +19,7 @@ class PieceSize {
 
   static const int least = 256 * 1024;
 
-  int _size = 1024 * 1024;
+  int _size = least;
   int get size => _size > most ? most : _size;
 
   /// Bytes per second seen with each size, and when.

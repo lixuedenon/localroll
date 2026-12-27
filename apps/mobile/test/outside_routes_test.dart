@@ -35,14 +35,14 @@ void main() {
     expect(Outside.instance.home('b'), isFalse);
   });
 
-  test('switched off here or not ticked on the PC: not that way', () {
+  test('switched off here: not that way; not allowed on the PC when last heard: tried all the same (beta.228)', () {
     final a = pc('a', p2p: 'x@y');
     DirectLink.instance.forTest = false;
     expect(outsideRoute(a), isNull);
     DirectLink.instance.forTest = true;
     final b = pc('b', p2p: 'x@y', state: 'tick');
-    expect(outsideRoute(b), isNull);
-    expect(b.outsideKnown, isFalse);
+    expect(outsideRoute(b)?.label, 'direct');
+    expect((b.outsideKnown, b.directReady), (true, false));
   });
 
   test('kept with the PC', () {

@@ -45,7 +45,7 @@ class UploadItem {
   double? get fraction => total > 0 ? (sent / total).clamp(0.0, 1.0) : null;
 }
 
-/// Sends assets one by one in [LrProtocol.chunkSize] chunks.
+/// Sends assets one by one in chunks (up to [LrProtocol.chunkSize]).
 ///
 /// Every chunk is its own HTTP request, the desktop keeps partial files, and
 /// the final SHA-256 is checked on the PC — so Wi-Fi drops just resume.
@@ -380,9 +380,11 @@ class Uploader extends ChangeNotifier {
         while (offset < total) {
           if (_cancelled) throw Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
           await raf.setPosition(offset);
-          final chunk = await raf.read(min(LrProtocol.chunkSize, total - offset));
+          final chunk = await raf.read(min(_piece.size, total - offset));
+          final clock = Stopwatch()..start();
           try {
             final newOffset = await client.putChunk(sessionId, offer.id, offset, total, chunk);
+            _piece.took(chunk.length, clock.elapsed);
             if (newOffset == offset + chunk.length) {
               hasher.add(chunk);
               offset = newOffset;
@@ -456,6 +458,10 @@ class Uploader extends ChangeNotifier {
       await raf.close();
     }
   }
+
+  /// Small first, larger where that is faster: the bar moves with what has
+  /// arrived (beta.228).
+  final PieceSize _piece = PieceSize(most: LrProtocol.chunkSize);
 
   /// Network retries per file: 2, 4, … up to 15 s apart — about two minutes.
   static const int _netRetries = 12;

@@ -92,7 +92,7 @@ class _SendFilesPageState extends State<SendFilesPage> {
                 ]),
                 const SizedBox(height: 20),
                 LinearProgressIndicator(
-                  value: s.totalBytes == 0 ? null : (s.sentBytes / s.totalBytes).clamp(0.0, 1.0),
+                  value: s.totalBytes == 0 || s.sentBytes == 0 && s.state == FileSendState.sending ? null : (s.sentBytes / s.totalBytes).clamp(0.0, 1.0),
                   minHeight: 6,
                 ),
                 const SizedBox(height: 8),

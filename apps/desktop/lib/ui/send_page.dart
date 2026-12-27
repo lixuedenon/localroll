@@ -56,7 +56,9 @@ String? awayNote(AppServices s, String id) {
     };
 
 /// 0…1, or null while it can't be told (connecting).
-double? jobProgress(SendJob j) => j.state == SendJobState.connecting
+/// Null: under way, nothing confirmed by the other side yet (a moving bar
+/// rather than one standing at 0 %, beta.228).
+double? jobProgress(SendJob j) => j.state == SendJobState.connecting || j.state == SendJobState.sending && j.fraction == 0
     ? null
     : j.state == SendJobState.converting
         ? (j.convertTotal == 0 ? null : ((j.convertDone + j.convertProgress) / j.convertTotal).clamp(0.0, 1.0))

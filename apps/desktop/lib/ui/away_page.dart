@@ -67,10 +67,7 @@ class AwayPage extends StatelessWidget {
               _SwitchCard(services: s),
               const SizedBox(height: 16),
               _card([
-                Row(children: [
-                  Expanded(child: _title(tr('away.mine'))),
-                  if (s.net.outsideOn) TextButton(onPressed: () => unawaited(_allow(context)), child: Text(tr('nh.out_devices'))),
-                ]),
+                _title(tr('away.mine')),
                 if (mine.isEmpty) _none(),
                 for (final id in mine) _Row(services: s, id: id, friend: false),
               ]),
@@ -89,6 +86,10 @@ class AwayPage extends StatelessWidget {
                   ),
                 ),
               ]),
+              if (s.net.outsideOn || friends.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _CutCard(services: s, friends: friends),
+              ],
               if (s.net.outsideEvents.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 _card([
@@ -101,37 +102,6 @@ class AwayPage extends StatelessWidget {
             ]),
           );
         },
-      );
-
-  /// Which devices may come from outside.
-  Future<void> _allow(BuildContext context) => showLrDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(tr('nh.out_devices')),
-          content: SizedBox(
-            width: 420,
-            child: ListenableBuilder(
-              listenable: Listenable.merge([services.net, services.settings]),
-              builder: (c, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-                for (final d in services.settings.trusted.values.where((d) => d.secure))
-                  if (!isDesktopPlatform(d.platform) || d.outsideCert != null)
-                    CheckboxListTile(
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(d.name),
-                      subtitle: d.outsideCert == null ? Text(tr('nh.out_needs_home')) : null,
-                      value: d.outsideCert != null && d.outsideOn,
-                      onChanged: d.outsideCert == null
-                          ? null
-                          : (v) async {
-                              if (v == true && !await ownerSaysYes(c)) return;
-                              await services.net.allowFromOutside(d, v == true);
-                            },
-                    ),
-              ]),
-            ),
-          ),
-          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok')))],
-        ),
       );
 }
 
@@ -240,6 +210,32 @@ class _Row extends StatelessWidget {
   final String id;
   final bool friend;
 
+  /// "May come from outside", right here (beta.228; it was in a window of
+  /// its own that nobody found).
+  Widget? _allowed(BuildContext context) {
+    final d = services.settings.trusted[id];
+    if (d == null || !d.secure || !services.net.outsideOn) return null;
+    // Never met since it can: it hands over its certificate at home first.
+    final known = d.outsideCert != null, on = known && d.outsideOn;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(tr(!known ? 'nh.out_needs_home' : on ? 'away.allowed' : 'away.denied'),
+            style: TextStyle(fontSize: 13, color: on ? Colors.white : _soft)),
+        const SizedBox(width: 8),
+        Switch(
+          value: on,
+          onChanged: !known
+              ? null
+              : (v) async {
+                  if (v && !await ownerSaysYes(context)) return;
+                  await services.net.allowFromOutside(d, v);
+                },
+        ),
+      ]),
+    );
+  }
+
   Future<void> _send(BuildContext context, String what) async {
     final List<String> paths = switch (what) {
       'library' => await pickFromLibrary(context, services, files: true) ?? const [],
@@ -282,6 +278,7 @@ class _Row extends StatelessWidget {
               Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: color)),
             ]),
           ),
+          if (!friend) ?_allowed(context),
           if (friend) TextButton(onPressed: () => unawaited(removeRemotePc(context, s, id)), child: Text(tr('rp.remove'))),
           if (canSend)
             PopupMenuButton<String>(
@@ -305,4 +302,60 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Something is wrong": all from outside cut at once, and what was allowed
+/// no longer counts (beta.228).
+class _CutCard extends StatelessWidget {
+  const _CutCard({required this.services, required this.friends});
+
+  final AppServices services;
+  final List<String> friends;
+
+  Future<void> _cut(BuildContext context) async {
+    final s = services;
+    final m = ScaffoldMessenger.maybeOf(context);
+    final yes = await showLrDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.link_off_rounded, size: 30, color: LrColors.danger),
+        title: Text(tr('away.cut_title')),
+        content: SizedBox(width: 440, child: Text(tr('away.cut_body'), style: const TextStyle(height: 1.7))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: LrColors.danger, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr('away.cut_yes')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    // Being sent there now, or waiting to be.
+    for (final j in s.sender.jobs.toList()) {
+      if (!j.over && (isAway(s, j.peer.id) || isFriend(s, j.peer.id))) s.sender.cancel(j);
+    }
+    await s.net.cutAll(friends);
+    m?.showSnackBar(SnackBar(content: Text(tr('away.cut_done'))));
+  }
+
+  @override
+  Widget build(BuildContext context) => _card([
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('away.cut_q'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white)),
+              const SizedBox(height: 2),
+              Text(tr('away.cut_sub'), style: const TextStyle(color: _soft, fontSize: 13)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(foregroundColor: LrColors.danger, side: const BorderSide(color: LrColors.danger)),
+            onPressed: () => unawaited(_cut(context)),
+            child: Text(tr('away.cut')),
+          ),
+        ]),
+      ]);
 }

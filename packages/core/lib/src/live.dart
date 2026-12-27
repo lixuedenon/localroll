@@ -65,8 +65,9 @@ class LiveMessage {
   static String reverse(String id) => jsonEncode({'t': 'rev', 'id': id});
 
   /// PC → phone (beta.224): where it is met directly from outside changed
-  /// while linked — null: switched off there.
-  static String met(String? address) => jsonEncode({'t': 'met', 'p2p': address});
+  /// while linked — null: switched off there. [allowed]: whether this phone
+  /// may come from outside (told at once when that is changed, beta.228).
+  static String met(String? address, {bool? allowed}) => jsonEncode({'t': 'met', 'p2p': address, 'ok': ?allowed});
 
   /// PC → phone: "back up to me now" (the PC's "Back up now" button).
   static String backup() => jsonEncode({'t': 'backup'});

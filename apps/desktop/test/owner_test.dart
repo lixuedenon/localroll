@@ -133,6 +133,60 @@ void main() {
     }
   });
 
+  test('not allowed: turned away without a wrong try counted, in again at once when allowed; all cut (beta.228)', () async {
+    final a = await TestPc.start();
+    final dir = await Directory.systemTemp.createTemp('lr_cut');
+    final cert = await PcOutsideCert.load(dir);
+    const token = 'phone-token-0123456789abcdefghijklmnopqrstuv';
+    final d = TrustedDevice(id: 'phone', name: 'Phone', platform: 'android', token: token, pairedMs: 1, secure: true, outsideCert: cert.$1);
+    await a.settings.update((s) {
+      s.trusted['phone'] = d;
+      s.trusted['friend'] = TrustedDevice(id: 'friend', name: 'F', platform: 'windows', pairedMs: 1, secure: true, remote: true);
+    });
+    final stopped = <String>[];
+    a.server.onOutsideBlocked = stopped.add;
+    final net = NetHelper(dir)..server = a.server;
+    Future<bool> comesIn() async {
+      final door = (await a.server.openOutside())!;
+      final c = LrClient(host: 'afar.keepnear', port: 1, deviceId: 'phone', token: token, secure: true, pin: a.tls.fingerprint, clientCert: cert, dial: (_, _) async {
+        final s = await Socket.connect(InternetAddress.loopbackIPv4, door);
+        s.add(ascii.encode('KN p2p:203.0.113.9\n'));
+        return s;
+      });
+      try {
+        await c.createSession(SessionRequest(files: [FileOffer(id: 'f1', name: 'a.jpg', kind: MediaKind.image, assetId: 'a1', createdMs: 1, modifiedMs: 1, size: 3)]));
+        return true;
+      } catch (_) {
+        return false;
+      } finally {
+        c.close();
+      }
+    }
+
+    try {
+      expect(await comesIn(), isTrue);
+      await net.allowFromOutside(d, false);
+      for (var i = 0; i < 7; i++) {
+        expect(await comesIn(), isFalse);
+      }
+      expect(stopped, isEmpty);
+      await net.allowFromOutside(d, true);
+      expect(await comesIn(), isTrue);
+
+      await net.cutAll(['friend']);
+      expect((d.outsideOn, a.settings.trusted.keys.toList(), a.server.p2pAddress), (false, ['phone'], null));
+      expect(await comesIn(), isFalse);
+      final home = LrClient(host: '127.0.0.1', port: a.port, deviceId: 'phone', token: token, secure: true, pin: a.tls.fingerprint);
+      await home.library();
+      home.close();
+    } finally {
+      net.dispose();
+      await a.server.closeOutside();
+      await a.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
   test('off by itself after days without anybody, said until seen', () async {
     final a = await TestPc.start();
     final dir = await Directory.systemTemp.createTemp('lr_idle');

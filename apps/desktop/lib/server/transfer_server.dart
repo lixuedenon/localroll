@@ -290,14 +290,19 @@ class TransferServer extends ChangeNotifier {
   set p2pAddress(String? v) {
     if (v == _p2pAddress) return;
     _p2pAddress = v;
-    for (final e in _live.entries) {
-      final d = settings.trusted[e.key];
-      if (d == null || isDesktopPlatform(d.platform) || d.outsideCert == null) continue;
-      for (final c in e.value) {
-        try {
-          c.ws.add(LiveMessage.met(v));
-        } catch (_) {}
-      }
+    _live.keys.toList().forEach(tellOutside);
+  }
+
+  /// Phone [id], if linked: where it meets this PC from outside, and
+  /// whether it may — at once when either changes (beta.228: it had to come
+  /// home again to hear of the latter).
+  void tellOutside(String id) {
+    final d = settings.trusted[id];
+    if (d == null || isDesktopPlatform(d.platform) || d.outsideCert == null) return;
+    for (final c in [...?_live[id]]) {
+      try {
+        c.ws.add(LiveMessage.met(_p2pAddress, allowed: d.outsideOn));
+      } catch (_) {}
     }
   }
 
@@ -353,7 +358,9 @@ class TransferServer extends ChangeNotifier {
   final Map<String, DateTime> _outsideFailSaid = {};
 
   /// The TLS setup for outside: this PC's certificate, and as the only
-  /// trusted ones the certificates of devices allowed from outside.
+  /// trusted ones the certificates paired devices registered at home. One
+  /// not allowed from outside is recognised by that — and turned away
+  /// without counting as a wrong try (beta.228: [_knownOutside]).
   SecurityContext? _outCtx;
   String _outCtxKey = '';
 
@@ -361,9 +368,9 @@ class TransferServer extends ChangeNotifier {
     final t = tls!;
     final allowed = [
       for (final d in settings.trusted.values)
-        if (d.outsideOn && d.secure && d.outsideCert != null) d,
+        if (d.secure && d.outsideCert != null) d,
     ];
-    final key = allowed.map((d) => '${d.id}:${d.outsideFingerprint}').join(',');
+    final key = allowed.map((d) => '${d.id}:${d.outsideFingerprint}:${d.outsideOn}').join(',');
     if (_outCtx != null && key == _outCtxKey) return _outCtx!;
     final c = SecurityContext(withTrustedRoots: false)
       ..useCertificateChainBytes(utf8.encode(t.certPem))
@@ -375,7 +382,7 @@ class TransferServer extends ChangeNotifier {
         DiagLog.log('server', 'outside cert of ${d.name} unusable: $e');
       }
     }
-    DiagLog.log('server', 'outside trusts: ${allowed.isEmpty ? 'nobody' : allowed.map((d) => '${d.name} ${(d.outsideFingerprint ?? '?').padRight(12).substring(0, 12)}').join(', ')}');
+    DiagLog.log('server', 'outside trusts: ${allowed.isEmpty ? 'nobody' : allowed.where((d) => d.outsideOn).map((d) => '${d.name} ${(d.outsideFingerprint ?? '?').padRight(12).substring(0, 12)}').join(', ')}');
     _outCtx = c;
     _outCtxKey = key;
     return c;
@@ -396,6 +403,21 @@ class TransferServer extends ChangeNotifier {
       if (d.outsideOn && d.secure && d.outsideFingerprint == fingerprint) return d.id;
     }
     return null;
+  }
+
+  /// One of this person's devices, only not allowed from outside (now): it
+  /// tries now and then, so that it is there as soon as it is allowed.
+  bool _knownOutside(String fingerprint) {
+    for (final d in settings.trusted.values) {
+      if (!d.secure || d.outsideOn || d.outsideFingerprint != fingerprint) continue;
+      final last = _outsideFailSaid[d.id];
+      if (last == null || DateTime.now().difference(last) > const Duration(minutes: 10)) {
+        _outsideFailSaid[d.id] = DateTime.now();
+        DiagLog.log('server', 'outside: ${d.name} turned away, not allowed from outside on this PC');
+      }
+      return true;
+    }
+    return false;
   }
 
   /// A device's outside access changed: connections from outside start
@@ -443,7 +465,7 @@ class TransferServer extends ChangeNotifier {
   Future<int?> openOutside() async {
     if (tls == null) return null;
     if (_outMux != null) return _outMux!.port;
-    final mux = await OutsideMux.bind(_outsideContext, _outsideDevice, _outsideFailed, joinOpen: () => _joinOpen);
+    final mux = await OutsideMux.bind(_outsideContext, _outsideDevice, _outsideFailed, joinOpen: () => _joinOpen, known: _knownOutside);
     final http = HttpServer.listenOn(mux.secure)..idleTimeout = const Duration(minutes: 2);
     http.listen((r) => _handle(r, secure: true, outside: true), onError: (Object e) => debugPrint('outside error: $e'));
     _outMux = mux;

@@ -131,6 +131,8 @@ class FileSender extends ChangeNotifier {
     }
   }
 
+  final PieceSize _piece = PieceSize(most: LrProtocol.chunkSize);
+
   Future<void> _sendOne(DesktopClient c, String sid, FileOffer offer, File f, int offset) async {
     final size = offer.size ?? await f.length();
     final before = sentBytes;
@@ -140,11 +142,13 @@ class FileSender extends ChangeNotifier {
     try {
       while (pos < size) {
         if (_cancel) throw Exception(tr('transfer.stopped_user'));
-        final n = min(LrProtocol.chunkSize, size - pos);
+        final n = min(_piece.size, size - pos);
         await raf.setPosition(pos);
         final chunk = await raf.read(n);
+        final clock = Stopwatch()..start();
         try {
           pos = await c.putChunk(sid, offer.id, pos, size, chunk);
+          _piece.took(n, clock.elapsed);
         } on LrHttpException catch (e) {
           if (e.status != 409) rethrow;
           pos = (e.body['offset'] as num?)?.toInt() ?? await c.status(sid, offer.id);
