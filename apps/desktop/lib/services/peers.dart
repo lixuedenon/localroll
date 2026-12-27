@@ -1,5 +1,6 @@
 // apps/desktop/lib/services/peers.dart
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -1200,6 +1201,15 @@ class SendJob {
   /// Which way it goes now (for the log).
   String? way;
 
+  /// Files on their way now (small ones: several), and how far each is.
+  final Map<String, int> _going = {};
+
+  /// File [id] is over there up to [at].
+  void _reached(String id, int at) {
+    sentBytes += at - (_going[id] ?? 0);
+    _going[id] = at;
+  }
+
   void _broke() {
     _recent.clear();
     brokenAt ??= DateTime.now();
@@ -1253,7 +1263,7 @@ class _Line {
   String get way => client.dial == null ? 'in this network (${client.host})' : 'from afar';
 }
 
-/// Sends files to paired PCs, one job at a time, with resume: an interrupted
+/// Sends files to paired PCs, one job at a time to each, with resume: an interrupted
 /// file continues from what the other PC already has.
 class PeerSender extends ChangeNotifier {
   PeerSender({required this.settings, required this.peers}) {
@@ -1274,7 +1284,11 @@ class PeerSender extends ChangeNotifier {
   final PeerDirectory peers;
 
   final List<SendJob> jobs = [];
-  bool _running = false;
+
+  /// Devices being sent to now: one transfer to each at a time, to a few
+  /// devices at once (beta.229: a slow one no longer holds up the others).
+  final Set<String> _busy = {};
+  static const int devicesAtOnce = 3;
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
   bool get busy => jobs.any((j) => j.active || j.state == SendJobState.waiting);
@@ -1563,17 +1577,16 @@ class PeerSender extends ChangeNotifier {
   }
 
   Future<void> _pump() async {
-    if (_running) return;
-    _running = true;
-    try {
-      while (true) {
-        final next = jobs.reversed.where((j) => j.state == SendJobState.waiting).firstOrNull;
-        if (next == null) break;
-        await _run(next);
-      }
-    } finally {
-      _running = false;
-      _tick(force: true);
+    for (final j in jobs.reversed.toList()) {
+      if (_busy.length >= devicesAtOnce) return;
+      if (j.state != SendJobState.waiting || _busy.contains(j.peer.id)) continue;
+      final id = j.peer.id;
+      _busy.add(id);
+      unawaited(_run(j).whenComplete(() {
+        _busy.remove(id);
+        _tick(force: true);
+        unawaited(_pump());
+      }));
     }
   }
 
@@ -1651,9 +1664,11 @@ class PeerSender extends ChangeNotifier {
   void _nearer(SendJob j, _Line line) {
     final found = line.found;
     if (found != null) {
+      // Pieces may still be on their way over the old one.
+      final old = line.client;
+      Timer(const Duration(minutes: 2), old.close);
       line
         ..found = null
-        ..client.close()
         ..client = found;
       j
         ..way = line.way
@@ -1852,6 +1867,13 @@ class PeerSender extends ChangeNotifier {
       // back as "already there".
       var arrivedBefore = j.sentFiles;
       const perSession = 200;
+      j._going.clear();
+      // Many small files: each waits for the other PC to write it down for
+      // good, so several go at once (to a PC that can, beta.229).
+      const smallFile = 4 * 1024 * 1024, atOnce = 4;
+      final going = <Future<void>>{};
+      Object? stop;
+      Future<void> allDone() => Future.wait(going.toList());
       for (var start = 0; start < files.length; start += perSession) {
         if (j._cancel) break;
         final batch = files.sublist(start, min(start + perSession, files.length));
@@ -1870,7 +1892,7 @@ class PeerSender extends ChangeNotifier {
             ..hadBytes = 0;
         }
         for (var i = 0; i < batch.length; i++) {
-          if (j._cancel) break;
+          if (j._cancel || stop != null) break;
           final f = batch[i];
           final offer = offers[i];
           final r = session.results[offer.id];
@@ -1886,19 +1908,45 @@ class PeerSender extends ChangeNotifier {
             _tick();
             continue;
           }
+          // A Live Photo's video looks for its photo: that one first.
+          final small = session.fast && f.size <= smallFile && !isLiveCompanion(f.assetId);
+          if (!small) {
+            await allDone();
+          } else if (going.length >= atOnce) {
+            await Future.any(going.toList());
+          }
+          if (j._cancel || stop != null) break;
           j.current = f.relPath ?? f.name;
           _tick();
-          try {
-            await _sendFile(way, j, session.sessionId, offer, f, r.offset);
-            j.sentFiles++;
-          } on PeerError catch (e) {
-            if (e.code == 'cancelled') break;
-            if (e.code == 'not_paired' || e.code == 'library_offline' || e.code == 'peer_offline') rethrow;
-            j.failedFiles++;
-            j.error = e.code;
+          Future<void> one() async {
+            try {
+              await _sendChecked(way, j, session, offer, f, r.offset);
+              j.sentFiles++;
+            } on PeerError catch (e) {
+              if (e.code == 'cancelled') return;
+              if (e.code == 'not_paired' || e.code == 'library_offline' || e.code == 'peer_offline') {
+                stop ??= e;
+                return;
+              }
+              j.failedFiles++;
+              j.error = e.code;
+            } catch (e) {
+              stop ??= e;
+            } finally {
+              j._going.remove(offer.id);
+            }
+            _tick();
           }
-          _tick();
+
+          final sending = one();
+          going.add(sending);
+          unawaited(sending.whenComplete(() => going.remove(sending)));
+          if (!small) await sending;
         }
+        await allDone();
+        final why = stop;
+        if (why != null) throw why;
+        if (j._cancel) break;
       }
       j.brokenAt = null;
       j.state = j._cancel ? SendJobState.cancelled : (j.failedFiles > 0 ? SendJobState.failed : SendJobState.done);
@@ -2000,62 +2048,157 @@ class PeerSender extends ChangeNotifier {
     }
   }
 
-  Future<void> _sendFile(_Line line, SendJob j, String sessionId, FileOffer offer, SendFile f, int offset) async {
+  /// [_sendFile], and once more from the beginning when it did not arrive
+  /// as it is here (beta.229: by itself; the user used to be told to).
+  Future<void> _sendChecked(_Line line, SendJob j, SessionResponse session, FileOffer offer, SendFile f, int offset) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        return await _sendFile(line, j, session, offer, f, attempt == 0 ? offset : 0);
+      } on PeerError catch (e) {
+        if (e.code != 'sha256_mismatch' || attempt >= 2) rethrow;
+        DiagLog.log('send', 'to ${j.peer.name}: ${f.name} did not arrive as it is here, sent again');
+        j._reached(offer.id, 0);
+        if (attempt == 0) j.hadBytes = max(0, j.hadBytes - offset);
+      }
+    }
+  }
+
+  Future<void> _sendFile(_Line line, SendJob j, SessionResponse session, FileOffer offer, SendFile f, int offset) async {
+    final sessionId = session.sessionId;
     final file = File(f.path);
     if (!await file.exists()) throw const PeerError('file_missing');
-    if (await file.length() != f.size) throw const PeerError('file_changed');
-    final before = j.sentBytes;
+    final asBegun = await file.stat();
+    if (asBegun.size != f.size) throw const PeerError('file_changed');
     var pos = offset;
-    j.sentBytes = before + pos;
+    j._reached(offer.id, pos);
     j.hadBytes += pos;
     // Only now: the amount shown is the true one.
     j._goesOn();
     j._recent.add(j.sentBytes - j.hadBytes);
     _tick(force: true);
     void broke() {
-      j.sentBytes = before + pos;
       j._broke();
       _tick(force: true);
     }
 
+    // The checksum of the whole file, counted while it is read for sending;
+    // not when it goes on from the middle (then it is read for that).
+    var whole = offset == 0 ? Sha256Stream() : null;
+    var counted = 0;
+    var damaged = 0;
+
+    // One piece on its way and the next one behind it (beta.229): the line
+    // does not stand still while the answer travels back.
+    final lanes = session.fast ? 2 : 1;
+    final going = Queue<_Piece>();
+    final since = Stopwatch()..start();
     final raf = await file.open();
     try {
+      var next = pos;
       while (pos < f.size) {
         if (j._cancel) throw const PeerError('cancelled');
         KeepAwake.instance.ping();
-        _nearer(j, line);
-        final n = min(j._piece.size, f.size - pos);
-        await raf.setPosition(pos);
-        final chunk = await raf.read(n);
-        final clock = Stopwatch()..start();
+        while (going.length < lanes && next < f.size) {
+          _nearer(j, line);
+          final n = min(j._piece.size, f.size - next);
+          await raf.setPosition(next);
+          final chunk = await raf.read(n);
+          if (chunk.length != n) throw const PeerError('file_changed');
+          String? sum;
+          final own = session.fast ? Sha256Stream() : null;
+          if (next > counted) {
+            // It had more than was read here: read whole at the end.
+            whole?.drop();
+            whole = null;
+          }
+          // A piece sent again was counted before.
+          final fresh = next <= counted && next + n > counted ? Uint8List.sublistView(chunk, counted - next) : null;
+          final w = whole;
+          if (w != null && fresh != null) {
+            if (own != null && fresh.length == n) {
+              await addSlowly([w, own], chunk);
+              sum = own.finish();
+            } else {
+              await addSlowly([w], fresh);
+            }
+            counted = next + n;
+          }
+          if (own != null && sum == null) {
+            await addSlowly([own], chunk);
+            sum = own.finish();
+          }
+          final at = next, ahead = going.isNotEmpty;
+          going.add(_Piece(
+            at,
+            n,
+            _retry(() => line.client.putChunk(sessionId, offer.id, at, f.size, chunk, sum: sum, ahead: ahead), broke: broke)
+              ..ignore(),
+          ));
+          next += n;
+        }
+        final p = going.removeFirst();
+        var again = false;
         try {
-          pos = await _retry(() => line.client.putChunk(sessionId, offer.id, pos, f.size, chunk), broke: broke);
-          j._piece.took(n, clock.elapsed);
+          pos = await p.answer;
+          // The time this piece had the line for itself.
+          final took = since.elapsed < p.clock.elapsed ? since.elapsed : p.clock.elapsed;
+          since.reset();
+          j._piece.took(p.size, took);
           j._goesOn();
+          again = pos != p.at + p.size;
+          // For the log: slow, and where the time goes (the other PC's log
+          // says when its disk is what takes long).
+          if (j.slow && (j._slowSaid == null || DateTime.now().difference(j._slowSaid!) > const Duration(minutes: 1))) {
+            j._slowSaid = DateTime.now();
+            DiagLog.log('send', 'slow to ${j.peer.name}: ${formatBytes(j.speed.round())}/s now, ${line.way}, '
+                '${formatBytes(p.size)} took ${took.inMilliseconds} ms');
+          }
         } on LrHttpError catch (e) {
           // The other side has a different amount: continue from there.
-          if (e.status != 409) rethrow;
-          pos = (e.body['offset'] as num?)?.toInt() ?? await _retry(() => line.client.status(sessionId, offer.id));
+          final spoilt = e.code == 'piece_damaged';
+          if (e.status != 409 && !spoilt) rethrow;
+          if (spoilt && ++damaged > 5) throw const PeerError('sha256_mismatch');
+          // What is behind it ends first, or the amount moves meanwhile.
+          for (final b in going) {
+            try {
+              await b.answer;
+            } catch (_) {}
+          }
+          pos = await _retry(() => line.client.status(sessionId, offer.id));
+          again = true;
         }
-        j.sentBytes = before + pos;
+        if (again) {
+          going.clear();
+          next = pos;
+        }
+        j._reached(offer.id, pos);
         j._recent.add(j.sentBytes - j.hadBytes);
-        // For the log: slow, and where the time goes (the other PC's log
-        // says when its disk is what takes long).
-        if (j.slow && (j._slowSaid == null || DateTime.now().difference(j._slowSaid!) > const Duration(minutes: 1))) {
-          j._slowSaid = DateTime.now();
-          DiagLog.log('send', 'slow to ${j.peer.name}: ${formatBytes(j.speed.round())}/s now, ${line.way}, '
-              '${formatBytes(n)} took ${clock.elapsedMilliseconds} ms');
-        }
         _tick();
       }
+    } catch (_) {
+      whole?.drop();
+      whole = null;
+      rethrow;
     } finally {
       await raf.close();
+    }
+    // Saved by another program meanwhile: half old, half new.
+    final asEnded = await file.stat();
+    if (asEnded.size != f.size || asEnded.modified != asBegun.modified) {
+      whole?.drop();
+      throw const PeerError('file_changed');
     }
     j.checking = f.size > 32 * 1024 * 1024;
     if (j.checking) _tick(force: true);
     final CompleteResponse res;
     try {
-      final hash = await sha256OfFile(file);
+      final String hash;
+      if (whole != null && counted == f.size) {
+        hash = whole.finish();
+      } else {
+        whole?.drop();
+        hash = await sha256OfFile(file);
+      }
       res = await _retry(() => line.client.complete(sessionId, offer.id, CompleteRequest(size: f.size, sha256: hash)), broke: broke);
       j._goesOn();
     } on LrHttpError catch (e) {
@@ -2064,6 +2207,16 @@ class PeerSender extends ChangeNotifier {
       j.checking = false;
     }
     if (!res.saved) throw PeerError(res.error ?? 'not_saved');
-    j.sentBytes = before + f.size;
+    j._reached(offer.id, f.size);
   }
+}
+
+/// A piece on its way.
+class _Piece {
+  _Piece(this.at, this.size, this.answer);
+
+  final int at;
+  final int size;
+  final Future<int> answer;
+  final Stopwatch clock = Stopwatch()..start();
 }

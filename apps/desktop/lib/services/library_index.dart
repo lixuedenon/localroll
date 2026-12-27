@@ -418,7 +418,7 @@ class LibraryIndex extends ChangeNotifier {
     final now = DateTime.now();
     try {
       await for (final e in Directory(incomingDir).list()) {
-        if (e is! File || !e.path.endsWith('.part')) continue;
+        if (e is! File || !(e.path.endsWith('.part') || e.path.endsWith('.part.ok'))) continue;
         try {
           if (now.difference(await e.lastModified()) > partsAfter) {
             await e.delete();

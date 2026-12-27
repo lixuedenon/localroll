@@ -233,12 +233,16 @@ class LrClient {
   }
 
   /// Uploads one chunk; returns the receiver's new offset.
-  Future<int> putChunk(String sessionId, String fileId, int offset, int total, List<int> chunk) async {
+  /// [sum]: SHA-256 of the chunk, checked on arrival. [ahead]: the chunk
+  /// before it may still be on its way. Both only where the session is
+  /// [SessionResponse.fast].
+  Future<int> putChunk(String sessionId, String fileId, int offset, int total, List<int> chunk,
+      {String? sum, bool ahead = false}) async {
     final j = await _send(
       'PUT',
       LrProtocol.filePath(sessionId, fileId),
       bytes: chunk,
-      query: {'offset': '$offset', 'total': '$total'},
+      query: {'offset': '$offset', 'total': '$total', 'sum': ?sum, if (ahead) 'ahead': '1'},
       timeout: const Duration(minutes: 2),
     );
     return (j['offset'] as num).toInt();

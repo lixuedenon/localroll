@@ -205,4 +205,157 @@ void main() {
     expect(b.library.items.single.name, 'wait.jpg');
     again.dispose();
   });
+
+  // ------------------------------------------- beta.229: big folders
+
+  String partOf(SendFile f) => '${b.library.incomingDir}${Platform.pathSeparator}'
+      '${shortKey('${a.settings.deviceId}|${f.assetId}|${f.modifiedMs}')}.part';
+
+  test('the receiving PC was restarted: what arrived is not sent again', () async {
+    final files = [
+      for (var i = 0; i < 3; i++) SendFile.plain(await make('Trip/$i.bin', bytesOf(5000 + i, i)), 'Trip/$i.bin')!,
+    ];
+    expect((await run(files)).sentFiles, 3);
+    await b.server.stop();
+    final again = TransferServer(
+        settings: b.settings, library: b.library, hub: ReceiveHub(), tls: b.tls, freeSpace: (_) async => TestPc.free);
+    await again.start();
+    addTearDown(() async {
+      await again.stop();
+      again.dispose();
+    });
+    final seen = PeerPc(
+        id: bAsSeenByA.id, name: 'PC B', hosts: const ['127.0.0.1'], port: again.port, token: bAsSeenByA.token, pairedMs: 1, fingerprint: b.tls.fingerprint);
+    await a.settings.update((s) => s.peers[seen.id] = seen);
+    final j = sender.add(seen, files, 'test');
+    await eventually(() => j.over, within: const Duration(seconds: 30));
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(j.skippedFiles, 3);
+    final all = Directory(b.library.rootPath).listSync(recursive: true).whereType<File>().where((f) => f.path.contains('Trip'));
+    expect(all, hasLength(3));
+  });
+
+  test('many small files, some with the same name: all arrive, each as it is', () async {
+    final files = <SendFile>[];
+    final want = <String>[];
+    for (var i = 0; i < 40; i++) {
+      final data = bytesOf(20000 + i * 37, i);
+      want.add('${data.length}');
+      // The same name from different folders, into the library.
+      files.add(SendFile.plain(await make('d$i/IMG_0001.jpg', data), 'IMG_0001.jpg', toLibrary: true)!);
+    }
+    final j = await run(files);
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(j.sentFiles, 40);
+    expect(j.sentBytes, j.totalBytes);
+    final got = [for (final i in b.library.items) '${File(b.library.absPath(i)).lengthSync()}'];
+    expect(got.toSet(), want.toSet());
+    expect(got, hasLength(40));
+  });
+
+  test('what was there from before is damaged: sent again by itself', () async {
+    final data = bytesOf(900 * 1024, 7);
+    final f = SendFile.plain(await make('film.bin', data), 'film.bin')!;
+    final part = File(partOf(f));
+    await part.parent.create(recursive: true);
+    await part.writeAsBytes(List.filled(300 * 1024, 0));
+    final j = await run([f]);
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(j.sentFiles, 1);
+    expect(j.sentBytes, data.length);
+    final got = Directory(b.library.rootPath).listSync(recursive: true).whereType<File>().where((x) => x.path.endsWith('film.bin'));
+    expect(await got.single.readAsBytes(), data);
+  });
+
+  test('the line is cut again and again: goes on, arrives as it is', () async {
+    // Between the two PCs: cuts everything after each 9 MB.
+    var through = 0, cuts = 0;
+    final open = <Socket>{};
+    final proxy = await ServerSocket.bind('127.0.0.1', 0);
+    proxy.listen((s) async {
+      final Socket t;
+      try {
+        t = await Socket.connect('127.0.0.1', b.port);
+      } catch (_) {
+        return s.destroy();
+      }
+      open.addAll([s, t]);
+      s.done.ignore();
+      t.done.ignore();
+      s.listen((d) {
+        through += d.length;
+        if (through > 9 * 1024 * 1024 && cuts < 3) {
+          through = 0;
+          cuts++;
+          for (final x in open.toList()) {
+            x.destroy();
+          }
+          open.clear();
+          return;
+        }
+        try {
+          t.add(d);
+        } catch (_) {}
+      }, onError: (_) => t.destroy(), onDone: t.destroy);
+      t.listen((d) {
+        try {
+          s.add(d);
+        } catch (_) {}
+      }, onError: (_) => s.destroy(), onDone: s.destroy);
+    });
+    addTearDown(proxy.close);
+    final data = bytesOf(40 * 1024 * 1024 + 321, 11);
+    final f = SendFile.plain(await make('long.bin', data), 'long.bin')!;
+    final seen = PeerPc(
+        id: bAsSeenByA.id, name: 'PC B', hosts: const ['127.0.0.1'], port: proxy.port, token: bAsSeenByA.token, pairedMs: 1, fingerprint: b.tls.fingerprint);
+    await a.settings.update((s) => s.peers[seen.id] = seen);
+    final j = sender.add(seen, [f], 'test');
+    await eventually(() => j.over, within: const Duration(seconds: 90));
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(cuts, 3);
+    expect(j.sentBytes, data.length);
+    final got = Directory(b.library.rootPath).listSync(recursive: true).whereType<File>().where((x) => x.path.endsWith('long.bin'));
+    final arrived = await got.single.readAsBytes();
+    expect(arrived.length, data.length);
+    expect(await sha256OfFile(got.single), await sha256OfFile(File(f.path)));
+  });
+
+  test('two PCs at the same time: one does not wait for the other', () async {
+    final c = await TestPc.start();
+    addTearDown(c.close);
+    await c.settings.update((s) => s.trusted[a.settings.deviceId] = TrustedDevice(
+        id: a.settings.deviceId, name: 'PC A', platform: 'windows', token: bAsSeenByA.token, pairedMs: 1, secure: true));
+    final cSeen = PeerPc(
+        id: c.settings.deviceId, name: 'PC C', hosts: const ['127.0.0.1'], port: c.port, token: bAsSeenByA.token, pairedMs: 1, fingerprint: c.tls.fingerprint);
+    await a.settings.update((s) => s.peers[cSeen.id] = cSeen);
+    final f = SendFile.plain(await make('both.bin', bytesOf(20 * 1024 * 1024, 4)), 'both.bin')!;
+    var together = false;
+    void look() => together |= sender.jobs.where((j) => j.active).length == 2;
+    sender.addListener(look);
+    final one = sender.add(bAsSeenByA, [f], 'x'), two = sender.add(cSeen, [f], 'x');
+    await eventually(() => one.over && two.over, within: const Duration(seconds: 60));
+    sender.removeListener(look);
+    expect(one.state, SendJobState.done, reason: one.error);
+    expect(two.state, SendJobState.done, reason: two.error);
+    expect(together, isTrue);
+  });
+
+  test('a piece damaged on the way is refused; the next one may come first', () async {
+    final client = LrClient(
+        host: '127.0.0.1', port: b.port, deviceId: a.settings.deviceId, token: bAsSeenByA.token, secure: true, pin: b.tls.fingerprint);
+    addTearDown(client.close);
+    final data = bytesOf(2000, 8);
+    final f = SendFile.plain(await make('p.bin', data), 'p.bin')!;
+    final s = await client.createSession(SessionRequest(files: [f.offer('f0')]));
+    expect(s.fast, isTrue);
+    String sum(List<int> d) => (StreamingSha256()..add(d)).finish();
+    final one = data.sublist(0, 1200), two = data.sublist(1200);
+    await expectLater(client.putChunk(s.sessionId, 'f0', 0, 2000, one, sum: sum(two)),
+        throwsA(isA<LrHttpError>().having((e) => e.code, 'code', 'piece_damaged').having((e) => e.body['offset'], 'offset', 0)));
+    final second = client.putChunk(s.sessionId, 'f0', 1200, 2000, two, sum: sum(two), ahead: true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(await client.putChunk(s.sessionId, 'f0', 0, 2000, one, sum: sum(one)), 1200);
+    expect(await second, 2000);
+    expect((await client.complete(s.sessionId, 'f0', CompleteRequest(size: 2000, sha256: sum(data)))).saved, isTrue);
+  });
 }

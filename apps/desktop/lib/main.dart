@@ -16,6 +16,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app_services.dart';
 import 'l10n/l10n.dart';
+import 'services/fast_hash.dart';
 import 'services/firewall_guard.dart';
 import 'services/hotspot.dart';
 import 'services/elevation.dart';
@@ -56,6 +57,7 @@ Future<void> main(List<String> args) async {
   // that only shows the pen's tools (LocalRoll started it).
   if (args.contains(panelFlag)) return runPenPanel(args);
   WidgetsFlutterBinding.ensureInitialized();
+  useWindowsHash();
   _addLicenses();
   // Photos / videos handed over by Explorer ("Open with").
   final files = existingFiles(args);

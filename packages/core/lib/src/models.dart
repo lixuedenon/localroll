@@ -280,9 +280,13 @@ class VisibilityRequest {
 }
 
 class SessionResponse {
-  const SessionResponse({required this.sessionId, required this.results});
+  const SessionResponse({required this.sessionId, required this.results, this.fast = false});
 
   final String sessionId;
+
+  /// Takes the next piece while one is on its way, checks each piece by
+  /// itself, and several small files at once (PCs since beta.229).
+  final bool fast;
 
   /// fileId -> result
   final Map<String, OfferResult> results;
@@ -290,10 +294,12 @@ class SessionResponse {
   Map<String, dynamic> toJson() => {
         'sessionId': sessionId,
         'results': results.map((k, v) => MapEntry(k, v.toJson())),
+        if (fast) 'fast': true,
       };
 
   factory SessionResponse.fromJson(Map<String, dynamic> j) => SessionResponse(
         sessionId: j['sessionId'] as String,
+        fast: j['fast'] == true,
         results: (j['results'] as Map<String, dynamic>).map(
           (k, v) => MapEntry(k, OfferResult.fromJson(v as Map<String, dynamic>)),
         ),

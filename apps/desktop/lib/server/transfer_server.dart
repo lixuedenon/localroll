@@ -27,7 +27,9 @@ import '../services/transfer_log.dart';
 import '../services/settings.dart';
 import '../services/update_inbox.dart';
 import '../l10n/l10n.dart';
+import 'done_files.dart';
 import 'owner_passes.dart';
+import 'part_file.dart';
 import 'port_mux.dart';
 import '../services/web_mark.dart';
 
@@ -935,9 +937,16 @@ class TransferServer extends ChangeNotifier {
   String? error;
   final Map<String, _UploadSession> _sessions = {};
 
-  /// Ordinary files (PC → PC) finished in this run, by device|asset, so a
-  /// retried "complete" whose answer was lost still gets "saved".
-  final Map<String, String> _doneFiles = {};
+  /// Ordinary files (PC → PC) that arrived, by device|asset: a retried
+  /// "complete" whose answer was lost still gets "saved", and a folder sent
+  /// on after a restart does not begin anew (kept since beta.229).
+  late final DoneFiles _done = DoneFiles(File('${settings.dataDir.path}${Platform.pathSeparator}received_done.jsonl'));
+
+  /// Half-received files being written.
+  late final PartFiles _parts = PartFiles()..alone = _withPart;
+
+  /// Bytes on their way in now, by half-received file (two pieces can be).
+  final Map<String, int> _flying = {};
 
   /// PIN currently shown on screen; changes after every successful pairing.
   final ValueNotifier<String> pin = ValueNotifier(randomPin());
@@ -1154,6 +1163,7 @@ class TransferServer extends ChangeNotifier {
     _live.clear();
     await _plainHttp?.close(force: true);
     await _secureHttp?.close(force: true);
+    await _parts.closeAll();
     await _mux?.close();
     _plainHttp = null;
     _secureHttp = null;
@@ -2187,11 +2197,10 @@ class TransferServer extends ChangeNotifier {
     final results = <String, OfferResult>{};
     var need = 0;
     for (final f in body.files) {
-      // Already received in this run — and still there (if it was deleted
+      // Already received — and still there (if it was deleted
       // since, take it again).
-      final done = f.isPlainFile ? _doneFiles[_hubKey(device, f)] : null;
-      if (done != null && !File(done).existsSync()) _doneFiles.remove(_hubKey(device, f));
-      if (done != null && File(done).existsSync()) {
+      final done = f.isPlainFile ? await _done.where(_hubKey(device, f)) : null;
+      if (done != null) {
         results[f.id] = const OfferResult(status: OfferStatus.duplicate);
         hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
@@ -2202,8 +2211,7 @@ class TransferServer extends ChangeNotifier {
         hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
       }
-      final part = File(_partPath(device, f));
-      final offset = await part.exists() ? await part.length() : 0;
+      final offset = await _parts.length(_partPath(device, f));
       results[f.id] = OfferResult(status: OfferStatus.ready, offset: offset);
       // Phones send an expected size for photos (the exact one is known
       // only once the original is exported).
@@ -2222,7 +2230,7 @@ class TransferServer extends ChangeNotifier {
     DiagLog.log('receive', '${device.name}: session, ${body.files.length} files, ${results.values.where((r) => r.status == OfferStatus.duplicate).length} already here');
     log?.inSession(device.id, device.name, body.files.length, body.files.fold<int>(0, (n, f) => n + (f.size ?? f.sizeHint ?? 0)),
         results.values.where((r) => r.status == OfferStatus.duplicate).length);
-    return _json(req.response, 200, SessionResponse(sessionId: sessionId, results: results).toJson());
+    return _json(req.response, 200, SessionResponse(sessionId: sessionId, results: results, fast: true).toJson());
   }
 
   /// Safe cleanup: re-hash what we hold for each asset right now, so the
@@ -2254,9 +2262,7 @@ class TransferServer extends ChangeNotifier {
   }
 
   Future<void> _status(HttpRequest req, TrustedDevice device, FileOffer offer) async {
-    final part = File(_partPath(device, offer));
-    final offset = await part.exists() ? await part.length() : 0;
-    return _json(req.response, 200, {'offset': offset});
+    return _json(req.response, 200, {'offset': await _parts.length(_partPath(device, offer))});
   }
 
   /// [_chunk]'s answer when the drive filled up while writing.
@@ -2293,10 +2299,12 @@ class TransferServer extends ChangeNotifier {
   /// (on a new connection) can never be mixed with the remains of the old.
   Future<void> _chunk(HttpRequest req, TrustedDevice device, FileOffer offer) async {
     final path = _partPath(device, offer);
-    final part = File(path);
-    final current = await part.exists() ? await part.length() : 0;
+    final current = await _parts.length(path);
     final offset = int.tryParse(req.uri.queryParameters['offset'] ?? '') ?? -1;
-    if (offset != current) {
+    // The piece after one that is still on its way (beta.229): the network
+    // never stands still between two.
+    final ahead = req.uri.queryParameters['ahead'] == '1' && offset > current && offset - current <= LrProtocol.chunkSize * 2;
+    if (offset != current && !ahead) {
       await req.drain<void>();
       return _json(req.response, 409, {'offset': current});
     }
@@ -2310,6 +2318,14 @@ class TransferServer extends ChangeNotifier {
     final buf = BytesBuilder(copy: false);
     var over = false;
     final clock = Stopwatch()..start();
+    // Its own checksum, counted while it comes in.
+    final sum = req.uri.queryParameters['sum'];
+    final hash = sum == null ? null : Sha256Stream();
+    void landed() {
+      final left = (_flying[path] ?? 0) - buf.length;
+      left > 0 ? _flying[path] = left : _flying.remove(path);
+    }
+
     try {
       await for (final data in req) {
         if (over) continue; // drain the rest
@@ -2318,54 +2334,65 @@ class TransferServer extends ChangeNotifier {
           continue;
         }
         buf.add(data);
-        hub.progress(t, offset + buf.length);
+        hash?.add(data);
+        final flying = _flying[path] = (_flying[path] ?? 0) + data.length;
+        hub.progress(t, (_parts.known(path) ?? current) + flying);
       }
     } catch (e) {
       // Connection lost in the middle: keep nothing of this chunk.
+      landed();
+      hash?.drop();
       DiagLog.log('receive', '${device.name}: chunk at $offset cut off (${buf.length} bytes dropped)');
       return;
     }
+    landed();
+    final came = hash?.finish();
     if (over) return _json(req.response, 413, {'error': 'too_large', 'offset': current});
     final declared = req.contentLength;
     if (declared >= 0 && buf.length != declared) {
       return _json(req.response, 400, {'error': 'bad_request', 'offset': current});
     }
+    if (sum != null && came != sum.toLowerCase()) {
+      DiagLog.log('receive', '${device.name}: piece at $offset of ${offer.name} arrived damaged, asked for again');
+      return _json(req.response, 422, {'error': 'piece_damaged', 'offset': await _parts.length(path)});
+    }
     final bytes = buf.takeBytes();
-    final came = clock.elapsedMilliseconds;
-    final at = await _withPart(path, () async {
+    if (ahead) {
+      // The one before it first.
+      final wait = Stopwatch()..start();
+      while ((_parts.known(path) ?? -1) != offset && wait.elapsed < const Duration(seconds: 20)) {
+        await Future<void>.delayed(const Duration(milliseconds: 3));
+      }
+    }
+    var at = 0;
+    final stored = Stopwatch()..start();
+    await _withPart(path, () async {
       // Another request may have written meanwhile: append only where we
       // were told to.
-      final now = await part.exists() ? await part.length() : 0;
-      if (now != offset) return -now - 1;
-      final raf = await part.open(mode: FileMode.append);
+      final p = await _parts.open(path);
+      if (p.at != offset) {
+        at = -p.at - 1;
+        return;
+      }
       try {
-        await raf.writeFrom(bytes);
-        // Down to the disk every 8 MB and at the end, not with every small
-        // piece (some disks take seconds for it, beta.222). The whole file
-        // is checked in the end anyway.
-        final to = offset + bytes.length;
-        if (to ~/ LrProtocol.chunkSize != offset ~/ LrProtocol.chunkSize || to >= total) await raf.flush();
+        // Back as soon as there is room in memory; the disk goes on by itself.
+        await p.add(bytes);
+        at = p.at;
       } on FileSystemException catch (e) {
         if (!isDiskFull(e)) rethrow;
-        // Cut what was half written: the file stays a clean prefix.
-        try {
-          await raf.truncate(offset);
-        } catch (_) {}
-        return _diskFull;
-      } finally {
-        await raf.close();
+        at = _diskFull;
       }
-      return offset + bytes.length;
+      if (p.slowMs > 1500 && DateTime.now().difference(_slowDiskSaid) > const Duration(minutes: 1)) {
+        _slowDiskSaid = DateTime.now();
+        DiagLog.log('receive', '${device.name}: the disk is slow: one write took ${p.slowMs} ms, '
+            'this piece waited ${stored.elapsedMilliseconds} ms for it');
+        p.slowMs = 0;
+      }
     });
-    final wrote = clock.elapsedMilliseconds - came;
-    if (wrote > 1500 && DateTime.now().difference(_slowDiskSaid) > const Duration(minutes: 1)) {
-      _slowDiskSaid = DateTime.now();
-      DiagLog.log('receive', '${device.name}: the disk is slow: ${formatBytes(bytes.length)} came in $came ms, writing took $wrote ms');
-    }
     if (at == _diskFull) {
       _freeAt = DateTime.fromMillisecondsSinceEpoch(0); // ask again next time
       DiagLog.log('receive', '${device.name}: disk full while writing ${offer.name}');
-      return _json(req.response, 507, {'error': 'disk_full', 'offset': current});
+      return _json(req.response, 507, {'error': 'disk_full', 'offset': await _parts.length(path)});
     }
     if (at < 0) return _json(req.response, 409, {'offset': -at - 1});
     return _json(req.response, 200, {'offset': at});
@@ -2382,7 +2409,7 @@ class TransferServer extends ChangeNotifier {
     final part = File(_partPath(device, offer));
 
     if (!await part.exists()) {
-      final done = _doneFiles[_hubKey(device, offer)];
+      final done = await _done.where(_hubKey(device, offer));
       if (done != null) return _json(req.response, 200, CompleteResponse(saved: true, path: done).toJson());
       // Retry of a request that already succeeded (response was lost).
       final existing = library.findByAsset(device.id, offer.assetId);
@@ -2393,20 +2420,37 @@ class TransferServer extends ChangeNotifier {
     }
 
     final t = hub.track(_hubKey(device, offer), device.name, offer.name, body.size, deviceId: device.id);
-    final length = await part.length();
+    final length = await _parts.length(part.path);
     if (length != body.size) {
       return _json(req.response, 409, {'offset': length, 'error': 'size_mismatch'});
     }
 
     hub.setState(t, TransferState.verifying);
-    final hash = await sha256OfFile(part);
+    final String hash;
+    try {
+      hash = await _parts.finish(part.path);
+    } on FileSystemException catch (e) {
+      if (!isDiskFull(e)) rethrow;
+      _freeAt = DateTime.fromMillisecondsSinceEpoch(0);
+      DiagLog.log('receive', '${device.name}: disk full while writing ${offer.name}');
+      return _json(req.response, 507, {'error': 'disk_full', 'offset': await _parts.length(part.path)});
+    }
     if (hash != body.sha256.toLowerCase()) {
-      await part.delete();
+      await _parts.discard(part.path);
       DiagLog.log('receive', '${device.name}: checksum mismatch, file dropped (${body.size} bytes)');
       hub.setState(t, TransferState.failed, error: tr('transfer.verify_failed'));
       return _json(req.response, 422, const CompleteResponse(saved: false, error: 'sha256_mismatch').toJson());
     }
 
+    // Several can be done at the same moment: put in place one after the
+    // other, or two of the same name could get the same place.
+    return _withPart('', () => _putAway(req, device, offer, part, t, length, hash));
+  }
+
+  /// A whole, checked file goes where it belongs.
+  Future<void> _putAway(
+      HttpRequest req, TrustedDevice device, FileOffer offer, File part, TransferProgress t, int length, String hash) async {
+    await _parts.dropMark(part.path);
     // From someone else (a friend's PC, a guest): marked for Windows.
     if (device.remote || !device.familyMember) await markFromElsewhere(part);
 
@@ -2518,8 +2562,8 @@ class TransferServer extends ChangeNotifier {
     if (!inFolder && UpdateInbox.isSetup(segs.last) && settings.peers.containsKey(device.id)) {
       final dest = await UpdateInbox.place(settings.dataDir, segs.last);
       await _renameRetry(part, dest);
-      _doneFiles[_hubKey(device, offer)] = dest;
       final len = await File(dest).length();
+      await _done.add(_hubKey(device, offer), dest, len);
       hub.progress(t, len);
       t.savedPath = dest;
       hub.setState(t, TransferState.saved);
@@ -2535,7 +2579,7 @@ class TransferServer extends ChangeNotifier {
       if (offer.modifiedMs > 0) await File(dest).setLastModified(DateTime.fromMillisecondsSinceEpoch(offer.modifiedMs));
     } catch (_) {}
     final rel = dest.substring(root.length + 1).replaceAll(sep, '/');
-    _doneFiles[_hubKey(device, offer)] = dest;
+    await _done.add(_hubKey(device, offer), dest, await File(dest).length());
     await files.received(dest, FileOwner(device.id, device.name, private: offer.private));
     _announceAdded();
     hub.progress(t, await File(dest).length());
