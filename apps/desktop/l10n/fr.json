@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Impossible d’ouvrir : {0}",
   "web.needwebview": "Il manque à ce PC le composant WebView2 de Microsoft. Ouvrir la page de téléchargement de Microsoft ?",
   "web.pick": "Choisir un site",
-  "web.ok": "OK"
+  "web.ok": "OK",
+  "nh.waits_in": "L’assistant réseau {v} est prêt. Il s’installe dès que plus rien ne l’utilise (fermez par exemple la fenêtre « Vidéos du web »).",
+  "nh.not_in": "L’assistant réseau {v} n’a pas encore pu être installé : {why}. Un nouvel essai aura lieu tout seul ; vous pouvez aussi recliquer."
 }

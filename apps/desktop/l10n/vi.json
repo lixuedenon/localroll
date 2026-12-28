@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Không mở được: {0}",
   "web.needwebview": "Máy này thiếu WebView2 của Microsoft, là thành phần cần thiết. Mở trang tải của Microsoft?",
   "web.pick": "Chọn một trang",
-  "web.ok": "OK"
+  "web.ok": "OK",
+  "nh.waits_in": "Trợ lý mạng {v} đã sẵn sàng. Nó sẽ tự cài khi không còn gì dùng đến (ví dụ đóng cửa sổ “Video trên mạng”).",
+  "nh.not_in": "Chưa cài được trợ lý mạng {v}: {why}. Sẽ tự thử lại sau; bạn cũng có thể bấm lại."
 }

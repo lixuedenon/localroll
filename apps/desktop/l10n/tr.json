@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Açılamıyor: {0}",
   "web.needwebview": "Bu bilgisayarda gerekli olan Microsoft WebView2 yok. Microsoft’un indirme sayfası açılsın mı?",
   "web.pick": "Bir site seçin",
-  "web.ok": "Tamam"
+  "web.ok": "Tamam",
+  "nh.waits_in": "Ağ yardımcısı {v} hazır. Onu kullanan bir şey kalmayınca kendiliğinden kurulur (örneğin “Web videoları” penceresini kapatın).",
+  "nh.not_in": "Ağ yardımcısı {v} henüz kurulamadı: {why}. Kendiliğinden yeniden denenecek; siz de yeniden tıklayabilirsiniz."
 }

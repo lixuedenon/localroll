@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Cannot open: {0}",
   "web.needwebview": "This PC lacks Microsoft’s WebView2, which is needed. Open Microsoft’s download page now?",
   "web.pick": "Choose a site",
-  "web.ok": "OK"
+  "web.ok": "OK",
+  "nh.waits_in": "Network helper {v} is ready. It goes in by itself once nothing uses it (close the “Web video” window, for example).",
+  "nh.not_in": "Network helper {v} could not be put in yet: {why}. It is tried again by itself; you can also click again."
 }

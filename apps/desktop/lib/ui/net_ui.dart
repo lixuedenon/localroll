@@ -55,7 +55,10 @@ class _NetHelperCardState extends State<NetHelperCard> {
     });
     try {
       final changed = await net.checkNow();
-      _note = changed.isEmpty ? tr('nh.all_new') : tr('nh.got_new', {'what': changed.join(' · ')});
+      _note = [
+        if (changed.isNotEmpty) tr('nh.got_new', {'what': changed.join(' · ')}),
+        if (netNotIn(net) case final t?) t else if (changed.isEmpty) tr('nh.all_new'),
+      ].join('\n');
     } catch (e) {
       _note = tr('nh.failed', {'why': '$e'});
     }
@@ -174,6 +177,13 @@ Future<bool> installNetHelper(BuildContext context, AppServices s) async {
   return err == null;
 }
 
+/// The new version that is there but not put in yet, and why; or null.
+String? netNotIn(NetHelper net) {
+  final n = net.notIn;
+  if (n == null) return null;
+  return n.why == null ? tr('nh.waits_in', {'v': n.version}) : tr('nh.not_in', {'v': n.version, 'why': n.why!.split('\n').first});
+}
+
 /// The helper ready to use, or the user told how to get it (first use):
 /// what it connects to, then get it / install it. True: ready.
 Future<bool> ensureNetHelper(BuildContext context, AppServices s) async {
@@ -221,6 +231,19 @@ const List<String> _webWords = [
 /// The player's 网上视频: video sites without their ads, in the helper's
 /// own window. An older helper is brought up to date first.
 Future<void> openWebVideo(BuildContext context, AppServices s) async {
+  // (Clicked again while it is being got ready.)
+  if (_openingWeb) return;
+  _openingWeb = true;
+  try {
+    await _openWebVideo(context, s);
+  } finally {
+    _openingWeb = false;
+  }
+}
+
+bool _openingWeb = false;
+
+Future<void> _openWebVideo(BuildContext context, AppServices s) async {
   if (!await ensureNetHelper(context, s) || !context.mounted) return;
   final net = s.net;
   final say = ScaffoldMessenger.maybeOf(context);
@@ -231,13 +254,17 @@ Future<void> openWebVideo(BuildContext context, AppServices s) async {
     String? why;
     try {
       await net.checkNow();
+      // Something else asked the helper just then: put in after that.
+      for (var i = 0; i < 40 && !net.webExe.existsSync() && net.notIn != null && net.notIn!.why == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
     } catch (e) {
       why = '$e';
     }
     say?.hideCurrentSnackBar();
     if (!net.webExe.existsSync()) {
       DiagLog.log('net', 'web video: no window in helper ${net.version}${why == null ? '' : ' ($why)'}');
-      say?.showSnackBar(SnackBar(content: Text(tr('web.not_updated'))));
+      say?.showSnackBar(SnackBar(content: Text(netNotIn(net) ?? tr('web.not_updated'))));
       return;
     }
   }

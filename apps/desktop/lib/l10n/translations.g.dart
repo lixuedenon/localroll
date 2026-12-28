@@ -2983,6 +2983,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'This PC lacks Microsoft’s WebView2, which is needed. Open Microsoft’s download page now?',
     'web.pick': 'Choose a site',
     'web.ok': 'OK',
+    'nh.waits_in': 'Network helper {v} is ready. It goes in by itself once nothing uses it (close the “Web video” window, for example).',
+    'nh.not_in': 'Network helper {v} could not be put in yet: {why}. It is tried again by itself; you can also click again.',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5964,6 +5966,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': '这台电脑缺少微软的 WebView2 组件，装上以后才能用。现在打开微软的下载页面吗？',
     'web.pick': '选一个网站',
     'web.ok': '知道了',
+    'nh.waits_in': '新版联网助手 {v} 已经下载好，等现在用着它的事做完（例如关掉「网上视频」窗口）就自动装上。',
+    'nh.not_in': '新版联网助手 {v} 还没装上：{why}。稍后会自动再试，也可以再点一次。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8945,6 +8949,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': '這臺電腦缺少微軟的 WebView2 元件，裝上以後才能用。現在開啟微軟的下載頁面嗎？',
     'web.pick': '選一個網站',
     'web.ok': '知道了',
+    'nh.waits_in': '新版聯網助手 {v} 已經下載好，等現在用著它的事做完（例如關掉「網上影片」視窗）就自動裝上。',
+    'nh.not_in': '新版聯網助手 {v} 還沒裝上：{why}。稍後會自動再試，也可以再點一次。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11926,6 +11932,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'この PC には必要な Microsoft WebView2 がありません。Microsoft のダウンロードページを開きますか？',
     'web.pick': 'サイトを選ぶ',
     'web.ok': 'OK',
+    'nh.waits_in': 'ネットワークヘルパー {v} の準備ができました。使用中の作業が終わると（例：「ネット動画」のウィンドウを閉じる）自動で入ります。',
+    'nh.not_in': 'ネットワークヘルパー {v} はまだ入っていません：{why}。あとで自動的に再試行します。もう一度クリックしても構いません。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14907,6 +14915,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': '이 PC에 필요한 Microsoft WebView2가 없습니다. Microsoft 다운로드 페이지를 열까요?',
     'web.pick': '사이트 선택',
     'web.ok': '확인',
+    'nh.waits_in': '네트워크 도우미 {v}이(가) 준비되었습니다. 사용 중인 작업이 끝나면(예: ‘웹 동영상’ 창 닫기) 자동으로 설치됩니다.',
+    'nh.not_in': '네트워크 도우미 {v}을(를) 아직 설치하지 못했습니다: {why}. 나중에 자동으로 다시 시도하며, 다시 클릭해도 됩니다.',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17888,6 +17898,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'A este PC le falta WebView2 de Microsoft, que es necesario. ¿Abrir la página de descarga de Microsoft?',
     'web.pick': 'Elige un sitio',
     'web.ok': 'Aceptar',
+    'nh.waits_in': 'El asistente de red {v} está listo. Se instala solo cuando nada lo use (por ejemplo, al cerrar la ventana «Vídeos web»).',
+    'nh.not_in': 'El asistente de red {v} aún no se pudo instalar: {why}. Se intentará de nuevo solo; también puedes volver a hacer clic.',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -20869,6 +20881,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'Il manque à ce PC le composant WebView2 de Microsoft. Ouvrir la page de téléchargement de Microsoft ?',
     'web.pick': 'Choisir un site',
     'web.ok': 'OK',
+    'nh.waits_in': 'L’assistant réseau {v} est prêt. Il s’installe dès que plus rien ne l’utilise (fermez par exemple la fenêtre « Vidéos du web »).',
+    'nh.not_in': 'L’assistant réseau {v} n’a pas encore pu être installé : {why}. Un nouvel essai aura lieu tout seul ; vous pouvez aussi recliquer.',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -23850,6 +23864,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'Diesem PC fehlt Microsofts WebView2, das hierfür nötig ist. Microsofts Download-Seite jetzt öffnen?',
     'web.pick': 'Seite auswählen',
     'web.ok': 'OK',
+    'nh.waits_in': 'Netzwerk-Helfer {v} ist bereit. Er wird eingesetzt, sobald ihn nichts mehr benutzt (z. B. Fenster „Web-Videos“ schließen).',
+    'nh.not_in': 'Netzwerk-Helfer {v} konnte noch nicht eingesetzt werden: {why}. Es wird von selbst erneut versucht; du kannst auch noch einmal klicken.',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -26831,6 +26847,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'Falta neste PC o WebView2 da Microsoft, que é necessário. Abrir a página de download da Microsoft?',
     'web.pick': 'Escolha um site',
     'web.ok': 'OK',
+    'nh.waits_in': 'O assistente de rede {v} está pronto. Ele é instalado quando nada o estiver usando (feche a janela “Vídeos da web”, por exemplo).',
+    'nh.not_in': 'O assistente de rede {v} ainda não pôde ser instalado: {why}. Haverá nova tentativa automática; você também pode clicar de novo.',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -29812,6 +29830,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'На этом ПК нет нужного компонента Microsoft WebView2. Открыть страницу загрузки Microsoft?',
     'web.pick': 'Выберите сайт',
     'web.ok': 'ОК',
+    'nh.waits_in': 'Сетевой помощник {v} загружен. Он установится сам, когда его ничто не будет использовать (например, закройте окно «Видео из сети»).',
+    'nh.not_in': 'Сетевой помощник {v} пока не установлен: {why}. Попытка повторится сама; можно и нажать ещё раз.',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -32793,6 +32813,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'A questo PC manca WebView2 di Microsoft, che è necessario. Aprire la pagina di download di Microsoft?',
     'web.pick': 'Scegli un sito',
     'web.ok': 'OK',
+    'nh.waits_in': 'L’assistente di rete {v} è pronto. Si installa da solo quando nulla lo usa (per esempio chiudendo la finestra «Video dal web»).',
+    'nh.not_in': 'L’assistente di rete {v} non è ancora stato installato: {why}. Si riproverà da solo; puoi anche cliccare di nuovo.',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -35774,6 +35796,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'ينقص هذا الكمبيوتر مكوّن WebView2 من Microsoft وهو لازم. هل تفتح صفحة التنزيل من Microsoft؟',
     'web.pick': 'اختر موقعًا',
     'web.ok': 'حسنًا',
+    'nh.waits_in': 'مساعد الشبكة {v} جاهز. سيُثبَّت تلقائيًا عندما لا يستخدمه شيء (أغلق نافذة «فيديو الويب» مثلًا).',
+    'nh.not_in': 'لم يُثبَّت مساعد الشبكة {v} بعد: {why}. ستُعاد المحاولة تلقائيًا، ويمكنك النقر مرة أخرى.',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -38755,6 +38779,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'इस पीसी में ज़रूरी Microsoft WebView2 नहीं है। Microsoft का डाउनलोड पेज खोलें?',
     'web.pick': 'एक साइट चुनें',
     'web.ok': 'ठीक है',
+    'nh.waits_in': 'नेटवर्क सहायक {v} तैयार है। जब कोई चीज़ इसका उपयोग न कर रही हो (जैसे “वेब वीडियो” विंडो बंद करने पर) यह अपने आप लग जाएगा।',
+    'nh.not_in': 'नेटवर्क सहायक {v} अभी नहीं लगाया जा सका: {why}। बाद में अपने आप फिर कोशिश होगी; आप दोबारा क्लिक भी कर सकते हैं।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -41736,6 +41762,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'PC ini tidak punya WebView2 dari Microsoft yang diperlukan. Buka halaman unduhan Microsoft?',
     'web.pick': 'Pilih situs',
     'web.ok': 'OK',
+    'nh.waits_in': 'Asisten jaringan {v} sudah siap. Akan terpasang sendiri saat tidak dipakai (misalnya setelah jendela “Video web” ditutup).',
+    'nh.not_in': 'Asisten jaringan {v} belum bisa dipasang: {why}. Akan dicoba lagi sendiri; Anda juga bisa mengeklik lagi.',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -44717,6 +44745,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'Máy này thiếu WebView2 của Microsoft, là thành phần cần thiết. Mở trang tải của Microsoft?',
     'web.pick': 'Chọn một trang',
     'web.ok': 'OK',
+    'nh.waits_in': 'Trợ lý mạng {v} đã sẵn sàng. Nó sẽ tự cài khi không còn gì dùng đến (ví dụ đóng cửa sổ “Video trên mạng”).',
+    'nh.not_in': 'Chưa cài được trợ lý mạng {v}: {why}. Sẽ tự thử lại sau; bạn cũng có thể bấm lại.',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -47698,6 +47728,8 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'พีซีนี้ไม่มี WebView2 ของ Microsoft ซึ่งจำเป็นต้องใช้ เปิดหน้าดาวน์โหลดของ Microsoft ไหม',
     'web.pick': 'เลือกเว็บไซต์',
     'web.ok': 'ตกลง',
+    'nh.waits_in': 'ตัวช่วยเครือข่าย {v} พร้อมแล้ว จะติดตั้งเองเมื่อไม่มีอะไรใช้งานอยู่ (เช่น ปิดหน้าต่าง “วิดีโอบนเว็บ”)',
+    'nh.not_in': 'ยังติดตั้งตัวช่วยเครือข่าย {v} ไม่ได้: {why} จะลองใหม่เองภายหลัง หรือคลิกอีกครั้งก็ได้',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -50679,5 +50711,7 @@ const Map<String, Map<String, String>> translations = {
     'web.needwebview': 'Bu bilgisayarda gerekli olan Microsoft WebView2 yok. Microsoft’un indirme sayfası açılsın mı?',
     'web.pick': 'Bir site seçin',
     'web.ok': 'Tamam',
+    'nh.waits_in': 'Ağ yardımcısı {v} hazır. Onu kullanan bir şey kalmayınca kendiliğinden kurulur (örneğin “Web videoları” penceresini kapatın).',
+    'nh.not_in': 'Ağ yardımcısı {v} henüz kurulamadı: {why}. Kendiliğinden yeniden denenecek; siz de yeniden tıklayabilirsiniz.',
   },
 };

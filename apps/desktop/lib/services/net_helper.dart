@@ -409,7 +409,25 @@ class NetHelper extends ChangeNotifier {
   Timer? _idle;
   Timer? _again;
 
+  /// The fetched new version not put in yet, and why (null: it waits until
+  /// nothing uses the helper). Said in Settings (beta.233: it used to say
+  /// "all up to date").
+  ({String version, String? why})? notIn;
+  Timer? _retry;
+  DateTime? _notBefore;
+
+  /// Tried again by itself after [d].
+  void _later(Duration d) {
+    _notBefore = DateTime.now().add(d);
+    _retry?.cancel();
+    _retry = Timer(d, () {
+      _notBefore = null;
+      unawaited(_putInWaiting());
+    });
+  }
+
   void start() {
+    _sweep();
     _daily?.cancel();
     // A while after start (not to slow it), then every few hours.
     Timer(const Duration(seconds: 40), () => unawaited(autoCheck()));
@@ -468,9 +486,11 @@ class NetHelper extends ChangeNotifier {
       if (r['deno'] != null && r['deno'] != before.$3) 'Deno ${r['deno']}',
     ];
     final mine = r['self'];
+    if (mine is! Map && _waiting == null) notIn = null;
     if (mine is Map) {
       final v = '${mine['version']}', zip = '${mine['zip']}';
       _waiting = (v, zip);
+      _notBefore = null;
       if (await _putInWaiting()) changed.add('keepnear-net $v');
     }
     await refresh();
@@ -481,14 +501,33 @@ class NetHelper extends ChangeNotifier {
   Future<bool> _putInWaiting() async {
     final w = _waiting;
     // (Its video window is open: after it is closed.)
-    if (w == null || _calls.isNotEmpty || webOpen) return false;
-    _waiting = null;
+    if (w == null) return false;
     final (v, zip) = w;
+    if (_calls.isNotEmpty || webOpen) {
+      notIn = (version: v, why: null);
+      if (webOpen) _later(const Duration(minutes: 1));
+      notifyListeners();
+      return false;
+    }
+    _waiting = null;
     final old = File('${dir.path}${Platform.pathSeparator}keepnear-net.old.exe');
     try {
       exe.copySync(old.path);
     } catch (_) {}
     final err = await installZip(zip);
+    if (err != null && err != _notOurs) {
+      // Nothing wrong with the new one: it could not be written (its file in
+      // use…). The old one is as it was; tried again in a while.
+      _waiting = (v, zip);
+      notIn = (version: v, why: err);
+      _later(const Duration(minutes: 10));
+      try {
+        if (old.existsSync()) old.deleteSync();
+      } catch (_) {}
+      await refresh();
+      return false;
+    }
+    notIn = null;
     var ok = err == null;
     if (ok) {
       try {
@@ -517,6 +556,8 @@ class NetHelper extends ChangeNotifier {
       _updatedNote.writeAsStringSync('$v|${DateTime.now().millisecondsSinceEpoch}');
     } catch (_) {}
     DiagLog.log('net', 'helper updated to $v');
+    _retry?.cancel();
+    _notBefore = null;
     return true;
   }
 
@@ -584,6 +625,40 @@ class NetHelper extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const String _notOurs = 'not a Keepnear-Net.zip';
+
+  /// Left over from an update (then still in use).
+  void _sweep() {
+    try {
+      for (final f in dir.listSync().whereType<File>()) {
+        if (!f.path.contains('.replaced-')) continue;
+        try {
+          f.deleteSync();
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  /// Every helper that runs from this folder is ended, also one Keepnear
+  /// lost sight of (beta.233: such a one kept the file in use, and the new
+  /// version could never be put in).
+  Future<void> _endAll() async {
+    await stop();
+    for (final p in _running.toList()) {
+      DiagLog.log('net', 'another helper was still running (${p.pid}): ended');
+      p.kill(ProcessSignal.sigkill);
+      try {
+        await p.exitCode.timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
+    if (!Platform.isWindows) return;
+    for (final name in ['keepnear-net.exe', 'keepnear-p2p.exe']) {
+      try {
+        await Process.run('taskkill', ['/F', '/T', '/IM', name]).timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
+  }
+
   /// Installs (or updates) from the ZIP the user downloaded. Null: done;
   /// else what went wrong, for the user.
   Future<String?> installZip(String zip) async {
@@ -594,27 +669,20 @@ class NetHelper extends ChangeNotifier {
       // Windows 10+ has bsdtar, which reads ZIP files.
       final r = await Process.run('tar', ['-xf', zip, '-C', tmp.path]);
       final got = File('${tmp.path}${Platform.pathSeparator}keepnear-net.exe');
-      if (r.exitCode != 0 || !got.existsSync()) return 'not a Keepnear-Net.zip';
+      if (r.exitCode != 0 || !got.existsSync()) return _notOurs;
       final v = await Process.run(got.path, ['--version']).timeout(const Duration(seconds: 20));
       final ver = '${v.stdout}'.trim();
-      if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(ver)) return 'not a Keepnear-Net.zip';
-      await stop();
-      await closeWeb();
-      dir.createSync(recursive: true);
-      // yt-dlp, Deno and the log stay; the program and its README change.
-      for (final f in tmp.listSync().whereType<File>()) {
-        final name = f.path.split(Platform.pathSeparator).last;
-        final to = File('${dir.path}${Platform.pathSeparator}$name');
-        // A program that just ended may hold its file a moment longer.
-        for (var i = 0; to.existsSync(); i++) {
-          try {
-            to.deleteSync();
-          } catch (_) {
-            if (i >= 10) rethrow;
-            await Future<void>.delayed(const Duration(milliseconds: 300));
-          }
-        }
-        f.renameSync(to.path);
+      if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(ver)) return _notOurs;
+      // From here until the new files are there none is started.
+      final swapped = Completer<void>();
+      _swap = swapped.future;
+      try {
+        await _endAll();
+        await closeWeb();
+        await _replace(tmp);
+      } finally {
+        _swap = null;
+        swapped.complete();
       }
       DiagLog.log('net', 'helper $ver installed');
       await refresh();
@@ -629,8 +697,48 @@ class NetHelper extends ChangeNotifier {
     }
   }
 
+  /// The files of [from] take the place of ours: all of them, or none.
+  /// yt-dlp, Deno, the log and settings stay.
+  Future<void> _replace(Directory from) async {
+    dir.createSync(recursive: true);
+    final mark = '.replaced-${DateTime.now().millisecondsSinceEpoch}';
+    final done = <(File, File?)>[];
+    try {
+      for (final f in from.listSync().whereType<File>()) {
+        final to = File('${dir.path}${Platform.pathSeparator}${f.path.split(Platform.pathSeparator).last}');
+        File? was;
+        if (to.existsSync()) {
+          // A program that just ended may hold its file a moment longer.
+          for (var i = 0; was == null; i++) {
+            try {
+              was = to.renameSync('${to.path}$mark');
+            } catch (_) {
+              if (i >= 10) rethrow;
+              await Future<void>.delayed(const Duration(milliseconds: 300));
+            }
+          }
+        }
+        done.add((to, was));
+        f.renameSync(to.path);
+      }
+    } catch (_) {
+      for (final (to, was) in done.reversed) {
+        try {
+          if (to.existsSync()) to.deleteSync();
+          was?.renameSync(to.path);
+        } catch (e) {
+          DiagLog.log('net', 'putting back ${to.path}: $e');
+        }
+      }
+      rethrow;
+    }
+    _sweep();
+  }
+
   Future<void> uninstall() async {
-    await stop();
+    await _endAll();
+    _waiting = null;
+    notIn = null;
     await closeWeb();
     try {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
@@ -672,7 +780,7 @@ class NetHelper extends ChangeNotifier {
     started?.call(id);
     p.stdin.writeln(jsonEncode({'id': id, 'op': op, ...args}));
     final r = await c.done.future;
-    if (_waiting != null && _calls.isEmpty) unawaited(Future(_putInWaiting));
+    if (_waiting != null && _calls.isEmpty && _notBefore == null) unawaited(Future(_putInWaiting));
     if (r['ok'] == true) {
       if (op != 'hello' && op != 'log') unawaited(_afterOnline());
       return r;
@@ -701,13 +809,44 @@ class NetHelper extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<Process> _process() async {
+  /// The new files are being put in: none is started meanwhile.
+  Future<void>? _swap;
+
+  /// The one being asked for / just being started, for all who ask.
+  Future<Process>? _starting;
+  Future<Process>? _launching;
+
+  /// All started here that have not ended.
+  final Set<Process> _running = {};
+
+  @visibleForTesting
+  int get runningCount => _running.length;
+
+  /// The helper, started when it does not run: only ever one (beta.233: two
+  /// asked at the same moment and each started one).
+  Future<Process> _process() {
     final now = _p;
-    if (now != null) return now;
+    if (now != null) return Future.value(now);
+    return _starting ??= _startOne().whenComplete(() => _starting = null);
+  }
+
+  Future<Process> _startOne() async {
+    for (var w = _swap; w != null; w = _swap) {
+      await w;
+    }
+    try {
+      return await (_launching = _launch());
+    } finally {
+      _launching = null;
+    }
+  }
+
+  Future<Process> _launch() async {
     // Its own folder as the current one: Keepnear's may be system32, where
     // nothing can be written (yt-dlp did, reading some videos; beta.216).
     final p = await ChildProcs.start(exe.path, const [], workingDirectory: dir.path);
     _p = p;
+    _running.add(p);
     DiagLog.log('net', 'helper started');
     // A new helper (after an update or a crash): from outside again.
     if (outsideOn && !_startingOutside) Timer(const Duration(milliseconds: 300), () => unawaited(startOutside()));
@@ -729,9 +868,12 @@ class NetHelper extends ChangeNotifier {
     });
     p.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen((t) => DiagLog.log('net', t.trim()));
     unawaited(p.exitCode.then((code) {
-      if (identical(_p, p)) _p = null;
-      _dialAt = null;
+      _running.remove(p);
       DiagLog.log('net', 'helper ended ($code)');
+      // (Another one runs already: its calls are not ours to end.)
+      if (_p != null && !identical(_p, p)) return;
+      _p = null;
+      _dialAt = null;
       for (final c in _calls.values) {
         if (!c.done.isCompleted) c.done.complete({'ok': false, 'error': 'helper ended'});
       }
@@ -741,6 +883,9 @@ class NetHelper extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    try {
+      await _launching;
+    } catch (_) {}
     final p = _p;
     _p = null;
     if (p == null) return;

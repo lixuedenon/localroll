@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Não é possível abrir: {0}",
   "web.needwebview": "Falta neste PC o WebView2 da Microsoft, que é necessário. Abrir a página de download da Microsoft?",
   "web.pick": "Escolha um site",
-  "web.ok": "OK"
+  "web.ok": "OK",
+  "nh.waits_in": "O assistente de rede {v} está pronto. Ele é instalado quando nada o estiver usando (feche a janela “Vídeos da web”, por exemplo).",
+  "nh.not_in": "O assistente de rede {v} ainda não pôde ser instalado: {why}. Haverá nova tentativa automática; você também pode clicar de novo."
 }

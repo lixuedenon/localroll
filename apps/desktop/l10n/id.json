@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Tidak bisa dibuka: {0}",
   "web.needwebview": "PC ini tidak punya WebView2 dari Microsoft yang diperlukan. Buka halaman unduhan Microsoft?",
   "web.pick": "Pilih situs",
-  "web.ok": "OK"
+  "web.ok": "OK",
+  "nh.waits_in": "Asisten jaringan {v} sudah siap. Akan terpasang sendiri saat tidak dipakai (misalnya setelah jendela “Video web” ditutup).",
+  "nh.not_in": "Asisten jaringan {v} belum bisa dipasang: {why}. Akan dicoba lagi sendiri; Anda juga bisa mengeklik lagi."
 }

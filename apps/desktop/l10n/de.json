@@ -2977,5 +2977,7 @@
   "web.cannotopen": "Lässt sich nicht öffnen: {0}",
   "web.needwebview": "Diesem PC fehlt Microsofts WebView2, das hierfür nötig ist. Microsofts Download-Seite jetzt öffnen?",
   "web.pick": "Seite auswählen",
-  "web.ok": "OK"
+  "web.ok": "OK",
+  "nh.waits_in": "Netzwerk-Helfer {v} ist bereit. Er wird eingesetzt, sobald ihn nichts mehr benutzt (z. B. Fenster „Web-Videos“ schließen).",
+  "nh.not_in": "Netzwerk-Helfer {v} konnte noch nicht eingesetzt werden: {why}. Es wird von selbst erneut versucht; du kannst auch noch einmal klicken."
 }
