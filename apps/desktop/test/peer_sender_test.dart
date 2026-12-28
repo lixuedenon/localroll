@@ -622,6 +622,8 @@ void main() {
     expect(t.why, StopWhy.paused);
     sender.resume(j);
     await eventually(() => t.state == TransferState.saved, within: const Duration(seconds: 60));
+    // (The sender hears of it a moment later than the receiver has it.)
+    await eventually(() => sender.jobs.every((x) => x.over));
   });
 
   test('the sender vanished: not "in progress" for ever, goes on when data comes', () async {
