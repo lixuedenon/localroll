@@ -20,7 +20,7 @@ import '../theme.dart';
 import 'player_entry.dart';
 import 'player_page.dart';
 import '../lr_dialog.dart';
-import '../net_ui.dart' show openFromWeb;
+import '../net_ui.dart' show openFromWeb, openWebVideo;
 
 /// "Player" on the left: continue where you left off, open photos and
 /// videos from anywhere on this PC (or drop them on the window), recent.

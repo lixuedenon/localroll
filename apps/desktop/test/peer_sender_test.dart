@@ -208,7 +208,7 @@ void main() {
       expect(j.failures.single.file.relPath, 'trip/gone.txt');
       expect(j.failures.single.code, 'file_missing');
       Future<List<String>> there() async => [
-            await for (final e in b.settings.libraryDir!.list(recursive: true))
+            await for (final e in Directory(b.library.rootPath).list(recursive: true))
               if (e is File && e.path.contains('${sep}trip$sep')) e.path.split(sep).last,
           ]..sort();
       expect(await there(), ['back.txt', 'new.txt', 'ok.txt']);
