@@ -69,11 +69,10 @@ void main() {
     expect(text('starts.txt'), '1.0.0\n');
     // Stopped while it starts: none is left behind.
     await net.stop();
-    final c = net.call('hello');
-    final ended = expectLater(c, throwsA(anything));
+    final c = net.call('hello').then<Object?>((r) => r, onError: (Object e) => e);
     await net.stop();
-    if (net.runningCount == 0) await ended.timeout(const Duration(seconds: 5), onTimeout: () {});
-    expect(net.runningCount, lessThanOrEqualTo(1));
+    await c.timeout(const Duration(seconds: 5), onTimeout: () => null);
+    expect(net.runningCount, 0);
   });
 
   test('a new version goes in although another helper runs from the same file', () async {
