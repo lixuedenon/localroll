@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:localroll_desktop/server/transfer_server.dart';
+import 'package:localroll_desktop/services/backup_vault.dart';
 import 'package:localroll_desktop/services/peers.dart';
 import 'package:localroll_desktop/services/receive_hub.dart';
 import 'package:localroll_desktop/services/settings.dart';
@@ -434,5 +435,40 @@ void main() {
     expect((await run(files)).sentFiles, 1);
     expect(await mine.readAsBytes(), List.filled(5000, 65));
     expect(mine.parent.listSync(), hasLength(2));
+  });
+
+  test('Windows, second hidden names on: a damaged video and a damaged file in a folder are replaced', () async {
+    if (!Platform.isWindows) return;
+    final v = await BackupVault.open(b.library.rootPath, b.settings.dataDir);
+    expect(v, isNotNull);
+    b.library.setVault(v, null);
+    b.library.listFiles = () async {
+      b.server.files.forget();
+      return [for (final f in await b.server.files.list()) ?b.server.files.relOf(f.path)];
+    };
+    final one = bytesOf(400000, 5), two = bytesOf(300000, 6);
+    final files = [
+      SendFile.plain(await make('v.mp4', one), 'v.mp4', toLibrary: true)!,
+      SendFile.plain(await make('Trip/w.mp4', two), 'Trip/w.mp4')!,
+    ];
+    expect((await run(files)).sentFiles, 2);
+    await b.library.syncVault();
+    // Time for the hidden folder to be locked.
+    await Future<void>.delayed(const Duration(seconds: 8));
+    for (final (name, n) in [('v.mp4', one.length), ('w.mp4', two.length)]) {
+      final f = await arrived(name);
+      final t = await f.lastModified();
+      await f.writeAsBytes(List.filled(n, 0));
+      await f.setLastModified(t);
+    }
+    final j = await run(files);
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(j.sentFiles, 2);
+    expect(await (await arrived('v.mp4')).readAsBytes(), one);
+    expect(await (await arrived('w.mp4')).readAsBytes(), two);
+    expect((await run(files)).skippedFiles, 2);
+    // Kept again, the whole one now.
+    await b.library.syncVault();
+    expect(v!.has(b.library.items.single.relPath), isTrue);
   });
 }
