@@ -15,7 +15,6 @@ import '../services/receive_hub.dart';
 import '../services/converter.dart' show ConvertJob, JobState;
 import '../services/settings.dart' show TrustedDevice, ownPc;
 import '../services/update_inbox.dart';
-import '../services/update_restart.dart';
 import 'app_nav.dart';
 import 'device_badge.dart';
 import 'files_view.dart' show openReceivedFile;
@@ -28,7 +27,6 @@ import 'send_page.dart' show peerErrorText;
 import 'theme.dart';
 import 'lr_dialog.dart';
 import 'net_ui.dart' show turnOutside;
-import 'title_bar.dart';
 import 'update_card.dart' show installSetup;
 
 /// The dialogs that tell the user something finished or needs an answer:
