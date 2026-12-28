@@ -480,7 +480,8 @@ class NetHelper extends ChangeNotifier {
   /// Puts in the fetched new version when nothing runs. True: done.
   Future<bool> _putInWaiting() async {
     final w = _waiting;
-    if (w == null || _calls.isNotEmpty) return false;
+    // (Its video window is open: after it is closed.)
+    if (w == null || _calls.isNotEmpty || webOpen) return false;
     _waiting = null;
     final (v, zip) = w;
     final old = File('${dir.path}${Platform.pathSeparator}keepnear-net.old.exe');
@@ -519,6 +520,46 @@ class NetHelper extends ChangeNotifier {
     return true;
   }
 
+  // ------------------------------------------------------------- web video
+  //
+  // A window for video sites without their ads (beta.232, helper 1.7.0): a
+  // program of the helper's own, opened here and then left alone — it stays
+  // when Keepnear is closed.
+
+  File get webExe => File('${dir.path}${Platform.pathSeparator}keepnear-web.exe');
+
+  /// Its window is there (Windows lets nobody write to a running program).
+  bool get webOpen {
+    if (!Platform.isWindows || !webExe.existsSync()) return false;
+    try {
+      webExe.openSync(mode: FileMode.append).closeSync();
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Opens it (or brings it to the front), with its words in our language.
+  Future<void> openWeb(Map<String, String> words) async {
+    final ui = File('${dir.path}${Platform.pathSeparator}web-ui.json');
+    await ui.writeAsString(jsonEncode(words), flush: true);
+    await Process.start(webExe.path, ['--ui', ui.path], workingDirectory: dir.path, mode: ProcessStartMode.detached);
+    DiagLog.log('net', 'web video opened');
+  }
+
+  Future<void> closeWeb() async {
+    if (!webOpen) return;
+    for (final force in [false, true]) {
+      await Process.run('taskkill', ['/IM', 'keepnear-web.exe', if (force) ...['/F', '/T']]);
+      for (var i = 0; i < 15 && webOpen; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      if (!webOpen) break;
+    }
+    // Its browser parts end a moment later.
+    await Future<void>.delayed(const Duration(seconds: 1));
+  }
+
   Process? _p;
   int _next = 1;
   final Map<int, _Call> _calls = {};
@@ -534,6 +575,7 @@ class NetHelper extends ChangeNotifier {
     } else {
       _offMark.writeAsStringSync('off');
       await stop();
+      await closeWeb();
       _direct = null;
       directOnline = false;
       server?.p2pAddress = null;
@@ -557,6 +599,7 @@ class NetHelper extends ChangeNotifier {
       final ver = '${v.stdout}'.trim();
       if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(ver)) return 'not a Keepnear-Net.zip';
       await stop();
+      await closeWeb();
       dir.createSync(recursive: true);
       // yt-dlp, Deno and the log stay; the program and its README change.
       for (final f in tmp.listSync().whereType<File>()) {
@@ -588,6 +631,7 @@ class NetHelper extends ChangeNotifier {
 
   Future<void> uninstall() async {
     await stop();
+    await closeWeb();
     try {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
     } catch (e) {

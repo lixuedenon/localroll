@@ -718,6 +718,17 @@ class Notices {
     }
   }
 
+  /// The folder [path] is in, with the file chosen when it is there; the
+  /// nearest one above that still exists.
+  static Future<void> _folderOf(String path) async {
+    if (File(path).existsSync()) return revealInExplorer(path);
+    var d = File(path).parent;
+    while (!d.existsSync() && d.parent.path != d.path) {
+      d = d.parent;
+    }
+    await revealInExplorer(d.path);
+  }
+
   Future<void> _sent(SendJob j) async {
     final ctx = _ctx;
     if (ctx == null || !ctx.mounted) return;
@@ -732,19 +743,57 @@ class Notices {
             : (j.sentFiles == 0 && j.skippedFiles > 0
                 ? tr('done.sent_nothing_new', {'name': j.peer.name})
                 : tr('done.sent_title', {'name': j.peer.name}))),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(j.title, style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          Text(tr('done.sent_body', {'sent': j.sentFiles, 'size': formatBytes(j.totalBytes)})),
+          Text(tr('done.sent_body', {'sent': j.sentFiles, 'size': formatBytes(j.arrivedBytes)})),
           if (j.skippedFiles > 0) Text(tr('send.skipped', {'count': j.skippedFiles})),
           if (j.failedFiles > 0 || !ok)
             Text(
-              [if (j.failedFiles > 0) tr('done.failed', {'count': j.failedFiles}), if (j.error != null) peerErrorText(j.error), if (j.reason?.isNotEmpty ?? false) tr('send.their_reason', {'reason': j.reason!})]
+              [if (j.failedFiles > 0) tr('done.failed', {'count': j.failedFiles}), if (j.error != null && j.failures.isEmpty) peerErrorText(j.error), if (j.reason?.isNotEmpty ?? false) tr('send.their_reason', {'reason': j.reason!})]
                   .join(' · '),
               style: const TextStyle(color: LrColors.danger),
             ),
-        ]),
-        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('done.ok')))],
+          // Which ones, and why each (beta.232).
+          if (j.failures.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Flexible(
+              child: Container(
+                constraints: const BoxConstraints(maxHeight: 240),
+                decoration: BoxDecoration(color: LrColors.raised, borderRadius: BorderRadius.circular(10)),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final (i, f) in j.failures.take(100).indexed) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      SelectableText(f.file.relPath ?? f.file.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                      Text(f.code == 'file_missing' ? tr('done.why_missing') : peerErrorText(f.code),
+                          style: const TextStyle(color: LrColors.muted, fontSize: 12.5)),
+                    ],
+                    if (j.failures.length > 100) Text('… ${j.failures.length}'),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+        ])),
+        actions: [
+          if (j.failures.isNotEmpty)
+            TextButton(onPressed: () => unawaited(_folderOf(j.failures.first.file.path)), child: Text(tr('done.open_folder'))),
+          if (j.failures.isEmpty)
+            FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('done.ok')))
+          else ...[
+            OutlinedButton(onPressed: () => Navigator.pop(c), child: Text(tr('done.ok'))),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(c);
+                final n = j.failures.length;
+                unawaited(s.sender.resendFailed(j, n == 1 ? j.failures.first.file.name : tr('send.n_files', {'count': n})));
+              },
+              child: Text(tr('done.resend_n', {'count': j.failures.length})),
+            ),
+          ],
+        ],
       ),
     );
   }

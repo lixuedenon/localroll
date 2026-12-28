@@ -212,6 +212,47 @@ Future<bool> ensureNetHelper(BuildContext context, AppServices s) async {
   return false;
 }
 
+/// The words of the video window (keepnear-web.exe), as it calls them.
+const List<String> _webWords = [
+  'address', 'on', 'off', 'again', 'preparing', 'first', 'notworking', 'looking', 'checking', 'renewed', 'stronger', //
+  'cannot', 'report', 'reporthint', 'nonet', 'nodownload', 'cannotopen', 'needwebview', 'pick', 'ok',
+];
+
+/// The player's 网上视频: video sites without their ads, in the helper's
+/// own window. An older helper is brought up to date first.
+Future<void> openWebVideo(BuildContext context, AppServices s) async {
+  if (!await ensureNetHelper(context, s) || !context.mounted) return;
+  final net = s.net;
+  final say = ScaffoldMessenger.maybeOf(context);
+  final at = Localizations.localeOf(context);
+  final lang = at.languageCode == 'zh' ? (at.scriptCode == 'Hant' ? 'zh-TW' : 'zh-CN') : (at.languageCode == 'en' ? 'en-US' : at.languageCode);
+  if (!net.webExe.existsSync()) {
+    say?.showSnackBar(SnackBar(content: Text(tr('web.updating')), duration: const Duration(minutes: 2)));
+    String? why;
+    try {
+      await net.checkNow();
+    } catch (e) {
+      why = '$e';
+    }
+    say?.hideCurrentSnackBar();
+    if (!net.webExe.existsSync()) {
+      DiagLog.log('net', 'web video: no window in helper ${net.version}${why == null ? '' : ' ($why)'}');
+      say?.showSnackBar(SnackBar(content: Text(tr('web.not_updated'))));
+      return;
+    }
+  }
+  try {
+    await net.openWeb({
+      'title': 'Keepnear · ${tr('web.title')}',
+      'lang': lang,
+      for (final w in _webWords) w: tr('web.$w'),
+    });
+  } catch (e) {
+    DiagLog.log('net', 'web video: $e');
+    say?.showSnackBar(SnackBar(content: Text(tr('nh.failed', {'why': '$e'}))));
+  }
+}
+
 /// The player's 打开网址: a video, downloaded first, then played;
 /// afterwards: keep it or delete it. (Downloads to keep: WebMediaPage.)
 Future<void> openFromWeb(BuildContext context, AppServices s) async {

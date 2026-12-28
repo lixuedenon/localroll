@@ -180,6 +180,64 @@ void main() {
     expect(b.library.items, isEmpty);
   });
 
+  group('a file that is not there when its turn comes', () {
+    setUp(() => PeerSender.retryLost = const Duration(milliseconds: 600));
+    tearDown(() => PeerSender.retryLost = const Duration(seconds: 3));
+
+    test('back a moment later: goes; renamed: goes under its name now; gone: said by name', () async {
+      final sep = Platform.pathSeparator;
+      final ok = await make('trip/ok.txt', bytesOf(100, 1));
+      final back = await make('trip/back.txt', bytesOf(200, 2));
+      final old = await make('trip/old.txt', bytesOf(300, 3));
+      final gone = await make('trip/gone.txt', bytesOf(400, 4));
+      final files = [for (final f in [ok, back, old, gone]) SendFile.plain(f, 'trip/${f.path.split(sep).last}')!];
+      final data = await back.readAsBytes();
+      final time = back.lastModifiedSync();
+      await back.delete();
+      await old.rename('${old.parent.path}${sep}new.txt');
+      await gone.delete();
+      final going = run(files);
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      await back.writeAsBytes(data);
+      await back.setLastModified(time);
+      final j = await going;
+      expect(j.state, SendJobState.failed);
+      expect(j.sentFiles, 3);
+      expect(j.arrivedBytes, 600);
+      expect(j.failedFiles, 1);
+      expect(j.failures.single.file.relPath, 'trip/gone.txt');
+      expect(j.failures.single.code, 'file_missing');
+      Future<List<String>> there() async => [
+            await for (final e in b.settings.libraryDir!.list(recursive: true))
+              if (e is File && e.path.contains('${sep}trip$sep')) e.path.split(sep).last,
+          ]..sort();
+      expect(await there(), ['back.txt', 'new.txt', 'ok.txt']);
+
+      // Put back by the user: only that one goes.
+      await gone.writeAsBytes(bytesOf(450, 4));
+      final again = await sender.resendFailed(j, 'gone.txt');
+      await eventually(() => again.over, within: const Duration(seconds: 30));
+      expect(again.state, SendJobState.done);
+      expect(again.files, hasLength(1));
+      expect(again.arrivedBytes, 450);
+      expect(await there(), ['back.txt', 'gone.txt', 'new.txt', 'ok.txt']);
+    });
+
+    test('Windows: in use by another program: goes when it is let go, the others do not wait', () async {
+      final busy = await make('busy.txt', bytesOf(200, 5));
+      final free = await make('free.txt', bytesOf(100, 6));
+      final files = [SendFile.plain(busy, 'x/busy.txt')!, SendFile.plain(free, 'x/free.txt')!];
+      final hold = await Process.start('powershell', ['-NoProfile', '-Command', "\$f=[IO.File]::Open('${busy.path}','Open','ReadWrite','None'); 'held'; Start-Sleep 60"]);
+      await hold.stdout.first;
+      final going = run(files);
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      hold.kill();
+      final j = await going;
+      expect(j.state, SendJobState.done, reason: '${j.failures}');
+      expect(j.sentFiles, 2);
+    }, skip: !Platform.isWindows);
+  });
+
   test('B offline: waits (kept across restarts), then goes when B is online', () async {
     var online = false;
     sender.isOnline = (_) => online;

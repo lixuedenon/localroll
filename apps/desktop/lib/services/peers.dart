@@ -1028,6 +1028,25 @@ class SendFile {
         relPath: relPath,
       );
 
+  /// The same file under the name (and size) it has now.
+  SendFile nowAt(String at, FileStat st) {
+    final now = at.split(Platform.pathSeparator).last;
+    final mtime = st.modified.millisecondsSinceEpoch;
+    final same = at == path;
+    return SendFile(
+      path: at,
+      name: same ? name : now,
+      assetId: assetId.startsWith('file:') ? 'file:${shortKey('${File(at).absolute.path}|${st.size}|$mtime')}' : assetId,
+      kind: kind,
+      createdMs: createdMs,
+      modifiedMs: mtime,
+      size: st.size,
+      target: target,
+      relPath: same || relPath == null ? relPath : [...relPath!.split('/').take(relPath!.split('/').length - 1), now].join('/'),
+      private: private,
+    );
+  }
+
   /// Ordinary file (or a file inside a chosen folder): arrives as a file.
   /// [toLibrary]: a single photo or video lands in the other PC's library
   /// (by its file date) instead of the "Received files" folder.
@@ -1106,6 +1125,21 @@ Future<List<SendFile>> filesInFolder(String dir) async {
 enum SendJobState { waiting, held, converting, connecting, sending, done, failed, cancelled }
 
 class SendJob {
+  /// What did not go, and why (beta.232: said by name).
+  final List<({SendFile file, String code})> failures = [];
+
+  /// How much of what is counted in [sentFiles] there is.
+  int arrivedBytes = 0;
+
+  /// Converted for this transfer only → what it was made from.
+  final Map<SendFile, SendFile> _madeFrom = {};
+
+  void _failed(SendFile f, String code) {
+    failedFiles++;
+    error = code;
+    failures.add((file: _madeFrom[f] ?? f, code: code));
+  }
+
   SendJob(this.peer, this.files, this.title, {this.toPhone = false, this.convert = false, this.platform = ''})
       : id = randomId(10),
         totalBytes = files.fold(0, (a, f) => a + f.size);
@@ -1879,9 +1913,21 @@ class PeerSender extends ChangeNotifier {
       final going = <Future<void>>{};
       Object? stop;
       Future<void> allDone() => Future.wait(going.toList());
-      for (var start = 0; start < files.length; start += perSession) {
-        if (j._cancel) break;
-        final batch = files.sublist(start, min(start + perSession, files.length));
+      // Not found (or not readable) when their turn came: looked for again
+      // after all others (beta.232).
+      final lost = <SendFile, String>{};
+      var looked = 0;
+      var start = 0, end = 0;
+      while (!j._cancel) {
+        start = end;
+        if (start >= files.length) {
+          if (lost.isEmpty || looked >= 3) break;
+          final found = await _lookAgain(j, lost, files, looked++);
+          if (found.isNotEmpty) files = [...files, ...found];
+          continue;
+        }
+        end = min(start + perSession, files.length);
+        final batch = files.sublist(start, end);
         final offers = [for (var i = 0; i < batch.length; i++) batch[i].offer('f${start + i}')];
         // A phone asks its owner first (and wants to know who is sending).
         final request = j.toPhone
@@ -1895,7 +1941,9 @@ class PeerSender extends ChangeNotifier {
             ..skippedFiles = 0
             ..failedFiles = 0
             ..sentBytes = 0
-            ..hadBytes = 0;
+            ..hadBytes = 0
+            ..arrivedBytes = 0
+            ..failures.clear();
         }
         for (var i = 0; i < batch.length; i++) {
           if (j._cancel || stop != null) break;
@@ -1919,6 +1967,7 @@ class PeerSender extends ChangeNotifier {
             if (arrivedBefore > 0) {
               arrivedBefore--;
               j.sentFiles++;
+              j.arrivedBytes += f.size;
             } else {
               j.skippedFiles++;
             }
@@ -1942,14 +1991,19 @@ class PeerSender extends ChangeNotifier {
               await _sendChecked(way, j, session, offer, f, from);
               j._sure.add(f.assetId);
               j.sentFiles++;
+              j.arrivedBytes += f.size;
             } on PeerError catch (e) {
               if (e.code == 'cancelled') return;
               if (e.code == 'not_paired' || e.code == 'library_offline' || e.code == 'peer_offline') {
                 stop ??= e;
                 return;
               }
-              j.failedFiles++;
-              j.error = e.code;
+              if (e.code == 'file_missing' || e.code == 'file_unreadable') {
+                lost[f] = e.code;
+                return;
+              }
+              DiagLog.log('send', 'to ${j.peer.name}: ${f.path} failed: ${e.code}');
+              j._failed(f, e.code);
             } catch (e) {
               stop ??= e;
             } finally {
@@ -1966,8 +2020,8 @@ class PeerSender extends ChangeNotifier {
         await allDone();
         final why = stop;
         if (why != null) throw why;
-        if (j._cancel) break;
       }
+      if (!j._cancel) lost.forEach(j._failed);
       j.brokenAt = null;
       j.state = j._cancel ? SendJobState.cancelled : (j.failedFiles > 0 ? SendJobState.failed : SendJobState.done);
     } on PeerError catch (e) {
@@ -2050,6 +2104,7 @@ class PeerSender extends ChangeNotifier {
         j.convertProgress = p;
         _tick();
       });
+      if (c != null) j._madeFrom[c] = f;
       out.add(c ?? f);
       j.convertDone++;
       _tick(force: true);
@@ -2116,6 +2171,67 @@ class PeerSender extends ChangeNotifier {
     }
   }
 
+  /// The files of [lost] that are there after all: twice after a few
+  /// seconds (a drive or a sync program that was busy), then in their folder
+  /// under another name (renamed meanwhile: same size, time and kind).
+  /// Those found leave [lost].
+  Future<List<SendFile>> _lookAgain(SendJob j, Map<SendFile, String> lost, List<SendFile> all, int round) async {
+    final found = <SendFile>[];
+    if (round < 2) {
+      for (var i = 0; i < 6 && !j._cancel; i++) {
+        await Future<void>.delayed(retryLost ~/ 6);
+      }
+      for (final f in lost.keys.toList()) {
+        try {
+          final st = await File(f.path).stat();
+          if (st.type != FileSystemEntityType.file) continue;
+          lost.remove(f);
+          final now = f.nowAt(f.path, st);
+          if (j._madeFrom[f] case final o?) j._madeFrom[now] = o;
+          j.totalBytes += now.size - f.size;
+          found.add(now);
+        } catch (_) {}
+      }
+    } else {
+      final taken = {for (final f in all) f.path};
+      for (final f in lost.keys.where((f) => lost[f] == 'file_missing').toList()) {
+        try {
+          final ending = extensionOf(f.path);
+          await for (final e in File(f.path).parent.list(followLinks: false)) {
+            if (e is! File || taken.contains(e.path) || extensionOf(e.path) != ending) continue;
+            final st = await e.stat();
+            if (st.size != f.size || (st.modified.millisecondsSinceEpoch - f.modifiedMs).abs() > 2000) continue;
+            taken.add(e.path);
+            lost.remove(f);
+            found.add(f.nowAt(e.path, st));
+            DiagLog.log('send', '${f.path} is called ${e.path} now');
+            break;
+          }
+        } catch (_) {}
+      }
+    }
+    return found;
+  }
+
+  /// How long to wait before looking for a file again.
+  @visibleForTesting
+  static Duration retryLost = const Duration(seconds: 3);
+
+  /// Only what did not go in [j], as a transfer of its own, as it is now.
+  Future<SendJob> resendFailed(SendJob j, String title) async {
+    final files = <SendFile>[];
+    for (final x in j.failures) {
+      final f = x.file;
+      FileStat? st;
+      try {
+        st = await File(f.path).stat();
+      } catch (_) {}
+      files.add(st == null || st.type != FileSystemEntityType.file ? f : f.nowAt(f.path, st));
+    }
+    final peer = (j.toPhone ? phoneTarget?.call(j.peer.id) : settings.peers[j.peer.id]) ?? j.peer;
+    return add(peer, files, title, toPhone: j.toPhone, convert: j.convert, platform: j.platform);
+  }
+
   /// [_sendFile], and once more from the beginning when it did not arrive
   /// as it is here (beta.229: by itself; the user used to be told to).
   Future<void> _sendChecked(_Line line, SendJob j, SessionResponse session, FileOffer offer, SendFile f, int offset) async {
@@ -2132,9 +2248,31 @@ class PeerSender extends ChangeNotifier {
   }
 
   Future<void> _sendFile(_Line line, SendJob j, SessionResponse session, FileOffer offer, SendFile f, int offset) async {
+    try {
+      await _sendOpened(line, j, session, offer, f, offset);
+    } on FileSystemException catch (e) {
+      // In use by another program, no right to read it, its drive gone…:
+      // this one file, not the whole transfer.
+      DiagLog.log('send', 'to ${j.peer.name}: cannot read ${f.path}: ${e.osError ?? e.message}');
+      throw const PeerError('file_unreadable');
+    }
+  }
+
+  Future<void> _sendOpened(_Line line, SendJob j, SessionResponse session, FileOffer offer, SendFile f, int offset) async {
     final sessionId = session.sessionId;
     final file = File(f.path);
-    if (!await file.exists()) throw const PeerError('file_missing');
+    if (!await file.exists()) {
+      // What Windows says about it, for the log.
+      Object? why;
+      try {
+        await (await file.open()).close();
+      } on FileSystemException catch (e) {
+        why = e.osError ?? e.message;
+      }
+      final folder = await file.parent.exists();
+      DiagLog.log('send', 'to ${j.peer.name}: not found ${f.path} (${why ?? 'opens now'}; its folder is ${folder ? 'there' : 'not there'})');
+      throw const PeerError('file_missing');
+    }
     final asBegun = await file.stat();
     if (asBegun.size != f.size) throw const PeerError('file_changed');
     var pos = offset;

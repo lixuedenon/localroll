@@ -203,6 +203,14 @@ class _PlayerHomeBodyState extends State<_PlayerHomeBody> {
         sub: tr('nh.open_url_sub'),
         onTap: () => unawaited(openFromWeb(context, services)),
       ),
+      // Video sites without their ads, in a window of their own (beta.232).
+      _Kind(
+        icon: Icons.language_rounded,
+        colors: const [Color(0xFFFF8A80), Color(0xFFE53935)],
+        title: tr('web.title'),
+        sub: tr('web.sub'),
+        onTap: () => unawaited(openWebVideo(context, services)),
+      ),
     ];
     return Row(children: [
       for (var i = 0; i < cards.length; i++) ...[
