@@ -2979,5 +2979,15 @@
   "web.pick": "Choose a site",
   "web.ok": "OK",
   "nh.waits_in": "Network helper {v} is ready. It goes in by itself once nothing uses it (close the “Web video” window, for example).",
-  "nh.not_in": "Network helper {v} could not be put in yet: {why}. It is tried again by itself; you can also click again."
+  "nh.not_in": "Network helper {v} could not be put in yet: {why}. It is tried again by itself; you can also click again.",
+  "in.job": "From {name}: {what}",
+  "in.now": "Now: {name} · {pct}%",
+  "xfer.all_there": "Already there, nothing sent again",
+  "slow.one": "“{name}” is slow to the router: {ms} ms (“{other}” takes only {oms} ms). Its network makes this slow.",
+  "slow.tip": "On “{name}”, turn Wi-Fi off and on, move closer to the router or use a cable. A short break is fine, it goes on by itself.",
+  "slow.both": "Both PCs are slow to the router ({ms} / {oms} ms). Restarting the router may help.",
+  "slow.disk": "The disk of “{name}” writes slowly; waiting for it.",
+  "slow.looking": "Finding out which PC is slow…",
+  "slow.wifi": "Open Wi-Fi settings",
+  "slow.again": "Check again"
 }

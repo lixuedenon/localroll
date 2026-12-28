@@ -61,6 +61,12 @@ class WinDialogs {
     return r.isEmpty ? null : r.first;
   }
 
+  /// Folders (Ctrl / Shift for several; empty: cancelled).
+  static Future<List<String>> pickFolders({String? title}) async {
+    if (!Platform.isWindows || !ownThread) return [?await pickFolder(title: title)];
+    return _run(folder: true, multiple: true, title: title, filterName: null, filterSpec: null);
+  }
+
   /// Where to save a file (null: cancelled). The usual Windows dialog,
   /// logged like the others.
   static Future<String?> saveFile({required String suggestedName, String? typeLabel, List<String>? extensions}) async {
@@ -218,6 +224,7 @@ List<String> _show(bool folder, bool multiple, String? title, String? filterName
           o |= fosOverwritePrompt;
         } else if (folder) {
           o |= fosPickFolders;
+          if (multiple) o |= fosAllowMulti;
         } else {
           o |= fosFileMustExist;
           if (multiple) o |= fosAllowMulti;

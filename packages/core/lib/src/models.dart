@@ -227,7 +227,12 @@ String randomTransferId() {
 }
 
 class SessionRequest {
-  const SessionRequest({required this.files, this.owner, this.from, this.batch, this.transfer});
+  const SessionRequest({required this.files, this.owner, this.from, this.batch, this.transfer, this.title, this.bytes});
+
+  /// What is sent ("Trip") and how much of it there is, all sessions of
+  /// the transfer together: the receiving PC shows the whole (beta.234).
+  final String? title;
+  final int? bytes;
 
   final List<FileOffer> files;
 
@@ -251,6 +256,8 @@ class SessionRequest {
         if (from != null) 'from': from!.toJson(),
         if (batch != null) 'batch': batch,
         if (transfer != null) 'transfer': transfer,
+        if (title != null) 'title': title,
+        if (bytes != null) 'bytes': bytes,
       };
 
   factory SessionRequest.fromJson(Map<String, dynamic> j) => SessionRequest(
@@ -261,6 +268,8 @@ class SessionRequest {
         from: j['from'] is Map<String, dynamic> ? DeviceInfo.fromJson(j['from'] as Map<String, dynamic>) : null,
         batch: (j['batch'] as num?)?.toInt(),
         transfer: j['transfer'] as String?,
+        title: j['title'] as String?,
+        bytes: (j['bytes'] as num?)?.toInt(),
       );
 }
 

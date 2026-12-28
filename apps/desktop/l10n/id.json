@@ -2979,5 +2979,15 @@
   "web.pick": "Pilih situs",
   "web.ok": "OK",
   "nh.waits_in": "Asisten jaringan {v} sudah siap. Akan terpasang sendiri saat tidak dipakai (misalnya setelah jendela “Video web” ditutup).",
-  "nh.not_in": "Asisten jaringan {v} belum bisa dipasang: {why}. Akan dicoba lagi sendiri; Anda juga bisa mengeklik lagi."
+  "nh.not_in": "Asisten jaringan {v} belum bisa dipasang: {why}. Akan dicoba lagi sendiri; Anda juga bisa mengeklik lagi.",
+  "in.job": "Dari {name}: {what}",
+  "in.now": "Sekarang: {name} · {pct}%",
+  "xfer.all_there": "Semuanya sudah ada, tidak dikirim ulang",
+  "slow.one": "“{name}” lambat ke router: {ms} md (“{other}” hanya {oms} md). Jaringannya yang membuat lambat.",
+  "slow.tip": "Di “{name}”, matikan lalu nyalakan Wi-Fi, dekatkan ke router, atau pakai kabel. Putus sebentar tidak apa-apa, akan lanjut sendiri.",
+  "slow.both": "Kedua PC lambat ke router ({ms} / {oms} md). Coba mulai ulang router.",
+  "slow.disk": "Disk “{name}” menulis lambat; menunggu.",
+  "slow.looking": "Mencari PC mana yang lambat…",
+  "slow.wifi": "Buka pengaturan Wi-Fi",
+  "slow.again": "Periksa lagi"
 }

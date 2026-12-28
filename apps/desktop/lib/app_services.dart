@@ -392,6 +392,7 @@ class AppServices {
           files: j.files.length,
           done: j.sentFiles + j.skippedFiles,
           bytes: j.sentBytes,
+          already: j.skippedFiles,
           media: j.files.where((f) => f.kind != MediaKind.other).length,
           result: switch (j.state) {
             SendJobState.done => 'ok',

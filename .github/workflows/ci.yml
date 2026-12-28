@@ -157,7 +157,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          flutter test test/part_file_test.dart test/peer_sender_test.dart test/updater_test.dart test/net_helper_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
+          flutter test test/part_file_test.dart test/peer_sender_test.dart test/updater_test.dart test/net_helper_test.dart test/way_check_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
       - name: Build
         working-directory: apps/desktop
         shell: bash
@@ -356,6 +356,58 @@ jobs:
           if (-not $p.WaitForExit(30000)) { $p.Kill(); Write-Output "::error::lr_pdf --thumb did not finish"; exit 1 }
           Write-Output "thumb: $out"
           if (-not ($out -match '^ok') -or (Get-Item "$t\b.bmp").Length -lt 10000) { Write-Output "::error::lr_pdf --thumb: $out"; exit 1 }
+      - name: Bring what a new PC has not (Visual C++ runtime)
+        shell: pwsh
+        run: |
+          # Beside the app itself: nothing to install first (a friend's PC said "VCRUNTIME140_1.dll was not found").
+          $rel = (Resolve-Path "apps/desktop/build/windows/x64/runner/Release").Path
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC14*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { Write-Output "::error::no Visual C++ runtime on this machine"; exit 1 }
+          Copy-Item "$($crt.FullName)\*.dll" $rel -Force
+          Write-Output "from $($crt.FullName): $((Get-ChildItem "$($crt.FullName)\*.dll").Name -join ', ')"
+          # A debug build of zlib that nothing uses (and that cannot even be loaded without the debug runtime).
+          Remove-Item "$rel\zlib.dll" -ErrorAction SilentlyContinue
+      - name: Is every needed file in the package
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pefile
+          python scripts/check_windows_files.py apps/desktop/build/windows/x64/runner/Release
+          exit $LASTEXITCODE
+      - name: Start it, and see the window that says what to do when there is no picture
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose()
+            New-Item -ItemType Directory -Force shots | Out-Null
+            $m.Save("$pwd\shots\$name.png"); $m.Dispose()
+          }
+          $rel = (Resolve-Path "apps/desktop/build/windows/x64/runner/Release").Path
+          $logs = "$env:APPDATA\io.github.lixuedenon\localroll_desktop\logs"
+          $env:KEEPNEAR_TRY_TROUBLE = '1'
+          $p = Start-Process "$rel\LocalRoll.exe" -PassThru
+          Start-Sleep -Milliseconds 1700; Shot 'opening'
+          Start-Sleep -Seconds 9; Shot 'trouble'
+          if (-not (Test-Path "$logs\start-trouble.txt")) { Write-Output "::error::the start window wrote nothing"; $bad = 1 } else { Get-Content "$logs\start-trouble.txt" }
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          Remove-Item Env:KEEPNEAR_TRY_TROUBLE
+          $p = Start-Process "$rel\LocalRoll.exe" -PassThru
+          foreach ($i in 1..60) { Start-Sleep 1; if ((Test-Path "$logs\localroll.log") -and (Select-String -Path "$logs\localroll.log" -Pattern 'first screen' -Quiet)) { break } }
+          Start-Sleep 8; Shot 'started'
+          if ($p.HasExited) { Write-Output "::error::Keepnear ended by itself (code $($p.ExitCode))"; $bad = 1 } else { $p.Kill() }
+          Get-Content "$logs\localroll.log" -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 60
+          if (-not (Select-String -Path "$logs\localroll.log" -Pattern 'first screen' -Quiet)) { Write-Output "::error::Keepnear did not get to its first screen"; $bad = 1 }
+          if (-not (Select-String -Path "$logs\localroll.log" -Pattern 'an earlier start had no picture' -Quiet)) { Write-Output "::error::the note of the start window is not in the log"; $bad = 1 }
+          if ($bad) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: start-shots
+          path: shots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: LocalRoll-Windows

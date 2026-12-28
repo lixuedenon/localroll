@@ -2979,5 +2979,15 @@
   "web.pick": "Chọn một trang",
   "web.ok": "OK",
   "nh.waits_in": "Trợ lý mạng {v} đã sẵn sàng. Nó sẽ tự cài khi không còn gì dùng đến (ví dụ đóng cửa sổ “Video trên mạng”).",
-  "nh.not_in": "Chưa cài được trợ lý mạng {v}: {why}. Sẽ tự thử lại sau; bạn cũng có thể bấm lại."
+  "nh.not_in": "Chưa cài được trợ lý mạng {v}: {why}. Sẽ tự thử lại sau; bạn cũng có thể bấm lại.",
+  "in.job": "Từ {name}: {what}",
+  "in.now": "Đang nhận: {name} · {pct}%",
+  "xfer.all_there": "Đã có đủ, không gửi lại",
+  "slow.one": "“{name}” tới bộ định tuyến chậm: {ms} ms (“{other}” chỉ {oms} ms). Mạng của máy này làm chậm.",
+  "slow.tip": "Trên “{name}”, tắt rồi bật lại Wi-Fi, đặt gần bộ định tuyến hơn hoặc cắm dây. Đứt một chút không sao, sẽ tự gửi tiếp.",
+  "slow.both": "Cả hai máy tới bộ định tuyến đều chậm ({ms} / {oms} ms). Hãy thử khởi động lại bộ định tuyến.",
+  "slow.disk": "Ổ đĩa của “{name}” ghi chậm; đang chờ.",
+  "slow.looking": "Đang tìm máy nào chậm…",
+  "slow.wifi": "Mở cài đặt Wi-Fi",
+  "slow.again": "Kiểm tra lại"
 }

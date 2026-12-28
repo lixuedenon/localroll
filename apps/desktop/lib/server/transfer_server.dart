@@ -31,6 +31,7 @@ import 'done_files.dart';
 import 'owner_passes.dart';
 import 'part_file.dart';
 import 'port_mux.dart';
+import '../services/way_check.dart';
 import '../services/web_mark.dart';
 
 /// A phone waiting for someone to click Allow / Deny on this PC.
@@ -159,6 +160,9 @@ class _UploadSession {
 
   /// Stopped by the sender's person: nothing more of it is taken.
   bool ended = false;
+
+  /// The whole transfer it is a part of, when the sender says.
+  InJob? job;
 }
 
 /// HTTP receiver phones upload to. Plain dart:io so request bodies stream
@@ -1615,6 +1619,16 @@ class TransferServer extends ChangeNotifier {
         }
       }
 
+      // A transfer from there is slow: how is it here?
+      if (path == LrProtocol.pathWay && req.method == 'GET') {
+        await req.drain<void>();
+        if (!secure || outside || !ownPc(settings, device.id)) return _json(res, 403, {'error': 'not_allowed'});
+        final disk = DateTime.now().difference(_slowDiskSaid) < const Duration(minutes: 2);
+        final w = (await WayCheck.instance.look()).withDisk(disk);
+        DiagLog.log('receive', '${device.name} says it is slow; here: $w');
+        return _json(res, 200, w.toJson());
+      }
+
       if (path.startsWith('${LrProtocol.pathRemote}/')) {
         final h = remote;
         if (!secure || h == null) {
@@ -1649,7 +1663,7 @@ class TransferServer extends ChangeNotifier {
         if (segs.length == 6 && req.method == 'GET') return await _status(req, device, offer);
         if (segs.length == 6 && req.method == 'PUT') {
           KeepAwake.instance.ping(); // don't let Windows sleep mid-transfer
-          return await _chunk(req, device, offer);
+          return await _chunk(req, device, offer, session.job);
         }
         if (segs.length == 7 && segs[6] == 'compare' && req.method == 'POST') {
           KeepAwake.instance.ping();
@@ -2241,7 +2255,16 @@ class TransferServer extends ChangeNotifier {
 
     final sessionId = randomId(20);
     final offers = {for (final f in body.files) f.id: f};
-    _sessions[sessionId] = _UploadSession(sessionId, device, offers);
+    final s = _sessions[sessionId] = _UploadSession(sessionId, device, offers);
+    final transfer = body.transfer, title = body.title?.trim() ?? '';
+    if (transfer != null && title.isNotEmpty) {
+      s.job = hub.openJob('${device.id}|$transfer',
+          deviceId: device.id,
+          deviceName: device.name,
+          title: title.length > 200 ? title.substring(0, 200) : title,
+          files: body.batch ?? body.files.length,
+          bytes: body.bytes ?? 0);
+    }
 
     final results = <String, OfferResult>{};
     var need = 0;
@@ -2282,9 +2305,9 @@ class TransferServer extends ChangeNotifier {
       }
       if (free != null) _free = free - need;
     }
-    DiagLog.log('receive', '${device.name}: session, ${body.files.length} files, ${results.values.where((r) => r.status == OfferStatus.duplicate).length} already here');
+    DiagLog.log('receive', '${device.name}: session${title.isEmpty ? '' : ' of "$title"'}, ${body.files.length} files, ${results.values.where((r) => r.status == OfferStatus.duplicate).length} already here');
     log?.inSession(device.id, device.name, body.files.length, body.files.fold<int>(0, (n, f) => n + (f.size ?? f.sizeHint ?? 0)),
-        results.values.where((r) => r.status == OfferStatus.duplicate).length);
+        results.values.where((r) => r.status == OfferStatus.duplicate).length, job: s.job?.id, title: title, all: body.batch);
     return _json(req.response, 200, SessionResponse(sessionId: sessionId, results: results, fast: true).toJson());
   }
 
@@ -2422,6 +2445,7 @@ class TransferServer extends ChangeNotifier {
     final paused = (await _readJson(req))['paused'] == true;
     if (session == null || session.device.id != device.id) return _json(req.response, 404, {'error': 'unknown_session'});
     session.ended = true;
+    if (session.job case final job?) hub.endJob(job);
     for (final o in session.offers.values) {
       hub.stop(_hubKey(device, o), paused ? StopWhy.paused : StopWhy.cancelled);
     }
@@ -2436,7 +2460,7 @@ class TransferServer extends ChangeNotifier {
   /// One chunk. It is received in full first and only then appended: a
   /// chunk cut off by a lost Wi-Fi leaves nothing behind, so a resumed send
   /// (on a new connection) can never be mixed with the remains of the old.
-  Future<void> _chunk(HttpRequest req, TrustedDevice device, FileOffer offer) async {
+  Future<void> _chunk(HttpRequest req, TrustedDevice device, FileOffer offer, InJob? job) async {
     final path = _partPath(device, offer);
     final current = await _parts.length(path);
     final offset = int.tryParse(req.uri.queryParameters['offset'] ?? '') ?? -1;
@@ -2449,6 +2473,8 @@ class TransferServer extends ChangeNotifier {
     }
     final total = int.tryParse(req.uri.queryParameters['total'] ?? '') ?? (offer.size ?? 0);
     final t = hub.track(_hubKey(device, offer), device.name, offer.name, total, deviceId: device.id);
+    final told = int.tryParse(req.uri.queryParameters['sent'] ?? '');
+    if (job != null && told != null) hub.jobAt(job, int.tryParse(req.uri.queryParameters['done'] ?? '') ?? 0, told, t);
     // Never more than the file said it is (a broken or hostile sender
     // can't fill the disk), and never more than two chunks in one request.
     final cap = offer.size ?? (total > 0 ? total : null);
@@ -2693,7 +2719,7 @@ class TransferServer extends ChangeNotifier {
     hub.progress(t, length);
     t.savedPath = dest;
     hub.setState(t, TransferState.saved);
-    log?.inFile(device.id, device.name, dest, length, media: true);
+    log?.inFile(device.id, device.name, dest, length, media: true, job: t.job?.id);
     _announceAdded();
     return _json(req.response, 200, CompleteResponse(saved: true, path: rel).toJson());
   }
@@ -2753,7 +2779,7 @@ class TransferServer extends ChangeNotifier {
     t.savedPath = dest;
     hub.setState(t, TransferState.saved);
     hub.fileSaved(dest);
-    log?.inFile(device.id, device.name, dest, await File(dest).length(), media: false);
+    log?.inFile(device.id, device.name, dest, await File(dest).length(), media: false, job: t.job?.id);
     return _json(req.response, 200, CompleteResponse(saved: true, path: rel).toJson());
   }
 

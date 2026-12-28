@@ -2979,5 +2979,15 @@
   "web.pick": "Seite auswählen",
   "web.ok": "OK",
   "nh.waits_in": "Netzwerk-Helfer {v} ist bereit. Er wird eingesetzt, sobald ihn nichts mehr benutzt (z. B. Fenster „Web-Videos“ schließen).",
-  "nh.not_in": "Netzwerk-Helfer {v} konnte noch nicht eingesetzt werden: {why}. Es wird von selbst erneut versucht; du kannst auch noch einmal klicken."
+  "nh.not_in": "Netzwerk-Helfer {v} konnte noch nicht eingesetzt werden: {why}. Es wird von selbst erneut versucht; du kannst auch noch einmal klicken.",
+  "in.job": "Von {name}: {what}",
+  "in.now": "Gerade: {name} · {pct} %",
+  "xfer.all_there": "Alles schon vorhanden, nichts erneut gesendet",
+  "slow.one": "„{name}“ ist langsam zum Router: {ms} ms („{other}“ braucht nur {oms} ms). Dessen Netzwerk bremst.",
+  "slow.tip": "Auf „{name}“ WLAN aus- und einschalten, näher an den Router gehen oder ein Kabel nehmen. Eine kurze Unterbrechung macht nichts, es geht von selbst weiter.",
+  "slow.both": "Beide PCs sind langsam zum Router ({ms} / {oms} ms). Ein Neustart des Routers kann helfen.",
+  "slow.disk": "Die Festplatte von „{name}“ schreibt langsam; es wird gewartet.",
+  "slow.looking": "Es wird geprüft, welcher PC langsam ist…",
+  "slow.wifi": "WLAN-Einstellungen öffnen",
+  "slow.again": "Erneut prüfen"
 }

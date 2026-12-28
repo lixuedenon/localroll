@@ -116,6 +116,9 @@ class LrProtocol {
   /// From outside: POST {what, n, sig} — the owner confirmed (see
   /// owner_gate.dart); the answer is a {pass}.
   static const String pathUpdate = '/api/v1/update';
+
+  /// How this PC's way to its router is (for a slow transfer).
+  static const String pathWay = '/api/v1/way';
   static const String pathOwner = '/api/v1/owner';
   static const String pathLibraryThumb = '/api/v1/library/thumb';
   static const String pathLibraryView = '/api/v1/library/view';

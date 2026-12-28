@@ -194,6 +194,14 @@ Future<void> _startLog() async {
     final dir = await getApplicationSupportDirectory();
     await DiagLog.init(Directory('${dir.path}${Platform.pathSeparator}logs'),
         about: 'LocalRoll $lrVersion · ${Platform.operatingSystemVersion} · ${Platform.localeName}');
+    // The last start showed nothing (see windows/runner/start_watch.cpp).
+    final trouble = File('${dir.path}${Platform.pathSeparator}logs${Platform.pathSeparator}start-trouble.txt');
+    if (await trouble.exists()) {
+      for (final l in await trouble.readAsLines()) {
+        if (l.trim().isNotEmpty) DiagLog.log('start', 'an earlier start had no picture: $l');
+      }
+      await trouble.delete();
+    }
     await Watchdog.start();
   } catch (_) {}
   final prior = debugPrint;

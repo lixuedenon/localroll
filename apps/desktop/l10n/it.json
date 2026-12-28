@@ -2979,5 +2979,15 @@
   "web.pick": "Scegli un sito",
   "web.ok": "OK",
   "nh.waits_in": "L’assistente di rete {v} è pronto. Si installa da solo quando nulla lo usa (per esempio chiudendo la finestra «Video dal web»).",
-  "nh.not_in": "L’assistente di rete {v} non è ancora stato installato: {why}. Si riproverà da solo; puoi anche cliccare di nuovo."
+  "nh.not_in": "L’assistente di rete {v} non è ancora stato installato: {why}. Si riproverà da solo; puoi anche cliccare di nuovo.",
+  "in.job": "Da {name}: {what}",
+  "in.now": "Ora: {name} · {pct}%",
+  "xfer.all_there": "C’era già tutto, niente è stato rinviato",
+  "slow.one": "«{name}» è lento verso il router: {ms} ms («{other}» solo {oms} ms). La causa è la sua rete.",
+  "slow.tip": "Su «{name}» spegni e riaccendi il Wi-Fi, avvicinati al router o usa un cavo. Una breve interruzione non è un problema, riprende da solo.",
+  "slow.both": "Entrambi i PC sono lenti verso il router ({ms} / {oms} ms). Riavviare il router può aiutare.",
+  "slow.disk": "Il disco di «{name}» scrive lentamente; in attesa.",
+  "slow.looking": "Ricerca del PC lento…",
+  "slow.wifi": "Apri impostazioni Wi-Fi",
+  "slow.again": "Controlla di nuovo"
 }

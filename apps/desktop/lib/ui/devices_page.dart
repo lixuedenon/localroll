@@ -430,8 +430,7 @@ class _DevicesPageState extends State<DevicesPage> {
       if (library) {
         paths = await pickFromLibrary(context, widget.services, files: true) ?? const [];
       } else if (folder) {
-        final dir = await WinDialogs.pickFolder(title: tr('send.folder'));
-        paths = dir == null ? const [] : [dir];
+        paths = await WinDialogs.pickFolders(title: tr('send.folder'));
       } else {
         paths = await WinDialogs.pickFiles(title: tr('send.files'));
       }
@@ -512,7 +511,7 @@ class _DevicesPageState extends State<DevicesPage> {
     if (target == null) return;
     switch (what) {
       case 'files':
-        await _sendFiles(target, toPhone: !d.isPc);
+        await _sendFiles(target);
       case 'pick':
         // "Files": from this PC's folders, or from the library.
         final from = await showLrDialog<String>(
@@ -534,9 +533,9 @@ class _DevicesPageState extends State<DevicesPage> {
         if (from != null && mounted) await _send(d, from);
       case 'library':
         final paths = await pickFromLibrary(context, widget.services, files: true);
-        if (paths != null && paths.isNotEmpty && mounted) await _sendPaths(target, paths, toPhone: !d.isPc);
+        if (paths != null && paths.isNotEmpty && mounted) await _sendPaths(target, paths);
       case 'folder':
-        await _sendFolder(target, toPhone: !d.isPc);
+        await _sendFolder(target);
       case 'text':
         await showTextComposer(context, widget.services, target);
       case 'clipboard':
@@ -586,9 +585,9 @@ class _DevicesPageState extends State<DevicesPage> {
     );
     if (ok != true || !mounted) return;
     if (c.files.isNotEmpty) {
-      await _sendPaths(p, c.files, toPhone: toPhone);
+      await _sendPaths(p, c.files);
     } else if (c.image != null) {
-      await _sendPaths(p, [c.image!], toPhone: toPhone);
+      await _sendPaths(p, [c.image!]);
     } else if (!toPhone) {
       final err = await widget.services.sender.sendText(p, text);
       if (mounted) m.showSnackBar(SnackBar(content: Text(err ?? tr('send.clipboard_sent', {'name': p.name}))));
@@ -596,7 +595,7 @@ class _DevicesPageState extends State<DevicesPage> {
       // Phones take files: the text as a .txt file.
       final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}clipboard_${DateTime.now().millisecondsSinceEpoch}.txt');
       await f.writeAsString(text);
-      if (mounted) await _sendPaths(p, [f.path], toPhone: true);
+      if (mounted) await _sendPaths(p, [f.path]);
     }
   }
 
@@ -950,48 +949,17 @@ class _DevicesPageState extends State<DevicesPage> {
     }
   }
 
-  Future<void> _sendFiles(PeerPc p, {bool toPhone = false}) async {
-    final picked = await WinDialogs.pickFiles(title: tr('send.files'));
-    if (picked.isEmpty) return;
-    await _sendPaths(p, picked, toPhone: toPhone);
+  Future<void> _sendFiles(PeerPc p) async {
+    await _sendPaths(p, await WinDialogs.pickFiles(title: tr('send.files')));
   }
 
   /// Files (and whole folders) to [p].
-  Future<void> _sendPaths(PeerPc p, List<String> picked, {bool toPhone = false}) async {
-    final files = [
-      // Photos and videos go into the other PC's library; other files into
-      // its "Received files" folder.
-      for (final path in picked)
-        if (FileSystemEntity.isDirectorySync(path))
-          ...await filesInFolder(path)
-        else
-          ?SendFile.plain(File(path), baseNameOf(path), toLibrary: MediaKind.fromName(baseNameOf(path)) != MediaKind.other),
-    ];
-    if (files.isEmpty) return;
-    final title = files.length == 1 ? files.first.name : tr('send.n_files', {'count': files.length});
-    if (!mounted) return;
-    if (toPhone) {
-      await queueForPhone(context, widget.services, p, files, title);
-    } else {
-      widget.services.sender.add(p, files, title);
-    }
+  Future<void> _sendPaths(PeerPc p, List<String> picked) async {
+    if (picked.isNotEmpty && mounted) await sendPathsTo(context, widget.services, [p.id], picked);
   }
 
-  Future<void> _sendFolder(PeerPc p, {bool toPhone = false}) async {
-    final dir = await WinDialogs.pickFolder(title: tr('send.folder'));
-    if (dir == null) return;
-    final files = await filesInFolder(dir);
-    if (!mounted) return;
-    if (files.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('send.empty_folder'))));
-      return;
-    }
-    final name = dir.replaceAll(RegExp(r'[\\/]+$'), '').split(RegExp(r'[\\/]')).last;
-    if (toPhone) {
-      await queueForPhone(context, widget.services, p, files, name);
-    } else {
-      widget.services.sender.add(p, files, name);
-    }
+  Future<void> _sendFolder(PeerPc p) async {
+    await _sendPaths(p, await WinDialogs.pickFolders(title: tr('send.folder')));
   }
 
   /// Disconnect: both PCs stop sending to each other; each still sees the

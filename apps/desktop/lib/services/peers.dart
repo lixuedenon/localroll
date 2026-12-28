@@ -20,6 +20,7 @@ import 'remote_invite.dart';
 import 'tls_identity.dart' show PcOutsideCert;
 import 'settings.dart';
 import 'temp_files.dart';
+import 'way_check.dart';
 
 /// Another LocalRoll PC seen on the network right now.
 class FoundPc {
@@ -1232,6 +1233,21 @@ class SendJob {
   final RecentSpeed _recent = RecentSpeed();
   DateTime? _slowSaid;
 
+  /// Slower than a home network should be: where (looked for by itself,
+  /// beta.234), and how long each PC took to its router.
+  SlowAt? slowWhere;
+  int? slowHere, slowThere;
+  bool slowWifi = true;
+
+  /// Being looked for now.
+  bool looking = false;
+  DateTime? _looked;
+  _Line? _line;
+
+  /// Of the time since [_since]: reading and counting here / waiting for
+  /// the other PC's answer (for the log).
+  final Stopwatch _reading = Stopwatch(), _answers = Stopwatch(), _since = Stopwatch();
+
   /// Which way it goes now (for the log).
   String? way;
 
@@ -1932,7 +1948,7 @@ class PeerSender extends ChangeNotifier {
         // A phone asks its owner first (and wants to know who is sending).
         final request = j.toPhone
             ? SessionRequest(files: offers, from: settings.deviceInfo, batch: files.length, transfer: j.id)
-            : SessionRequest(files: offers);
+            : SessionRequest(files: offers, batch: files.length, transfer: j.id, title: j.title, bytes: j.totalBytes);
         final session = await _retry(() => way.client.createSession(request));
         sessionId = session.fast ? session.sessionId : null;
         if (start == 0) {
@@ -2066,14 +2082,74 @@ class PeerSender extends ChangeNotifier {
         if (temp != null && await temp.exists()) await temp.delete(recursive: true);
       } catch (_) {}
       j
+        ..slowWhere = null
+        .._line = null
         ..current = null
         ..finished = j.state == SendJobState.held ? null : DateTime.now();
       unawaited(_saveHeld());
-      DiagLog.log('send', 'to ${j.peer.name}${j.toPhone ? ' (phone)' : ''}: ${j.state.name}, ${j.sentFiles} sent, '
+      DiagLog.log('send', 'to ${j.peer.name}${j.toPhone ? ' (phone)' : ''}: "${j.title}" ${j.state.name}, ${j.sentFiles} sent, '
           '${j.skippedFiles} already there, ${j.failedFiles} failed${j.error == null ? '' : ', ${j.error}'}'
           '${line == null ? '' : ' · ${line.way}, ${formatBytes(max(0, j.sentBytes - j.hadBytes))}, ${formatBytes(j.average.round())}/s'}');
       _tick(force: true);
     }
+  }
+
+  /// Under this at home, something is wrong with the way there.
+  static const int slowAtHome = 2 * 1024 * 1024;
+
+  /// A transfer at home that is slow for a while: both PCs look how their
+  /// way to the router is, and which one it is gets said by name.
+  void _lookWhy(SendJob j, _Line line, {bool now = false}) {
+    if (j.toPhone || j.peer.afar || line.client.dial != null || j.looking) return;
+    final v = j._recent.value;
+    if (v == null) return;
+    j._line = line;
+    if (v > slowAtHome * 2 && j.slowWhere != null) {
+      j.slowWhere = null;
+      _tick(force: true);
+    }
+    final t = DateTime.now();
+    if (!now) {
+      if (v > slowAtHome || j.totalBytes - j.sentBytes < 50 * 1024 * 1024) return;
+      if (t.difference(j.started ?? t) < const Duration(seconds: 30)) return;
+      if (j._looked != null && t.difference(j._looked!) < const Duration(minutes: 5)) return;
+    }
+    j
+      .._looked = t
+      ..looking = true;
+    _tick(force: true);
+    unawaited(() async {
+      // On a connection of its own: this one is full.
+      final ask = line.client.again();
+      try {
+        // (An older Keepnear over there does not know the question.)
+        final theirs = ask.way().then<WayState?>(WayState.fromJson).catchError((Object _) => null);
+        final here = await WayCheck.instance.look();
+        final there = await theirs;
+        final where = slowAt(here, there);
+        j
+          ..slowWhere = j.state == SendJobState.sending ? where : null
+          ..slowHere = here.avg
+          ..slowThere = there?.avg
+          ..slowWifi = (where == SlowAt.there ? there?.wifi : here.wifi) ?? false;
+        final all = max(1, j._since.elapsedMilliseconds);
+        DiagLog.log('send', 'slow to ${j.peer.name}, "${j.title}": ${formatBytes(v.round())}/s, ${line.way}, pieces of ${formatBytes(j._piece.size)}; '
+            'reading here ${j._reading.elapsedMilliseconds * 100 ~/ all}%, waiting for answers ${j._answers.elapsedMilliseconds * 100 ~/ all}% of the time; '
+            'here: $here; there: ${there ?? 'does not say'} -> ${where?.name ?? 'not clear'}');
+      } catch (e) {
+        DiagLog.log('send', 'slow to ${j.peer.name}: looking why: $e');
+      } finally {
+        j.looking = false;
+        ask.close();
+        _tick(force: true);
+      }
+    }());
+  }
+
+  /// "Look again" on the note.
+  void lookAgainWhy(SendJob j) {
+    final l = j._line;
+    if (l != null && j.state == SendJobState.sending) _lookWhy(j, l, now: true);
   }
 
   /// Converts what the phone can't take; returns the files to send (the
@@ -2307,6 +2383,8 @@ class PeerSender extends ChangeNotifier {
         while (going.length < lanes && next < f.size) {
           _nearer(j, line);
           final n = min(j._piece.size, f.size - next);
+          j._since.start();
+          j._reading.start();
           await raf.setPosition(next);
           final chunk = await raf.read(n);
           if (chunk.length != n) throw const PeerError('file_changed');
@@ -2333,11 +2411,12 @@ class PeerSender extends ChangeNotifier {
             await addSlowly([own], chunk);
             sum = own.finish();
           }
+          j._reading.stop();
           final at = next, ahead = going.isNotEmpty;
           going.add(_Piece(
             at,
             n,
-            _retry(() => line.client.putChunk(sessionId, offer.id, at, f.size, chunk, sum: sum, ahead: ahead), broke: broke)
+            _retry(() => line.client.putChunk(sessionId, offer.id, at, f.size, chunk, sum: sum, ahead: ahead, done: j.processed, sent: j.sentBytes), broke: broke)
               ..ignore(),
           ));
           next += n;
@@ -2345,7 +2424,12 @@ class PeerSender extends ChangeNotifier {
         final p = going.removeFirst();
         var again = false;
         try {
-          pos = await p.answer;
+          j._answers.start();
+          try {
+            pos = await p.answer;
+          } finally {
+            j._answers.stop();
+          }
           // The time this piece had the line for itself.
           final took = since.elapsed < p.clock.elapsed ? since.elapsed : p.clock.elapsed;
           since.reset();
@@ -2354,6 +2438,7 @@ class PeerSender extends ChangeNotifier {
           again = pos != p.at + p.size;
           // For the log: slow, and where the time goes (the other PC's log
           // says when its disk is what takes long).
+          _lookWhy(j, line);
           if (j.slow && (j._slowSaid == null || DateTime.now().difference(j._slowSaid!) > const Duration(minutes: 1))) {
             j._slowSaid = DateTime.now();
             DiagLog.log('send', 'slow to ${j.peer.name}: ${formatBytes(j.speed.round())}/s now, ${line.way}, '

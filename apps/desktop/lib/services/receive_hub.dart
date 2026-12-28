@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:localroll_core/localroll_core.dart' show RecentSpeed;
 
 enum TransferState {
   receiving,
@@ -50,6 +51,9 @@ class TransferProgress {
   String? error;
   StopWhy? why;
   DateTime? stoppedAt;
+
+  /// The transfer it is a part of (PCs since beta.234 say).
+  InJob? job;
   DateTime updated = DateTime.now();
 
   /// Coming in, or being checked, right now.
@@ -59,6 +63,33 @@ class TransferProgress {
   String? savedPath;
 
   double? get fraction => total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+}
+
+/// A whole transfer coming in ("Trip", 30 files), as its sender counts it:
+/// both PCs show the same (beta.234; until then this side showed how far the
+/// one file was, 82 % here while it was 11 % over there).
+class InJob {
+  InJob({required this.id, required this.deviceId, required this.deviceName, required this.title, required this.files, required this.bytes});
+
+  final String id;
+  final String deviceId;
+  final String deviceName;
+  final String title;
+  final int files;
+  final int bytes;
+
+  /// Files done with / bytes there, as last told by the sender.
+  int done = 0;
+  int sent = 0;
+  bool over = false;
+  DateTime updated = DateTime.now();
+  final RecentSpeed _recent = RecentSpeed();
+
+  /// The files on their way now.
+  final Set<TransferProgress> coming = {};
+
+  double get fraction => bytes > 0 ? (sent / bytes).clamp(0.0, 1.0) : (files > 0 ? (done / files).clamp(0.0, 1.0) : 0);
+  double get speed => _recent.value ?? 0;
 }
 
 /// Live view of incoming transfers for the "接收" page.
@@ -76,6 +107,7 @@ class ReceiveHub extends ChangeNotifier {
 
   final Map<String, TransferProgress> _byKey = {};
   Timer? _look;
+  bool _hadJobs = false;
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
   List<TransferProgress> get transfers {
@@ -84,6 +116,49 @@ class ReceiveHub extends ChangeNotifier {
   }
 
   int get savedCount => _byKey.values.where((t) => t.state == TransferState.saved).length;
+
+  final Map<String, InJob> _jobs = {};
+
+  InJob openJob(String id, {required String deviceId, required String deviceName, required String title, required int files, required int bytes}) {
+    final old = _jobs[id];
+    final j = old != null && old.files == files && old.bytes == bytes
+        ? old
+        : InJob(id: id, deviceId: deviceId, deviceName: deviceName, title: title, files: files, bytes: bytes);
+    j
+      ..over = false
+      ..updated = DateTime.now();
+    if (_jobs.length > 100) _jobs.removeWhere((_, x) => !going(x));
+    return _jobs[id] = j;
+  }
+
+  /// [done] files and [sent] bytes of it are here, says its sender; [t]
+  /// goes on now.
+  void jobAt(InJob j, int done, int sent, TransferProgress t) {
+    j
+      ..done = done
+      ..sent = sent
+      ..updated = DateTime.now()
+      ..coming.add(t)
+      .._recent.add(sent);
+    t.job = j;
+  }
+
+  void endJob(InJob j) {
+    j.over = true;
+    _notify(force: true);
+  }
+
+  /// Is it still coming in? Between two files too.
+  bool going(InJob j) {
+    j.coming.removeWhere((t) => !t.going);
+    if (j.over) return false;
+    if (j.coming.isNotEmpty) return true;
+    // (The last ones are on their way together.)
+    final last = j.done + 4 >= j.files;
+    return j.done > 0 && DateTime.now().difference(j.updated) < (last ? const Duration(seconds: 2) : brokenAfter);
+  }
+
+  List<InJob> get jobs => [for (final j in _jobs.values) if (going(j)) j];
 
   TransferProgress track(String key, String deviceName, String fileName, int total, {String deviceId = ''}) {
     final t = _byKey.putIfAbsent(
@@ -146,6 +221,13 @@ class ReceiveHub extends ChangeNotifier {
           }
         }
       }
+      if (_jobs.values.any(going)) {
+        any = true;
+        changed = true;
+      } else if (_hadJobs) {
+        changed = true;
+      }
+      _hadJobs = _jobs.values.any(going);
       if (!any) {
         _look?.cancel();
         _look = null;

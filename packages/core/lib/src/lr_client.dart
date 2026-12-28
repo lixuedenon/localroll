@@ -88,6 +88,9 @@ class LrClient {
   LrClient again() => LrClient(
       host: host, port: port, deviceId: deviceId, token: token, secure: secure, pin: pin, clientCert: clientCert, dial: dial, gate: gate);
 
+  /// How the other PC's own way to its router is (PCs since beta.234).
+  Future<Map<String, dynamic>> way() => _send('GET', LrProtocol.pathWay, timeout: const Duration(seconds: 50));
+
   /// Tells the receiver that nothing more of this session comes: stopped by
   /// a person ([paused]: to go on later). PCs since beta.231.
   Future<void> endSession(String sessionId, {bool paused = false}) async => _send(
@@ -273,12 +276,12 @@ class LrClient {
   /// before it may still be on its way. Both only where the session is
   /// [SessionResponse.fast].
   Future<int> putChunk(String sessionId, String fileId, int offset, int total, List<int> chunk,
-      {String? sum, bool ahead = false}) async {
+      {String? sum, bool ahead = false, int? done, int? sent}) async {
     final j = await _send(
       'PUT',
       LrProtocol.filePath(sessionId, fileId),
       bytes: chunk,
-      query: {'offset': '$offset', 'total': '$total', 'sum': ?sum, if (ahead) 'ahead': '1'},
+      query: {'offset': '$offset', 'total': '$total', 'sum': ?sum, if (ahead) 'ahead': '1', 'done': ?done?.toString(), 'sent': ?sent?.toString()},
       timeout: const Duration(minutes: 2),
     );
     return (j['offset'] as num).toInt();

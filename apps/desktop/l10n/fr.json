@@ -2979,5 +2979,15 @@
   "web.pick": "Choisir un site",
   "web.ok": "OK",
   "nh.waits_in": "L’assistant réseau {v} est prêt. Il s’installe dès que plus rien ne l’utilise (fermez par exemple la fenêtre « Vidéos du web »).",
-  "nh.not_in": "L’assistant réseau {v} n’a pas encore pu être installé : {why}. Un nouvel essai aura lieu tout seul ; vous pouvez aussi recliquer."
+  "nh.not_in": "L’assistant réseau {v} n’a pas encore pu être installé : {why}. Un nouvel essai aura lieu tout seul ; vous pouvez aussi recliquer.",
+  "in.job": "De {name} : {what}",
+  "in.now": "En cours : {name} · {pct} %",
+  "xfer.all_there": "Déjà présent, rien n’a été renvoyé",
+  "slow.one": "« {name} » est lent vers le routeur : {ms} ms (« {other} » : {oms} ms seulement). C’est son réseau qui ralentit.",
+  "slow.tip": "Sur « {name} », coupez puis réactivez le Wi-Fi, rapprochez-vous du routeur ou utilisez un câble. Une courte coupure n’est pas grave, l’envoi reprend seul.",
+  "slow.both": "Les deux PC sont lents vers le routeur ({ms} / {oms} ms). Redémarrer le routeur peut aider.",
+  "slow.disk": "Le disque de « {name} » écrit lentement ; en attente.",
+  "slow.looking": "Recherche du PC lent…",
+  "slow.wifi": "Ouvrir les paramètres Wi-Fi",
+  "slow.again": "Vérifier à nouveau"
 }

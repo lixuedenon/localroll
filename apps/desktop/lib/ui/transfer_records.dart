@@ -16,6 +16,7 @@ import 'app_nav.dart';
 import 'format.dart';
 import 'send_page.dart' show heldKey, jobStatus;
 import 'send_paths.dart';
+import 'slow_note.dart';
 
 enum _Tab { all, now, waiting, received, sent }
 
@@ -49,7 +50,9 @@ class _TransferRecordsState extends State<TransferRecords> {
           final moving = jobs.where((j) => j.state != SendJobState.held && !j.paused).toList();
           final held = jobs.where((j) => j.state == SendJobState.held || j.paused).toList();
           final incoming = <String, List<TransferProgress>>{};
+          final into = s.hub.jobs;
           for (final t in s.hub.transfers) {
+            if (into.contains(t.job)) continue;
             if (t.state == TransferState.receiving || t.state == TransferState.verifying) (incoming[t.deviceName] ??= []).add(t);
           }
           final q = _query.trim().toLowerCase();
@@ -68,7 +71,12 @@ class _TransferRecordsState extends State<TransferRecords> {
           final rows = <Widget>[
             if (showJobs && _tab != _Tab.waiting) ...[
               for (final e in incoming.entries) _incomingRow(e.key, e.value),
-              for (final j in moving) _jobRow(j),
+              for (final i in into) _intoRow(i),
+              for (final j in moving) ...[
+                _jobRow(j),
+                if (j.slowWhere != null && j.brokenAt == null)
+                  Padding(padding: const EdgeInsets.only(left: 42, bottom: 8), child: SlowNote(services: s, job: j, dark: true)),
+              ],
             ],
             if (showJobs && _tab != _Tab.now) for (final j in held) _jobRow(j),
             for (final r in shownRecords) _recordRow(r),
@@ -89,7 +97,7 @@ class _TransferRecordsState extends State<TransferRecords> {
                     scrollDirection: Axis.horizontal,
                     child: Row(children: [
                       _tabChip(_Tab.all, tr('xfer.tab_all')),
-                      _tabChip(_Tab.now, tr('xfer.tab_now', {'count': moving.length + incoming.length})),
+                      _tabChip(_Tab.now, tr('xfer.tab_now', {'count': moving.length + incoming.length + into.length})),
                       _tabChip(_Tab.waiting, tr('xfer.tab_waiting', {'count': held.length})),
                       _tabChip(_Tab.received, tr('xfer.tab_in')),
                       _tabChip(_Tab.sent, tr('xfer.tab_out')),
@@ -265,6 +273,33 @@ class _TransferRecordsState extends State<TransferRecords> {
     );
   }
 
+  /// A whole transfer from a PC, as far as its sender says it is.
+  Widget _intoRow(InJob i) {
+    final left = i.speed > 0 ? (i.bytes - i.sent) / i.speed : null;
+    return _line(
+      out: false,
+      title: tr('xfer.from', {'name': i.deviceName}),
+      sub: '${i.title} · ${i.done} / ${i.files} · ${formatBytes(i.bytes)}',
+      middle: Row(children: [
+        _bar(i.fraction),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            [
+              '${(i.fraction * 100).floor()}%',
+              if (i.speed > 0) '${formatBytes(i.speed.round())}/s',
+              if (left != null) tr('xfer.left', {'time': _dur(left)}),
+              ?nowComing(i),
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: _soft, fontSize: 13),
+          ),
+        ),
+      ]),
+    );
+  }
+
   Widget _jobRow(SendJob j) {
     final paused = j.paused && j.over;
     final waiting = j.state == SendJobState.held;
@@ -331,6 +366,7 @@ class _TransferRecordsState extends State<TransferRecords> {
     } else {
       final media = r.media, other = r.done - r.media;
       sub = [
+        if (r.title.isNotEmpty) r.title,
         if (media > 0) tr('xfer.n_media', {'count': media}),
         if (other > 0) tr('xfer.n_other', {'count': other}),
         if (r.already > 0) tr('xfer.n_already', {'count': r.already}),
@@ -341,6 +377,8 @@ class _TransferRecordsState extends State<TransferRecords> {
     final link = text == null ? null : linkIn(text);
     final code = text == null || link != null ? null : codeIn(text);
     final status = switch (r.result) {
+      // Not a second time, and said so.
+      'ok' when r.out && r.files > 0 && r.already >= r.files => '✓ ${tr('xfer.all_there')} · $when',
       'ok' => '✓ ${tr('xfer.done')} · $when',
       'cancelled' => '${tr('xfer.cancelled')} · $when',
       'partial' => '${tr('xfer.partial', {'done': r.done, 'count': r.files})} · $when',
@@ -371,7 +409,9 @@ class _TransferRecordsState extends State<TransferRecords> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('xfer.files_gone'))));
       return;
     }
-    await sendPathsTo(context, s, [r.deviceId], there);
+    // A whole folder goes as that folder again.
+    final dir = folderOfTransfer(r.title, r.paths);
+    await sendPathsTo(context, s, [r.deviceId], dir != null && Directory(dir).existsSync() ? [dir] : there);
   }
 
   void _copy(String text) {

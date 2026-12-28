@@ -239,7 +239,7 @@ class _Row extends StatelessWidget {
   Future<void> _send(BuildContext context, String what) async {
     final List<String> paths = switch (what) {
       'library' => await pickFromLibrary(context, services, files: true) ?? const [],
-      'folder' => [?await WinDialogs.pickFolder(title: tr('send.folder'))],
+      'folder' => await WinDialogs.pickFolders(title: tr('send.folder')),
       _ => await WinDialogs.pickFiles(title: tr('send.files')),
     };
     if (paths.isEmpty || !context.mounted) return;

@@ -2979,5 +2979,15 @@
   "web.pick": "Bir site seçin",
   "web.ok": "Tamam",
   "nh.waits_in": "Ağ yardımcısı {v} hazır. Onu kullanan bir şey kalmayınca kendiliğinden kurulur (örneğin “Web videoları” penceresini kapatın).",
-  "nh.not_in": "Ağ yardımcısı {v} henüz kurulamadı: {why}. Kendiliğinden yeniden denenecek; siz de yeniden tıklayabilirsiniz."
+  "nh.not_in": "Ağ yardımcısı {v} henüz kurulamadı: {why}. Kendiliğinden yeniden denenecek; siz de yeniden tıklayabilirsiniz.",
+  "in.job": "{name} gönderiyor: {what}",
+  "in.now": "Şu an: {name} · %{pct}",
+  "xfer.all_there": "Hepsi zaten vardı, yeniden gönderilmedi",
+  "slow.one": "“{name}” yönlendiriciye yavaş ulaşıyor: {ms} ms (“{other}” yalnızca {oms} ms). Yavaşlığın nedeni onun ağı.",
+  "slow.tip": "“{name}” üzerinde Wi-Fi’yi kapatıp açın, yönlendiriciye yaklaştırın ya da kablo kullanın. Kısa kesinti sorun değil, kendiliğinden sürer.",
+  "slow.both": "İki bilgisayar da yönlendiriciye yavaş ulaşıyor ({ms} / {oms} ms). Yönlendiriciyi yeniden başlatmak işe yarayabilir.",
+  "slow.disk": "“{name}” diski yavaş yazıyor; bekleniyor.",
+  "slow.looking": "Hangi bilgisayarın yavaş olduğu aranıyor…",
+  "slow.wifi": "Wi-Fi ayarlarını aç",
+  "slow.again": "Yeniden denetle"
 }

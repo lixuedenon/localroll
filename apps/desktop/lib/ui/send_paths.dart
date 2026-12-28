@@ -42,10 +42,44 @@ Future<List<SendFile>> sendFilesOf(List<String> paths) async {
   return out;
 }
 
+/// The last part of a folder's path (of a whole drive: the path).
+String folderNameOf(String path) {
+  final name = path.replaceAll(RegExp(r'[\\/]+$'), '').split(RegExp(r'[\\/]')).last;
+  return name.isEmpty ? path : name;
+}
+
+/// The folder a finished transfer called [title] was made of, when all its
+/// files are in one of that name; null: loose files.
+String? folderOfTransfer(String title, List<String> paths) {
+  if (paths.isEmpty) return null;
+  final sep = paths.first.contains('\\') ? '\\' : '/';
+  final parts = paths.first.split(sep);
+  for (var i = parts.length - 2; i > 0; i--) {
+    if (parts[i] != title) continue;
+    final dir = parts.sublist(0, i + 1).join(sep);
+    if (paths.every((p) => p.startsWith('$dir$sep'))) return dir;
+  }
+  return null;
+}
+
 /// Sends [paths] to the devices [ids] (offline ones: when they are back).
 /// Returns to how many it went.
 Future<int> sendPathsTo(BuildContext context, AppServices s, List<String> ids, List<String> paths) async {
-  final files = await sendFilesOf(paths);
+  // Each folder is a transfer of its own, by its name (beta.234): paused,
+  // cancelled, sent again by itself. (A phone is asked once for all.)
+  final groups = <(String, List<SendFile>)>[];
+  final loose = <SendFile>[];
+  for (final p in paths) {
+    final list = await sendFilesOf([p]);
+    if (list.isEmpty) continue;
+    if (FileSystemEntity.isDirectorySync(p)) {
+      groups.add((folderNameOf(p), list));
+    } else {
+      loose.addAll(list);
+    }
+  }
+  if (loose.isNotEmpty) groups.add((loose.length == 1 ? loose.first.name : tr('send.n_files', {'count': loose.length}), loose));
+  final files = [for (final g in groups) ...g.$2];
   if (!context.mounted) return 0;
   if (files.isEmpty) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('send.nothing'))));
@@ -57,7 +91,9 @@ Future<int> sendPathsTo(BuildContext context, AppServices s, List<String> ids, L
     final p = sendTargetFor(s, id);
     if (p == null) continue;
     if (s.settings.peers.containsKey(id)) {
-      s.sender.add(p, files, title);
+      for (final (name, list) in groups) {
+        s.sender.add(p, list, name);
+      }
       n++;
     } else {
       if (!context.mounted) break;

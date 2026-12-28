@@ -125,6 +125,45 @@ void main() {
     expect(await File(b.library.absPath(item)).readAsBytes(), data);
   });
 
+  test('the receiving PC shows the whole transfer, as far as the sender says (beta.234)', () async {
+    final files = [
+      for (var i = 0; i < 3; i++) SendFile.plain(await make('Trip/$i.bin', bytesOf(LrProtocol.chunkSize + 1000 * i, 20 + i)), 'Trip/$i.bin')!,
+    ];
+    final all = files.fold<int>(0, (n, f) => n + f.size);
+    final seen = <(String, int, int, int)>{};
+    var most = 0;
+    void look() {
+      for (final j in b.server.hub.jobs) {
+        seen.add((j.title, j.files, j.bytes, j.done));
+        if (j.sent > most) most = j.sent;
+      }
+    }
+
+    b.server.hub.addListener(look);
+    final j = sender.add(bAsSeenByA, files, 'Trip');
+    await eventually(() => j.over, within: const Duration(seconds: 60));
+    b.server.hub.removeListener(look);
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(seen.map((x) => (x.$1, x.$2, x.$3)).toSet(), {('Trip', 3, all)});
+    expect(seen.map((x) => x.$4).reduce((x, y) => x > y ? x : y), 2, reason: 'two were done while the third came');
+    expect(most, greaterThan(all ~/ 2));
+    expect(most, lessThanOrEqualTo(all));
+    // Over: gone soon.
+    await eventually(() => b.server.hub.jobs.isEmpty, within: const Duration(seconds: 5));
+  });
+
+  test('how is your way to the router? answered to an own PC only (beta.234)', () async {
+    final c = LrClient(host: '127.0.0.1', port: b.port, deviceId: a.settings.deviceId, token: 'token-a-at-b-0123456789abcdefghijklmnop', secure: true, pin: b.tls.fingerprint);
+    final own = b.settings.trusted[a.settings.deviceId]!;
+    try {
+      final r = await c.way();
+      expect(r['asked'], isA<int>(), reason: '${own.name}: $r');
+    } on LrHttpError catch (e) {
+      expect(e.code, 'not_allowed');
+    }
+    c.close();
+  });
+
   test('B is short of space: the job fails with "disk_full", nothing half-sent', () async {
     TestPc.free = 300 * 1024 * 1024;
     final f = await make('big.bin', bytesOf(1000));

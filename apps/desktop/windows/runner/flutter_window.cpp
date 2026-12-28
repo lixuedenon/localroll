@@ -14,6 +14,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "owner_check.h"
+#include "start_watch.h"
 
 namespace {
 
@@ -256,6 +257,7 @@ bool FlutterWindow::OnCreate() {
   AllowDropWhenElevated();
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
+    start_watch::Drawn();
     this->Show();
   });
 

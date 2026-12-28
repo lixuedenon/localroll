@@ -12,6 +12,7 @@ import '../services/receive_hub.dart';
 import 'app_nav.dart';
 import 'format.dart';
 import 'light_look.dart';
+import 'slow_note.dart';
 import 'transfers_panel.dart';
 
 /// While something is sent or received: a card at the bottom right with how
@@ -29,7 +30,7 @@ class TransferFloat extends StatefulWidget {
 
 /// One line of the card: a send job, or what one device is sending here.
 class _Row {
-  _Row({required this.title, required this.done, required this.total, required this.fraction, this.job, this.speed = 0, this.outgoing = true, this.task, this.checking = false, this.stopped});
+  _Row({required this.title, required this.done, required this.total, required this.fraction, this.job, this.speed = 0, this.outgoing = true, this.task, this.checking = false, this.stopped, this.into});
 
   final String title;
   final int done;
@@ -40,6 +41,9 @@ class _Row {
 
   /// Incoming, ended before it was all here: why (says so for a moment).
   final StopWhy? stopped;
+
+  /// Incoming: the whole transfer, as its sender counts it.
+  final InJob? into;
 
   /// Incoming: everything is here, being read once more to be sure.
   final bool checking;
@@ -90,17 +94,31 @@ class _TransferFloatState extends State<TransferFloat> {
     ];
     // Incoming: one line per device.
     final byDevice = <String, List<TransferProgress>>{};
+    // A whole transfer from a PC: one line each, both PCs show the same.
+    final jobs = s.hub.jobs;
     for (final t in s.hub.transfers) {
-      if (t.going) (byDevice[t.deviceName] ??= []).add(t);
+      if (t.going && !jobs.contains(t.job)) (byDevice[t.deviceName] ??= []).add(t);
     }
     // Stopped a moment ago (one line per device, unless more is coming).
     final stopped = <String, List<TransferProgress>>{};
     for (final t in s.hub.transfers) {
-      if (s.hub.shown(t) && !byDevice.containsKey(t.deviceName)) (stopped[t.deviceName] ??= []).add(t);
+      if (s.hub.shown(t) && !byDevice.containsKey(t.deviceName) && !jobs.any((j) => j.deviceName == t.deviceName)) (stopped[t.deviceName] ??= []).add(t);
     }
     // Jobs put aside (making a recording, a PDF…), done ones too until closed.
     for (final t in BgTasks.instance.listed) {
       rows.add(_Row(title: t.title, done: 0, total: 0, fraction: t.over ? 1 : (t.progress > 0 ? t.progress : 0), task: t));
+    }
+    for (final i in jobs) {
+      rows.add(_Row(
+        title: tr('in.job', {'name': i.deviceName, 'what': i.title}),
+        done: i.done,
+        total: i.files,
+        fraction: i.fraction,
+        speed: i.speed,
+        outgoing: false,
+        into: i,
+        checking: i.coming.isNotEmpty && i.coming.every((t) => t.state == TransferState.verifying),
+      ));
     }
     byDevice.forEach((name, list) {
       final total = list.fold<int>(0, (a, t) => a + t.total);
@@ -117,8 +135,10 @@ class _TransferFloatState extends State<TransferFloat> {
     stopped.forEach((name, list) {
       final why = list.first.why ?? StopWhy.broken;
       final same = list.where((t) => t.why == why).toList();
-      final total = same.fold<int>(0, (a, t) => a + t.total);
-      final got = same.fold<int>(0, (a, t) => a + t.received);
+      // Of a whole transfer: how much of all.
+      final whole = same.first.job;
+      final total = whole != null && whole.bytes > 0 ? whole.bytes : same.fold<int>(0, (a, t) => a + t.total);
+      final got = whole != null && whole.bytes > 0 ? whole.sent : same.fold<int>(0, (a, t) => a + t.received);
       rows.add(_Row(
         title: tr(switch (why) { StopWhy.cancelled => 'in.cancelled', StopWhy.paused => 'in.paused', StopWhy.broken => 'in.broken' }, {'name': name}),
         done: got,
@@ -312,7 +332,9 @@ class _TransferFloatState extends State<TransferFloat> {
         ? tr('xfer.broken', pct)
         : j != null && j.justResumed && j.state == SendJobState.sending
             ? tr('xfer.resumed', {'pct': (j.resumedFrom * 100).floor()})
-            : r.outgoing
+            : r.into != null
+        ? '${r.done} / ${r.total} · ${formatBytes(r.into!.sent)} / ${formatBytes(r.into!.bytes)} · ${(r.fraction * 100).floor()}%'
+        : r.outgoing
         ? '${r.done} / ${r.total} · ${formatBytes(j?.sentBytes ?? 0)} / ${formatBytes(j?.totalBytes ?? 0)}'
         : '${formatBytes(r.done)} / ${formatBytes(r.total)}';
     final slow = j != null && j.slow;
@@ -324,6 +346,8 @@ class _TransferFloatState extends State<TransferFloat> {
     } else if (j != null && r.speed > 0) {
       final rest = (j.totalBytes - j.sentBytes) / r.speed;
       right = '${formatBytes(r.speed.round())}/s · ${tr('float.left', {'time': _time(rest)})}';
+    } else if (r.into != null && r.speed > 0) {
+      right = '${formatBytes(r.speed.round())}/s · ${tr('float.left', {'time': _time((r.into!.bytes - r.into!.sent) / r.speed)})}';
     } else if (j != null && j.state == SendJobState.waiting) {
       right = tr('float.waiting');
     }
@@ -355,7 +379,11 @@ class _TransferFloatState extends State<TransferFloat> {
           Expanded(child: Text(left, style: TextStyle(fontSize: 11.5, color: broken ? LightLook.amberText : LightLook.muted))),
           Text(right, style: const TextStyle(fontSize: 11.5, color: LightLook.muted)),
         ]),
-        if (slow) Text(tr('xfer.slow'), style: const TextStyle(fontSize: 11.5, color: LightLook.amberText)),
+        if (r.into != null && nowComing(r.into!) != null)
+          Text(nowComing(r.into!)!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: LightLook.muted)),
+        if (j != null && !broken && (j.slowWhere != null || (slow && j.looking)))
+          SlowNote(services: s, job: j)
+        else if (slow) Text(tr('xfer.slow'), style: const TextStyle(fontSize: 11.5, color: LightLook.amberText)),
       ]),
     );
   }

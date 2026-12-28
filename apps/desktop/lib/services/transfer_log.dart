@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
@@ -191,9 +192,17 @@ class TransferLog extends ChangeNotifier {
 
   // ------------------------------------------------------------- received
 
-  TransferRecord _inRecord(String deviceId, String name) {
+  /// [job]: the whole transfer it belongs to has a record of its own.
+  TransferRecord _inRecord(String deviceId, String name, {String? job, String title = ''}) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final last = records.where((r) => !r.out && r.deviceId == deviceId && r.text == null).firstOrNull;
+    if (job != null) {
+      final own = records.where((r) => r.id == job).firstOrNull;
+      if (own != null) return own;
+      final r = TransferRecord(id: job, out: false, deviceId: deviceId, deviceName: name, title: title, startMs: now);
+      records.insert(0, r);
+      return r;
+    }
+    final last = records.where((r) => !r.out && r.deviceId == deviceId && r.text == null && r.title.isEmpty).firstOrNull;
     if (last != null && now - last.lastMs < together.inMilliseconds) {
       last.deviceName = name;
       return last;
@@ -204,18 +213,26 @@ class TransferLog extends ChangeNotifier {
   }
 
   /// A phone / PC offered [files] files ([already] of them already here).
-  void inSession(String deviceId, String name, int files, int bytes, int already) {
-    final r = _inRecord(deviceId, name);
+  void inSession(String deviceId, String name, int files, int bytes, int already, {String? job, String title = '', int? all}) {
+    final r = _inRecord(deviceId, name, job: job, title: title);
+    if (job != null && all != null) {
+      // Told how many it is in all; gone on later: not counted twice.
+      r
+        ..files = all
+        ..already = min(r.already + already, max(0, all - r.done));
+    } else {
+      r
+        ..files += files
+        ..already += already;
+    }
     r
-      ..files += files
-      ..already += already
       ..endMs = DateTime.now().millisecondsSinceEpoch;
     _changed();
   }
 
   /// One file arrived and was saved at [path].
-  void inFile(String deviceId, String name, String path, int bytes, {required bool media}) {
-    final r = _inRecord(deviceId, name);
+  void inFile(String deviceId, String name, String path, int bytes, {required bool media, String? job}) {
+    final r = _inRecord(deviceId, name, job: job);
     r
       ..done += 1
       ..bytes += bytes
@@ -260,6 +277,7 @@ class TransferLog extends ChangeNotifier {
     required int bytes,
     required int media,
     required String result,
+    int already = 0,
     required List<String> paths,
   }) {
     if (!_logged.add(jobId)) return;
@@ -277,6 +295,7 @@ class TransferLog extends ChangeNotifier {
           done: done,
           bytes: bytes,
           media: media,
+          already: already,
           result: result,
           paths: paths.length > 2000 ? paths.sublist(0, 2000) : paths,
         ));
