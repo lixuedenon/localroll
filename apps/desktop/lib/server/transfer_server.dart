@@ -25,6 +25,7 @@ import '../services/file_tools.dart' show OfficePdf;
 import '../services/transfer_log.dart';
 import '../services/settings.dart';
 import '../services/update_inbox.dart';
+import '../services/updater.dart';
 import '../l10n/l10n.dart';
 import 'done_files.dart';
 import 'owner_passes.dart';
@@ -949,6 +950,9 @@ class TransferServer extends ChangeNotifier {
   /// Half-received files being written.
   late final PartFiles _parts = PartFiles()..alone = _withPart;
 
+  /// Gives Keepnear's installer to this person's other PCs.
+  Updater? updater;
+
   /// Found damaged when it was sent again: the new one takes its place.
   final Map<String, String> _spoilt = {};
 
@@ -1584,6 +1588,28 @@ class TransferServer extends ChangeNotifier {
 
       if (path == LrProtocol.pathLibrary || path.startsWith('${LrProtocol.pathLibrary}/')) {
         return await _browse(req, device, path, secure: secure);
+      }
+
+      // Keepnear's own update: only this person's PCs, only at home.
+      if (path == LrProtocol.pathUpdate || path == '${LrProtocol.pathUpdate}/file') {
+        final u = updater;
+        if (!secure || outside || u == null || !ownPc(settings, device.id)) {
+          await req.drain<void>();
+          return _json(res, 403, {'error': 'not_allowed'});
+        }
+        if (req.method == 'GET' && path == LrProtocol.pathUpdate) {
+          final look = req.uri.queryParameters['look'] == '1';
+          await req.drain<void>();
+          return _json(res, 200, await u.tell(look: look));
+        }
+        if (req.method == 'POST' && path == LrProtocol.pathUpdate) {
+          final than = (await _readJson(req))['than'];
+          return _json(res, 200, await u.give(than is int ? than : 0));
+        }
+        if (req.method == 'GET' && await u.kept() != null) {
+          DiagLog.log('update', '${device.name} takes the installer from here');
+          return _serveFile(req, u.keptFile, 'application/octet-stream');
+        }
       }
 
       if (path.startsWith('${LrProtocol.pathRemote}/')) {

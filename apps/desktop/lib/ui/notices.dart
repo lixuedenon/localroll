@@ -29,6 +29,7 @@ import 'theme.dart';
 import 'lr_dialog.dart';
 import 'net_ui.dart' show turnOutside;
 import 'title_bar.dart';
+import 'update_card.dart' show installSetup;
 
 /// The dialogs that tell the user something finished or needs an answer:
 ///  * "X wants to send files" (auto-receive off) — Accept / Decline;
@@ -506,17 +507,7 @@ class Notices {
     if (go != true) return;
     // Deleted at the next start (it is installed then).
     await UpdateInbox.installing(s.settings.dataDir);
-    final dir = File(Platform.resolvedExecutable).parent.path;
-    try {
-      // Installs into this very folder once Keepnear has closed (it closes
-      // what still runs from the folder), then opens it again.
-      await Process.start(path, ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/DIR=$dir'], mode: ProcessStartMode.detached);
-      DiagLog.log('ui', 'installer started for $dir; quitting');
-      await UpdateRestart.closing(s.settings.dataDir);
-      await quitNow(s);
-    } catch (e) {
-      DiagLog.log('ui', 'installer did not start: $e');
-    }
+    await installSetup(s, path);
   }
 
   OverlayEntry? _doneNote;

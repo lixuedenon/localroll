@@ -8,6 +8,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import 'l10n/l10n.dart';
 import 'server/transfer_server.dart';
+import 'services/updater.dart';
 import 'services/annotations.dart';
 import 'services/backup_vault.dart';
 import 'services/boot.dart';
@@ -83,6 +84,9 @@ class AppServices {
   /// Other PCs: finding, pairing, sending.
   late final PeerDirectory peers = PeerDirectory(settings: settings, server: server);
   late final PeerSender sender = PeerSender(settings: settings, peers: peers);
+
+  /// Newer Keepnear: from this person's other PCs, or GitHub.
+  late final Updater updater = Updater(settings: settings, peers: peers);
 
   /// What was sent and received (the Transfers page lists it).
   late final TransferLog transferLog = TransferLog(settings.dataDir);
@@ -331,6 +335,7 @@ class AppServices {
       ffmpeg: ffmpeg,
       converter: converter,
     );
+    server.updater = s.updater;
     // Presence: another PC said "I'm here" / "I'm leaving" — update the PC
     // list at once; phones get the full "who is online" list back.
     server.onPresence = (id, online) {

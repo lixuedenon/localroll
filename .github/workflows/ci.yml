@@ -157,7 +157,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          flutter test test/part_file_test.dart test/peer_sender_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
+          flutter test test/part_file_test.dart test/peer_sender_test.dart test/updater_test.dart 2>&1 | tee win-test.log | grep -E "BENCH|tests passed|\[E\]|Expected|Actual|Exception|Failed" 
       - name: Build
         working-directory: apps/desktop
         shell: bash

@@ -245,6 +245,19 @@ class LrClient {
     return j['same'] as bool?;
   }
 
+  /// Another own PC: which Keepnear runs there, which installer it keeps,
+  /// and ([look]) the newest it can find (PCs since beta.230).
+  Future<Map<String, dynamic>> updateInfo({required bool look}) =>
+      _send('GET', LrProtocol.pathUpdate, query: {if (look) 'look': '1'}, timeout: const Duration(seconds: 60));
+
+  /// "Get an installer newer than beta [than] ready": how far it is.
+  Future<Map<String, dynamic>> updateGive(int than) =>
+      _send('POST', LrProtocol.pathUpdate, json: {'than': than}, timeout: const Duration(seconds: 60));
+
+  /// The installer itself.
+  Future<HttpClientResponse> updateFile() =>
+      open(Uri(scheme: secure ? 'https' : 'http', host: host, port: port, path: '${LrProtocol.pathUpdate}/file'));
+
   /// Uploads one chunk; returns the receiver's new offset.
   /// [sum]: SHA-256 of the chunk, checked on arrival. [ahead]: the chunk
   /// before it may still be on its way. Both only where the session is
