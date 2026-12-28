@@ -2941,5 +2941,13 @@
   "up.unknown": "Yeni sürüm olup olmadığı öğrenilemedi",
   "up.unknown_sub": "Diğer bilgisayarlarınız çevrimdışı ya da hâlâ eski Keepnear kullanıyor. GitHub’dan indirebilirsiniz",
   "up.failed": "Kurulum dosyası alınamadı",
-  "up.failed_sub": "Yeniden deneyin ya da GitHub’dan indirin"
+  "up.failed_sub": "Yeniden deneyin ya da GitHub’dan indirin",
+  "in.cancelled": "“{name}” göndermeyi iptal etti",
+  "in.cancelled_sub": "Tamamlanmayan dosyalar kaydedilmedi",
+  "in.paused": "“{name}” göndermeyi duraklattı",
+  "in.paused_sub": "{got} / {total}, orada sürdürülünce devam eder",
+  "in.broken": "“{name}” ile bağlantı koptu",
+  "in.broken_sub": "{got} / {total}, geri gelince kendiliğinden devam eder",
+  "in.stopped": "Tamamlanmadı",
+  "up.others": "Hâlâ aktarılan dosyalar var. Kurulum sırasında durur, sonra devam eder."
 }

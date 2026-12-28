@@ -2941,5 +2941,13 @@
   "up.unknown": "No se pudo saber si hay una versión nueva",
   "up.unknown_sub": "Tus otros PC no tienen internet o aún usan un Keepnear anterior. Puedes descargarlo de GitHub",
   "up.failed": "No se pudo obtener el instalador",
-  "up.failed_sub": "Inténtalo de nuevo o descárgalo de GitHub"
+  "up.failed_sub": "Inténtalo de nuevo o descárgalo de GitHub",
+  "in.cancelled": "«{name}» canceló el envío",
+  "in.cancelled_sub": "Los archivos incompletos no se guardaron",
+  "in.paused": "«{name}» pausó el envío",
+  "in.paused_sub": "{got} / {total}, sigue cuando allí se reanude",
+  "in.broken": "Se perdió la conexión con «{name}»",
+  "in.broken_sub": "{got} / {total}, sigue solo cuando vuelva",
+  "in.stopped": "Sin terminar",
+  "up.others": "Aún se están transfiriendo archivos. Se detienen durante la instalación y luego siguen."
 }

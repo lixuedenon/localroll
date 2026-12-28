@@ -510,7 +510,10 @@ class AppServices {
     server.pictureSearch = s.pictureIndexer.find;
     server.indexing = () => [s.textIndexer.progress, s.pictureIndexer.progress, s.faceIndexer.progress]
         .any((p) => p.value.state == IndexState.working || p.value.state == IndexState.paused);
-    Timer.periodic(const Duration(hours: 6), (_) => unawaited(server.trash.purgeOld()));
+    Timer.periodic(const Duration(hours: 6), (_) {
+      unawaited(server.trash.purgeOld());
+      unawaited(library.tidy());
+    });
     return s;
   }
 

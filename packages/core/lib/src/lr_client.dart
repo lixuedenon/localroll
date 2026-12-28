@@ -83,6 +83,16 @@ class LrClient {
 
   void close() => _http.close(force: true);
 
+  /// The same place on a connection of its own (what this one is still
+  /// sending does not stand in the way).
+  LrClient again() => LrClient(
+      host: host, port: port, deviceId: deviceId, token: token, secure: secure, pin: pin, clientCert: clientCert, dial: dial, gate: gate);
+
+  /// Tells the receiver that nothing more of this session comes: stopped by
+  /// a person ([paused]: to go on later). PCs since beta.231.
+  Future<void> endSession(String sessionId, {bool paused = false}) async => _send(
+      'POST', '${LrProtocol.pathSessions}/$sessionId/end', json: {'paused': paused}, timeout: const Duration(seconds: 5));
+
   void _sign(HttpClientRequest req, String? pass) {
     if (deviceId != null) {
       req.headers.set(LrProtocol.headerDeviceId, deviceId!);

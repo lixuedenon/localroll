@@ -156,6 +156,9 @@ class _UploadSession {
   /// checksum while / once it is read.
   final Map<String, String> there = {};
   final Map<String, Future<String?>> _read = {};
+
+  /// Stopped by the sender's person: nothing more of it is taken.
+  bool ended = false;
 }
 
 /// HTTP receiver phones upload to. Plain dart:io so request bodies stream
@@ -1621,6 +1624,11 @@ class TransferServer extends ChangeNotifier {
         return await h(req, device, path);
       }
 
+      // /api/v1/sessions/{sid}/end: cancelled or paused over there.
+      if (segs.length == 5 && segs[2] == 'sessions' && segs[4] == 'end' && req.method == 'POST') {
+        return _endSession(req, device, _sessions[segs[3]]);
+      }
+
       // /api/v1/sessions/{sid}/files/{fid}[/complete]
       if (segs.length >= 6 &&
           segs[0] == 'api' &&
@@ -1634,6 +1642,10 @@ class TransferServer extends ChangeNotifier {
           return _json(res, 404, {'error': 'unknown_session'});
         }
         session.lastSeen = DateTime.now();
+        if (session.ended) {
+          await req.drain<void>();
+          return _json(res, 410, {'error': 'cancelled'});
+        }
         if (segs.length == 6 && req.method == 'GET') return await _status(req, device, offer);
         if (segs.length == 6 && req.method == 'PUT') {
           KeepAwake.instance.ping(); // don't let Windows sleep mid-transfer
@@ -2405,6 +2417,21 @@ class TransferServer extends ChangeNotifier {
   }
 
   DateTime _slowDiskSaid = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> _endSession(HttpRequest req, TrustedDevice device, _UploadSession? session) async {
+    final paused = (await _readJson(req))['paused'] == true;
+    if (session == null || session.device.id != device.id) return _json(req.response, 404, {'error': 'unknown_session'});
+    session.ended = true;
+    for (final o in session.offers.values) {
+      hub.stop(_hubKey(device, o), paused ? StopWhy.paused : StopWhy.cancelled);
+    }
+    DiagLog.log('receive', '${device.name}: ${paused ? 'paused' : 'cancelled'} there');
+    await _json(req.response, 200, {'ok': true});
+    for (final o in session.offers.values) {
+      final path = _partPath(device, o);
+      await _withPart(path, () => _parts.leave(path, cancelled: !paused));
+    }
+  }
 
   /// One chunk. It is received in full first and only then appended: a
   /// chunk cut off by a lost Wi-Fi leaves nothing behind, so a resumed send

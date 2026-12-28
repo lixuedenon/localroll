@@ -2941,5 +2941,13 @@
   "up.unknown": "Could not find out about a new version",
   "up.unknown_sub": "Your other PCs are offline or still have an older Keepnear. You can download it from GitHub",
   "up.failed": "Could not get the installer",
-  "up.failed_sub": "Try again, or download it from GitHub"
+  "up.failed_sub": "Try again, or download it from GitHub",
+  "in.cancelled": "“{name}” cancelled sending",
+  "in.cancelled_sub": "The unfinished files were not saved",
+  "in.paused": "“{name}” paused sending",
+  "in.paused_sub": "{got} / {total}, goes on when resumed there",
+  "in.broken": "Connection to “{name}” lost",
+  "in.broken_sub": "{got} / {total}, goes on by itself when it is back",
+  "in.stopped": "Not finished",
+  "up.others": "Files are still being transferred. They stop while installing and go on afterwards."
 }

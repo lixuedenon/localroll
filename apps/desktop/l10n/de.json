@@ -2941,5 +2941,13 @@
   "up.unknown": "Ob es eine neue Version gibt, ließ sich nicht klären",
   "up.unknown_sub": "Deine anderen PCs sind offline oder haben noch ein älteres Keepnear. Du kannst es von GitHub laden",
   "up.failed": "Installationsprogramm nicht erhalten",
-  "up.failed_sub": "Versuche es erneut oder lade es von GitHub"
+  "up.failed_sub": "Versuche es erneut oder lade es von GitHub",
+  "in.cancelled": "„{name}“ hat das Senden abgebrochen",
+  "in.cancelled_sub": "Die unfertigen Dateien wurden nicht gespeichert",
+  "in.paused": "„{name}“ hat das Senden angehalten",
+  "in.paused_sub": "{got} / {total}, geht weiter, sobald dort fortgesetzt wird",
+  "in.broken": "Verbindung zu „{name}“ unterbrochen",
+  "in.broken_sub": "{got} / {total}, geht von selbst weiter, wenn er wieder da ist",
+  "in.stopped": "Nicht fertig",
+  "up.others": "Es werden noch Dateien übertragen. Während der Installation halten sie an und gehen danach weiter."
 }

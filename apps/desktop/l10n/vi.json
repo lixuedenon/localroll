@@ -2941,5 +2941,13 @@
   "up.unknown": "Không biết được có phiên bản mới hay không",
   "up.unknown_sub": "Các PC khác không có mạng hoặc vẫn dùng Keepnear cũ. Bạn có thể tải từ GitHub",
   "up.failed": "Không lấy được bộ cài",
-  "up.failed_sub": "Hãy thử lại, hoặc tải từ GitHub"
+  "up.failed_sub": "Hãy thử lại, hoặc tải từ GitHub",
+  "in.cancelled": "“{name}” đã hủy gửi",
+  "in.cancelled_sub": "Các tệp chưa xong không được lưu",
+  "in.paused": "“{name}” đã tạm dừng gửi",
+  "in.paused_sub": "{got} / {total}, tiếp tục khi bên đó bấm tiếp",
+  "in.broken": "Mất kết nối với “{name}”",
+  "in.broken_sub": "{got} / {total}, tự tiếp tục khi máy đó trở lại",
+  "in.stopped": "Chưa xong",
+  "up.others": "Vẫn còn tệp đang truyền. Việc truyền dừng trong lúc cài đặt rồi tiếp tục."
 }

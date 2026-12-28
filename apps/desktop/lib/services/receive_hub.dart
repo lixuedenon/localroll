@@ -1,4 +1,6 @@
 // apps/desktop/lib/services/receive_hub.dart
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 enum TransferState {
@@ -9,6 +11,20 @@ enum TransferState {
 
   /// Offered again but already here: not saved twice.
   alreadyHad,
+
+  /// Ended before it was all here (see [StopWhy]); not going on now.
+  stopped,
+}
+
+/// Why a file stopped coming.
+enum StopWhy {
+  /// The other side was cancelled, or paused, by its person.
+  cancelled,
+  paused,
+
+  /// Nothing came for a while: switched off, network gone. It goes on by
+  /// itself when the other side is back.
+  broken,
 }
 
 class TransferProgress {
@@ -32,7 +48,12 @@ class TransferProgress {
   int received = 0;
   TransferState state = TransferState.receiving;
   String? error;
+  StopWhy? why;
+  DateTime? stoppedAt;
   DateTime updated = DateTime.now();
+
+  /// Coming in, or being checked, right now.
+  bool get going => state == TransferState.receiving || state == TransferState.verifying;
 
   /// Where the file was saved (for "Show in folder").
   String? savedPath;
@@ -42,7 +63,19 @@ class TransferProgress {
 
 /// Live view of incoming transfers for the "接收" page.
 class ReceiveHub extends ChangeNotifier {
+  ReceiveHub({this.brokenAfter = const Duration(seconds: 15)});
+
+  /// No data for this long: the line is broken (until beta.230 such a file
+  /// stayed "in progress" until Keepnear was closed, and held up the notes
+  /// that wait for everything to be here).
+  final Duration brokenAfter;
+
+  /// All of it is here and only the sender's checksum is waited for: it may
+  /// be reading a big file for that.
+  static const Duration checkWait = Duration(minutes: 10);
+
   final Map<String, TransferProgress> _byKey = {};
+  Timer? _look;
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
   List<TransferProgress> get transfers {
@@ -60,9 +93,72 @@ class ReceiveHub extends ChangeNotifier {
     if (total > 0) t.total = total;
     t.state = TransferState.receiving;
     t.error = null;
+    t.why = null;
     t.updated = DateTime.now();
+    _watch();
     _notify(force: true);
     return t;
+  }
+
+  /// Is a stopped one still worth a line on the card?
+  bool shown(TransferProgress t) {
+    final at = t.stoppedAt;
+    if (t.state != TransferState.stopped || at == null) return false;
+    final since = DateTime.now().difference(at);
+    return since < (t.why == StopWhy.broken ? const Duration(seconds: 45) : const Duration(seconds: 6));
+  }
+
+  /// The sender's person stopped it.
+  void stop(String key, StopWhy why) {
+    final t = _byKey[key];
+    if (t == null || !(t.state == TransferState.receiving || t.state == TransferState.stopped)) return;
+    _stop(t, why);
+    _notify(force: true);
+  }
+
+  void _stop(TransferProgress t, StopWhy why) {
+    t
+      ..state = TransferState.stopped
+      ..why = why
+      ..stoppedAt = DateTime.now();
+  }
+
+  /// Looks after the ones coming in, only while there are any.
+  void _watch() {
+    _look ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      final now = DateTime.now();
+      var changed = false;
+      var any = false;
+      for (final t in _byKey.values) {
+        if (t.state == TransferState.receiving) {
+          final all = t.total > 0 && t.received >= t.total;
+          if (now.difference(t.updated) > (all ? checkWait : brokenAfter)) {
+            _stop(t, StopWhy.broken);
+            changed = true;
+          }
+          any = true;
+        } else if (t.state == TransferState.stopped && t.stoppedAt != null) {
+          if (shown(t)) {
+            any = true;
+          } else {
+            t.stoppedAt = null;
+            changed = true;
+          }
+        }
+      }
+      if (!any) {
+        _look?.cancel();
+        _look = null;
+      }
+      if (changed) _notify(force: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _look?.cancel();
+    _look = null;
+    super.dispose();
   }
 
   /// Offered, but this PC already has it (nothing is transferred).
@@ -81,6 +177,11 @@ class ReceiveHub extends ChangeNotifier {
   void progress(TransferProgress t, int received) {
     t.received = received;
     t.updated = DateTime.now();
+    // It was only slow.
+    if (t.state == TransferState.stopped && t.why == StopWhy.broken) {
+      t.state = TransferState.receiving;
+      _watch();
+    }
     _notify();
   }
 
@@ -111,7 +212,10 @@ class ReceiveHub extends ChangeNotifier {
 
   void clearFinished() {
     _byKey.removeWhere((_, t) =>
-        t.state == TransferState.saved || t.state == TransferState.failed || t.state == TransferState.alreadyHad);
+        t.state == TransferState.saved ||
+        t.state == TransferState.failed ||
+        t.state == TransferState.alreadyHad ||
+        t.state == TransferState.stopped);
     _notify(force: true);
   }
 

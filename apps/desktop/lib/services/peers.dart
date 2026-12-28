@@ -1806,6 +1806,7 @@ class PeerSender extends ChangeNotifier {
     _Line? line;
     Timer? look;
     Directory? temp;
+    String? sessionId;
     // Waited for the device: what was deleted or changed meanwhile is left out.
     if (j.heldSince != null) {
       final kept = [
@@ -1887,6 +1888,7 @@ class PeerSender extends ChangeNotifier {
             ? SessionRequest(files: offers, from: settings.deviceInfo, batch: files.length, transfer: j.id)
             : SessionRequest(files: offers);
         final session = await _retry(() => way.client.createSession(request));
+        sessionId = session.fast ? session.sessionId : null;
         if (start == 0) {
           j
             ..sentFiles = 0
@@ -1990,6 +1992,14 @@ class PeerSender extends ChangeNotifier {
     } finally {
       look?.cancel();
       if (line != null) {
+        // Stopped here: the other PC hears it at once, not when nothing
+        // came for a while (on a connection of its own: the old one may
+        // still be full of what was being sent).
+        final id = sessionId;
+        if (j._cancel && id != null) {
+          final tell = line.client.again();
+          unawaited(tell.endSession(id, paused: j.paused).catchError((Object _) {}).whenComplete(tell.close));
+        }
         line
           ..over = true
           ..found?.close()

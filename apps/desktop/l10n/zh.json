@@ -2941,5 +2941,13 @@
   "up.unknown": "没问到有没有新版",
   "up.unknown_sub": "其他电脑上不了网，或者还是旧版 Keepnear。可以直接从 GitHub 下载",
   "up.failed": "没能取到安装包",
-  "up.failed_sub": "请再试一次，或者直接从 GitHub 下载"
+  "up.failed_sub": "请再试一次，或者直接从 GitHub 下载",
+  "in.cancelled": "「{name}」取消了发送",
+  "in.cancelled_sub": "没传完的文件没有保存",
+  "in.paused": "「{name}」暂停了发送",
+  "in.paused_sub": "{got} / {total}，那边点继续后接着传",
+  "in.broken": "和「{name}」的连接断了",
+  "in.broken_sub": "{got} / {total}，它回来后自动接着传",
+  "in.stopped": "没有传完",
+  "up.others": "现在还有文件在传。安装时会停一下，装好后接着传。"
 }

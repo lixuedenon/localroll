@@ -2941,5 +2941,13 @@
   "up.unknown": "Tidak dapat mengetahui apakah ada versi baru",
   "up.unknown_sub": "PC Anda yang lain sedang offline atau masih memakai Keepnear lama. Anda bisa mengunduh dari GitHub",
   "up.failed": "Penginstal tidak dapat diambil",
-  "up.failed_sub": "Coba lagi, atau unduh dari GitHub"
+  "up.failed_sub": "Coba lagi, atau unduh dari GitHub",
+  "in.cancelled": "“{name}” membatalkan pengiriman",
+  "in.cancelled_sub": "File yang belum selesai tidak disimpan",
+  "in.paused": "“{name}” menjeda pengiriman",
+  "in.paused_sub": "{got} / {total}, lanjut saat diteruskan di sana",
+  "in.broken": "Koneksi dengan “{name}” terputus",
+  "in.broken_sub": "{got} / {total}, lanjut sendiri saat kembali",
+  "in.stopped": "Belum selesai",
+  "up.others": "Masih ada file yang ditransfer. Berhenti selama pemasangan, lalu lanjut lagi."
 }

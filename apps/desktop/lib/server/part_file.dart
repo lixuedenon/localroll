@@ -51,6 +51,10 @@ class PartFile {
 
   static File markOf(String path) => File('$path.ok');
 
+  /// There when its sender's person cancelled it: kept a day only (see
+  /// `LibraryIndex.tidy`).
+  static File offOf(String path) => File('$path.off');
+
   /// What is noted as being on the disk for certain; null: nothing noted
   /// (small files, or begun by an older version).
   static Future<int?> _mark(String path) async {
@@ -206,7 +210,15 @@ class PartFiles {
   Future<void> Function(String path, Future<void> Function() fn) alone = (_, fn) => fn();
 
   Future<PartFile> open(String path) async {
-    final p = _open[path] ??= await PartFile.open(path);
+    var p = _open[path];
+    if (p == null) {
+      p = _open[path] = await PartFile.open(path);
+      // It goes on after all.
+      try {
+        final off = PartFile.offOf(path);
+        if (await off.exists()) await off.delete();
+      } catch (_) {}
+    }
     _look ??= Timer.periodic(const Duration(seconds: 10), (_) => _closeIdle());
     return p;
   }
@@ -222,6 +234,19 @@ class PartFiles {
     final h = await p.finish();
     _forget(path);
     return h ?? await sha256OfFile(File(path));
+  }
+
+  /// Its sender stopped: closed now; [cancelled]: not to be kept for long.
+  Future<void> leave(String path, {required bool cancelled}) async {
+    final p = _open[path];
+    if (p != null) {
+      await p.close();
+      _forget(path);
+    }
+    if (!cancelled || !await File(path).exists()) return;
+    try {
+      await PartFile.offOf(path).writeAsString('');
+    } catch (_) {}
   }
 
   /// Done with: the note goes too.

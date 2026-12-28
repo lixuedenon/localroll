@@ -2941,5 +2941,13 @@
   "up.unknown": "新しいバージョンの有無を確認できませんでした",
   "up.unknown_sub": "他のPCがインターネットに接続していないか、古い Keepnear のままです。GitHub から直接ダウンロードできます",
   "up.failed": "インストーラーを取得できませんでした",
-  "up.failed_sub": "もう一度試すか、GitHub からダウンロードしてください"
+  "up.failed_sub": "もう一度試すか、GitHub からダウンロードしてください",
+  "in.cancelled": "「{name}」が送信をキャンセルしました",
+  "in.cancelled_sub": "未完了のファイルは保存されていません",
+  "in.paused": "「{name}」が送信を一時停止しました",
+  "in.paused_sub": "{got} / {total}、相手側で再開すると続きます",
+  "in.broken": "「{name}」との接続が切れました",
+  "in.broken_sub": "{got} / {total}、戻ると自動で続きます",
+  "in.stopped": "未完了",
+  "up.others": "まだ転送中のファイルがあります。インストール中は止まり、終わると続きます。"
 }

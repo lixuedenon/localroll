@@ -289,6 +289,7 @@ class TransferTile extends StatelessWidget {
       TransferState.saved => (Icons.check_circle, tr('common.saved')),
       TransferState.failed => (Icons.error_outline, t.error ?? tr('common.failed')),
       TransferState.alreadyHad => (Icons.done_all_rounded, tr('transfer.already_had')),
+      TransferState.stopped => (Icons.link_off_rounded, tr('in.stopped')),
     };
     final path = t.state == TransferState.saved ? t.savedPath : null;
     return ListTile(

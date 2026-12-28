@@ -413,16 +413,25 @@ class LibraryIndex extends ChangeNotifier {
   ///  * the picture cache (thumbnails, previews) is kept under [cacheMax]
   ///    by dropping what was made longest ago — it is re-made when needed.
   /// Returns how many files were removed.
-  Future<int> tidy({Duration partsAfter = const Duration(days: 30), int cacheMax = 2 * 1024 * 1024 * 1024}) async {
+  Future<int> tidy({Duration partsAfter = const Duration(days: 7), Duration cancelledAfter = const Duration(days: 1), int cacheMax = 2 * 1024 * 1024 * 1024}) async {
     var removed = 0;
     final now = DateTime.now();
     try {
       await for (final e in Directory(incomingDir).list()) {
-        if (e is! File || !(e.path.endsWith('.part') || e.path.endsWith('.part.ok'))) continue;
+        if (e is! File || !(e.path.endsWith('.part') || e.path.endsWith('.part.ok') || e.path.endsWith('.part.off'))) continue;
         try {
-          if (now.difference(await e.lastModified()) > partsAfter) {
+          final off = File('${e.path.substring(0, e.path.lastIndexOf('.part') + 5)}.off');
+          // Cancelled by its sender: a day (sent again meanwhile, it goes on).
+          final cancelled = await off.exists() && now.difference(await off.lastModified()) > cancelledAfter;
+          if (cancelled && !e.path.endsWith('.part')) continue; // after the file itself, below
+          if (cancelled || now.difference(await e.lastModified()) > partsAfter) {
             await e.delete();
             removed++;
+            if (cancelled) {
+              final mark = File('${e.path}.ok');
+              if (await mark.exists()) await mark.delete();
+              await off.delete();
+            }
           }
         } catch (_) {}
       }

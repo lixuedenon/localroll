@@ -2941,5 +2941,13 @@
   "up.unknown": "새 버전이 있는지 알 수 없습니다",
   "up.unknown_sub": "다른 PC가 인터넷에 연결되지 않았거나 이전 Keepnear입니다. GitHub에서 바로 다운로드할 수 있습니다",
   "up.failed": "설치 파일을 가져오지 못했습니다",
-  "up.failed_sub": "다시 시도하거나 GitHub에서 다운로드하세요"
+  "up.failed_sub": "다시 시도하거나 GitHub에서 다운로드하세요",
+  "in.cancelled": "‘{name}’이(가) 전송을 취소했습니다",
+  "in.cancelled_sub": "끝나지 않은 파일은 저장되지 않았습니다",
+  "in.paused": "‘{name}’이(가) 전송을 일시 중지했습니다",
+  "in.paused_sub": "{got} / {total}, 상대가 계속하면 이어집니다",
+  "in.broken": "‘{name}’과(와)의 연결이 끊겼습니다",
+  "in.broken_sub": "{got} / {total}, 돌아오면 자동으로 이어집니다",
+  "in.stopped": "완료되지 않음",
+  "up.others": "아직 전송 중인 파일이 있습니다. 설치하는 동안 멈췄다가 끝나면 이어집니다."
 }

@@ -471,4 +471,76 @@ void main() {
     await b.library.syncVault();
     expect(v!.has(b.library.items.single.relPath), isTrue);
   });
+
+  // ------------------------------------------- beta.231: stopped half way
+
+  Future<SendJob> halfWay(String name) async {
+    final f = SendFile.plain(await make(name, bytesOf(60 * 1024 * 1024, 3)), name)!;
+    final j = sender.add(bAsSeenByA, [f], 'test');
+    await eventually(() => b.server.hub.transfers.any((t) => t.fileName == name && t.received > 3 * 1024 * 1024),
+        within: const Duration(seconds: 30));
+    return j;
+  }
+
+  test('cancelled by the sender: the receiver knows at once, keeps the half for a day', () async {
+    final j = await halfWay('big.bin');
+    sender.cancel(j);
+    final t = b.server.hub.transfers.firstWhere((t) => t.fileName == 'big.bin');
+    await eventually(() => t.state == TransferState.stopped);
+    expect(t.why, StopWhy.cancelled);
+    expect(b.server.hub.transfers.any((t) => t.going), isFalse);
+    List<String> left() => [for (final e in Directory(b.library.incomingDir).listSync()) e.path.split('.').last]..sort();
+    await eventually(() => left().contains('off'));
+    // Still there when sent again: goes on from the half, and is whole.
+    await b.library.tidy();
+    expect(left(), contains('part'));
+    sender.resend(j);
+    final k = sender.jobs.firstWhere((x) => x.title == 'test');
+    await eventually(() => k.over, within: const Duration(seconds: 60));
+    expect(k.state, SendJobState.done, reason: k.error);
+    expect(k.hadBytes, greaterThan(0));
+    expect(left().where((e) => e != 'part'), isEmpty);
+  });
+
+  test('cancelled for good: the half goes after a day, others stay', () async {
+    final dir = Directory(b.library.incomingDir)..createSync(recursive: true);
+    File f(String n) => File('${dir.path}${Platform.pathSeparator}$n')..writeAsStringSync('x');
+    f('a.part');
+    f('a.part.ok');
+    f('a.part.off').setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 25)));
+    f('b.part');
+    f('b.part.off');
+    f('c.part').setLastModifiedSync(DateTime.now().subtract(const Duration(days: 6)));
+    f('d.part').setLastModifiedSync(DateTime.now().subtract(const Duration(days: 8)));
+    await b.library.tidy();
+    final left = [for (final e in dir.listSync()) e.path.split(Platform.pathSeparator).last]..sort();
+    expect(left, ['b.part', 'b.part.off', 'c.part']);
+  });
+
+  test('paused: said so, and goes on when resumed', () async {
+    final j = await halfWay('pause.bin');
+    sender.pause(j);
+    final t = b.server.hub.transfers.firstWhere((t) => t.fileName == 'pause.bin');
+    await eventually(() => t.state == TransferState.stopped);
+    expect(t.why, StopWhy.paused);
+    sender.resume(j);
+    await eventually(() => t.state == TransferState.saved, within: const Duration(seconds: 60));
+  });
+
+  test('the sender vanished: not "in progress" for ever, goes on when data comes', () async {
+    final hub = ReceiveHub(brokenAfter: const Duration(milliseconds: 1500));
+    addTearDown(hub.dispose);
+    final t = hub.track('k', 'PC A', 'x.bin', 100, deviceId: 'a');
+    hub.progress(t, 40);
+    expect(t.going, isTrue);
+    await eventually(() => t.state == TransferState.stopped);
+    expect(t.why, StopWhy.broken);
+    expect(hub.shown(t), isTrue);
+    hub.progress(t, 50);
+    expect(t.state, TransferState.receiving);
+    // All here, the sender still counts its checksum: that is not broken.
+    hub.progress(t, 100);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(t.state, TransferState.receiving);
+  });
 }

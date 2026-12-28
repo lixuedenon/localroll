@@ -29,7 +29,7 @@ class TransferFloat extends StatefulWidget {
 
 /// One line of the card: a send job, or what one device is sending here.
 class _Row {
-  _Row({required this.title, required this.done, required this.total, required this.fraction, this.job, this.speed = 0, this.outgoing = true, this.task, this.checking = false});
+  _Row({required this.title, required this.done, required this.total, required this.fraction, this.job, this.speed = 0, this.outgoing = true, this.task, this.checking = false, this.stopped});
 
   final String title;
   final int done;
@@ -37,6 +37,9 @@ class _Row {
   final double fraction;
   final SendJob? job;
   final double speed;
+
+  /// Incoming, ended before it was all here: why (says so for a moment).
+  final StopWhy? stopped;
 
   /// Incoming: everything is here, being read once more to be sure.
   final bool checking;
@@ -49,6 +52,7 @@ class _Row {
 class _TransferFloatState extends State<TransferFloat> {
   bool _small = false;
   bool _wasActive = false;
+  bool _cutShort = false;
   DateTime? _doneAt;
   Timer? _hide;
   double _lastBar = -2;
@@ -87,9 +91,12 @@ class _TransferFloatState extends State<TransferFloat> {
     // Incoming: one line per device.
     final byDevice = <String, List<TransferProgress>>{};
     for (final t in s.hub.transfers) {
-      if (t.state == TransferState.receiving || t.state == TransferState.verifying) {
-        (byDevice[t.deviceName] ??= []).add(t);
-      }
+      if (t.going) (byDevice[t.deviceName] ??= []).add(t);
+    }
+    // Stopped a moment ago (one line per device, unless more is coming).
+    final stopped = <String, List<TransferProgress>>{};
+    for (final t in s.hub.transfers) {
+      if (s.hub.shown(t) && !byDevice.containsKey(t.deviceName)) (stopped[t.deviceName] ??= []).add(t);
     }
     // Jobs put aside (making a recording, a PDF…), done ones too until closed.
     for (final t in BgTasks.instance.listed) {
@@ -107,6 +114,20 @@ class _TransferFloatState extends State<TransferFloat> {
         checking: list.every((t) => t.state == TransferState.verifying),
       ));
     });
+    stopped.forEach((name, list) {
+      final why = list.first.why ?? StopWhy.broken;
+      final same = list.where((t) => t.why == why).toList();
+      final total = same.fold<int>(0, (a, t) => a + t.total);
+      final got = same.fold<int>(0, (a, t) => a + t.received);
+      rows.add(_Row(
+        title: tr(switch (why) { StopWhy.cancelled => 'in.cancelled', StopWhy.paused => 'in.paused', StopWhy.broken => 'in.broken' }, {'name': name}),
+        done: got,
+        total: total,
+        fraction: total > 0 ? (got / total).clamp(0.0, 1.0) : 0,
+        outgoing: false,
+        stopped: why,
+      ));
+    });
     return rows;
   }
 
@@ -116,6 +137,12 @@ class _TransferFloatState extends State<TransferFloat> {
         builder: (context, _) {
           final rows = _rows();
           final active = rows.isNotEmpty;
+          if (active) _cutShort = rows.every((r) => r.stopped != null);
+          if (!active && _wasActive && _cutShort) {
+            // Nothing was finished: no "all done".
+            _wasActive = false;
+            unawaited(_taskbar(-1));
+          }
           if (active) {
             _wasActive = true;
             _doneAt = null;
@@ -275,6 +302,8 @@ class _TransferFloatState extends State<TransferFloat> {
   Widget _line(_Row r) {
     final t = r.task;
     if (t != null) return _taskLine(t);
+    final cut = r.stopped;
+    if (cut != null) return _stoppedLine(r, cut);
     final j = r.job;
     // The line broke: stays here and says that it goes on by itself.
     final broken = j != null && j.brokenAt != null;
@@ -330,6 +359,32 @@ class _TransferFloatState extends State<TransferFloat> {
       ]),
     );
   }
+
+  Widget _stoppedLine(_Row r, StopWhy why) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(why == StopWhy.broken ? Icons.link_off_rounded : Icons.cancel_outlined,
+                size: 16, color: why == StopWhy.broken ? LightLook.amberText : LightLook.muted),
+            const SizedBox(width: 6),
+            Expanded(child: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: LightLook.text))),
+          ]),
+          if (why != StopWhy.cancelled) ...[
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: LinearProgressIndicator(value: r.fraction, minHeight: 7, backgroundColor: const Color(0xFFE8EEF8), color: const Color(0xFFA9B4C6)),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            why == StopWhy.cancelled
+                ? tr('in.cancelled_sub')
+                : tr(why == StopWhy.paused ? 'in.paused_sub' : 'in.broken_sub', {'got': formatBytes(r.done), 'total': formatBytes(r.total)}),
+            style: const TextStyle(fontSize: 11.5, color: LightLook.muted),
+          ),
+        ]),
+      );
 
   static String _time(double secs) {
     if (secs.isNaN || secs.isInfinite) return '—';

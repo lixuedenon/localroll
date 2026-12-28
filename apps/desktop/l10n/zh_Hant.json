@@ -2941,5 +2941,13 @@
   "up.unknown": "沒問到有沒有新版",
   "up.unknown_sub": "其他電腦上不了網，或者還是舊版 Keepnear。可以直接從 GitHub 下載",
   "up.failed": "沒能取到安裝包",
-  "up.failed_sub": "請再試一次，或者直接從 GitHub 下載"
+  "up.failed_sub": "請再試一次，或者直接從 GitHub 下載",
+  "in.cancelled": "「{name}」取消了傳送",
+  "in.cancelled_sub": "沒傳完的檔案沒有儲存",
+  "in.paused": "「{name}」暫停了傳送",
+  "in.paused_sub": "{got} / {total}，那邊點繼續後接著傳",
+  "in.broken": "和「{name}」的連線斷了",
+  "in.broken_sub": "{got} / {total}，它回來後自動接著傳",
+  "in.stopped": "沒有傳完",
+  "up.others": "現在還有檔案在傳。安裝時會停一下，裝好後接著傳。"
 }

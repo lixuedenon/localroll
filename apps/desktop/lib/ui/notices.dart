@@ -453,7 +453,30 @@ class Notices {
   bool get _receiving =>
       s.hub.transfers.any((t) => t.state == TransferState.receiving || t.state == TransferState.verifying);
 
+  /// Installers offered already (this very arrival).
+  final Set<String> _offered = {};
+  DateTime _offeredAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// A Keepnear installer from one of this person's own PCs is here: asked
+  /// at once, whatever else is still coming in (until beta.230 it waited
+  /// for that, for ever when a transfer had been cancelled).
+  void _lookForSetup() {
+    for (final t in s.hub.transfers) {
+      final had = t.state == TransferState.alreadyHad;
+      if (!(had || t.state == TransferState.saved) || !UpdateInbox.isSetup(t.fileName) || !ownPc(s.settings, t.deviceId)) continue;
+      if (!_offered.add('${t.key}|${t.state.name}|${t.updated.millisecondsSinceEpoch}')) continue;
+      if (DateTime.now().difference(t.updated) > const Duration(minutes: 1)) continue;
+      if (DateTime.now().difference(_offeredAt) < const Duration(seconds: 20)) continue;
+      // Sent once more: the one kept from before.
+      final path = had ? '${UpdateInbox.dir(s.settings.dataDir).path}${Platform.pathSeparator}${t.fileName}' : t.savedPath;
+      if (path == null || !File(path).existsSync()) continue;
+      _offeredAt = DateTime.now();
+      unawaited(_offerInstall(t, path));
+    }
+  }
+
   void _onHub() {
+    _lookForSetup();
     if (_receiving) {
       _burstStart ??= DateTime.now().subtract(const Duration(seconds: 1));
       _quiet?.cancel();
@@ -485,9 +508,8 @@ class Notices {
 
   /// A Keepnear installer sent from a paired PC: install now? (never by
   /// itself: an .exe from the network always asks.)
-  Future<void> _offerInstall(TransferProgress t) async {
+  Future<void> _offerInstall(TransferProgress t, String path) async {
     final ctx = AppNav.instance.navigatorKey.currentContext;
-    final path = t.savedPath!;
     if (ctx == null || !File(path).existsSync()) return;
     DiagLog.log('ui', 'installer from ${t.deviceName}: ${t.fileName} (${t.total} bytes)');
     final go = await showLrDialog<bool>(
@@ -495,7 +517,10 @@ class Notices {
       builder: (c) => AlertDialog(
         icon: const Icon(Icons.system_update_alt_rounded, size: 30),
         title: Text(tr('update.got_title')),
-        content: SizedBox(width: 460, child: Text(tr('update.got_body', {'name': t.deviceName, 'size': formatBytes(t.total)}))),
+        content: SizedBox(width: 460, child: Text([
+          tr('update.got_body', {'name': t.deviceName, 'size': formatBytes(t.total)}),
+          if (_receiving || s.sender.busy) tr('up.others'),
+        ].join('\n\n'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('update.later'))),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('update.install'))),
@@ -512,15 +537,6 @@ class Notices {
   Timer? _doneTimer;
 
   Future<void> _received(List<TransferProgress> batch) async {
-    // An update from one of this person's PCs: offered to install.
-    final setup = batch
-        .where((t) =>
-            t.state == TransferState.saved &&
-            t.savedPath != null &&
-            RegExp(r'^Keepnear-Setup.*\.exe$', caseSensitive: false).hasMatch(t.fileName) &&
-            ownPc(s.settings, t.deviceId))
-        .lastOrNull;
-    if (setup != null) unawaited(_offerInstall(setup));
     final byDevice = <String, List<TransferProgress>>{};
     for (final t in batch) {
       (byDevice[t.deviceName] ??= []).add(t);
