@@ -364,4 +364,75 @@ void main() {
     expect(await second, 2000);
     expect((await client.complete(s.sessionId, 'f0', CompleteRequest(size: 2000, sha256: sum(data)))).saved, isTrue);
   });
+
+  // ------------------------------------------- beta.230: only what is damaged
+
+  Future<File> arrived(String name) async => Directory(b.library.rootPath)
+      .listSync(recursive: true)
+      .whereType<File>()
+      .singleWhere((f) => f.path.endsWith('${Platform.pathSeparator}$name') && !f.path.contains('.localroll'));
+
+  test('a folder received by an older version, one damaged since: only that one is sent', () async {
+    final data = [for (var i = 0; i < 3; i++) bytesOf(300000 + i, i)];
+    final files = [
+      for (var i = 0; i < 3; i++) SendFile.plain(await make('Clips/$i.mp4', data[i]), 'Clips/$i.mp4')!,
+    ];
+    expect((await run(files)).sentFiles, 3);
+    // No notes, as after an older version.
+    await b.server.stop();
+    File('${b.settings.dataDir.path}${Platform.pathSeparator}received_done.jsonl').deleteSync();
+    final bad = await arrived('1.mp4');
+    final time = await bad.lastModified();
+    await bad.writeAsBytes([...data[1].sublist(0, 1000), ...List.filled(data[1].length - 1000, 0)]);
+    await bad.setLastModified(time);
+    final again = TransferServer(
+        settings: b.settings, library: b.library, hub: ReceiveHub(), tls: b.tls, freeSpace: (_) async => TestPc.free);
+    await b.settings.update((s) => s.trusted[a.settings.deviceId]!.familyMember = true);
+    await again.start();
+    addTearDown(() async {
+      await again.stop();
+      again.dispose();
+    });
+    final seen = PeerPc(
+        id: bAsSeenByA.id, name: 'PC B', hosts: const ['127.0.0.1'], port: again.port, token: bAsSeenByA.token, pairedMs: 1, fingerprint: b.tls.fingerprint);
+    await a.settings.update((s) => s.peers[seen.id] = seen);
+    final j = sender.add(seen, files, 'test');
+    await eventually(() => j.over, within: const Duration(seconds: 30));
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(j.sentFiles, 1);
+    expect(j.skippedFiles, 2);
+    for (var i = 0; i < 3; i++) {
+      expect(await (await arrived('$i.mp4')).readAsBytes(), data[i]);
+    }
+    // The damaged one is not lost.
+    expect(again.trash.entries, hasLength(1));
+  });
+
+  test('a video in the library went bad: replaced where it is, listed once', () async {
+    final data = bytesOf(400000, 5);
+    final f = SendFile.plain(await make('v.mp4', data), 'v.mp4', toLibrary: true)!;
+    expect((await run([f])).sentFiles, 1);
+    final item = b.library.items.single;
+    final path = b.library.absPath(item);
+    await File(path).writeAsBytes(List.filled(data.length, 0));
+    final j = await run([f]);
+    expect(j.state, SendJobState.done, reason: j.error);
+    expect(j.sentFiles, 1);
+    expect(b.library.items, hasLength(1));
+    expect(await File(path).readAsBytes(), data);
+    // Whole now: nothing is sent.
+    expect((await run([f])).skippedFiles, 1);
+  });
+
+  test('changed on the receiving PC on purpose: left alone, the new one beside it', () async {
+    final data = bytesOf(5000, 6);
+    final files = [SendFile.plain(await make('Doc/n.txt', data), 'Doc/n.txt')!];
+    expect((await run(files)).sentFiles, 1);
+    final mine = await arrived('n.txt');
+    await mine.writeAsBytes(List.filled(5000, 65));
+    await mine.setLastModified(DateTime(2030));
+    expect((await run(files)).sentFiles, 1);
+    expect(await mine.readAsBytes(), List.filled(5000, 65));
+    expect(mine.parent.listSync(), hasLength(2));
+  });
 }

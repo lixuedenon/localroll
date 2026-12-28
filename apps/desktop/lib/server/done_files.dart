@@ -15,8 +15,8 @@ class DoneFiles {
   /// Never more lines than about this.
   static const int most = 50000;
 
-  /// key -> (where it was put, its size).
-  final Map<String, (String, int)> _all = {};
+  /// key -> (where it was put, its size, its SHA-256: since beta.230).
+  final Map<String, (String, int, String?)> _all = {};
   Future<void>? _loading;
   Future<void> _saving = Future.value();
 
@@ -32,7 +32,7 @@ class DoneFiles {
               final key = j[0] as String;
               // The newest last.
               _all.remove(key);
-              _all[key] = (j[1] as String, (j[2] as num).toInt());
+              _all[key] = (j[1] as String, (j[2] as num).toInt(), j.length > 3 ? j[3] as String? : null);
             } catch (_) {
               // The last line of a run that ended suddenly.
             }
@@ -42,12 +42,15 @@ class DoneFiles {
             _all.remove(_all.keys.first);
           }
           final tmp = File('${file.path}.tmp');
-          await tmp.writeAsString([for (final e in _all.entries) _line(e.key, e.value.$1, e.value.$2)].join());
+          await tmp.writeAsString([for (final e in _all.entries) _line(e.key, e.value.$1, e.value.$2, e.value.$3)].join());
           await tmp.rename(file.path);
         } catch (_) {}
       }();
 
-  static String _line(String key, String path, int size) => '${jsonEncode([key, path, size])}\n';
+  static String _line(String key, String path, int size, String? sha) => '${jsonEncode([key, path, size, ?sha])}\n';
+
+  /// Its checksum when it came, if noted.
+  String? shaOf(String key) => _all[key]?.$3;
 
   /// Where [key] was put, if it is still there as it came (deleted or
   /// changed since: it is taken again).
@@ -60,13 +63,13 @@ class DoneFiles {
     return null;
   }
 
-  Future<void> add(String key, String path, int size) async {
+  Future<void> add(String key, String path, int size, {String? sha256}) async {
     await _load();
     _all.remove(key);
-    _all[key] = (path, size);
+    _all[key] = (path, size, sha256);
     _saving = _saving.then((_) async {
       try {
-        await file.writeAsString(_line(key, path, size), mode: FileMode.append);
+        await file.writeAsString(_line(key, path, size, sha256), mode: FileMode.append);
       } catch (_) {}
     });
     await _saving;

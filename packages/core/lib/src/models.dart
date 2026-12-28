@@ -200,16 +200,22 @@ enum OfferStatus {
 }
 
 class OfferResult {
-  const OfferResult({required this.status, this.offset = 0});
+  const OfferResult({required this.status, this.offset = 0, this.check = false});
 
   final OfferStatus status;
   final int offset;
 
-  Map<String, dynamic> toJson() => {'status': status.name, 'offset': offset};
+  /// Something is there already in its place (whatever version received
+  /// it): ask whether it is whole before sending or skipping
+  /// ([LrClient.compare], PCs since beta.230). Older senders ignore this.
+  final bool check;
+
+  Map<String, dynamic> toJson() => {'status': status.name, 'offset': offset, if (check) 'check': true};
 
   factory OfferResult.fromJson(Map<String, dynamic> j) => OfferResult(
         status: OfferStatus.parse(j['status'] as String?),
         offset: (j['offset'] as num?)?.toInt() ?? 0,
+        check: j['check'] == true,
       );
 }
 

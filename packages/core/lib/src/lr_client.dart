@@ -232,6 +232,19 @@ class LrClient {
     return (j['offset'] as num).toInt();
   }
 
+  /// Is what the receiver has in place of this file the same as ours? Only
+  /// where [OfferResult.check]. Without [sha256]: it starts reading its copy
+  /// (we read ours meanwhile). Null: still reading, ask again.
+  Future<bool?> compare(String sessionId, String fileId, {String? sha256}) async {
+    final j = await _send(
+      'POST',
+      '${LrProtocol.filePath(sessionId, fileId)}/compare',
+      json: {'sha256': ?sha256},
+      timeout: const Duration(minutes: 1),
+    );
+    return j['same'] as bool?;
+  }
+
   /// Uploads one chunk; returns the receiver's new offset.
   /// [sum]: SHA-256 of the chunk, checked on arrival. [ahead]: the chunk
   /// before it may still be on its way. Both only where the session is

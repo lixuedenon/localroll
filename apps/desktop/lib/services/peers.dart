@@ -1201,6 +1201,10 @@ class SendJob {
   /// Which way it goes now (for the log).
   String? way;
 
+  /// Files that arrived or were compared in this run of the job: not read
+  /// again after every short break of the line.
+  final Set<String> _sure = {};
+
   /// Files on their way now (small ones: several), and how far each is.
   final Map<String, int> _going = {};
 
@@ -1896,7 +1900,20 @@ class PeerSender extends ChangeNotifier {
           final f = batch[i];
           final offer = offers[i];
           final r = session.results[offer.id];
-          if (r == null || r.status == OfferStatus.duplicate) {
+          var there = r == null || r.status == OfferStatus.duplicate;
+          var from = r?.offset ?? 0;
+          // Something is there in its place: whole? Only what is damaged or
+          // missing is sent (beta.230).
+          if (r != null && r.check && f.size > 0 && !j._sure.contains(f.assetId)) {
+            await allDone();
+            if (j._cancel || stop != null) break;
+            final same = await _compare(way, j, session.sessionId, offer, f);
+            if (j._cancel) break;
+            if (there && !same) from = await _retry(() => way.client.status(session.sessionId, offer.id));
+            there = same;
+          }
+          if (there) {
+            j._sure.add(f.assetId);
             if (arrivedBefore > 0) {
               arrivedBefore--;
               j.sentFiles++;
@@ -1920,7 +1937,8 @@ class PeerSender extends ChangeNotifier {
           _tick();
           Future<void> one() async {
             try {
-              await _sendChecked(way, j, session, offer, f, r.offset);
+              await _sendChecked(way, j, session, offer, f, from);
+              j._sure.add(f.assetId);
               j.sentFiles++;
             } on PeerError catch (e) {
               if (e.code == 'cancelled') return;
@@ -2045,6 +2063,46 @@ class PeerSender extends ChangeNotifier {
         if (attempt >= 4) throw const PeerError('peer_offline');
         await Future<void>.delayed(Duration(seconds: 1 << attempt));
       }
+    }
+  }
+
+  /// Is what is over there the same as [f]? Both PCs read their own copy at
+  /// the same time; nothing is sent.
+  Future<bool> _compare(_Line line, SendJob j, String sessionId, FileOffer offer, SendFile f) async {
+    j
+      ..current = f.relPath ?? f.name
+      ..checking = f.size > 32 * 1024 * 1024;
+    _tick(force: true);
+    final hash = Sha256Stream();
+    try {
+      await _retry(() => line.client.compare(sessionId, offer.id));
+      final raf = await File(f.path).open();
+      try {
+        final buf = Uint8List(1024 * 1024);
+        while (true) {
+          if (j._cancel) return false;
+          KeepAwake.instance.ping();
+          final n = await raf.readInto(buf);
+          if (n <= 0) break;
+          await addSlowly([hash], Uint8List.sublistView(buf, 0, n));
+        }
+      } finally {
+        await raf.close();
+      }
+      final sha = hash.finish();
+      while (true) {
+        if (j._cancel) return false;
+        KeepAwake.instance.ping();
+        final same = await _retry(() => line.client.compare(sessionId, offer.id, sha256: sha));
+        if (same != null) return same;
+      }
+    } on FileSystemException {
+      // Ours cannot be read: sending says why.
+      return false;
+    } finally {
+      hash.drop();
+      j.checking = false;
+      _tick(force: true);
     }
   }
 

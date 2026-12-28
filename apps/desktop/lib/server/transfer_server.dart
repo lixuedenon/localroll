@@ -150,6 +150,11 @@ class _UploadSession {
   final TrustedDevice device;
   final Map<String, FileOffer> offers;
   DateTime lastSeen = DateTime.now();
+
+  /// What is in the place of a file already, by offer (beta.230), and its
+  /// checksum while / once it is read.
+  final Map<String, String> there = {};
+  final Map<String, Future<String?>> _read = {};
 }
 
 /// HTTP receiver phones upload to. Plain dart:io so request bodies stream
@@ -944,6 +949,9 @@ class TransferServer extends ChangeNotifier {
   /// Half-received files being written.
   late final PartFiles _parts = PartFiles()..alone = _withPart;
 
+  /// Found damaged when it was sent again: the new one takes its place.
+  final Map<String, String> _spoilt = {};
+
   /// Bytes on their way in now, by half-received file (two pieces can be).
   final Map<String, int> _flying = {};
 
@@ -1605,6 +1613,10 @@ class TransferServer extends ChangeNotifier {
           KeepAwake.instance.ping(); // don't let Windows sleep mid-transfer
           return await _chunk(req, device, offer);
         }
+        if (segs.length == 7 && segs[6] == 'compare' && req.method == 'POST') {
+          KeepAwake.instance.ping();
+          return await _compare(req, device, session, offer);
+        }
         if (segs.length == 7 && segs[6] == 'complete' && req.method == 'POST') {
           return await _complete(req, device, offer);
         }
@@ -2200,18 +2212,24 @@ class TransferServer extends ChangeNotifier {
       // since, take it again).
       final done = f.isPlainFile ? await _done.where(_hubKey(device, f)) : null;
       if (done != null) {
-        results[f.id] = const OfferResult(status: OfferStatus.duplicate);
+        _sessions[sessionId]!.there[f.id] = done;
+        results[f.id] = const OfferResult(status: OfferStatus.duplicate, check: true);
         hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
       }
       final existing = f.isPlainFile ? null : library.findByAsset(device.id, f.assetId);
       if (existing != null && File(library.absPath(existing)).existsSync()) {
-        results[f.id] = const OfferResult(status: OfferStatus.duplicate);
+        _sessions[sessionId]!.there[f.id] = library.absPath(existing);
+        results[f.id] = const OfferResult(status: OfferStatus.duplicate, check: true);
         hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
       }
       final offset = await _parts.length(_partPath(device, f));
-      results[f.id] = OfferResult(status: OfferStatus.ready, offset: offset);
+      // Received by an older version (nothing was noted then): the same
+      // name and size in its place may be the same file.
+      final old = await _inItsPlace(device, f);
+      if (old != null) _sessions[sessionId]!.there[f.id] = old;
+      results[f.id] = OfferResult(status: OfferStatus.ready, offset: offset, check: old != null);
       // Phones send an expected size for photos (the exact one is known
       // only once the original is exported).
       need += max(0, (f.size ?? f.sizeHint ?? 0) - offset);
@@ -2230,6 +2248,73 @@ class TransferServer extends ChangeNotifier {
     log?.inSession(device.id, device.name, body.files.length, body.files.fold<int>(0, (n, f) => n + (f.size ?? f.sizeHint ?? 0)),
         results.values.where((r) => r.status == OfferStatus.duplicate).length);
     return _json(req.response, 200, SessionResponse(sessionId: sessionId, results: results, fast: true).toJson());
+  }
+
+  /// A file of this name and size where [f] would go; null: none, or not
+  /// this device's business (friends and guests).
+  Future<String?> _inItsPlace(TrustedDevice device, FileOffer f) async {
+    final size = f.size;
+    if (!f.isPlainFile || size == null || size == 0 || device.remote || !device.familyMember) return null;
+    final rel = f.relPath ?? '';
+    final inFolder = rel.contains('/');
+    final isDoc = isDocumentName(f.name);
+    // Loose photos and videos go into the library, by content.
+    if (!inFolder && !isDoc) return null;
+    final name = inFolder || !isDoc ? settings.otherFolder : settings.docsFolder;
+    if (name == null) return null;
+    final segs = [
+      for (final p in (inFolder ? rel : f.name).split('/'))
+        if (p.trim().isNotEmpty && p != '.' && p != '..') sanitizeFileName(p),
+    ];
+    if (segs.isEmpty) return null;
+    final file = File([library.rootPath, name, ...segs].join(Platform.pathSeparator));
+    try {
+      return await file.exists() && await file.length() == size ? file.path : null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  /// "I have this file, is yours the same?" Our copy's checksum is never
+  /// told, only whether it is the one the sender names.
+  Future<void> _compare(HttpRequest req, TrustedDevice device, _UploadSession session, FileOffer offer) async {
+    final sha = ((await _readJson(req))['sha256'] as String?)?.toLowerCase();
+    if (library.offline) return _json(req.response, 503, {'error': 'library_offline'});
+    final path = session.there[offer.id];
+    if (path == null) return _json(req.response, 200, {'same': false});
+    final reading = session._read[offer.id] ??= () async {
+      try {
+        return await sha256OfFile(File(path));
+      } on FileSystemException catch (e) {
+        // Cannot be read whole: as good as damaged.
+        DiagLog.log('receive', '${device.name}: ${offer.name} here cannot be read: ${e.osError?.message ?? e.message}');
+        return '';
+      }
+    }();
+    if (sha == null) return _json(req.response, 200, const {});
+    final mine = await reading.timeout(const Duration(seconds: 20), onTimeout: () => null);
+    if (mine == null) return _json(req.response, 200, const {}); // still reading
+    final key = _hubKey(device, offer);
+    final item = offer.isPlainFile ? null : library.findByAsset(device.id, offer.assetId);
+    final asItCame = item?.sha256 ?? _done.shaOf(key);
+    // As it was when it came: whole, whatever the other side has now.
+    if (mine == sha || (mine.isNotEmpty && mine == asItCame?.toLowerCase())) {
+      _spoilt.remove(key);
+      if (offer.isPlainFile) await _done.add(key, path, offer.size ?? await File(path).length(), sha256: mine);
+      hub.alreadyHad(key, device.name, offer.name, offer.size ?? 0, deviceId: device.id);
+      return _json(req.response, 200, {'same': true});
+    }
+    // Changed here on purpose (its time says so): left alone, the new one
+    // goes beside it.
+    var edited = false;
+    if (offer.isPlainFile && offer.modifiedMs > 0) {
+      try {
+        edited = ((await File(path).lastModified()).millisecondsSinceEpoch - offer.modifiedMs).abs() > 3000;
+      } catch (_) {}
+    }
+    if (!edited) _spoilt[key] = path;
+    DiagLog.log('receive', '${device.name}: ${offer.name} here is not the same${edited ? ' (changed here)' : ', taken again'}');
+    return _json(req.response, 200, {'same': false});
   }
 
   /// Safe cleanup: re-hash what we hold for each asset right now, so the
@@ -2469,7 +2554,28 @@ class TransferServer extends ChangeNotifier {
         }
       }
       if (inFolder || srcKind == MediaKind.other) {
-        return _savePlainFile(req, device, offer, part, t, name: srcName, document: !inFolder && isDoc);
+        return _savePlainFile(req, device, offer, part, t, name: srcName, document: !inFolder && isDoc, hash: hash);
+      }
+    }
+
+    // The damaged one here is replaced where it is; the list stays as it was.
+    final spoilt = _spoilt.remove(_hubKey(device, offer));
+    if (spoilt != null) {
+      final item = library.findByAsset(device.id, offer.assetId);
+      if (item != null && library.absPath(item) == spoilt && item.sha256?.toLowerCase() == hash) {
+        // Its hidden second name is the damaged data too.
+        await library.vault?.purge([item.relPath]);
+        final mtime = await File(spoilt).lastModified().then<DateTime?>((v) => v, onError: (_) => null);
+        await _renameRetry(part, spoilt);
+        try {
+          if (mtime != null) await File(spoilt).setLastModified(mtime);
+        } catch (_) {}
+        DiagLog.log('receive', '${device.name}: ${offer.name}: the damaged one was replaced');
+        hub.progress(t, length);
+        t.savedPath = spoilt;
+        hub.setState(t, TransferState.saved);
+        _announceAdded();
+        return _json(req.response, 200, CompleteResponse(saved: true, path: item.relPath).toJson());
       }
     }
 
@@ -2547,6 +2653,7 @@ class TransferServer extends ChangeNotifier {
     TransferProgress t, {
     required String name,
     required bool document,
+    required String hash,
   }) async {
     final sep = Platform.pathSeparator;
     final inFolder = (offer.relPath ?? '').contains('/');
@@ -2571,13 +2678,20 @@ class TransferServer extends ChangeNotifier {
     final root = '${library.rootPath}$sep${await _folderName(document: document)}';
     final folder = [root, ...segs.take(segs.length - 1)].join(sep);
     await Directory(folder).create(recursive: true);
+    // The damaged one makes room: into "Recently deleted", not lost (which
+    // of the two is the better one cannot be known for certain).
+    final spoilt = _spoilt.remove(_hubKey(device, offer));
+    if (spoilt != null && await File(spoilt).exists()) {
+      final gone = await trash.putFiles([spoilt]);
+      DiagLog.log('receive', '${device.name}: ${offer.name}: the damaged one ${gone.isEmpty ? 'is in use, the new one goes beside it' : 'was replaced'}');
+    }
     final dest = LibraryIndex.uniquePath(folder, segs.last);
     await _renameRetry(part, dest);
     try {
       if (offer.modifiedMs > 0) await File(dest).setLastModified(DateTime.fromMillisecondsSinceEpoch(offer.modifiedMs));
     } catch (_) {}
     final rel = dest.substring(root.length + 1).replaceAll(sep, '/');
-    await _done.add(_hubKey(device, offer), dest, await File(dest).length());
+    await _done.add(_hubKey(device, offer), dest, await File(dest).length(), sha256: hash);
     await files.received(dest, FileOwner(device.id, device.name, private: offer.private));
     _announceAdded();
     hub.progress(t, await File(dest).length());
