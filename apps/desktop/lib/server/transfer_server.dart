@@ -2282,7 +2282,7 @@ class TransferServer extends ChangeNotifier {
     if (library.offline) return _json(req.response, 503, {'error': 'library_offline'});
     final path = session.there[offer.id];
     if (path == null) return _json(req.response, 200, {'same': false});
-    final reading = session._read[offer.id] ??= () async {
+    Future<String?> read() async {
       try {
         return await sha256OfFile(File(path));
       } on FileSystemException catch (e) {
@@ -2290,7 +2290,9 @@ class TransferServer extends ChangeNotifier {
         DiagLog.log('receive', '${device.name}: ${offer.name} here cannot be read: ${e.osError?.message ?? e.message}');
         return '';
       }
-    }();
+    }
+
+    final reading = session._read[offer.id] ??= read();
     if (sha == null) return _json(req.response, 200, const {});
     final mine = await reading.timeout(const Duration(seconds: 20), onTimeout: () => null);
     if (mine == null) return _json(req.response, 200, const {}); // still reading
