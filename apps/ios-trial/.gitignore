@@ -1,0 +1,5 @@
+# apps/ios-trial/.gitignore
+*.xcodeproj
+App/Info.plist
+Share/Info.plist
+Upload/Info.plist
