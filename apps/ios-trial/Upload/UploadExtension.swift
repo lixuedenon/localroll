@@ -45,7 +45,13 @@ final class UploadExtension: PHBackgroundResourceUploadExtension {
       q.httpMethod = "POST"
       q.setValue(r.originalFilename, forHTTPHeaderField: "X-Name")
       do {
-        try lib.performChangesAndWait { PHAssetResourceUploadJobChangeRequest.creationRequestForJob(destination: q, resource: r) }
+        try lib.performChangesAndWait {
+          if #available(iOS 26.4, *) {
+            _ = PHAssetResourceUploadJobChangeRequest.creationRequestForJob(destination: q, resource: r)
+          } else {
+            PHAssetResourceUploadJobChangeRequest.createJob(destination: q, resource: r)
+          }
+        }
         sent.insert(a.localIdentifier)
         made += 1
       } catch {
