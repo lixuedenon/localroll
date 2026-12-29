@@ -606,9 +606,16 @@ void main() {
     final other = sender.add(bAsSeenByA, [SendFile.plain(await make('later.bin', bytesOf(5000, 8)), 'later.bin')!], 'later');
     sender.pause(other);
     final kept = File('${a.settings.dataDir.path}${Platform.pathSeparator}send_waiting.json');
-    await eventually(() => kept.existsSync() && kept.readAsStringSync().contains('"paused"'));
+    await eventually(() {
+      try {
+        return kept.readAsStringSync().contains('"paused"');
+      } on FileSystemException {
+        return false; // being written this moment (Windows)
+      }
+    });
     expect(said.last, isTrue);
     // As the power going would leave it: only what is on the disk is known.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     final asLeft = kept.readAsStringSync();
     sender.cancel(j);
     await eventually(() => j.over);
