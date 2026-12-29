@@ -2763,15 +2763,7 @@
   "nh.need_title": "이 기능에는 네트워크 도우미가 필요합니다",
   "nh.need_body": "연결 대상: 붙여 넣은 주소의 사이트, github.com(읽기 도구 yt-dlp 받기·업데이트, YouTube용 Deno).\n컴퓨터의 파일은 업로드하지 않습니다.\n\n먼저 브라우저에서 Keepnear-Net.zip을 받은 뒤 그 파일을 골라 설치하세요.",
   "nh.task": "웹에서: {title}",
-  "nh.keep_ask": "\"{name}\" 시청을 마쳤습니다. 라이브러리에 둘까요?",
-  "nh.delete_it": "삭제",
-  "nh.keep_it": "보관",
   "nh.bad_url": "http:// 또는 https:// 로 시작하는 주소를 입력하세요",
-  "nh.open_url": "웹 주소 열기",
-  "nh.open_url_sub": "YouTube 등 사이트의 동영상",
-  "nh.get_and_play": "다운로드 후 재생",
-  "nh.url_hint": "동영상 주소 붙여넣기 (예: https://www.youtube.com/watch?v=…)",
-  "nh.read": "읽기",
   "nh.reading": "읽는 중…",
   "nh.getting_tools": "처음 사용: 읽기 도구 받는 중 {n}%",
   "nh.up_to": "최대 {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "실수로 지워도 복구",
   "features.undelete_tip": "삭제한 항목은 30일간 보관",
   "features.pdf": "PDF 편집, 형식 변환",
-  "features.pdf_tip": "글자 수정, 서명, Word·MP4·JPG 변환"
+  "features.pdf_tip": "글자 수정, 서명, Word·MP4·JPG 변환",
+  "player.download_sub": "주소를 붙여넣어 PC에 저장"
 }

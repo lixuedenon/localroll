@@ -2763,15 +2763,7 @@
   "nh.need_title": "هذه الميزة تحتاج إلى مساعد الشبكة",
   "nh.need_body": "يتصل بـ: موقع العنوان الذي لصقته؛ وgithub.com (لتنزيل أداة yt-dlp وتحديثها، وDeno لـ YouTube).\nلا يُرفع أي شيء من جهازك.\n\nنزّل أولًا Keepnear-Net.zip في المتصفح، ثم اختر هذا الملف لتثبيته.",
   "nh.task": "من الويب: {title}",
-  "nh.keep_ask": "انتهت مشاهدة «{name}». الاحتفاظ به في المكتبة؟",
-  "nh.delete_it": "احذفه",
-  "nh.keep_it": "احتفظ به",
   "nh.bad_url": "أدخل عنوانًا يبدأ بـ http:// أو https://",
-  "nh.open_url": "فتح عنوان ويب",
-  "nh.open_url_sub": "فيديوهات من YouTube ومواقع أخرى",
-  "nh.get_and_play": "تنزيل وتشغيل",
-  "nh.url_hint": "الصق عنوان فيديو، مثل https://www.youtube.com/watch?v=…",
-  "nh.read": "قراءة",
   "nh.reading": "جارٍ القراءة…",
   "nh.getting_tools": "المرة الأولى: جلب الأدوات {n}%",
   "nh.up_to": "حتى {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "استعادة المحذوف بالخطأ",
   "features.undelete_tip": "تبقى المحذوفات 30 يومًا",
   "features.pdf": "تعديل PDF وتحويل الصيغ",
-  "features.pdf_tip": "تغيير النص والتوقيع والتحويل إلى Word وMP4 وJPG"
+  "features.pdf_tip": "تغيير النص والتوقيع والتحويل إلى Word وMP4 وJPG",
+  "player.download_sub": "الصق عنوانًا واحفظه على الكمبيوتر"
 }

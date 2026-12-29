@@ -2763,15 +2763,7 @@
   "nh.need_title": "This needs the network helper",
   "nh.need_body": "It connects to: the site of the address you paste; github.com (to get and update the reading tool yt-dlp, and Deno for YouTube).\nNothing on your computer is uploaded.\n\nDownload Keepnear-Net.zip in the browser first, then choose that file to install it.",
   "nh.task": "From the web: {title}",
-  "nh.keep_ask": "Finished watching “{name}”. Keep it in the library?",
-  "nh.delete_it": "Delete it",
-  "nh.keep_it": "Keep it",
   "nh.bad_url": "Enter an address starting with http:// or https://",
-  "nh.open_url": "Open a web address",
-  "nh.open_url_sub": "Videos from YouTube and other sites",
-  "nh.get_and_play": "Download and play",
-  "nh.url_hint": "Paste a video address, e.g. https://www.youtube.com/watch?v=…",
-  "nh.read": "Read",
   "nh.reading": "Reading…",
   "nh.getting_tools": "First time: getting the reading tools {n}%",
   "nh.up_to": "up to {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Deleted by mistake? Get it back",
   "features.undelete_tip": "Deleted items are kept for 30 days",
   "features.pdf": "Edit PDFs, convert files",
-  "features.pdf_tip": "Change words, sign, convert to Word, MP4, JPG"
+  "features.pdf_tip": "Change words, sign, convert to Word, MP4, JPG",
+  "player.download_sub": "Paste an address, keep it on this PC"
 }

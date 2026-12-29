@@ -2763,15 +2763,7 @@
   "nh.need_title": "Cần trợ lý mạng",
   "nh.need_body": "Nó kết nối tới: trang của địa chỉ bạn dán; github.com (tải và cập nhật yt-dlp, và Deno cho YouTube).\nKhông tải lên bất kỳ tệp nào từ máy bạn.\n\nHãy tải Keepnear-Net.zip trong trình duyệt trước, rồi chọn tệp đó để cài.",
   "nh.task": "Từ web: {title}",
-  "nh.keep_ask": "Đã xem xong “{name}”. Giữ trong thư viện?",
-  "nh.delete_it": "Xoá",
-  "nh.keep_it": "Giữ",
   "nh.bad_url": "Nhập địa chỉ bắt đầu bằng http:// hoặc https://",
-  "nh.open_url": "Mở địa chỉ web",
-  "nh.open_url_sub": "Video từ YouTube và trang khác",
-  "nh.get_and_play": "Tải và phát",
-  "nh.url_hint": "Dán địa chỉ video, vd. https://www.youtube.com/watch?v=…",
-  "nh.read": "Đọc",
   "nh.reading": "Đang đọc…",
   "nh.getting_tools": "Lần đầu: đang tải công cụ {n}%",
   "nh.up_to": "tới {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Xóa nhầm vẫn lấy lại được",
   "features.undelete_tip": "Mục đã xóa được giữ 30 ngày",
   "features.pdf": "Sửa PDF, đổi định dạng",
-  "features.pdf_tip": "Sửa chữ, ký tên, đổi sang Word, MP4, JPG"
+  "features.pdf_tip": "Sửa chữ, ký tên, đổi sang Word, MP4, JPG",
+  "player.download_sub": "Dán địa chỉ, lưu vào máy"
 }

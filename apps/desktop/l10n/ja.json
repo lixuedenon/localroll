@@ -2763,15 +2763,7 @@
   "nh.need_title": "この機能にはネットワークヘルパーが必要です",
   "nh.need_body": "接続先：貼り付けたアドレスのサイト、github.com（読み取りツール yt-dlp の取得と更新、YouTube 用の Deno）。\nパソコンのファイルはアップロードしません。\n\nまずブラウザで Keepnear-Net.zip をダウンロードし、そのファイルを選んでインストールしてください。",
   "nh.task": "Web から：{title}",
-  "nh.keep_ask": "「{name}」を見終わりました。ライブラリに残しますか？",
-  "nh.delete_it": "削除",
-  "nh.keep_it": "残す",
   "nh.bad_url": "http:// または https:// で始まるアドレスを入力してください",
-  "nh.open_url": "Web アドレスを開く",
-  "nh.open_url_sub": "YouTube などの動画",
-  "nh.get_and_play": "ダウンロードして再生",
-  "nh.url_hint": "動画のアドレスを貼り付け（例 https://www.youtube.com/watch?v=…）",
-  "nh.read": "読み取る",
   "nh.reading": "読み取り中…",
   "nh.getting_tools": "初回：読み取りツールを取得中 {n}%",
   "nh.up_to": "最大 {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "間違って消しても戻せる",
   "features.undelete_tip": "削除したものは 30 日間残ります",
   "features.pdf": "PDF 編集・形式変換",
-  "features.pdf_tip": "文字の修正、署名、Word・MP4・JPG への変換"
+  "features.pdf_tip": "文字の修正、署名、Word・MP4・JPG への変換",
+  "player.download_sub": "URL を貼り付けて PC に保存"
 }

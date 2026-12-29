@@ -2763,15 +2763,7 @@
   "nh.need_title": "Serve l’assistente di rete",
   "nh.need_body": "Si collega a: il sito dell’indirizzo incollato; github.com (per scaricare e aggiornare yt-dlp, e Deno per YouTube).\nNulla del tuo computer viene caricato.\n\nScarica prima Keepnear-Net.zip nel browser, poi scegli quel file per installarlo.",
   "nh.task": "Dal web: {title}",
-  "nh.keep_ask": "Finito di guardare «{name}». Tenerlo nella libreria?",
-  "nh.delete_it": "Eliminalo",
-  "nh.keep_it": "Tienilo",
   "nh.bad_url": "Inserisci un indirizzo che inizi con http:// o https://",
-  "nh.open_url": "Apri un indirizzo web",
-  "nh.open_url_sub": "Video da YouTube e altri siti",
-  "nh.get_and_play": "Scarica e riproduci",
-  "nh.url_hint": "Incolla l’indirizzo di un video, es. https://www.youtube.com/watch?v=…",
-  "nh.read": "Leggi",
   "nh.reading": "Lettura…",
   "nh.getting_tools": "Prima volta: scarico gli strumenti {n}%",
   "nh.up_to": "fino a {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Recupera ciò che hai eliminato per errore",
   "features.undelete_tip": "Gli elementi eliminati restano 30 giorni",
   "features.pdf": "Modificare PDF, convertire",
-  "features.pdf_tip": "Cambiare testo, firmare, convertire in Word, MP4, JPG"
+  "features.pdf_tip": "Cambiare testo, firmare, convertire in Word, MP4, JPG",
+  "player.download_sub": "Incolla un indirizzo, salvalo sul PC"
 }

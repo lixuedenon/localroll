@@ -2763,15 +2763,7 @@
   "nh.need_title": "这个功能要用联网助手",
   "nh.need_body": "它会连接：你粘贴的网址所在的网站；github.com（第一次下载和以后更新读取工具 yt-dlp，YouTube 还要 Deno）。\n不会上传你电脑上的任何文件。\n\n请先在浏览器里下载 Keepnear-Net.zip，再选择这个文件安装。",
   "nh.task": "从网址下载：{title}",
-  "nh.keep_ask": "「{name}」看完了，留在媒体库吗？",
-  "nh.delete_it": "删掉",
-  "nh.keep_it": "留在媒体库",
   "nh.bad_url": "请输入以 http:// 或 https:// 开头的网址",
-  "nh.open_url": "打开网址",
-  "nh.open_url_sub": "YouTube 等网站的视频",
-  "nh.get_and_play": "下载并播放",
-  "nh.url_hint": "粘贴视频网址，例如 https://www.youtube.com/watch?v=…",
-  "nh.read": "读取",
   "nh.reading": "正在读取…",
   "nh.getting_tools": "第一次使用，正在下载读取工具 {n}%",
   "nh.up_to": "最高 {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "误删能找回",
   "features.undelete_tip": "删掉的保留 30 天",
   "features.pdf": "改 PDF、转格式",
-  "features.pdf_tip": "直接改字、签名，转 Word、MP4、JPG"
+  "features.pdf_tip": "直接改字、签名，转 Word、MP4、JPG",
+  "player.download_sub": "粘贴网址，存到电脑"
 }

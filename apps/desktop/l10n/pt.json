@@ -2763,15 +2763,7 @@
   "nh.need_title": "Isto precisa do assistente de rede",
   "nh.need_body": "Ele se conecta a: o site do endereço colado; github.com (baixar e atualizar a ferramenta yt-dlp, e o Deno para o YouTube).\nNada do seu computador é enviado.\n\nPrimeiro baixe Keepnear-Net.zip no navegador e depois escolha esse arquivo para instalar.",
   "nh.task": "Da web: {title}",
-  "nh.keep_ask": "Terminou de assistir “{name}”. Manter na biblioteca?",
-  "nh.delete_it": "Apagar",
-  "nh.keep_it": "Manter",
   "nh.bad_url": "Digite um endereço começando com http:// ou https://",
-  "nh.open_url": "Abrir endereço web",
-  "nh.open_url_sub": "Vídeos do YouTube e outros sites",
-  "nh.get_and_play": "Baixar e reproduzir",
-  "nh.url_hint": "Cole o endereço de um vídeo, ex. https://www.youtube.com/watch?v=…",
-  "nh.read": "Ler",
   "nh.reading": "Lendo…",
   "nh.getting_tools": "Primeira vez: baixando ferramentas {n}%",
   "nh.up_to": "até {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Recupere o que apagou sem querer",
   "features.undelete_tip": "Itens apagados ficam 30 dias",
   "features.pdf": "Editar PDF, converter",
-  "features.pdf_tip": "Mudar texto, assinar, converter em Word, MP4, JPG"
+  "features.pdf_tip": "Mudar texto, assinar, converter em Word, MP4, JPG",
+  "player.download_sub": "Cole um endereço e guarde no PC"
 }

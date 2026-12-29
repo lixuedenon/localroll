@@ -2763,15 +2763,7 @@
   "nh.need_title": "Dafür braucht es den Netzwerk-Helfer",
   "nh.need_body": "Er verbindet sich mit: der Seite der eingefügten Adresse; github.com (Lesewerkzeug yt-dlp holen und aktualisieren, Deno für YouTube).\nVon Ihrem Computer wird nichts hochgeladen.\n\nLaden Sie zuerst Keepnear-Net.zip im Browser herunter und wählen Sie dann diese Datei zur Installation.",
   "nh.task": "Aus dem Web: {title}",
-  "nh.keep_ask": "„{name}“ zu Ende geschaut. In der Mediathek behalten?",
-  "nh.delete_it": "Löschen",
-  "nh.keep_it": "Behalten",
   "nh.bad_url": "Bitte eine Adresse mit http:// oder https:// eingeben",
-  "nh.open_url": "Webadresse öffnen",
-  "nh.open_url_sub": "Videos von YouTube und anderen Seiten",
-  "nh.get_and_play": "Herunterladen und abspielen",
-  "nh.url_hint": "Videoadresse einfügen, z. B. https://www.youtube.com/watch?v=…",
-  "nh.read": "Lesen",
   "nh.reading": "Lese…",
   "nh.getting_tools": "Erstes Mal: Lesewerkzeuge werden geholt {n} %",
   "nh.up_to": "bis {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Versehentlich Gelöschtes zurückholen",
   "features.undelete_tip": "Gelöschtes bleibt 30 Tage erhalten",
   "features.pdf": "PDFs bearbeiten, umwandeln",
-  "features.pdf_tip": "Text ändern, unterschreiben, in Word, MP4, JPG umwandeln"
+  "features.pdf_tip": "Text ändern, unterschreiben, in Word, MP4, JPG umwandeln",
+  "player.download_sub": "Adresse einfügen, auf dem PC speichern"
 }

@@ -2763,15 +2763,7 @@
   "nh.need_title": "इसके लिए नेटवर्क सहायक चाहिए",
   "nh.need_body": "यह जुड़ता है: चिपकाए गए पते की साइट से; github.com से (yt-dlp लाने और अपडेट करने, और YouTube के लिए Deno)।\nआपके कंप्यूटर से कुछ भी अपलोड नहीं होता।\n\nपहले ब्राउज़र में Keepnear-Net.zip डाउनलोड करें, फिर इंस्टॉल के लिए वह फ़ाइल चुनें।",
   "nh.task": "वेब से: {title}",
-  "nh.keep_ask": "“{name}” देख लिया। लाइब्रेरी में रखें?",
-  "nh.delete_it": "हटा दें",
-  "nh.keep_it": "रखें",
   "nh.bad_url": "http:// या https:// से शुरू होने वाला पता लिखें",
-  "nh.open_url": "वेब पता खोलें",
-  "nh.open_url_sub": "YouTube और दूसरी साइटों के वीडियो",
-  "nh.get_and_play": "डाउनलोड करके चलाएँ",
-  "nh.url_hint": "वीडियो का पता चिपकाएँ, जैसे https://www.youtube.com/watch?v=…",
-  "nh.read": "पढ़ें",
   "nh.reading": "पढ़ रहे हैं…",
   "nh.getting_tools": "पहली बार: टूल ला रहे हैं {n}%",
   "nh.up_to": "{h}p तक",
@@ -2999,5 +2991,6 @@
   "features.undelete": "गलती से हटाया? वापस पाएँ",
   "features.undelete_tip": "हटाई गई चीज़ें 30 दिन रहती हैं",
   "features.pdf": "PDF बदलें, फ़ॉर्मैट बदलें",
-  "features.pdf_tip": "शब्द बदलें, हस्ताक्षर करें, Word, MP4, JPG में बदलें"
+  "features.pdf_tip": "शब्द बदलें, हस्ताक्षर करें, Word, MP4, JPG में बदलें",
+  "player.download_sub": "पता चिपकाएँ, पीसी में सहेजें"
 }

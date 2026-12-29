@@ -2763,15 +2763,7 @@
   "nh.need_title": "ต้องใช้ตัวช่วยเครือข่าย",
   "nh.need_body": "มันจะเชื่อมต่อกับ: เว็บไซต์ของที่อยู่ที่วาง และ github.com (ดาวน์โหลดและอัปเดต yt-dlp และ Deno สำหรับ YouTube)\nไม่มีการอัปโหลดไฟล์ใดจากคอมพิวเตอร์ของคุณ\n\nดาวน์โหลด Keepnear-Net.zip ในเบราว์เซอร์ก่อน แล้วเลือกไฟล์นั้นเพื่อติดตั้ง",
   "nh.task": "จากเว็บ: {title}",
-  "nh.keep_ask": "ดู “{name}” จบแล้ว เก็บไว้ในคลังไหม",
-  "nh.delete_it": "ลบทิ้ง",
-  "nh.keep_it": "เก็บไว้",
   "nh.bad_url": "ใส่ที่อยู่ที่ขึ้นต้นด้วย http:// หรือ https://",
-  "nh.open_url": "เปิดที่อยู่เว็บ",
-  "nh.open_url_sub": "วิดีโอจาก YouTube และเว็บอื่น",
-  "nh.get_and_play": "ดาวน์โหลดแล้วเล่น",
-  "nh.url_hint": "วางที่อยู่วิดีโอ เช่น https://www.youtube.com/watch?v=…",
-  "nh.read": "อ่าน",
   "nh.reading": "กำลังอ่าน…",
   "nh.getting_tools": "ครั้งแรก: กำลังดาวน์โหลดเครื่องมือ {n}%",
   "nh.up_to": "สูงสุด {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "ลบผิดก็กู้คืนได้",
   "features.undelete_tip": "รายการที่ลบเก็บไว้ 30 วัน",
   "features.pdf": "แก้ PDF แปลงไฟล์",
-  "features.pdf_tip": "แก้ข้อความ เซ็นชื่อ แปลงเป็น Word, MP4, JPG"
+  "features.pdf_tip": "แก้ข้อความ เซ็นชื่อ แปลงเป็น Word, MP4, JPG",
+  "player.download_sub": "วางที่อยู่เว็บ เก็บไว้ในพีซี"
 }

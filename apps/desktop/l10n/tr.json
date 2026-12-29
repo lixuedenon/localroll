@@ -2763,15 +2763,7 @@
   "nh.need_title": "Bunun için ağ yardımcısı gerekli",
   "nh.need_body": "Bağlandığı yerler: yapıştırdığınız adresin sitesi; github.com (yt-dlp okuma aracını almak/güncellemek, YouTube için Deno).\nBilgisayarınızdan hiçbir şey yüklenmez.\n\nÖnce tarayıcıda Keepnear-Net.zip dosyasını indirin, sonra yüklemek için bu dosyayı seçin.",
   "nh.task": "Web’den: {title}",
-  "nh.keep_ask": "“{name}” izlendi. Kitaplıkta kalsın mı?",
-  "nh.delete_it": "Sil",
-  "nh.keep_it": "Tut",
   "nh.bad_url": "http:// veya https:// ile başlayan bir adres girin",
-  "nh.open_url": "Web adresi aç",
-  "nh.open_url_sub": "YouTube ve diğer sitelerden videolar",
-  "nh.get_and_play": "İndir ve oynat",
-  "nh.url_hint": "Video adresini yapıştırın, ör. https://www.youtube.com/watch?v=…",
-  "nh.read": "Oku",
   "nh.reading": "Okunuyor…",
   "nh.getting_tools": "İlk kez: araçlar alınıyor %{n}",
   "nh.up_to": "{h}p’ye kadar",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Yanlışlıkla silineni geri al",
   "features.undelete_tip": "Silinenler 30 gün saklanır",
   "features.pdf": "PDF düzenle, dönüştür",
-  "features.pdf_tip": "Yazıyı değiştir, imzala; Word, MP4, JPG yap"
+  "features.pdf_tip": "Yazıyı değiştir, imzala; Word, MP4, JPG yap",
+  "player.download_sub": "Adresi yapıştır, bilgisayara kaydet"
 }

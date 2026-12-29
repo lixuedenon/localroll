@@ -2763,15 +2763,7 @@
   "nh.need_title": "Cette fonction a besoin de l’assistant réseau",
   "nh.need_body": "Il se connecte à : le site de l’adresse collée ; github.com (récupérer et mettre à jour l’outil yt-dlp, et Deno pour YouTube).\nRien de votre ordinateur n’est envoyé.\n\nTéléchargez d’abord Keepnear-Net.zip dans le navigateur, puis choisissez ce fichier pour l’installer.",
   "nh.task": "Depuis le web : {title}",
-  "nh.keep_ask": "Fin de « {name} ». Le garder dans la bibliothèque ?",
-  "nh.delete_it": "Le supprimer",
-  "nh.keep_it": "Le garder",
   "nh.bad_url": "Saisissez une adresse commençant par http:// ou https://",
-  "nh.open_url": "Ouvrir une adresse web",
-  "nh.open_url_sub": "Vidéos de YouTube et d’autres sites",
-  "nh.get_and_play": "Télécharger et lire",
-  "nh.url_hint": "Collez l’adresse d’une vidéo, ex. https://www.youtube.com/watch?v=…",
-  "nh.read": "Lire",
   "nh.reading": "Lecture…",
   "nh.getting_tools": "Première fois : récupération des outils {n} %",
   "nh.up_to": "jusqu’à {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Récupérer un fichier supprimé",
   "features.undelete_tip": "Conservé 30 jours après suppression",
   "features.pdf": "Modifier des PDF, convertir",
-  "features.pdf_tip": "Changer le texte, signer, convertir en Word, MP4, JPG"
+  "features.pdf_tip": "Changer le texte, signer, convertir en Word, MP4, JPG",
+  "player.download_sub": "Collez une adresse, gardée sur ce PC"
 }

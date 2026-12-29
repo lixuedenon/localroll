@@ -2763,15 +2763,7 @@
   "nh.need_title": "這個功能要用聯網助手",
   "nh.need_body": "它會連線：你貼上的網址所在的網站；github.com（第一次下載和以後更新讀取工具 yt-dlp，YouTube 還要 Deno）。\n不會上傳你電腦上的任何檔案。\n\n請先在瀏覽器裡下載 Keepnear-Net.zip，再選擇這個檔案安裝。",
   "nh.task": "從網址下載：{title}",
-  "nh.keep_ask": "「{name}」看完了，留在媒體庫嗎？",
-  "nh.delete_it": "刪掉",
-  "nh.keep_it": "留在媒體庫",
   "nh.bad_url": "請輸入以 http:// 或 https:// 開頭的網址",
-  "nh.open_url": "開啟網址",
-  "nh.open_url_sub": "YouTube 等網站的影片",
-  "nh.get_and_play": "下載並播放",
-  "nh.url_hint": "貼上影片網址，例如 https://www.youtube.com/watch?v=…",
-  "nh.read": "讀取",
   "nh.reading": "正在讀取…",
   "nh.getting_tools": "第一次使用，正在下載讀取工具 {n}%",
   "nh.up_to": "最高 {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "誤刪能找回",
   "features.undelete_tip": "刪掉的保留 30 天",
   "features.pdf": "改 PDF、轉格式",
-  "features.pdf_tip": "直接改字、簽名，轉 Word、MP4、JPG"
+  "features.pdf_tip": "直接改字、簽名，轉 Word、MP4、JPG",
+  "player.download_sub": "貼上網址，存到電腦"
 }

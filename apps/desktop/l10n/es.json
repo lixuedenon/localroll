@@ -2763,15 +2763,7 @@
   "nh.need_title": "Esto necesita el asistente de red",
   "nh.need_body": "Se conecta a: el sitio de la dirección pegada; github.com (obtener y actualizar la herramienta yt-dlp, y Deno para YouTube).\nNo se sube nada de tu ordenador.\n\nPrimero descarga Keepnear-Net.zip en el navegador y luego elige ese archivo para instalarlo.",
   "nh.task": "Desde la web: {title}",
-  "nh.keep_ask": "Terminaste de ver «{name}». ¿Guardarlo en la biblioteca?",
-  "nh.delete_it": "Borrarlo",
-  "nh.keep_it": "Guardarlo",
   "nh.bad_url": "Escribe una dirección que empiece por http:// o https://",
-  "nh.open_url": "Abrir una dirección web",
-  "nh.open_url_sub": "Vídeos de YouTube y otros sitios",
-  "nh.get_and_play": "Descargar y reproducir",
-  "nh.url_hint": "Pega la dirección de un vídeo, p. ej. https://www.youtube.com/watch?v=…",
-  "nh.read": "Leer",
   "nh.reading": "Leyendo…",
   "nh.getting_tools": "Primera vez: obteniendo herramientas {n} %",
   "nh.up_to": "hasta {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Recupera lo borrado por error",
   "features.undelete_tip": "Lo borrado se guarda 30 días",
   "features.pdf": "Editar PDF, convertir",
-  "features.pdf_tip": "Cambiar texto, firmar, convertir a Word, MP4, JPG"
+  "features.pdf_tip": "Cambiar texto, firmar, convertir a Word, MP4, JPG",
+  "player.download_sub": "Pega una dirección y guárdalo en el PC"
 }

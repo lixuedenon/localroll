@@ -20,7 +20,8 @@ import '../theme.dart';
 import 'player_entry.dart';
 import 'player_page.dart';
 import '../lr_dialog.dart';
-import '../net_ui.dart' show openFromWeb, openWebVideo;
+import '../net_ui.dart' show openWebVideo;
+import '../tools/tools.dart' show Tool, openTool;
 
 /// "Player" on the left: continue where you left off, open photos and
 /// videos from anywhere on this PC (or drop them on the window), recent.
@@ -166,7 +167,31 @@ class _PlayerHomeBodyState extends State<_PlayerHomeBody> {
       ]);
 
   Widget _kinds() {
+    // The user's order (beta.237): the web first, then what is on this PC.
     final cards = [
+      // Video sites without their ads, in a window of their own (beta.232).
+      _Kind(
+        icon: Icons.language_rounded,
+        colors: const [Color(0xFFFF8A80), Color(0xFFE53935)],
+        title: tr('web.title'),
+        sub: tr('web.sub'),
+        onTap: () => unawaited(openWebVideo(context, services)),
+      ),
+      // Videos from web addresses, kept on this PC: the page 「下载视频和音频」.
+      _Kind(
+        icon: Icons.download_rounded,
+        colors: const [Color(0xFF66BB6A), Color(0xFF2E7D32)],
+        title: tr('wd.video'),
+        sub: tr('player.download_sub'),
+        onTap: () => unawaited(openTool(context, services, Tool.web)),
+      ),
+      _Kind(
+        icon: Icons.photo_library_rounded,
+        colors: const [Color(0xFF5B8CFF), Color(0xFF2F5BEA)],
+        title: tr('nav.library'),
+        sub: tr('player.file_types'),
+        onTap: () => AppNav.instance.selectTab(AppNav.library),
+      ),
       _Kind(
         icon: Icons.image_rounded,
         colors: const [Color(0xFF4FC3F7), Color(0xFF1E88E5)],
@@ -182,34 +207,11 @@ class _PlayerHomeBodyState extends State<_PlayerHomeBody> {
         onTap: () => _pick(playerVideoExtensions, tr('player.kind_video')),
       ),
       _Kind(
-        icon: Icons.photo_library_rounded,
-        colors: const [Color(0xFF5B8CFF), Color(0xFF2F5BEA)],
-        title: tr('nav.library'),
-        sub: tr('player.file_types'),
-        onTap: () => AppNav.instance.selectTab(AppNav.library),
-      ),
-      _Kind(
         icon: Icons.folder_rounded,
         colors: const [Color(0xFFFFCA28), Color(0xFFFB8C00)],
         title: tr('player.open_folder'),
         sub: tr('player.folder_sub'),
         onTap: () => h._openFolder(context),
-      ),
-      // A video from a web address (the network helper; beta.203).
-      _Kind(
-        icon: Icons.link_rounded,
-        colors: const [Color(0xFF66BB6A), Color(0xFF2E7D32)],
-        title: tr('nh.open_url'),
-        sub: tr('nh.open_url_sub'),
-        onTap: () => unawaited(openFromWeb(context, services)),
-      ),
-      // Video sites without their ads, in a window of their own (beta.232).
-      _Kind(
-        icon: Icons.language_rounded,
-        colors: const [Color(0xFFFF8A80), Color(0xFFE53935)],
-        title: tr('web.title'),
-        sub: tr('web.sub'),
-        onTap: () => unawaited(openWebVideo(context, services)),
       ),
     ];
     return Row(children: [

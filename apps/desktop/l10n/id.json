@@ -2763,15 +2763,7 @@
   "nh.need_title": "Fitur ini perlu asisten jaringan",
   "nh.need_body": "Ia terhubung ke: situs alamat yang ditempel; github.com (mengambil dan memperbarui yt-dlp, serta Deno untuk YouTube).\nTidak ada file komputer Anda yang diunggah.\n\nUnduh dulu Keepnear-Net.zip di browser, lalu pilih file itu untuk memasang.",
   "nh.task": "Dari web: {title}",
-  "nh.keep_ask": "Selesai menonton “{name}”. Simpan di pustaka?",
-  "nh.delete_it": "Hapus",
-  "nh.keep_it": "Simpan",
   "nh.bad_url": "Masukkan alamat yang diawali http:// atau https://",
-  "nh.open_url": "Buka alamat web",
-  "nh.open_url_sub": "Video dari YouTube dan situs lain",
-  "nh.get_and_play": "Unduh dan putar",
-  "nh.url_hint": "Tempel alamat video, mis. https://www.youtube.com/watch?v=…",
-  "nh.read": "Baca",
   "nh.reading": "Membaca…",
   "nh.getting_tools": "Pertama kali: mengambil alat {n}%",
   "nh.up_to": "hingga {h}p",
@@ -2999,5 +2991,6 @@
   "features.undelete": "Terhapus? Bisa dikembalikan",
   "features.undelete_tip": "Yang dihapus disimpan 30 hari",
   "features.pdf": "Edit PDF, ubah format",
-  "features.pdf_tip": "Ubah teks, tanda tangan, jadikan Word, MP4, JPG"
+  "features.pdf_tip": "Ubah teks, tanda tangan, jadikan Word, MP4, JPG",
+  "player.download_sub": "Tempel alamat, simpan di PC"
 }
