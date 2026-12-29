@@ -26,14 +26,22 @@ class ClipboardSync {
     }
   }
 
-  /// Sends what is copied here. False: nothing copied (or not reached).
-  static Future<bool> send(MobileSettings settings, DesktopDiscovery discovery, PairedDesktop desktop) async {
-    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    if (text == null || text.trim().isEmpty) return false;
+  /// What is copied on this phone: its text, else a picture as a file.
+  /// (iOS may ask the person to allow pasting.)
+  static Future<ClipContent> read() async {
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {}
+    if (text != null && text.trim().isNotEmpty) return ClipContent(text: text);
+    return ClipContent(picture: await image());
+  }
+
+  /// Sends [text] to [desktop], ready to paste there.
+  static Future<void> send(MobileSettings settings, DesktopDiscovery discovery, PairedDesktop desktop, String text) async {
     final c = await _client(settings, discovery, desktop);
     try {
       await c.sendText(text.length > LrProtocol.maxText ? text.substring(0, LrProtocol.maxText) : text);
-      return true;
     } finally {
       c.close();
     }
@@ -65,4 +73,14 @@ class ClipboardSync {
       c.close();
     }
   }
+}
+
+/// What is copied on this phone (both null: nothing).
+class ClipContent {
+  const ClipContent({this.text, this.picture});
+
+  final String? text;
+  final File? picture;
+
+  bool get empty => text == null && picture == null;
 }

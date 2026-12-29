@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../l10n/l10n.dart';
+import '../services/clipboard_sync.dart';
 import '../services/discovery.dart';
 import '../services/file_sender.dart';
 import '../services/mobile_settings.dart';
 import '../services/outside.dart';
+import '../services/owner_key.dart';
 import 'breathing.dart' show onlineGlow;
 import 'device_badge.dart';
 import 'send_files_page.dart';
@@ -28,6 +30,7 @@ import 'transfer_page.dart';
 enum SendWhat { photos, files }
 
 String targetId(Object t) => t is PairedDesktop ? t.id : (t as NearbyPhone).id;
+String targetNames(List<Object> ts) => ts.map(targetName).join(tr('send.and'));
 String targetName(Object t) => t is PairedDesktop ? t.name : (t as NearbyPhone).name;
 
 /// Can be sent to now: on this Wi-Fi, or (beta.208) reachable from outside
@@ -160,23 +163,23 @@ class _TargetsSheetState extends State<_TargetsSheet> {
   }
 }
 
-/// The check before sending to [target] (chosen first): how much, and
+/// The check before sending to [targets] (chosen first): how much, and
 /// "also to": the others (none ticked). Null: not sent; else all targets.
 Future<List<Object>?> confirmSend(BuildContext context, MobileSettings settings, DesktopDiscovery discovery,
-        {required Object target, required String what, String? note, required bool files}) =>
+        {required List<Object> targets, required String what, String? note, required bool files}) =>
     showModalBottomSheet<List<Object>>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _ConfirmSheet(settings: settings, discovery: discovery, target: target, what: what, note: note, files: files),
+      builder: (_) => _ConfirmSheet(settings: settings, discovery: discovery, targets: targets, what: what, note: note, files: files),
     );
 
 class _ConfirmSheet extends StatefulWidget {
-  const _ConfirmSheet({required this.settings, required this.discovery, required this.target, required this.what, this.note, required this.files});
+  const _ConfirmSheet({required this.settings, required this.discovery, required this.targets, required this.what, this.note, required this.files});
 
   final MobileSettings settings;
   final DesktopDiscovery discovery;
-  final Object target;
+  final List<Object> targets;
   final String what;
   final String? note;
   final bool files;
@@ -192,20 +195,20 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: widget.discovery,
         builder: (context, _) {
-          final others = [for (final t in sendTargets(widget.settings, widget.discovery)) if (targetId(t) != targetId(widget.target)) t];
+          final others = [for (final t in sendTargets(widget.settings, widget.discovery)) if (!widget.targets.any((x) => targetId(x) == targetId(t))) t];
           return SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                  child: Text(tr('send.confirm', {'what': widget.what, 'name': targetName(widget.target)}),
+                  child: Text(tr('send.confirm', {'what': widget.what, 'name': targetNames(widget.targets)}),
                       style: Theme.of(context).textTheme.titleMedium),
                 ),
-                if (!_online(widget.discovery, widget.target))
-                  Padding(
+                for (final t in widget.targets)
+                  if (!_online(widget.discovery, t)) Padding(
                     padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
-                    child: Text(widget.files ? tr('send.off_files') : tr('send.off_waits'), style: const TextStyle(color: LrColors.muted, fontSize: 13)),
+                    child: Text('${targetName(t)}: ${widget.files ? tr('send.off_files') : tr('send.off_waits')}', style: const TextStyle(color: LrColors.muted, fontSize: 13)),
                   ),
                 if (widget.note != null)
                   Padding(
@@ -249,9 +252,9 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                     Expanded(
                       flex: 2,
                       child: FilledButton.icon(
-                        onPressed: () => Navigator.pop(context, [widget.target, for (final t in others) if (_also.contains(targetId(t))) t]),
+                        onPressed: () => Navigator.pop(context, [...widget.targets, for (final t in others) if (_also.contains(targetId(t))) t]),
                         icon: const Icon(Icons.send_rounded),
-                        label: Text(_also.isEmpty ? tr('send.go') : tr('send.to_n', {'n': _also.length + 1})),
+                        label: Text(_also.length + widget.targets.length == 1 ? tr('send.go') : tr('send.to_n', {'n': _also.length + widget.targets.length})),
                       ),
                     ),
                   ]),
@@ -366,35 +369,73 @@ Future<List<String>?> sendFilesChoosing(BuildContext context, MobileSettings set
   return sendFilesTo(context, settings, discovery, ts, files);
 }
 
-/// Who first: [target] chosen; then what ([what]), picked on a page of its
+/// Who first: [targets] chosen; then what ([what]), picked on a page of its
 /// own, checked ("also to"), sent.
-Future<void> sendFrom(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, Object target, SendWhat what) async {
+Future<void> sendFrom(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<Object> targets, SendWhat what) async {
+  if (targets.isEmpty) return;
   if (what == SendWhat.files) {
     final picked = await FilePicker.platform.pickFiles(allowMultiple: true);
     final files = [for (final f in picked?.files ?? const <PlatformFile>[]) if (f.path != null) File(f.path!)];
     if (files.isEmpty || !context.mounted) return;
-    final ts = await confirmSend(context, settings, discovery, target: target, what: tr('send.n_files', {'n': files.length}), files: true);
+    final ts = await confirmSend(context, settings, discovery, targets: targets, what: tr('send.n_files', {'n': files.length}), files: true);
     if (ts == null || !context.mounted) return;
     await sendFilesTo(context, settings, discovery, ts, files);
     return;
   }
   final assets = await Navigator.of(context).push<List<AssetEntity>>(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => PickPhotosPage(forName: targetName(target)),
+    builder: (_) => PickPhotosPage(forName: targetNames(targets)),
   ));
   if (assets == null || assets.isEmpty || !context.mounted) return;
-  final had = target is PairedDesktop ? assets.where((a) => settings.sentTo(target.id).contains(a.id)).length : 0;
+  final notes = <String>[];
+  for (final t in targets) {
+    if (t is! PairedDesktop) continue;
+    final sent = settings.sentTo(t.id);
+    final had = assets.where((a) => sent.contains(a.id)).length;
+    if (had > 0) notes.add(tr('send.already', {'n': had, 'name': t.name}));
+  }
   final ts = await confirmSend(
     context,
     settings,
     discovery,
-    target: target,
+    targets: targets,
     what: assetsWhat(assets),
-    note: had > 0 ? tr('send.already', {'n': had, 'name': targetName(target)}) : null,
+    note: notes.isEmpty ? null : notes.join('\n'),
     files: false,
   );
   if (ts == null || !context.mounted) return;
   await sendAssets(context, settings, discovery, ts, assets);
+}
+
+/// What is copied on this phone to [targets] (beta.238): text into the PCs'
+/// clipboards, ready to paste there; a picture as a file.
+Future<void> sendClipboard(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<Object> targets, ClipContent clip) async {
+  final pic = clip.picture, text = clip.text;
+  if (text == null) {
+    if (pic != null) await sendFilesTo(context, settings, discovery, targets, [pic]);
+    return;
+  }
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final pcs = [for (final t in targets) if (t is PairedDesktop) t];
+  await settings.setLastSendTo([for (final t in pcs) t.id]);
+  final said = await Future.wait([
+    for (final pc in pcs)
+      () async {
+        try {
+          await ClipboardSync.send(settings, discovery, pc, text);
+          return (pc.name, null as String?);
+        } catch (e) {
+          return (pc.name, OwnerKey.text(e, pc.name) ?? tr('cb.failed', {'pc': pc.name}));
+        }
+      }(),
+  ]);
+  final ok = [for (final (name, why) in said) if (why == null) name];
+  messenger?.showSnackBar(SnackBar(
+    content: Text([
+      if (ok.isNotEmpty) tr('cb.sent', {'pc': ok.join(tr('send.and'))}),
+      for (final (_, why) in said) ?why,
+    ].join('\n')),
+  ));
 }
 
 /// Picking photos and videos to send to [forName]: a page of its own (no

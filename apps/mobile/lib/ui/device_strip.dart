@@ -1,7 +1,10 @@
 // apps/mobile/lib/ui/device_strip.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../services/clipboard_sync.dart';
 import '../services/outside.dart';
 import '../services/discovery.dart';
 import '../services/mobile_settings.dart';
@@ -171,7 +174,7 @@ class DeviceStrip extends StatelessWidget {
 }
 
 /// What can be done with a device (from its card).
-enum DeviceAction { sendPhotos, sendFiles, browse, makeBackup, settings }
+enum DeviceAction { sendPhotos, sendFiles, sendClip, takeClip, browse, makeBackup, settings }
 
 /// Tapped a device: its card with what can be done with it.
 Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {required bool isBackupPc}) =>
@@ -226,6 +229,8 @@ Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {requ
               item(DeviceAction.sendPhotos, Icons.photo_library_rounded, tr('dev.send_photos'), tr('dev.send_photos_sub'), enabled: d.usable),
               item(DeviceAction.sendFiles, Icons.insert_drive_file_rounded, tr('dev.send_files'), tr('dev.send_files_sub'), enabled: d.usable),
               if (d.pc != null) ...[
+                item(DeviceAction.sendClip, Icons.content_paste_go_rounded, tr('dev.send_clip'), tr('dev.send_clip_sub'), enabled: d.usable),
+                item(DeviceAction.takeClip, Icons.content_paste_rounded, tr('dev.take_clip'), tr('dev.take_clip_sub'), enabled: d.usable),
                 item(DeviceAction.browse, Icons.photo_rounded, tr('dev.browse'), tr('dev.browse_sub'), enabled: d.usable),
                 if (!isBackupPc) item(DeviceAction.makeBackup, Icons.backup_rounded, tr('dev.make_backup'), tr('dev.make_backup_sub')),
                 item(DeviceAction.settings, Icons.settings_rounded, tr('dev.settings'), tr('dev.settings_sub')),
@@ -237,141 +242,228 @@ Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {requ
     );
 
 /// What to send (the first step of "Send").
-enum SendKind { photos, files, scan }
+enum SendKind { photos, files, clipboard, scan }
 
-/// "Send": what, then to whom (a [PairedDesktop] or a [NearbyPhone]).
+/// What "Send" ended with: what, to whom ([PairedDesktop]s, [NearbyPhone]s)
+/// and, for the clipboard, what is copied.
+typedef SendChoice = ({SendKind kind, List<Object> targets, ClipContent? clip});
+
+/// "Send": what, then to whom — several can be ticked (beta.238).
 /// Scanning needs no target here (the scan page asks after scanning).
-Future<(SendKind, Object?)?> showSendSheet(BuildContext context, MobileSettings settings, DesktopDiscovery discovery) =>
-    showModalBottomSheet<(SendKind, Object?)>(
+/// [start] / [to]: chosen already (from a device's card).
+Future<SendChoice?> showSendSheet(BuildContext context, MobileSettings settings, DesktopDiscovery discovery,
+        {SendKind start = SendKind.photos, String? to}) =>
+    showModalBottomSheet<SendChoice>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _SendSheet(settings: settings, discovery: discovery),
+      builder: (_) => _SendSheet(settings: settings, discovery: discovery, start: start, to: to),
     );
 
 class _SendSheet extends StatefulWidget {
-  const _SendSheet({required this.settings, required this.discovery});
+  const _SendSheet({required this.settings, required this.discovery, required this.start, this.to});
 
   final MobileSettings settings;
   final DesktopDiscovery discovery;
+  final SendKind start;
+  final String? to;
 
   @override
   State<_SendSheet> createState() => _SendSheetState();
 }
 
 class _SendSheetState extends State<_SendSheet> {
-  SendKind _kind = SendKind.photos;
-  String? _to;
+  late SendKind _kind = widget.start;
+  final Set<String> _to = {};
+  ClipContent? _clip;
+  bool _reading = false;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: widget.discovery,
-      builder: (context, _) {
-        final all = stripDevices(widget.settings, widget.discovery);
-        // On this Wi-Fi first, then those reachable from outside (beta.208);
-        // the rest are listed greyed ("home only").
-        final online = [...all.where((d) => d.online), ...all.where((d) => d.outside)];
-        final homeOnly = all.where((d) => d.isPc && !d.usable).toList();
-        _to ??= online.isEmpty ? null : online.first.id;
-        final target = online.where((d) => d.id == _to).firstOrNull;
-        Widget kind(SendKind k, IconData icon, String label) => Expanded(
+  void initState() {
+    super.initState();
+    final all = stripDevices(widget.settings, widget.discovery);
+    if (widget.to case final to?) {
+      _to.add(to);
+    } else {
+      // Those sent to the last time, if they are there; else the first one.
+      final last = widget.settings.lastSendTo;
+      _to.addAll([for (final d in all) if (d.usable && last.contains(d.id)) d.id]);
+      if (_to.isEmpty) {
+        final first = all.where((d) => d.online).firstOrNull ?? all.where((d) => d.usable).firstOrNull;
+        if (first != null) _to.add(first.id);
+      }
+    }
+    if (_kind == SendKind.clipboard) unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    setState(() => _reading = true);
+    final c = await ClipboardSync.read();
+    if (mounted) {
+      setState(() {
+        _clip = c;
+        _reading = false;
+      });
+    }
+  }
+
+  /// Why [d] can't be chosen for this kind; null: it can.
+  String? _not(StripDevice d) {
+    if (_kind == SendKind.clipboard && !d.isPc && _clip?.picture == null) return tr('send.no_text_phone');
+    if (d.usable) return null;
+    // Photos wait for a PC that is off.
+    return _kind == SendKind.photos ? null : tr(d.isPc && _kind == SendKind.files ? 'send.off_files' : 'home.pc_offline');
+  }
+
+  Widget _kindTile(SendKind k, IconData icon, String label) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Material(
+            color: LrColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: _kind == k ? LrColors.safelight : LrColors.line, width: _kind == k ? 1.5 : 1),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                setState(() => _kind = k);
+                // Only now: iOS asks before an app may look.
+                if (k == SendKind.clipboard && _clip == null && !_reading) unawaited(_read());
+              },
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 84),
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(icon, color: LrColors.safelight),
+                  const SizedBox(height: 6),
+                  Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// What is copied, as it will go.
+  Widget _clipPreview() {
+    final c = _clip;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(color: LrColors.raised, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Expanded(
+          child: _reading || c == null
+              ? const Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : c.text != null
+                  ? Text(c.text!.length > 400 ? '${c.text!.substring(0, 400)}…' : c.text!, maxLines: 4, overflow: TextOverflow.ellipsis)
+                  : c.picture != null
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(c.picture!, height: 90, cacheHeight: 270, fit: BoxFit.contain)),
+                        )
+                      : Text(tr('cb.empty'), style: const TextStyle(color: LrColors.muted)),
+        ),
+        IconButton(
+          tooltip: tr('send.clip_again'),
+          onPressed: _reading ? null : () => unawaited(_read()),
+          icon: const Icon(Icons.refresh_rounded, size: 20),
+        ),
+      ]),
+    );
+  }
+
+  Widget _who(StripDevice d) {
+    final not = _not(d);
+    final on = not == null && _to.contains(d.id);
+    return CheckboxListTile(
+      value: on,
+      onChanged: not != null ? null : (v) => setState(() => v == true ? _to.add(d.id) : _to.remove(d.id)),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      dense: true,
+      secondary: DeviceStrip._avatar(d, 36),
+      title: Text(d.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+      subtitle: Text(
+        [
+          tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone'),
+          not ?? tr(d.online ? 'home.pc_online' : d.outside ? 'out.can_reach' : 'send.off_waits'),
+          if (d.id == widget.settings.current?.id) tr('home.backup_pc'),
+        ].join(' · '),
+        style: TextStyle(fontSize: 12.5, color: not != null || !d.usable ? LrColors.muted : (d.online ? onlineGlow : LrColors.safelight)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.discovery,
+        builder: (context, _) {
+          final all = stripDevices(widget.settings, widget.discovery);
+          final list = [...all.where((d) => d.online), ...all.where((d) => d.outside), ...all.where((d) => !d.usable)];
+          final needsTarget = _kind != SendKind.scan;
+          final targets = [for (final d in list) if (_to.contains(d.id) && _not(d) == null) ?(d.pc ?? d.phone)];
+          final clip = _kind == SendKind.clipboard;
+          final ready = !needsTarget || (targets.isNotEmpty && (!clip || !(_clip?.empty ?? true)));
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Material(
-                  color: LrColors.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: _kind == k ? LrColors.safelight : LrColors.line, width: _kind == k ? 1.5 : 1),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => setState(() => _kind = k),
-                    child: SizedBox(
-                      height: 84,
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(icon, color: LrColors.safelight),
-                        const SizedBox(height: 6),
-                        Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(tr('send.sheet_title'), style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 14),
+                        Text(tr('send.step_what'), style: const TextStyle(color: LrColors.muted)),
+                        const SizedBox(height: 8),
+                        IntrinsicHeight(
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            _kindTile(SendKind.photos, Icons.photo_library_rounded, tr('send.kind_photos')),
+                            _kindTile(SendKind.files, Icons.insert_drive_file_rounded, tr('send.kind_files')),
+                            _kindTile(SendKind.clipboard, Icons.content_paste_rounded, tr('send.kind_clip')),
+                            _kindTile(SendKind.scan, Icons.document_scanner_rounded, tr('send.kind_scan')),
+                          ]),
+                        ),
+                        if (clip) _clipPreview(),
+                        if (needsTarget) ...[
+                          const SizedBox(height: 18),
+                          Text(tr('send.step_who'), style: const TextStyle(color: LrColors.muted)),
+                          const SizedBox(height: 4),
+                          if (!all.any((d) => d.usable))
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(tr('send.nobody_online'), style: const TextStyle(color: LrColors.muted)),
+                            ),
+                          for (final d in list) _who(d),
+                        ],
                       ]),
                     ),
                   ),
-                ),
-              ),
-            );
-        final needsTarget = _kind != SendKind.scan;
-        final ready = !needsTarget || target != null;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(tr('send.sheet_title'), style: theme.textTheme.titleLarge),
-              const SizedBox(height: 14),
-              Text(tr('send.step_what'), style: const TextStyle(color: LrColors.muted)),
-              const SizedBox(height: 8),
-              Row(children: [
-                kind(SendKind.photos, Icons.photo_library_rounded, tr('send.kind_photos')),
-                kind(SendKind.files, Icons.insert_drive_file_rounded, tr('send.kind_files')),
-                kind(SendKind.scan, Icons.document_scanner_rounded, tr('send.kind_scan')),
-              ]),
-              if (needsTarget) ...[
-                const SizedBox(height: 18),
-                Text(tr('send.step_who'), style: const TextStyle(color: LrColors.muted)),
-                const SizedBox(height: 4),
-                if (online.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(tr('send.nobody_online'), style: const TextStyle(color: LrColors.muted)),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: ready ? () => Navigator.pop<SendChoice>(context, (kind: _kind, targets: targets, clip: _clip)) : null,
+                      child: Text(
+                          switch (_kind) {
+                            SendKind.photos => tr('send.next_photos'),
+                            SendKind.files => tr('send.next_files'),
+                            SendKind.clipboard => tr('send.to_n', {'n': targets.length}),
+                            SendKind.scan => tr('send.next_scan'),
+                          },
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    ),
                   ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.35),
-                  child: ListView(shrinkWrap: true, children: [
-                    for (final d in online)
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                        leading: DeviceStrip._avatar(d, 40),
-                        title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(
-                          [
-                            tr(d.isPc ? 'home.kind_pc' : 'home.kind_phone'),
-                            if (d.outside) tr('out.can_reach'),
-                            if (d.id == widget.settings.current?.id) tr('home.backup_pc'),
-                          ].join(' · '),
-                          style: TextStyle(color: d.outside ? LrColors.safelight : onlineGlow),
-                        ),
-                        trailing: Icon(_to == d.id ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                            color: _to == d.id ? LrColors.safelight : LrColors.muted),
-                        onTap: () => setState(() => _to = d.id),
-                      ),
-                    if (online.isNotEmpty)
-                      for (final d in homeOnly)
-                        ListTile(
-                          enabled: false,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                          leading: DeviceStrip._avatar(d, 40),
-                          title: Text(d.name),
-                          subtitle: Text('${tr('home.kind_pc')} · ${tr('out.home_only')}'),
-                        ),
-                  ]),
-                ),
-              ],
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed: ready ? () => Navigator.pop(context, (_kind, target?.pc ?? target?.phone)) : null,
-                  child: Text(tr(switch (_kind) {
-                    SendKind.photos => 'send.next_photos',
-                    SendKind.files => 'send.next_files',
-                    SendKind.scan => 'send.next_scan',
-                  }), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                ),
+                ]),
               ),
-            ]),
-          ),
-        );
-      },
-    );
-  }
+            ),
+          );
+        },
+      );
 }

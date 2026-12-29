@@ -106,10 +106,43 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
   }
 
   Future<void> _save(List<String> paths) => _run(() async {
+        final want = paths.toSet();
+        final files = lib.items.where((i) => i.file && want.contains(i.path)).length;
+        final asked = DateTime.now();
         final n = await lib.saveToPhone(paths);
-        _toast(tr('pclib.saving', {'count': n, 'pc': widget.desktop.name}));
+        // Photos and videos are sent by the PC (said again when they are
+        // here); other files are here now.
+        final coming = n - files;
+        _toast(coming > 0 ? tr('pclib.saving', {'count': coming, 'pc': widget.desktop.name}) : tr('pclib.kept', {'count': n}));
+        if (coming > 0) _watchArrival(coming, asked, paths);
         setState(_selected.clear);
       });
+
+  /// Asked for, but does it come? Says so when nothing arrived (beta.238;
+  /// what arrived is shown by Home, with "View").
+  void _watchArrival(int count, DateTime asked, List<String> paths) {
+    final server = widget.server, pc = widget.desktop;
+    final messenger = ScaffoldMessenger.of(context);
+    var came = false;
+    void look() {
+      if (server.receiving?.from.id == pc.id) came = true;
+    }
+
+    server.addListener(look);
+    final sub = server.finished.listen((r) {
+      if (r.from.id == pc.id) came = true;
+    });
+    look();
+    // (A video may be converted on the PC first.)
+    final photos = paths.every((p) => MediaKind.fromName(p) == MediaKind.image);
+    Timer(photos ? const Duration(seconds: 45) : const Duration(minutes: 4), () {
+      server.removeListener(look);
+      unawaited(sub.cancel());
+      if (came) return;
+      DiagLog.log('pclib', '$count asked for at $asked, nothing came from ${pc.name}');
+      messenger.showSnackBar(SnackBar(duration: const Duration(seconds: 12), content: Text(tr('pclib.not_here', {'count': count, 'pc': pc.name}))));
+    });
+  }
 
   Future<void> _delete(List<String> paths) async {
     final ok = await showDialog<bool>(

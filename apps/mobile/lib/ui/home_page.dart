@@ -1102,44 +1102,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// Home: the devices (one row), what still needs backing up, three
   /// actions, notices when there are any, and what arrived lately.
-  /// Clipboard sync with the computer: this phone's copied text there, or
-  /// the computer's copied text here (ready to paste).
-  Widget _clipboard(BuildContext context, PairedDesktop d) {
-    Future<void> run(bool send) async {
-      final m = ScaffoldMessenger.maybeOf(context);
-      try {
-        if (send) {
-          final ok = await ClipboardSync.send(widget.settings, widget.discovery, d);
-          if (!ok) {
-            // No text: a copied picture goes as a file.
-            final pic = await ClipboardSync.image();
-            if (pic != null && context.mounted) {
-              final sender = FileSender(settings: widget.settings, discovery: widget.discovery, files: [pic], desktop: d);
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SendFilesPage(sender: sender)));
-              return;
-            }
-          }
-          m?.showSnackBar(SnackBar(content: Text(tr(ok ? 'clip.sent' : 'clip.empty', {'pc': d.name}))));
-        } else {
-          final t = await ClipboardSync.take(widget.settings, widget.discovery, d);
-          m?.showSnackBar(SnackBar(content: Text(t == null ? tr('clip.pc_empty', {'pc': d.name}) : tr('clip.taken'))));
-        }
-      } catch (e) {
-        m?.showSnackBar(SnackBar(content: Text(OwnerKey.text(e, d.name) ?? tr('clip.failed', {'pc': d.name}))));
-      }
-    }
-
-    return GlassCard(
-      child: Row(children: [
-        const Icon(Icons.content_paste_rounded, color: HomeColors.blue),
-        const SizedBox(width: 10),
-        Expanded(child: Text(tr('clip.title'), style: const TextStyle(fontWeight: FontWeight.w700, color: HomeColors.ink))),
-        TextButton(onPressed: () => unawaited(run(true)), child: Text(tr('clip.send'))),
-        TextButton(onPressed: () => unawaited(run(false)), child: Text(tr('clip.take'))),
-      ]),
-    );
-  }
-
   Widget _home(BuildContext context, PairedDesktop? d) {
     final base = Theme.of(context);
     final last = d == null ? null : widget.settings.lastBackup(d.id);
@@ -1320,7 +1282,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   _autoBanner(context),
                   const SizedBox(height: 16),
                   card,
-                  if (d != null) ...[const SizedBox(height: 12), _clipboard(context, d)],
                   const SizedBox(height: 14),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
@@ -1434,9 +1395,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final target = dev.pc ?? dev.phone;
     switch (a) {
       case DeviceAction.sendPhotos:
-        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.photos);
+        if (target != null) await sendFrom(context, widget.settings, widget.discovery, [target], SendWhat.photos);
       case DeviceAction.sendFiles:
-        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.files);
+        if (target != null) await sendFrom(context, widget.settings, widget.discovery, [target], SendWhat.files);
+      case DeviceAction.sendClip:
+        await _startSend(start: SendKind.clipboard, to: dev.id);
+      case DeviceAction.takeClip:
+        if (dev.pc case final pc?) await _takeClip(pc);
       case DeviceAction.browse:
         final pc = dev.pc;
         if (pc == null) break;
@@ -1456,16 +1421,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  /// What is copied on [pc], onto this phone (ready to paste).
+  Future<void> _takeClip(PairedDesktop pc) async {
+    final m = ScaffoldMessenger.maybeOf(context);
+    try {
+      final t = await ClipboardSync.take(widget.settings, widget.discovery, pc);
+      m?.showSnackBar(SnackBar(content: Text(t == null ? tr('cb.pc_empty', {'pc': pc.name}) : tr('cb.taken'))));
+    } catch (e) {
+      m?.showSnackBar(SnackBar(content: Text(OwnerKey.text(e, pc.name) ?? tr('cb.failed', {'pc': pc.name}))));
+    }
+  }
+
   /// "Send": what, then to whom.
-  Future<void> _startSend() async {
-    final r = await showSendSheet(context, widget.settings, widget.discovery);
+  Future<void> _startSend({SendKind start = SendKind.photos, String? to}) async {
+    final r = await showSendSheet(context, widget.settings, widget.discovery, start: start, to: to);
     if (r == null || !mounted) return;
-    final (kind, target) = r;
-    switch (kind) {
+    switch (r.kind) {
       case SendKind.photos:
-        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.photos);
+        await sendFrom(context, widget.settings, widget.discovery, r.targets, SendWhat.photos);
       case SendKind.files:
-        if (target != null) await sendFrom(context, widget.settings, widget.discovery, target, SendWhat.files);
+        await sendFrom(context, widget.settings, widget.discovery, r.targets, SendWhat.files);
+      case SendKind.clipboard:
+        if (r.clip case final c?) await sendClipboard(context, widget.settings, widget.discovery, r.targets, c);
       case SendKind.scan:
         await _openScan();
     }
