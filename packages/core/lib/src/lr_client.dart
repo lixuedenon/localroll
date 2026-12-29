@@ -111,11 +111,22 @@ class LrClient {
   Future<T> _asOwner<T>(Future<T> Function(String? pass) go, {bool quiet = false}) async {
     final g = gate;
     if (g == null) return go(null);
+    final used = g.pass;
     try {
-      return await go(g.pass);
+      return await go(used);
     } on LrHttpError catch (e) {
       final n = e.body['n'], what = e.body['what'];
       if (e.code != 'owner_check' || n is! String || what is! String) rethrow;
+      // Confirmed for another request while this one was on its way: not
+      // asked a second time.
+      final now = g.pass;
+      if (what == OwnerCheck.read && now != null && now != used) {
+        try {
+          return await go(now);
+        } on LrHttpError catch (e) {
+          if (e.code != 'owner_check') rethrow;
+        }
+      }
       final pass = await g.get(what, n, (sig) async {
         final j = await _once('POST', LrProtocol.pathOwner, json: {'what': what, 'n': n, 'sig': sig});
         return j['pass'] as String;
