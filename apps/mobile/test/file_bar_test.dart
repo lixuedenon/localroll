@@ -1,7 +1,8 @@
 // apps/mobile/test/file_bar_test.dart
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:localroll_ink/localroll_ink.dart';
@@ -27,6 +28,10 @@ void main() {
     phone(tester);
     applyLocale(const Locale('de')); // long words
     SharedPreferences.setMockInitialValues({});
+    final dir = Directory.systemTemp.createTempSync('lr_bar');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => dir.path);
     ClipEnv.settings = (await tester.runAsync(MobileSettings.load))!;
     ClipEnv.discovery = DesktopDiscovery();
     addTearDown(() {

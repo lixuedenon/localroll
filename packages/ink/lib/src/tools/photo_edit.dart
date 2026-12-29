@@ -384,10 +384,11 @@ class _PhotoEditorState extends State<PhotoEditor> {
       case _Mode.id:
         return ListView(children: [
           Wrap(spacing: 6, runSpacing: 6, children: [
+            // One chosen: only that one stays, so that how to place the face
+            // is seen; tapped again: the whole picture, and all to choose.
             for (final p in IdPhoto.all)
-              ChoiceChip(
+              if (_id == null || _id == p) ChoiceChip(
                 selected: _id == p,
-                // Tapped again: the whole picture.
                 onSelected: (on) => setState(() {
                   _setRatio(on ? p.ratio : null, id: on ? p : null);
                   if (!on) _e.crop = const Rect.fromLTWH(0, 0, 1, 1);
