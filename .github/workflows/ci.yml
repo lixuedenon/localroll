@@ -420,7 +420,7 @@ jobs:
           foreach ($w in 'the window is white', 'possible reasons', 'opens again by itself', 'opened again: the picture is there') {
             if (-not (Select-String -Path "$logs\localroll.log" -Pattern $w -Quiet)) { Write-Output "::error::not in the log: $w"; $bad = 1 }
           }
-          Select-String -Path "$logs\localroll.log" -Pattern '\[window\]|\[start\]|window:' -Encoding UTF8 | ForEach-Object { "LOG $($_.Line)" }
+          Select-String -Path "$logs\localroll.log" -Pattern '\[window\]|\[start\]|\[firewall\]|window:' -Encoding UTF8 | ForEach-Object { "LOG $($_.Line)" }
           if ($bad) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
