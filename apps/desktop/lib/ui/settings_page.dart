@@ -7,6 +7,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import '../app_services.dart';
 import '../l10n/l10n.dart';
+import '../services/start_notes.dart';
 import '../services/admin_start.dart';
 import '../services/autostart.dart';
 import '../services/elevation.dart';
@@ -349,6 +350,7 @@ class _SettingsPageState extends State<SettingsPage> {
       final home = Platform.environment['USERPROFILE'] ?? Directory.systemTemp.path;
       final dir = Directory('$home${Platform.pathSeparator}Downloads');
       await dir.create(recursive: true);
+      await StartNotes.take();
       final path = '${dir.path}${Platform.pathSeparator}LocalRoll-log-$stamp.txt';
       await File(path).writeAsString(await DiagLog.read());
       _toast(tr('settings.log_saved', {'path': path}));

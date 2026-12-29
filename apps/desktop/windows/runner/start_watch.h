@@ -17,8 +17,18 @@ void Begin();
 // Keepnear's window is made.
 void Window(HWND window);
 
+// Opened again by itself (no picture the first time): waits until the one
+// before is gone, only one may run at a time.
+void WaitForLast();
+
 // Flutter has drawn something.
 void Drawn();
+
+// A frame came after kRedraw.
+void Frame();
+
+// To Keepnear's window: draw all of it anew.
+constexpr UINT kRedraw = WM_APP + 0x236;
 
 // Keepnear closes.
 void End();

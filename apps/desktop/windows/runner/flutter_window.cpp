@@ -1,5 +1,7 @@
+// apps/desktop/windows/runner/flutter_window.cpp
 #include "flutter_window.h"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <thread>
@@ -241,6 +243,26 @@ bool FlutterWindow::OnCreate() {
           }).detach();
           return;
         }
+        if (call.method_name() == "fit") {
+          // Into the screen's free part (without the taskbar), when it is
+          // bigger or partly outside. True: it was moved.
+          const HWND hwnd = GetHandle();
+          MONITORINFO mi{};
+          mi.cbSize = sizeof(mi);
+          RECT r{};
+          bool moved = false;
+          if (!IsZoomed(hwnd) && !IsIconic(hwnd) && GetWindowRect(hwnd, &r) &&
+              GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {
+            const RECT& a = mi.rcWork;
+            const LONG w = std::min(r.right - r.left, a.right - a.left), h = std::min(r.bottom - r.top, a.bottom - a.top);
+            const LONG x = std::max(a.left, std::min(r.left, a.right - w)), y = std::max(a.top, std::min(r.top, a.bottom - h));
+            if (x != r.left || y != r.top || w != r.right - r.left || h != r.bottom - r.top) {
+              moved = SetWindowPos(hwnd, nullptr, static_cast<int>(x), static_cast<int>(y), static_cast<int>(w), static_cast<int>(h), SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
+            }
+          }
+          result->Success(flutter::EncodableValue(moved));
+          return;
+        }
         if (call.method_name() != "reveal") {
           result->NotImplemented();
           return;
@@ -322,6 +344,23 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == start_watch::kRedraw) {
+    // The window stays white: a new frame, and its surface made anew (one
+    // row less and back).
+    if (flutter_controller_ && flutter_controller_->view()) {
+      flutter_controller_->engine()->SetNextFrameCallback([]() { start_watch::Frame(); });
+      const HWND view = flutter_controller_->view()->GetNativeWindow();
+      RECT r{};
+      GetClientRect(hwnd, &r);
+      if (r.right > 0 && r.bottom > 1) {
+        SetWindowPos(view, nullptr, 0, 0, r.right, r.bottom - 1, SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(view, nullptr, 0, 0, r.right, r.bottom, SWP_NOZORDER | SWP_NOACTIVATE);
+      }
+      flutter_controller_->ForceRedraw();
+      RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
+    }
+    return 0;
+  }
   if (message == kOwnerChecked) {
     std::unique_ptr<OwnerAnswer> a(reinterpret_cast<OwnerAnswer*>(lparam));
     if (flutter_controller_) {

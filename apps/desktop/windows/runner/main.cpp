@@ -20,6 +20,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   start_watch::Begin();
+  start_watch::WaitForLast();
 
   flutter::DartProject project(L"data");
 

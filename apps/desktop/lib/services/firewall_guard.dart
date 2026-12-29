@@ -71,7 +71,7 @@ class FirewallGuard extends ChangeNotifier {
       final was = blocked;
       blocked = !ok;
       if (blocked != was) {
-        DiagLog.log('firewall', onlyDirect ? 'direct connections are kept out' : (blocked ? 'Keepnear is not let in: other devices can\'t send here' : 'let in'));
+        DiagLog.log('firewall', onlyDirect ? 'direct connections are kept out' : (blocked ? 'Keepnear is not let in: other devices can\'t send here ($_seen)' : 'let in'));
         if (!blocked) _putOff = false;
         notifyListeners();
       }
@@ -113,6 +113,9 @@ class FirewallGuard extends ChangeNotifier {
     }
   }
 
+  /// What the last look was judged by (for the log).
+  String _seen = '';
+
   /// Null: could not tell.
   Future<bool?> _letIn() async {
     final exe = _exe.replaceAll("'", "''");
@@ -124,6 +127,8 @@ class FirewallGuard extends ChangeNotifier {
         "if(\$on -eq 0){'ok';exit};"
         "\$cats=@(Get-NetConnectionProfile | ForEach-Object {[string]\$_.NetworkCategory});"
         "\$r=@(Get-NetFirewallApplicationFilter -Program '$exe' | Get-NetFirewallRule | Where-Object {\$_.Enabled -eq 'True' -and [string]\$_.Direction -eq 'Inbound'});"
+        // For the log: what it was judged by.
+        "'networks: '+(\$cats -join ',')+'; rules for Keepnear: '+((\$r | ForEach-Object {[string]\$_.Action+' '+[string]\$_.Profile}) -join ', ');"
         "if(@(\$r | Where-Object {[string]\$_.Action -eq 'Block'}).Count -gt 0){'blocked';exit};"
         "\$a=@(\$r | Where-Object {[string]\$_.Action -eq 'Allow'});"
         "foreach(\$c in \$cats){\$need=if(\$c -like 'Domain*'){'Domain'}else{\$c};"
@@ -133,6 +138,7 @@ class FirewallGuard extends ChangeNotifier {
       final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(script)])
           .timeout(const Duration(seconds: 30));
       final out = '${r.stdout}'.trim();
+      _seen = out.split(RegExp(r'[\r\n]+')).join(' -> ');
       if (out.endsWith('ok')) return true;
       if (out.endsWith('blocked') || out.endsWith('missing')) return false;
       return null;
@@ -152,18 +158,39 @@ class FirewallGuard extends ChangeNotifier {
         : ";Get-NetFirewallApplicationFilter -Program '$direct' | Get-NetFirewallRule | Where-Object {[string]\$_.Action -eq 'Block'} | Remove-NetFirewallRule;"
             "Get-NetFirewallRule -DisplayName 'Keepnear direct' -ErrorAction SilentlyContinue | Remove-NetFirewallRule;"
             "New-NetFirewallRule -DisplayName 'Keepnear direct' -Direction Inbound -Action Allow -Program '$direct' -Profile Any | Out-Null";
-    final inner = "Get-NetFirewallApplicationFilter -Program '$exe' | Get-NetFirewallRule | Where-Object {[string]\$_.Action -eq 'Block'} | Remove-NetFirewallRule;"
-        "Get-NetFirewallRule -DisplayName 'Keepnear' -ErrorAction SilentlyContinue | Remove-NetFirewallRule;"
-        "New-NetFirewallRule -DisplayName 'Keepnear' -Direction Inbound -Action Allow -Program '$exe' -Profile Any | Out-Null"
-        "$forDirect";
-    final outer = "Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${_encode(inner)}'";
+    // What each step came to is written down for the log: a friend had
+    // allowed it and still was not let in, and nothing said why (beta.236).
+    final note = File('${Directory.systemTemp.path}${Platform.pathSeparator}keepnear-fw-${DateTime.now().microsecondsSinceEpoch}.txt');
+    final noteName = note.path.replaceAll("'", "''");
+    final inner = "\$ErrorActionPreference='Stop';\$o=@('as administrator');"
+        "try{Get-NetFirewallApplicationFilter -Program '$exe' -ErrorAction SilentlyContinue | Get-NetFirewallRule | Where-Object {[string]\$_.Action -eq 'Block'} | Remove-NetFirewallRule;\$o+='blocks taken away'}catch{\$o+='taking blocks away: '+\$_.Exception.Message};"
+        "Get-NetFirewallRule -DisplayName 'Keepnear' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue;"
+        "try{New-NetFirewallRule -DisplayName 'Keepnear' -Direction Inbound -Action Allow -Program '$exe' -Profile Any | Out-Null;\$o+='rule added'}catch{\$o+='adding the rule: '+\$_.Exception.Message};"
+        "\$ErrorActionPreference='SilentlyContinue';"
+        // Not there after all: the older way (netsh).
+        "if(@(Get-NetFirewallApplicationFilter -Program '$exe' | Get-NetFirewallRule | Where-Object {[string]\$_.Action -eq 'Allow'}).Count -eq 0){"
+        "netsh advfirewall firewall add rule name=Keepnear dir=in action=allow program='$exe' profile=any | Out-Null;\$o+='netsh: '+\$LASTEXITCODE};"
+        "if(@(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object {[string]\$_.AllowLocalFirewallRules -eq 'False'}).Count -gt 0){\$o+='this PC is managed: its own rules do not count'}"
+        "$forDirect;"
+        "Set-Content -LiteralPath '$noteName' -Value (\$o -join '; ') -Encoding UTF8";
+    final outer = "try{\$p=Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop -ArgumentList '-NoProfile','-EncodedCommand','${_encode(inner)}';'ended '+\$p.ExitCode}"
+        "catch{\$e=\$_.Exception;while(\$e.InnerException){\$e=\$e.InnerException};'not started '+\$e.NativeErrorCode}";
+    var asked = '';
     try {
-      await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(outer)]).timeout(const Duration(minutes: 2));
+      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(outer)]).timeout(const Duration(minutes: 2));
+      asked = '${r.stdout}'.trim();
+      // 1223: the person said no.
+      if (asked == 'not started 1223') asked = 'declined in the window of Windows';
     } catch (e) {
-      DiagLog.log('firewall', 'fix: $e');
+      asked = '$e'.split('\n').first;
     }
+    var steps = '';
+    try {
+      steps = (await note.readAsString()).replaceAll('\uFEFF', '').trim();
+      await note.delete();
+    } catch (_) {}
     final ok = (await _letIn() ?? false) && !await _directKeptOut();
-    DiagLog.log('firewall', ok ? 'fixed: other devices can send here' : 'not fixed (declined?)');
+    DiagLog.log('firewall', '${ok ? 'fixed: other devices can send here' : 'not fixed'} (asked Windows: $asked; done: ${steps.isEmpty ? 'nothing' : steps}; now: $_seen)');
     if (ok != !blocked) {
       blocked = !ok;
       notifyListeners();

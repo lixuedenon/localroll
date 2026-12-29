@@ -401,13 +401,26 @@ jobs:
           if (-not (Test-Path "$logs\start-trouble.txt")) { Write-Output "::error::the start window wrote nothing"; $bad = 1 } else { Get-Content "$logs\start-trouble.txt" }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           Remove-Item Env:KEEPNEAR_TRY_TROUBLE
+          # A white window: drawn anew, then closed and opened again by itself, once.
+          $env:KEEPNEAR_TRY_WHITE = '1'
+          $p = Start-Process "$rel\LocalRoll.exe" -PassThru
+          Start-Sleep 45; Shot 'after-white'
+          Remove-Item Env:KEEPNEAR_TRY_WHITE
+          $now = @(Get-Process LocalRoll -ErrorAction SilentlyContinue)
+          Write-Output "after a white window: the first one has ended: $($p.HasExited); running now: $($now.Count)"
+          if (-not $p.HasExited -or $now.Count -ne 1) { Write-Output "::error::not opened again by itself"; $bad = 1 }
+          Start-Sleep 20; $now | Stop-Process -Force; Start-Sleep 2
           $p = Start-Process "$rel\LocalRoll.exe" -PassThru
           foreach ($i in 1..60) { Start-Sleep 1; if ((Test-Path "$logs\localroll.log") -and (Select-String -Path "$logs\localroll.log" -Pattern 'first screen' -Quiet)) { break } }
           Start-Sleep 8; Shot 'started'
           if ($p.HasExited) { Write-Output "::error::Keepnear ended by itself (code $($p.ExitCode))"; $bad = 1 } else { $p.Kill() }
           Get-Content "$logs\localroll.log" -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 60
           if (-not (Select-String -Path "$logs\localroll.log" -Pattern 'first screen' -Quiet)) { Write-Output "::error::Keepnear did not get to its first screen"; $bad = 1 }
-          if (-not (Select-String -Path "$logs\localroll.log" -Pattern 'an earlier start had no picture' -Quiet)) { Write-Output "::error::the note of the start window is not in the log"; $bad = 1 }
+          if (-not (Select-String -Path "$logs\localroll.log" -Pattern 'no picture: nothing drawn' -Quiet)) { Write-Output "::error::the note of the start window is not in the log"; $bad = 1 }
+          foreach ($w in 'the window is white', 'possible reasons', 'opens again by itself', 'opened again: the picture is there') {
+            if (-not (Select-String -Path "$logs\localroll.log" -Pattern $w -Quiet)) { Write-Output "::error::not in the log: $w"; $bad = 1 }
+          }
+          Select-String -Path "$logs\localroll.log" -Pattern '\[window\]|\[start\]|window:' -Encoding UTF8 | ForEach-Object { "LOG $($_.Line)" }
           if ($bad) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()

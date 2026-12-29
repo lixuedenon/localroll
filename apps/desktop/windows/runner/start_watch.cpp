@@ -1,10 +1,12 @@
 // apps/desktop/windows/runner/start_watch.cpp
 #include "start_watch.h"
 
+#include <d3d11.h>
 #include <shellapi.h>
 #include <shlobj.h>
 
 #include <atomic>
+#include <cstdio>
 #include <string>
 #include <thread>
 #include <utility>
@@ -18,6 +20,14 @@ std::atomic<bool> g_drawn{false};
 std::atomic<bool> g_over{false};
 std::atomic<HWND> g_app{nullptr};
 std::atomic<bool> g_trouble{false};
+std::atomic<int> g_frames{0};
+std::atomic<ULONGLONG> g_drawnAt{0};
+ULONGLONG g_began = 0;
+
+// Opened again by itself: not a second time.
+bool g_again = false;
+// The build machine: as if the window were white, the first time.
+bool g_try_white = false;
 
 constexpr int kUpdate = 101, kAgain = 102, kLog = 103, kClose = 104;
 constexpr ULONGLONG kQuiet = 700;       // opens in this time: nothing shown
@@ -25,6 +35,7 @@ constexpr ULONGLONG kTooLong = 45000;   // nothing drawn after this: trouble
 
 const StartWords* g_words = nullptr;
 std::wstring g_graphics;
+std::string g_driver;
 bool g_basic = false;
 HFONT g_big = nullptr, g_small = nullptr;
 int g_dpi = 96;
@@ -55,6 +66,18 @@ void Graphics() {
   for (DWORD i = 0; EnumDisplayDevicesW(nullptr, i, &d, 0); ++i) {
     if (d.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) {
       g_graphics = d.DeviceString;
+      // Its driver: where Windows keeps this card's settings.
+      std::wstring key = d.DeviceKey;
+      const std::wstring top = L"\\Registry\\Machine\\";
+      if (key.size() > top.size() && _wcsnicmp(key.c_str(), top.c_str(), top.size()) == 0) key = key.substr(top.size());
+      for (const wchar_t* name : {L"DriverVersion", L"DriverDate"}) {
+        wchar_t v[64] = L"";
+        DWORD n = sizeof(v);
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), name, RRF_RT_REG_SZ, nullptr, v, &n) != ERROR_SUCCESS) continue;
+        char u[128] = "";
+        WideCharToMultiByte(CP_UTF8, 0, v, -1, u, sizeof(u) - 1, nullptr, nullptr);
+        g_driver += (g_driver.empty() ? "driver " : " of ") + std::string(u);
+      }
       break;
     }
   }
@@ -71,62 +94,219 @@ std::wstring LogDir() {
   return out;
 }
 
-// Noted beside the log; Keepnear puts it into the log at its next start.
-void Note(const char* why) {
+// Noted beside the log; Keepnear puts it into the log a little later, or at
+// its next start.
+void Note(const std::string& what) {
   const std::wstring dir = LogDir();
   if (dir.empty()) return;
   SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
-  const HANDLE f = CreateFileW((dir + L"\\start-trouble.txt").c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr,
+  const HANDLE f = CreateFileW((dir + L"\\start-trouble.txt").c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
                                OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (f == INVALID_HANDLE_VALUE) return;
   SYSTEMTIME t;
   GetLocalTime(&t);
+  char at[40] = "";
+  snprintf(at, sizeof(at), "%04d-%02d-%02d %02d:%02d:%02d ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+  const std::string line = at + what + "\r\n";
+  DWORD done = 0;
+  WriteFile(f, line.data(), static_cast<DWORD>(line.size()), &done, nullptr);
+  CloseHandle(f);
+}
+
+std::string Num(long long v) { return std::to_string(v); }
+
+std::string Box(const RECT& r) {
+  return Num(r.left) + "," + Num(r.top) + " " + Num(r.right - r.left) + "x" + Num(r.bottom - r.top);
+}
+
+// Can Windows' graphics (Direct3D 11) be used, by the card / by software?
+HRESULT Direct3D(D3D_DRIVER_TYPE type) {
+  const HMODULE lib = LoadLibraryExW(L"d3d11.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+  if (!lib) return HRESULT_FROM_WIN32(GetLastError());
+  const auto make = reinterpret_cast<PFN_D3D11_CREATE_DEVICE>(GetProcAddress(lib, "D3D11CreateDevice"));
+  if (!make) return E_NOTIMPL;
+  ID3D11Device* dev = nullptr;
+  const HRESULT hr = make(nullptr, type, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &dev, nullptr, nullptr);
+  if (dev) dev->Release();
+  return hr;
+}
+
+std::string Hex(HRESULT hr) {
+  char b[16] = "";
+  snprintf(b, sizeof(b), "0x%08lX", static_cast<unsigned long>(hr));
+  return SUCCEEDED(hr) ? "ok" : b;
+}
+
+// Minutes since Keepnear's program was put on this PC.
+long long InstalledMinutes() {
+  wchar_t exe[MAX_PATH] = L"";
+  GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  WIN32_FILE_ATTRIBUTE_DATA a{};
+  if (!GetFileAttributesExW(exe, GetFileExInfoStandard, &a)) return -1;
+  FILETIME now;
+  GetSystemTimeAsFileTime(&now);
+  const auto n = [](const FILETIME& f) { return (static_cast<long long>(f.dwHighDateTime) << 32) | f.dwLowDateTime; };
+  return (n(now) - n(a.ftCreationTime)) / 600000000LL;
+}
+
+struct Places {
+  RECT win{}, client{}, view{}, screen{}, work{};
+  bool zoomed = false, view_seen = false, outside = false, view_wrong = false;
+};
+
+Places Where() {
+  Places p;
+  const HWND w = g_app;
+  if (!w) return p;
+  GetWindowRect(w, &p.win);
+  GetClientRect(w, &p.client);
+  p.zoomed = IsZoomed(w) != FALSE;
+  if (const HWND v = GetWindow(w, GW_CHILD)) {
+    GetClientRect(v, &p.view);
+    p.view_seen = IsWindowVisible(v) != FALSE;
+  }
+  MONITORINFO mi{};
+  mi.cbSize = sizeof(mi);
+  if (GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), &mi)) {
+    p.screen = mi.rcMonitor;
+    p.work = mi.rcWork;
+  }
+  p.outside = !p.zoomed && (p.win.top < p.work.top || p.win.left < p.work.left || p.win.right > p.work.right || p.win.bottom > p.work.bottom);
+  p.view_wrong = p.view.right != p.client.right || p.view.bottom != p.client.bottom;
+  return p;
+}
+
+// What this PC and the window are like, for the log.
+std::string Facts() {
   char g[256] = "";
   WideCharToMultiByte(CP_UTF8, 0, g_graphics.c_str(), -1, g, sizeof(g) - 1, nullptr, nullptr);
-  char line[512];
-  const int n = wsprintfA(line, "%04d-%02d-%02d %02d:%02d:%02d %s; graphics: %s\r\n", t.wYear, t.wMonth, t.wDay, t.wHour,
-                          t.wMinute, t.wSecond, why, g);
-  DWORD done = 0;
-  WriteFile(f, line, static_cast<DWORD>(n), &done, nullptr);
-  CloseHandle(f);
+  std::string out = std::string("graphics: ") + g;
+  if (!g_driver.empty()) out += " (" + g_driver + ")";
+  if (GetSystemMetrics(SM_REMOTESESSION)) out += "; remote desktop";
+  const Places p = Where();
+  out += "; window " + Box(p.win) + (p.zoomed ? " maximized" : "") + ", its picture " + Num(p.view.right) + "x" + Num(p.view.bottom) + " of " +
+         Num(p.client.right) + "x" + Num(p.client.bottom) + (p.view_seen ? "" : " (hidden)") + ", screen " + Box(p.screen) + ", free part " +
+         Box(p.work) + ", " + Num(g_app ? GetDpiForWindow(g_app) : 0) + " dpi";
+  out += "; first drawn after " + (g_drawnAt ? Num(static_cast<long long>(g_drawnAt - g_began)) + " ms" : std::string("- (never)"));
+  return out;
+}
+
+// Why there may be no picture: what speaks for each reason, the likeliest
+// first. [redrawn]: a new frame was asked for before.
+std::string Reasons(bool redrawn) {
+  const Places p = Where();
+  std::string out = "possible reasons:";
+  int n = 0;
+  const auto add = [&](const std::string& t) { out += " (" + Num(++n) + ") " + t + ";"; };
+  const HRESULT card = Direct3D(D3D_DRIVER_TYPE_HARDWARE), soft = Direct3D(D3D_DRIVER_TYPE_WARP);
+  if (g_basic) add("the graphics driver is not installed (Windows' basic one is used)");
+  if (FAILED(card)) add("the graphics card can't be used by programs: Direct3D " + Hex(card) + ", by software " + Hex(soft));
+  if (g_app && IsHungAppWindow(g_app)) add("Keepnear itself is stuck: its window answers nothing");
+  if (!g_drawnAt) add("nothing was ever drawn: the start did not get that far, or the drawing part did not start");
+  if (redrawn && g_frames == 0) add("the drawing part stopped: no new frame came when asked for one");
+  if (p.view_wrong || !p.view_seen) add("the picture inside the window has the wrong size or is hidden");
+  if (redrawn && g_frames > 0 && !p.view_wrong) add("frames are drawn but Windows does not show them: the window's surface was lost, as when its size changed while it opened, or by the driver");
+  if (p.outside) add("the window is partly outside the screen");
+  if (GetSystemMetrics(SM_REMOTESESSION)) add("used over remote desktop");
+  const long long mins = InstalledMinutes();
+  if (mins >= 0 && mins < 30) add("installed only " + Num(mins) + " minutes ago: a first start, checked by the virus scanner");
+  if (n == 0) add("none found");
+  out += " Direct3D by the card " + Hex(card) + ", by software " + Hex(soft) + "; the PC has been on for " +
+         Num(static_cast<long long>(GetTickCount64() / 60000)) + " min";
+  return out;
 }
 
 // The text under the title.
 std::wstring Body();
 
-// Is Keepnear's window, in front, nothing but white? (It is dark while it
-// starts.)
-bool AllWhite() {
+enum class Seen { kUnknown, kPicture, kWhite, kOneColour };
+
+// What is to be seen of Keepnear's window, when it is in front: taken from
+// the screen, made small. Only the part that is on a screen counts (on a
+// friend's PC the window's top was above it).
+Seen Look() {
+  if (g_try_white && !g_again) return Seen::kWhite;
   const HWND w = g_app;
-  if (!w || !IsWindowVisible(w) || IsIconic(w) || GetForegroundWindow() != w) return false;
+  if (!w || !IsWindowVisible(w) || IsIconic(w) || GetForegroundWindow() != w) return Seen::kUnknown;
   RECT r{};
-  if (!GetClientRect(w, &r) || r.right < 200 || r.bottom < 200) return false;
+  if (!GetClientRect(w, &r) || r.right < 200 || r.bottom < 200) return Seen::kUnknown;
   POINT o{0, 0};
   ClientToScreen(w, &o);
+  OffsetRect(&r, o.x, o.y);
+  const Places p = Where();
+  // Full screen (a video, a photo): may well be all white.
+  if (r.left <= p.screen.left && r.top <= p.screen.top && r.right >= p.screen.right && r.bottom >= p.screen.bottom) return Seen::kUnknown;
+  RECT vis{};
+  if (!IntersectRect(&vis, &r, &p.screen) || vis.right - vis.left < 200 || vis.bottom - vis.top < 150) return Seen::kUnknown;
+  constexpr int kW = 48, kH = 36;
   const HDC dc = GetDC(nullptr);
-  int seen = 0;
-  bool white = true;
-  for (int y = 1; y <= 5 && white; ++y) {
-    for (int x = 1; x <= 5; ++x) {
-      const COLORREF c = GetPixel(dc, o.x + r.right * x / 6, o.y + r.bottom * y / 6);
-      if (c == CLR_INVALID) continue;
-      ++seen;
-      if (c != RGB(255, 255, 255)) {
-        white = false;
-        break;
+  const HDC mem = CreateCompatibleDC(dc);
+  BITMAPINFO bi{};
+  bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+  bi.bmiHeader.biWidth = kW;
+  bi.bmiHeader.biHeight = -kH;
+  bi.bmiHeader.biPlanes = 1;
+  bi.bmiHeader.biBitCount = 32;
+  bi.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  const HBITMAP bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+  Seen seen = Seen::kUnknown;
+  if (mem && bmp && bits) {
+    const HGDIOBJ old = SelectObject(mem, bmp);
+    SetStretchBltMode(mem, COLORONCOLOR);
+    if (StretchBlt(mem, 0, 0, kW, kH, dc, vis.left, vis.top, vis.right - vis.left, vis.bottom - vis.top, SRCCOPY)) {
+      GdiFlush();
+      const auto* px = static_cast<const BYTE*>(bits);
+      bool white = true, one = true;
+      for (int i = 0; i < kW * kH; ++i) {
+        const BYTE* c = px + i * 4;
+        if (c[0] < 248 || c[1] < 248 || c[2] < 248) white = false;
+        if (c[0] != px[0] || c[1] != px[1] || c[2] != px[2]) one = false;
+        if (!white && !one) break;
       }
+      seen = white ? Seen::kWhite : (one ? Seen::kOneColour : Seen::kPicture);
     }
+    SelectObject(mem, old);
   }
-  // The very edges too (Keepnear's own title bar and side bar are never
-  // white; a white page being read may be, in the middle).
-  for (int i = 1; i <= 6 && white; ++i) {
-    const POINT edge[] = {{r.right * i / 7, 6}, {6, r.bottom * i / 7}, {r.right * i / 7, r.bottom - 6}};
-    for (const POINT& e : edge) {
-      if (GetPixel(dc, o.x + e.x, o.y + e.y) != RGB(255, 255, 255)) white = false;
-    }
-  }
+  if (bmp) DeleteObject(bmp);
+  if (mem) DeleteDC(mem);
   ReleaseDC(nullptr, dc);
-  return white && seen > 15;
+  return seen;
+}
+
+// Closes Keepnear and opens it once more, as by hand (what helped on a
+// friend's PC). The new one waits until this one is gone (WaitForLast).
+void OpenAgain() {
+  wchar_t exe[MAX_PATH] = L"";
+  GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  SetEnvironmentVariableW(L"KEEPNEAR_AGAIN", std::to_wstring(GetCurrentProcessId()).c_str());
+  std::wstring line = GetCommandLineW();
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  AllowSetForegroundWindow(ASFW_ANY);
+  if (!CreateProcessW(exe, line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+    Note("could not be opened again: error " + Num(GetLastError()));
+    SetEnvironmentVariableW(L"KEEPNEAR_AGAIN", nullptr);
+    return;
+  }
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  if (g_app) ShowWindowAsync(g_app, SW_HIDE);
+  // It quits in its own way (its helpers with it) when it finds this file,
+  // see watchQuitRequest; if it does not, it is ended.
+  for (int i = 0; i < 3; ++i) {
+    wchar_t tmp[MAX_PATH] = L"";
+    GetTempPathW(MAX_PATH, tmp);
+    const HANDLE f = CreateFileW((std::wstring(tmp) + L"keepnear-quit.request").c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                 FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+    Sleep(5000);
+  }
+  wchar_t tmp[MAX_PATH] = L"";
+  GetTempPathW(MAX_PATH, tmp);
+  DeleteFileW((std::wstring(tmp) + L"keepnear-quit.request").c_str());
+  TerminateProcess(GetCurrentProcess(), 0);
 }
 
 LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
@@ -167,13 +347,9 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (id == kUpdate) ShellExecuteW(nullptr, L"open", L"ms-settings:windowsupdate", nullptr, nullptr, SW_SHOWNORMAL);
       if (id == kLog) ShellExecuteW(nullptr, L"open", LogDir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
       if (id == kAgain) {
-        wchar_t exe[MAX_PATH] = L"";
-        GetModuleFileNameW(nullptr, exe, MAX_PATH);
-        // The new one starts a moment after this one is gone (only one may
-        // run at a time).
-        std::wstring args = L"/c ping -n 3 127.0.0.1 >nul & start \"\" \"" + std::wstring(exe) + L"\"";
-        ShellExecuteW(nullptr, L"open", L"cmd.exe", args.c_str(), nullptr, SW_HIDE);
-        TerminateProcess(GetCurrentProcess(), 0);
+        Note("opened again by the person");
+        DestroyWindow(h);
+        OpenAgain();
       }
       if (id == kClose) DestroyWindow(h);
       return 0;
@@ -263,7 +439,9 @@ void Run(ULONGLONG began, bool test) {
   RegisterClassW(&c);
 
   HWND opening = nullptr;
-  ULONGLONG drawnAt = 0, whiteSince = 0;
+  ULONGLONG drawnAt = 0, whiteSince = 0, nextLook = 0, redrawnAt = 0;
+  int good = 0, plain = 0;
+  bool helped = false;
   const char* why = nullptr;
   MSG msg;
   while (!g_over && !why) {
@@ -280,19 +458,51 @@ void Run(ULONGLONG began, bool test) {
       if (!opening && now - began > kQuiet && now - began < kQuiet + 2000) opening = Open(false);
       if (now - began > (test ? 6000 : kTooLong)) why = "nothing drawn";
     } else {
-      if (!drawnAt) drawnAt = now;
+      if (!drawnAt) {
+        drawnAt = now;
+        nextLook = now + 1000;
+      }
       if (opening) {
         DestroyWindow(opening);
         opening = nullptr;
       }
-      // Said to be drawn, but is it to be seen?
-      if (AllWhite()) {
-        if (!whiteSince) whiteSince = now;
-        if (now - whiteSince > 20000) why = "window stays white";
-      } else {
-        whiteSince = 0;
-        if (now - drawnAt > 25000) break;
+      // Said to be drawn, but is it to be seen? Looked at once a second
+      // until it was there for a while.
+      if (now >= nextLook) {
+        nextLook = now + 1000;
+        const Seen seen = Look();
+        if (seen == Seen::kWhite) {
+          good = 0;
+          if (!whiteSince) whiteSince = now;
+          if (!redrawnAt && now - whiteSince >= 3000) {
+            // First: all of it drawn anew.
+            Note("the window is white, " + Num(static_cast<long long>(now - drawnAt)) + " ms after the first drawing: drawn anew; " + Facts());
+            g_frames = 0;
+            redrawnAt = now;
+            PostMessageW(g_app, kRedraw, 0, 0);
+          } else if (redrawnAt && now - redrawnAt >= 4000) {
+            Note("still white (new frames: " + Num(g_frames) + "); " + Reasons(true));
+            if (!g_again) {
+              Note("closes and opens again by itself, once");
+              OpenAgain();
+            }
+            why = g_again ? "white again after opening again" : "white, and not opened again";
+          }
+        } else {
+          whiteSince = 0;
+          if (seen == Seen::kPicture) {
+            if (redrawnAt && !helped) {
+              helped = true;
+              Note("drawing anew helped: the picture is there; " + Reasons(true));
+            }
+            if (++good == 1 && g_again) Note("opened again: the picture is there; " + Facts());
+            if (good >= 25) break;
+          } else if (seen == Seen::kOneColour && ++plain == 20) {
+            Note("the window has been one colour all over for 20 s; " + Facts() + "; " + Reasons(false));
+          }
+        }
       }
+      if (now - drawnAt > 600000) break;
     }
     Sleep(100);
   }
@@ -300,7 +510,7 @@ void Run(ULONGLONG began, bool test) {
   if (!why || g_over) return;
   while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
   }
-  Note(why);
+  Note(std::string("no picture: ") + why + "; " + Facts() + "; " + Reasons(redrawnAt != 0));
   g_trouble = true;
   const HWND win = Open(true);
   if (!win) return;
@@ -325,13 +535,33 @@ void Begin() {
   const std::wstring line = GetCommandLineW();
   wchar_t test[16] = L"";
   const bool trying = GetEnvironmentVariableW(L"KEEPNEAR_TRY_TROUBLE", test, 16) > 0;
+  g_began = GetTickCount64();
+  g_again = GetEnvironmentVariableW(L"KEEPNEAR_AGAIN", nullptr, 0) > 0;
+  g_try_white = GetEnvironmentVariableW(L"KEEPNEAR_TRY_WHITE", nullptr, 0) > 0;
   if (line.find(L" --") != std::wstring::npos && !trying) return;
-  std::thread(Run, GetTickCount64(), trying).detach();
+  std::thread(Run, g_began, trying).detach();
 }
 
 void Window(HWND window) { g_app = window; }
 
-void Drawn() { g_drawn = true; }
+void WaitForLast() {
+  wchar_t v[16] = L"";
+  if (GetEnvironmentVariableW(L"KEEPNEAR_AGAIN", v, 16) == 0) return;
+  // (Not for what Keepnear starts later.)
+  SetEnvironmentVariableW(L"KEEPNEAR_AGAIN", nullptr);
+  const DWORD id = wcstoul(v, nullptr, 10);
+  if (const HANDLE last = id ? OpenProcess(SYNCHRONIZE, FALSE, id) : nullptr) {
+    WaitForSingleObject(last, 25000);
+    CloseHandle(last);
+  }
+}
+
+void Drawn() {
+  g_drawnAt = GetTickCount64();
+  g_drawn = true;
+}
+
+void Frame() { ++g_frames; }
 
 void End() { g_over = true; }
 

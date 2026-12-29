@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:path_provider/path_provider.dart';
@@ -56,7 +57,30 @@ class WindowMemory with WindowListener {
     return max;
   }
 
-  /// After showing: where the window ended up (for the log).
+  /// After showing: never bigger than the screen or partly outside of it (a
+  /// friend's PC, 1920x1080 at 150 %: the title bar was cut off), and
+  /// maximized when it should be, which there did not happen (beta.236).
+  static Future<void> settle(bool max) async {
+    await _fit();
+    await Future<void>.delayed(const Duration(seconds: 1));
+    try {
+      if (max && !await windowManager.isMaximized() && !await windowManager.isMinimized() && !AppNav.instance.fullscreen.value) {
+        DiagLog.log('ui', 'window: not maximized as asked, once more');
+        await windowManager.maximize();
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    } catch (_) {}
+    await _fit();
+    await report();
+  }
+
+  static Future<void> _fit() async {
+    if (!Platform.isWindows) return;
+    try {
+      if (await const MethodChannel('keepnear/shell').invokeMethod<bool>('fit') == true) DiagLog.log('ui', 'window: was partly outside the screen, moved in');
+    } catch (_) {}
+  }
+
   static Future<void> report() async {
     try {
       final b = await windowManager.getBounds();

@@ -39,6 +39,7 @@ import 'ui/player/player_page.dart';
 import 'ui/screen/float_panel.dart';
 import 'ui/screen/screen_record.dart';
 import 'services/run_flag.dart';
+import 'services/start_notes.dart';
 import 'ui/media_thumb.dart';
 import 'ui/send_paths.dart';
 import 'ui/theme.dart';
@@ -117,7 +118,7 @@ Future<void> main(List<String> args) async {
       final max = await WindowMemory.apply();
       await windowManager.show();
       if (max) await windowManager.maximize();
-      unawaited(Future<void>.delayed(const Duration(seconds: 1), WindowMemory.report));
+      unawaited(WindowMemory.settle(max && !args.contains(AutoStart.minimizedFlag)));
       // Started with Windows: stay out of the way, just receive.
       if (args.contains(AutoStart.minimizedFlag)) {
         await windowManager.minimize();
@@ -194,14 +195,7 @@ Future<void> _startLog() async {
     final dir = await getApplicationSupportDirectory();
     await DiagLog.init(Directory('${dir.path}${Platform.pathSeparator}logs'),
         about: 'LocalRoll $lrVersion · ${Platform.operatingSystemVersion} · ${Platform.localeName}');
-    // The last start showed nothing (see windows/runner/start_watch.cpp).
-    final trouble = File('${dir.path}${Platform.pathSeparator}logs${Platform.pathSeparator}start-trouble.txt');
-    if (await trouble.exists()) {
-      for (final l in await trouble.readAsLines()) {
-        if (l.trim().isNotEmpty) DiagLog.log('start', 'an earlier start had no picture: $l');
-      }
-      await trouble.delete();
-    }
+    StartNotes.watch();
     await Watchdog.start();
   } catch (_) {}
   final prior = debugPrint;
