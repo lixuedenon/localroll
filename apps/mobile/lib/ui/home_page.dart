@@ -308,7 +308,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     unawaited(Reminders.instance.arrived(from: t.from.name));
     _texts = _texts.then((_) async {
       if (mounted) await showIncomingText(context, t, onKeep: (s) => keepText(widget.settings, s));
-    }).catchError((Object e) => DiagLog.error('receiver', e));
+    }).catchError((Object e) {
+      DiagLog.error('receiver', e);
+    });
   }
 
   /// Shared from another app (beta.239): to whom, then sent.
