@@ -110,6 +110,41 @@ void main() {
     return c.complete(s.sessionId, 'f1', CompleteRequest(size: data.length, sha256: await sha(data)));
   }
 
+  test('text (beta.239): a paired PC is shown at once, others are asked for first', () async {
+    final got = <IncomingText>[];
+    final sub = server.texts.listen(got.add);
+    addTearDown(sub.cancel);
+    final asked = <bool>[];
+    void listen() {
+      for (final a in server.asks.value) {
+        asked.add(a.text);
+        server.answer(a, IncomingReply(accept: asked.length == 1));
+      }
+    }
+
+    server.asks.addListener(listen);
+    addTearDown(() => server.asks.removeListener(listen));
+
+    final pc = LrClient(
+        host: '127.0.0.1', port: server.port, deviceId: 'pc', token: server.receiveTokenFor('pc'), secure: true, pin: server.fingerprint);
+    addTearDown(pc.close);
+    await pc.sendText('hello', from: who('pc'));
+    expect(asked, isEmpty);
+
+    final phone = sender('phone-a');
+    addTearDown(phone.close);
+    await phone.sendText('three o\'clock', from: who('phone-a'));
+    expect(asked, [true]);
+
+    final other = sender('phone-b');
+    addTearDown(other.close);
+    await expectLater(other.sendText('no', from: who('phone-b')), throwsA(isA<LrHttpError>().having((e) => e.code, 'code', 'declined')));
+    // Not under someone else's name.
+    await expectLater(other.sendText('no', from: who('pc')), throwsA(isA<LrHttpError>().having((e) => e.status, 'status', 400)));
+    await Future<void>.delayed(Duration.zero);
+    expect([for (final t in got) t.text], ['hello', 'three o\'clock']);
+  });
+
   test('on mobile data: asked with the size, also what was accepted on Wi-Fi (beta.223)', () async {
     var data = false;
     server.asksForData = (_) async => data;

@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "削除したものは 30 日間残ります",
   "features.pdf": "PDF 編集・形式変換",
   "features.pdf_tip": "文字の修正、署名、Word・MP4・JPG への変換",
-  "player.download_sub": "URL を貼り付けて PC に保存"
+  "player.download_sub": "URL を貼り付けて PC に保存",
+  "text.phone_old": "「{name}」の {app} は古いため、テキストを受け取れません。先にスマホの {app} を更新してください。"
 }

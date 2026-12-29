@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Itens apagados ficam 30 dias",
   "features.pdf": "Editar PDF, converter",
   "features.pdf_tip": "Mudar texto, assinar, converter em Word, MP4, JPG",
-  "player.download_sub": "Cole um endereço e guarde no PC"
+  "player.download_sub": "Cole um endereço e guarde no PC",
+  "text.phone_old": "O {app} em “{name}” é antigo demais para receber texto. Atualize primeiro o {app} no telefone."
 }

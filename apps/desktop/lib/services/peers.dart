@@ -1599,12 +1599,18 @@ class PeerSender extends ChangeNotifier {
   }
 
   /// Sends a piece of text; null when it arrived, else an error code.
-  Future<String?> sendText(PeerPc p, String text) async {
+  /// [toPhone]: phones since beta.239 ('not_found': an older one, it only
+  /// takes files); its owner may be asked first.
+  Future<String?> sendText(PeerPc p, String text, {bool toPhone = false}) async {
     LrClient? c;
     try {
       c = await _connect(p);
-      if (c == null) return 'peer_offline';
-      await c.sendText(text);
+      if (c == null) return toPhone ? 'phone_closed' : 'peer_offline';
+      if (toPhone) {
+        await c.sendText(text, from: settings.deviceInfo, timeout: const Duration(seconds: 130));
+      } else {
+        await c.sendText(text);
+      }
       onTextSent?.call(p, text);
       return null;
     } on PeerError catch (e) {
@@ -1612,7 +1618,7 @@ class PeerSender extends ChangeNotifier {
     } on LrHttpError catch (e) {
       return e.status == 401 ? 'not_paired' : e.code;
     } catch (_) {
-      return 'peer_offline';
+      return toPhone ? 'phone_closed' : 'peer_offline';
     } finally {
       c?.close();
     }

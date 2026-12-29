@@ -11,7 +11,7 @@ import 'package:localroll_mobile/ui/device_strip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Send: the clipboard to several PCs, not to phones, not to a PC that is off (beta.238)', (tester) async {
+  testWidgets('Send: the clipboard to several devices, not to a PC that is off (beta.238)', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Three o\'clock at the hall'), findsOneWidget);
     expect(row('PC c').onChanged, isNull);
-    expect(row('Phone').onChanged, isNull);
+    expect(row('Phone').onChanged, isNotNull, reason: 'phones take text since beta.239');
     expect(row('PC a').value, isTrue, reason: 'the first one, chosen already');
     await tester.tap(find.text('PC b'));
     await tester.pumpAndSettle();

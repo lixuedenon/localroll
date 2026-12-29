@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import 'desktop_client.dart';
 import 'discovery.dart';
 import 'mobile_settings.dart';
+import 'reminders.dart';
 
 enum FileSendState { connecting, sending, done, failed }
 
@@ -126,6 +127,7 @@ class FileSender extends ChangeNotifier {
       DiagLog.log('send', 'files to $targetName failed: $error');
     } finally {
       c?.close();
+      if (!_cancel) await Reminders.instance.ended(to: targetName, done: done, complete: state == FileSendState.done);
       current = null;
       notifyListeners();
     }

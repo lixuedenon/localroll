@@ -39,6 +39,8 @@ import 'pc_library_page.dart';
 import 'presence_toasts.dart';
 import 'send_flow.dart';
 import '../services/pending_sends.dart';
+import '../services/reminders.dart';
+import '../services/shared_in.dart';
 import 'settings_page.dart';
 import 'simple_home.dart';
 import 'theme.dart';
@@ -144,8 +146,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.discovery.selfId = widget.settings.deviceId;
     _server.asks.addListener(_onAsks);
     _receivedSub = _server.finished.listen((r) {
+      unawaited(Reminders.instance.arrived(from: r.from.name, count: r.done));
       if (mounted) unawaited(showReceived(context, r, onOpen: () => _lookAt(r)));
     });
+    _textSub = _server.texts.listen(_onText);
+    SharedIn.listen(() => unawaited(_takeShared()));
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_takeShared()));
     _server.asksForData = (onlyPhotos) async {
       final p = widget.settings.cellPolicy;
       if (p == CellPolicy.all || (p == CellPolicy.photos && onlyPhotos)) return false;
@@ -232,6 +238,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     unawaited(_live.stop());
     _server.asks.removeListener(_onAsks);
     _receivedSub?.cancel();
+    _textSub?.cancel();
     unawaited(_server.stop());
     _auto.dispose();
     _waiting.stop();
@@ -293,6 +300,51 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Receiving (from phones and PCs nearby).
   late final PhoneServer _server = PhoneServer(widget.settings);
   StreamSubscription<Receiving>? _receivedSub;
+  StreamSubscription<IncomingText>? _textSub;
+
+  /// Texts shown one after the other.
+  Future<void> _texts = Future.value();
+  void _onText(IncomingText t) {
+    unawaited(Reminders.instance.arrived(from: t.from.name));
+    _texts = _texts.then((_) async {
+      if (mounted) await showIncomingText(context, t, onKeep: (s) => keepText(widget.settings, s));
+    }).catchError((Object e) => DiagLog.error('receiver', e));
+  }
+
+  /// Shared from another app (beta.239): to whom, then sent.
+  bool _sharing = false;
+  Future<void> _takeShared() async {
+    if (_sharing || !mounted) return;
+    _sharing = true;
+    try {
+      final m = ScaffoldMessenger.maybeOf(context);
+      final got = await SharedIn.take(
+          onCopying: () => m?.showSnackBar(SnackBar(content: Text(tr('shared.copying')), duration: const Duration(minutes: 10))));
+      m?.hideCurrentSnackBar();
+      if (got == null || !mounted) return;
+      if (got.empty) {
+        m?.showSnackBar(SnackBar(content: Text(tr('shared.failed'))));
+        return;
+      }
+      if (got.text case final text?) {
+        final ts = await chooseTargets(context, widget.settings, widget.discovery, what: tr('shared.text'), files: true, onAdd: _openConnect);
+        if (ts != null && ts.isNotEmpty && mounted) await sendText(context, widget.settings, widget.discovery, ts, text);
+      } else if (got.assets.isNotEmpty) {
+        final ts = await chooseTargets(context, widget.settings, widget.discovery, what: assetsWhat(got.assets), files: false, onAdd: _openConnect);
+        if (ts != null && ts.isNotEmpty && mounted) await sendAssets(context, widget.settings, widget.discovery, ts, got.assets);
+      } else {
+        final ts = await chooseTargets(context, widget.settings, widget.discovery,
+            what: tr('send.n_files', {'n': got.files.length}), files: true, onAdd: _openConnect);
+        if (ts != null && ts.isNotEmpty && mounted) await sendFilesTo(context, widget.settings, widget.discovery, ts, got.files);
+        await got.drop();
+      }
+    } catch (e) {
+      DiagLog.error('shared', e);
+    } finally {
+      _sharing = false;
+    }
+  }
+
   final Set<IncomingAsk> _shownAsks = {};
   IncomingAsk? _openAsk;
 
@@ -352,6 +404,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     if (state != AppLifecycleState.resumed) return;
+    unawaited(_takeShared());
     // Back: "I'm here" at once.
     final back = _saidBye;
     _saidBye = false;
@@ -697,6 +750,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _freeable = sizes.values.fold<int>(0, (a, b) => a + b);
       });
       if (d != null) unawaited(_reportPending(d, plan));
+      unawaited(Reminders.instance.plan(pending: plan.assets.length));
     } catch (_) {
     } finally {
       if (mounted) setState(() => _counting = false);

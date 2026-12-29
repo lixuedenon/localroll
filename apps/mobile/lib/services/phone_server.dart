@@ -36,7 +36,10 @@ class IncomingReply {
 
 /// Someone nearby wants to send: the UI asks "Accept / Decline".
 class IncomingAsk {
-  IncomingAsk(this.from, this.count, {this.verified = false, this.dataBytes});
+  IncomingAsk(this.from, this.count, {this.verified = false, this.dataBytes, this.text = false});
+
+  /// A piece of text, not files (beta.239).
+  final bool text;
 
   /// On mobile data now (and its owner wants to be asked): about this many
   /// bytes would come over it.
@@ -52,6 +55,15 @@ class IncomingAsk {
   /// Items in the whole transfer (when the sender says).
   final int count;
   final Completer<IncomingReply> answer = Completer<IncomingReply>();
+}
+
+/// A piece of text that arrived (beta.239): shown, never put into the
+/// clipboard by itself.
+class IncomingText {
+  const IncomingText(this.from, this.text);
+
+  final DeviceInfo from;
+  final String text;
 }
 
 /// Progress of what is arriving right now (one sender at a time is usual).
@@ -145,6 +157,9 @@ class PhoneServer extends ChangeNotifier {
   /// N items" on screen.
   final StreamController<Receiving> _finished = StreamController.broadcast();
   Stream<Receiving> get finished => _finished.stream;
+
+  final StreamController<IncomingText> _texts = StreamController.broadcast();
+  Stream<IncomingText> get texts => _texts.stream;
 
   /// Accepted (until), per sender — a verified PC by its id; anyone else by
   /// id and address, so a look-alike can't ride on someone else's "Accept".
@@ -298,6 +313,9 @@ class PhoneServer extends ChangeNotifier {
       if (req.method == 'POST' && path == LrProtocol.pathSessions) {
         return await _createSession(req, sender, verified: _verified(req, sender), ip: remote.address);
       }
+      if (req.method == 'POST' && path == LrProtocol.pathText) {
+        return await _text(req, sender, verified: _verified(req, sender), ip: remote.address);
+      }
       // /api/v1/sessions/{sid}/files/{fid}[/complete]
       if (segs.length >= 6 && segs[0] == 'api' && segs[1] == 'v1' && segs[2] == 'sessions' && segs[4] == 'files') {
         final session = _sessions[segs[3]];
@@ -335,6 +353,31 @@ class PhoneServer extends ChangeNotifier {
         await _json(res, 500, {'error': '$e'});
       } catch (_) {}
     }
+  }
+
+  /// A piece of text (beta.239). A paired PC that proved itself: shown at
+  /// once; anyone else is asked for first, like files.
+  Future<void> _text(HttpRequest req, String sender, {required bool verified, required String ip}) async {
+    final body = await _readJson(req);
+    final text = body['text'];
+    if (text is! String || text.trim().isEmpty) return _json(req.response, 400, {'error': 'bad_request'});
+    if (text.length > LrProtocol.maxText) return _json(req.response, 413, {'error': 'too_large'});
+    final f = body['from'];
+    final from = f is Map<String, dynamic> ? DeviceInfo.fromJson(f) : DeviceInfo(id: sender, name: '?', platform: 'unknown');
+    if (from.id != sender) return _json(req.response, 400, {'error': 'bad_request'});
+    if (!verified) {
+      final key = '$sender|$ip|text';
+      if (!_asking.containsKey(key) && _asking.length >= maxOpenAsks) {
+        return _json(req.response, 429, {'error': 'too_many_attempts'});
+      }
+      final refused = await _mayReceive(from, 1, key: key, verified: false, text: true);
+      if (refused != null) {
+        return _json(req.response, 403, {'error': refused.accept ? 'no_answer' : 'declined', 'reason': ?refused.reason});
+      }
+    }
+    DiagLog.log('receiver', '${from.name}: text, ${text.length} characters');
+    _texts.add(IncomingText(from, text));
+    return _json(req.response, 200, {'ok': true});
   }
 
   Future<void> _createSession(HttpRequest req, String sender, {required bool verified, required String ip}) async {
@@ -401,7 +444,7 @@ class PhoneServer extends ChangeNotifier {
     return verified && asked != null && asked.isAfter(now);
   }
 
-  Future<IncomingReply?> _mayReceive(DeviceInfo from, int count, {required String key, required bool verified, int? dataBytes}) async {
+  Future<IncomingReply?> _mayReceive(DeviceInfo from, int count, {required String key, required bool verified, int? dataBytes, bool text = false}) async {
     final now = DateTime.now();
     if (_mayGoAhead(key, from.id, verified, dataBytes != null)) {
       // The rest of an accepted transfer (each file is its own request).
@@ -411,7 +454,7 @@ class PhoneServer extends ChangeNotifier {
     final no = _declinedUntil[key];
     if (no != null && no.isAfter(now)) return _lastDecline[key] ?? const IncomingReply(accept: false);
     final ask = _asking[key] ??= () {
-      final a = IncomingAsk(from, count, verified: verified, dataBytes: dataBytes);
+      final a = IncomingAsk(from, count, verified: verified, dataBytes: dataBytes, text: text);
       asks.value = [...asks.value, a];
       return a;
     }();

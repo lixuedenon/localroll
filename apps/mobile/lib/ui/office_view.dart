@@ -12,11 +12,13 @@ import 'theme.dart';
 /// text with headings, lists and tables, pictures; each sheet's cells; each
 /// slide's text and pictures. Layout is not the original's.
 class OfficeViewPage extends StatefulWidget {
-  const OfficeViewPage({super.key, required this.path, required this.name, this.actions = const []});
+  const OfficeViewPage({super.key, required this.path, required this.name, this.bar});
 
   final String path;
   final String name;
-  final List<Widget> actions;
+
+  /// Under it: turn into a PDF, send, share.
+  final Widget? bar;
 
   /// Can this file be shown here (by its name)?
   static bool canShow(String name) {
@@ -66,11 +68,11 @@ class _OfficeViewPageState extends State<OfficeViewPage> {
     final page = Scaffold(
       appBar: AppBar(
         title: Text(widget.name, overflow: TextOverflow.ellipsis),
-        actions: widget.actions,
         bottom: sheets.length > 1
             ? TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final s in sheets) Tab(text: s.name)])
             : null,
       ),
+      bottomNavigationBar: widget.bar,
       body: _failed
           ? _message(tr('office.cant_read'))
           : d == null

@@ -6,14 +6,19 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localroll_core/localroll_core.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../l10n/l10n.dart';
+import '../services/clip_maker.dart' show ClipEnv;
 import 'cleanup_page.dart' show formatSize;
 import 'office_view.dart';
 import '../services/pdf_pages.dart';
 import 'pdf_view_page.dart';
+import 'select_actions.dart' show PickKind, pickKindOf;
+import 'send_flow.dart' show sendFilesChoosing;
 import 'theme.dart';
+import 'tools_page.dart' show PhoneTool, openPdfTools, openPhoneTool;
 
 /// Opening any file that arrived, without other apps where possible:
 ///  * PDF → LocalRoll's reader (both phones);
@@ -49,14 +54,28 @@ Future<void> openDocument(BuildContext context, String path, {String? name, Futu
     await nav.push(MaterialPageRoute(builder: (_) => _GoogleDocPage(path: path, name: shown, ext: ext)));
     return;
   }
-  if (Platform.isIOS && await FileOpener.preview(path)) return;
   int size = 0;
   try {
     size = await File(path).length();
   } catch (_) {}
+  if (pickKindOf(shown) == PickKind.office) {
+    // iPhone: the system's preview at once, and under it a page with what
+    // can be done (beta.239: turn it into a PDF, send, share).
+    if (Platform.isIOS && await FileOpener.preview(path)) {
+      await nav.push(MaterialPageRoute(builder: (_) => FileInfoPage(path: path, name: shown, size: size, seen: true)));
+      return;
+    }
+    if (OfficeViewPage.canShow(shown)) {
+      await nav.push(MaterialPageRoute(
+        builder: (_) => OfficeViewPage(path: path, name: shown, bar: FileBar(path: path, name: shown)),
+      ));
+      return;
+    }
+  }
+  if (Platform.isIOS && await FileOpener.preview(path)) return;
   if (OfficeViewPage.canShow(shown)) {
     await nav.push(MaterialPageRoute(
-      builder: (_) => OfficeViewPage(path: path, name: shown, actions: [_shareAction(path)]),
+      builder: (_) => OfficeViewPage(path: path, name: shown, bar: FileBar(path: path, name: shown)),
     ));
     return;
   }
@@ -211,6 +230,74 @@ Widget _shareAction(String path) => Builder(
         icon: const Icon(Icons.ios_share_rounded),
       ),
     );
+
+/// Under an open PDF or Office file (beta.239): what fits it — sign and
+/// mark, or turn it into a PDF — then send and share.
+class FileBar extends StatelessWidget {
+  const FileBar({super.key, required this.path, required this.name, this.dark = false});
+
+  final String path;
+  final String name;
+  final bool dark;
+
+  /// The file under the name shown (a file looked at on the PC is kept
+  /// under another name here).
+  Future<File> _named() async {
+    final f = File(path);
+    final clean = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    if (clean.isEmpty || path.split('/').last == clean) return f;
+    final dir = Directory('${(await getTemporaryDirectory()).path}/lr_named/${path.hashCode}');
+    await dir.create(recursive: true);
+    return f.copy('${dir.path}/$clean');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ClipEnv.settings, d = ClipEnv.discovery;
+    final kind = pickKindOf(name);
+    final fg = dark ? Colors.white : LrColors.safelight;
+    Widget b(IconData icon, String label, Future<void> Function(BuildContext c) run) => Expanded(
+          child: Builder(
+            builder: (c) => InkWell(
+              onTap: () => run(c),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, color: fg),
+                  const SizedBox(height: 3),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Material(
+      color: dark ? DarkColors.surface : Colors.white,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Row(children: [
+          if (s != null && d != null && kind == PickKind.pdf)
+            b(Icons.draw_rounded, tr('open.sign'), (_) => openPdfTools(context, s, d, [path])),
+          if (s != null && d != null && kind == PickKind.office)
+            b(Icons.picture_as_pdf_rounded, tr('open.to_pdf'), (_) async {
+              final f = await _named();
+              if (context.mounted) await openPhoneTool(context, s, d, PhoneTool.officePdf, given: [f.path]);
+            }),
+          if (s != null && d != null)
+            b(Icons.send_rounded, tr('sel.send'), (_) async {
+              final f = await _named();
+              if (context.mounted) await sendFilesChoosing(context, s, d, [f]);
+            }),
+          b(Icons.ios_share_rounded, tr('sel.share'), (c) async {
+            final f = await _named();
+            if (c.mounted) await _shareFile(c, f.path);
+          }),
+        ]),
+      ),
+    );
+  }
+}
 
 /// A text file (or a CSV table), read only; long-press to select and copy.
 class TextViewPage extends StatefulWidget {
@@ -390,12 +477,15 @@ class _GoogleDocPageState extends State<_GoogleDocPage> {
 
 /// Anything the phone can't show itself: what it is, and what can be done.
 class FileInfoPage extends StatelessWidget {
-  const FileInfoPage({super.key, required this.path, required this.name, required this.size, this.onSend});
+  const FileInfoPage({super.key, required this.path, required this.name, required this.size, this.onSend, this.seen = false});
 
   final String path;
   final String name;
   final int size;
   final Future<void> Function()? onSend;
+
+  /// iPhone: the system's preview can show it (and just did).
+  final bool seen;
 
   static (IconData, String) kindOf(String name) {
     final e = _ext(name);
@@ -422,16 +512,23 @@ class FileInfoPage extends StatelessWidget {
         Text([tr(kind), if (ext.isNotEmpty) '.$ext', formatSize(size)].join(' · '),
             textAlign: TextAlign.center, style: const TextStyle(color: LrColors.muted)),
         const SizedBox(height: 18),
-        Text(tr('open.cant_here'), textAlign: TextAlign.center),
+        if (seen)
+          FilledButton.icon(
+            onPressed: () => FileOpener.preview(path),
+            icon: const Icon(Icons.visibility_rounded),
+            label: Text(tr('open.look')),
+          )
+        else
+          Text(tr('open.cant_here'), textAlign: TextAlign.center),
         const SizedBox(height: 24),
-        Builder(
+        if (!seen) Builder(
           builder: (c) => FilledButton.icon(
             onPressed: () => _shareFile(c, path),
             icon: const Icon(Icons.open_in_new_rounded),
             label: Text(tr('open.other_app')),
           ),
         ),
-        if (onSend != null) ...[
+        if (onSend != null && pickKindOf(name) != PickKind.office) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: onSend,
@@ -440,6 +537,7 @@ class FileInfoPage extends StatelessWidget {
           ),
         ],
       ]),
+      bottomNavigationBar: pickKindOf(name) == PickKind.office ? FileBar(path: path, name: name) : null,
     );
   }
 }

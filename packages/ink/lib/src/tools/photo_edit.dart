@@ -138,7 +138,7 @@ List<double> _colourMatrix(double brightness, double contrast, double saturation
   ];
 }
 
-enum _Mode { crop, adjust, mosaic, size }
+enum _Mode { crop, adjust, mosaic, id, size }
 
 /// The photo editor: crop (with set shapes), turn, colour, squares over
 /// what should not be seen, smaller. Saving is the app's ([onSave] gets the
@@ -147,12 +147,16 @@ enum _Mode { crop, adjust, mosaic, size }
 /// mosaic_hint, size_hint, cancel, crop_hint, id_photos, id_us, id_eu,
 /// id_cn, id_hint, out_size.
 class PhotoEditor extends StatefulWidget {
-  const PhotoEditor({super.key, required this.bytes, required this.texts, required this.onSave, this.dark = true, this.extraActions = const []});
+  const PhotoEditor({super.key, required this.bytes, required this.texts, required this.onSave, this.dark = true, this.plain = false, this.extraActions = const []});
 
   final Uint8List bytes;
   final String Function(String key) texts;
   final Future<void> Function(Uint8List jpeg, PhotoEdit edit) onSave;
   final bool dark;
+
+  /// Only what a phone's own photo app does not do (beta.239): squares over
+  /// what should not be seen, ID photos, size. No free crop, no colour.
+  final bool plain;
 
   /// More buttons next to "Save" (e.g. "Send to phone"), given the JPEG.
   final List<(String, IconData, Future<void> Function(Uint8List jpeg))> extraActions;
@@ -163,7 +167,10 @@ class PhotoEditor extends StatefulWidget {
 
 class _PhotoEditorState extends State<PhotoEditor> {
   final PhotoEdit _e = PhotoEdit();
-  _Mode _mode = _Mode.crop;
+  late _Mode _mode = widget.plain ? _Mode.mosaic : _Mode.crop;
+
+  /// The box on the picture can be moved now.
+  bool get _cropping => _mode == _Mode.crop || (_mode == _Mode.id && _id != null);
   double? _ratio; // crop shape (w / h), null: free
   IdPhoto? _id; // an ID photo's shape and size, if chosen
 
@@ -237,12 +244,15 @@ class _PhotoEditorState extends State<PhotoEditor> {
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            modeBtn(_Mode.crop, Icons.crop_rounded, t('crop')),
-            modeBtn(_Mode.adjust, Icons.tune_rounded, t('adjust')),
+            if (!widget.plain) ...[
+              modeBtn(_Mode.crop, Icons.crop_rounded, t('crop')),
+              modeBtn(_Mode.adjust, Icons.tune_rounded, t('adjust')),
+            ],
             modeBtn(_Mode.mosaic, Icons.blur_on_rounded, t('mosaic')),
+            if (widget.plain) modeBtn(_Mode.id, Icons.badge_outlined, t('id_photos')),
             modeBtn(_Mode.size, Icons.photo_size_select_large_rounded, t('size')),
             const SizedBox(width: 8),
-            IconButton(
+            if (!widget.plain) IconButton(
               tooltip: t('turn'),
               onPressed: () => setState(() {
                 _e.turns = (_e.turns + 1) % 4;
@@ -371,6 +381,27 @@ class _PhotoEditorState extends State<PhotoEditor> {
           Text('${(_e.crop.width * s.width).round()} × ${(_e.crop.height * s.height).round()}', style: TextStyle(color: fg.withValues(alpha: 0.7))),
           if (id != null) Text(t('out_size').replaceAll('{w}', '${id.w}').replaceAll('{h}', '${id.h}'), style: TextStyle(color: fg.withValues(alpha: 0.7))),
         ]);
+      case _Mode.id:
+        return ListView(children: [
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final p in IdPhoto.all)
+              ChoiceChip(
+                selected: _id == p,
+                // Tapped again: the whole picture.
+                onSelected: (on) => setState(() {
+                  _setRatio(on ? p.ratio : null, id: on ? p : null);
+                  if (!on) _e.crop = const Rect.fromLTWH(0, 0, 1, 1);
+                }),
+                label: Text(t(p.key)),
+              ),
+          ]),
+          if (_id case final id?) ...[
+            const SizedBox(height: 10),
+            Text(t('id_hint'), style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 12, height: 1.45)),
+            const SizedBox(height: 4),
+            Text(t('out_size').replaceAll('{w}', '${id.w}').replaceAll('{h}', '${id.h}'), style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 12)),
+          ],
+        ]);
       case _Mode.adjust:
         return ListView(children: [
           slider(t('brightness'), _e.brightness, (x) => _e.brightness = x),
@@ -478,7 +509,7 @@ class _PhotoEditorState extends State<PhotoEditor> {
             child: GestureDetector(
               onPanStart: (d) {
                 if (_mode == _Mode.mosaic) setState(() => _dragStart = norm(d.localPosition));
-                if (_mode == _Mode.crop) {
+                if (_cropping) {
                   _dragStart = norm(d.localPosition);
                   _grab = _grabAt(toPx(_e.crop), d.localPosition);
                   _grabFrom = _e.crop;
@@ -488,11 +519,11 @@ class _PhotoEditorState extends State<PhotoEditor> {
                 final p = norm(d.localPosition), a = _dragStart;
                 if (a == null) return;
                 if (_mode == _Mode.mosaic) setState(() => _drawing = Rect.fromPoints(a, p));
-                if (_mode == _Mode.crop && _grab != 'move' && _grab != 'new' && _grab != null) {
+                if (_cropping && _grab != 'move' && _grab != 'new' && _grab != null) {
                   setState(() => _e.crop = _resized(_grabFrom, _grab!, p - a, s));
                   return;
                 }
-                if (_mode == _Mode.crop) {
+                if (_cropping) {
                   // Move the box when dragging inside it, else draw a new one.
                   final r = _e.crop;
                   if (_grab == 'move' && _drawing == null) {
@@ -531,7 +562,7 @@ class _PhotoEditorState extends State<PhotoEditor> {
                 final r = _drawing;
                 setState(() {
                   if (_mode == _Mode.mosaic && r != null && r.width > 0.01 && r.height > 0.01) _e.mosaic.add(r);
-                  if (_mode == _Mode.crop && (_e.crop.width < 0.02 || _e.crop.height < 0.02)) _e.crop = const Rect.fromLTWH(0, 0, 1, 1);
+                  if (_cropping && (_e.crop.width < 0.02 || _e.crop.height < 0.02)) _e.crop = const Rect.fromLTWH(0, 0, 1, 1);
                   _drawing = null;
                   _dragStart = null;
                   _grab = null;
@@ -541,9 +572,9 @@ class _PhotoEditorState extends State<PhotoEditor> {
                 Positioned.fill(child: pic),
                 for (final m in [..._e.mosaic, if (_mode == _Mode.mosaic && _drawing != null) _drawing!])
                   Positioned.fromRect(rect: toPx(m), child: const _Squares()),
-                if (_mode == _Mode.crop) Positioned.fill(child: CustomPaint(painter: _CropShade(toPx(_e.crop), id: _id))),
+                if (_cropping) Positioned.fill(child: CustomPaint(painter: _CropShade(toPx(_e.crop), id: _id))),
                 // Where the pointer can grab the box.
-                if (_mode == _Mode.crop)
+                if (_cropping)
                   Positioned.fill(
                     child: MouseRegion(
                       cursor: _cursorFor(_hoverGrab),

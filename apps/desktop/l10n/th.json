@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "รายการที่ลบเก็บไว้ 30 วัน",
   "features.pdf": "แก้ PDF แปลงไฟล์",
   "features.pdf_tip": "แก้ข้อความ เซ็นชื่อ แปลงเป็น Word, MP4, JPG",
-  "player.download_sub": "วางที่อยู่เว็บ เก็บไว้ในพีซี"
+  "player.download_sub": "วางที่อยู่เว็บ เก็บไว้ในพีซี",
+  "text.phone_old": "{app} บน “{name}” เก่าเกินไป ยังรับข้อความไม่ได้ โปรดอัปเดต {app} บนโทรศัพท์ก่อน"
 }

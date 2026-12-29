@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Mục đã xóa được giữ 30 ngày",
   "features.pdf": "Sửa PDF, đổi định dạng",
   "features.pdf_tip": "Sửa chữ, ký tên, đổi sang Word, MP4, JPG",
-  "player.download_sub": "Dán địa chỉ, lưu vào máy"
+  "player.download_sub": "Dán địa chỉ, lưu vào máy",
+  "text.phone_old": "{app} trên “{name}” quá cũ, chưa nhận được văn bản. Hãy cập nhật {app} trên điện thoại trước."
 }

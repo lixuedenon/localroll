@@ -3,17 +3,17 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../l10n/l10n.dart';
 import '../services/clip_maker.dart' show ClipEnv;
 import '../services/pdf_pages.dart';
+import 'open_file.dart' show FileBar;
 import 'theme.dart';
 import '../services/pdf_writer.dart';
-import 'tools_page.dart' show openPdfForm, openPdfTools;
+import 'tools_page.dart' show openPdfForm;
 
 /// Reads a PDF inside LocalRoll: swipe between pages, pinch to zoom.
-/// "Share" hands it to other apps (print, mail, another PDF app…).
+/// Under it: sign and mark, send, share ([FileBar]).
 class PdfViewPage extends StatefulWidget {
   const PdfViewPage({super.key, required this.path, this.title});
 
@@ -46,14 +46,6 @@ class _PdfViewPageState extends State<PdfViewPage> {
 
   Future<Uint8List?> _pageAt(int i, int width) => _pages.putIfAbsent(i, () => PdfPages.render(widget.path, i, width));
 
-  Future<void> _share(BuildContext buttonContext) async {
-    final box = buttonContext.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile(widget.path, mimeType: 'application/pdf')],
-      sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-    ));
-  }
-
   // Full screen: the dark look (pictures and pages show best on it).
   @override
   Widget build(BuildContext context) => Theme(data: buildLrTheme(), child: Builder(builder: _build));
@@ -73,22 +65,10 @@ class _PdfViewPageState extends State<PdfViewPage> {
               onPressed: () => openPdfForm(context, ClipEnv.settings!, ClipEnv.discovery!, widget.path, _fields),
               icon: const Icon(Icons.fact_check_outlined),
             ),
-          // Mark, sign, turn, take pages out (the PDF keeps its text).
-          if (ClipEnv.settings != null && ClipEnv.discovery != null)
-            IconButton(
-              tooltip: tr('mylib.edit'),
-              onPressed: () => openPdfTools(context, ClipEnv.settings!, ClipEnv.discovery!, [widget.path]),
-              icon: const Icon(Icons.edit_note_rounded),
-            ),
-          Builder(
-            builder: (c) => IconButton(
-              tooltip: tr('mylib.share'),
-              onPressed: () => _share(c),
-              icon: const Icon(Icons.ios_share_rounded),
-            ),
-          ),
         ],
       ),
+      // Mark and sign (turn, take pages out too), send, share.
+      bottomNavigationBar: n == null || n == 0 ? null : FileBar(path: widget.path, name: _name.toLowerCase().endsWith('.pdf') ? _name : '$_name.pdf', dark: true),
       body: n == null
           ? const Center(child: CircularProgressIndicator())
           : n == 0

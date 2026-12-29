@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "삭제한 항목은 30일간 보관",
   "features.pdf": "PDF 편집, 형식 변환",
   "features.pdf_tip": "글자 수정, 서명, Word·MP4·JPG 변환",
-  "player.download_sub": "주소를 붙여넣어 PC에 저장"
+  "player.download_sub": "주소를 붙여넣어 PC에 저장",
+  "text.phone_old": "‘{name}’의 {app} 버전이 오래되어 텍스트를 받을 수 없습니다. 먼저 휴대폰의 {app}을(를) 업데이트하세요."
 }

@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Gelöschtes bleibt 30 Tage erhalten",
   "features.pdf": "PDFs bearbeiten, umwandeln",
   "features.pdf_tip": "Text ändern, unterschreiben, in Word, MP4, JPG umwandeln",
-  "player.download_sub": "Adresse einfügen, auf dem PC speichern"
+  "player.download_sub": "Adresse einfügen, auf dem PC speichern",
+  "text.phone_old": "{app} auf „{name}“ ist zu alt, um Text zu empfangen. Bitte zuerst {app} auf dem Telefon aktualisieren."
 }

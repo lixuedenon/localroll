@@ -23,10 +23,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     // Made with the activity: it registers for an answer of the lock screen.
     private val ownerKey = OwnerKey(this)
+    private val sharedIn = SharedIn(this)
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) sharedIn.take(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        sharedIn.take(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         ownerKey.register(flutterEngine.dartExecutor.binaryMessenger)
+        sharedIn.register(flutterEngine.dartExecutor.binaryMessenger)
+        Notify.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // The direct connection's library (see lib/services/direct_link.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "localroll/direct")
             .setMethodCallHandler { call, result ->

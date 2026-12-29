@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Lo borrado se guarda 30 días",
   "features.pdf": "Editar PDF, convertir",
   "features.pdf_tip": "Cambiar texto, firmar, convertir a Word, MP4, JPG",
-  "player.download_sub": "Pega una dirección y guárdalo en el PC"
+  "player.download_sub": "Pega una dirección y guárdalo en el PC",
+  "text.phone_old": "La versión de {app} en «{name}» es muy antigua para recibir texto. Actualiza primero {app} en el teléfono."
 }

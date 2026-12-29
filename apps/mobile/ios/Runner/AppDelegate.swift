@@ -9,6 +9,7 @@ import QuickLook
 import QuickLookThumbnailing
 import Photos
 import UIKit
+import UserNotifications
 
 // UIScene lifecycle (required by iOS 26+/Xcode 27). Plugins are registered on the
 // implicit engine once it exists instead of in didFinishLaunching.
@@ -41,9 +42,60 @@ import UIKit
     if let reg = engineBridge.pluginRegistry.registrar(forPlugin: "LocalRollFiles") {
       FilePreview.register(messenger: reg.messenger())
       OwnerKey.register(messenger: reg.messenger())
+      Notify.register(messenger: reg.messenger())
     }
     if let reg = engineBridge.pluginRegistry.registrar(forPlugin: "LocalRollClip") {
       ClipMaker.register(messenger: reg.messenger())
+    }
+  }
+}
+
+/// Notifications made on this phone (see lib/services/reminders.dart):
+/// shown at once, or "not backed up for 7 days" at a set time — also when
+/// the app is closed. Channel: localroll/notify.
+enum Notify {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "localroll/notify", binaryMessenger: messenger)
+    ch.setMethodCallHandler { call, result in
+      let args = call.arguments as? [String: Any] ?? [:]
+      let center = UNUserNotificationCenter.current()
+      let content = UNMutableNotificationContent()
+      content.title = args["title"] as? String ?? ""
+      content.body = args["body"] as? String ?? ""
+      content.sound = .default
+      switch call.method {
+      case "ask":
+        center.requestAuthorization(options: [.alert, .sound]) { ok, _ in
+          DispatchQueue.main.async { result(ok) }
+        }
+      case "allowed":
+        center.getNotificationSettings { s in
+          let ok = s.authorizationStatus == .authorized || s.authorizationStatus == .provisional
+          DispatchQueue.main.async { result(ok) }
+        }
+      case "show":
+        let id = args["id"] as? String ?? "note"
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { _ in
+          DispatchQueue.main.async { result(nil) }
+        }
+      case "plan":
+        // The same name replaces the one set before.
+        let at = (args["at"] as? NSNumber)?.doubleValue ?? 0
+        let left = at / 1000 - Date().timeIntervalSince1970
+        guard left > 1 else {
+          result(nil)
+          return
+        }
+        let when = UNTimeIntervalNotificationTrigger(timeInterval: left, repeats: false)
+        center.add(UNNotificationRequest(identifier: "remind", content: content, trigger: when)) { _ in
+          DispatchQueue.main.async { result(nil) }
+        }
+      case "unplan":
+        center.removePendingNotificationRequests(withIdentifiers: ["remind"])
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
   }
 }

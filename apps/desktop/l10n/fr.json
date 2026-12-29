@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Conservé 30 jours après suppression",
   "features.pdf": "Modifier des PDF, convertir",
   "features.pdf_tip": "Changer le texte, signer, convertir en Word, MP4, JPG",
-  "player.download_sub": "Collez une adresse, gardée sur ce PC"
+  "player.download_sub": "Collez une adresse, gardée sur ce PC",
+  "text.phone_old": "La version de {app} sur « {name} » est trop ancienne pour recevoir du texte. Mettez d'abord à jour {app} sur le téléphone."
 }

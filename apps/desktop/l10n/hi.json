@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "हटाई गई चीज़ें 30 दिन रहती हैं",
   "features.pdf": "PDF बदलें, फ़ॉर्मैट बदलें",
   "features.pdf_tip": "शब्द बदलें, हस्ताक्षर करें, Word, MP4, JPG में बदलें",
-  "player.download_sub": "पता चिपकाएँ, पीसी में सहेजें"
+  "player.download_sub": "पता चिपकाएँ, पीसी में सहेजें",
+  "text.phone_old": "“{name}” पर {app} बहुत पुराना है, टेक्स्ट नहीं ले सकता। पहले फ़ोन पर {app} अपडेट करें।"
 }

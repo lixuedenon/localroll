@@ -40,9 +40,9 @@ Future<IncomingReply> askIncoming(BuildContext context, IncomingAsk ask) async {
     barrierDismissible: false,
     builder: (c) => AlertDialog(
       icon: _Flashing(child: Icon(pc ? Icons.computer_rounded : Icons.smartphone_rounded, size: 36, color: onlineGlow)),
-      title: Text(tr('incoming.title', {'name': ask.from.name})),
+      title: Text(tr(ask.text ? 'incoming.text' : 'incoming.title', {'name': ask.from.name})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr('incoming.body', {'count': ask.count})),
+        if (!ask.text) Text(tr('incoming.body', {'count': ask.count})),
         if (ask.dataBytes case final n?) ...[
           const SizedBox(height: 12),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -164,6 +164,68 @@ Future<void> showReceived(BuildContext context, Receiving r, {VoidCallback? onOp
           FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
         ],
       ),
+    );
+
+/// Web addresses in [text] (https only: others are not opened from here).
+List<String> linksIn(String text) => {
+      for (final m in RegExp(r'https://[^\s<>"\u3000-\u303F\uFF00-\uFFEF\u4E00-\u9FFF]+', caseSensitive: false).allMatches(text))
+        m.group(0)!.replaceFirst(RegExp(r"[.,;:!?)\]}']+$"), ''),
+    }.take(3).toList();
+
+/// Text that arrived (beta.239): read, copy, keep as a file, open a web
+/// address in it. Never put into the clipboard by itself.
+Future<void> showIncomingText(BuildContext context, IncomingText t, {required Future<bool> Function(String text) onKeep}) => showDialog<void>(
+      context: context,
+      builder: (c) {
+        void say(String s) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s)));
+        return AlertDialog(
+          title: Text(tr('incoming.text_from', {'name': t.from.name})),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: LrColors.raised, borderRadius: BorderRadius.circular(10)),
+                  // A very long one: its beginning (Copy takes all of it).
+                  child: SelectableText(t.text.length > 20000 ? '${t.text.substring(0, 20000)}…' : t.text, style: const TextStyle(fontSize: 15, height: 1.45)),
+                ),
+                for (final l in linksIn(t.text)) ...[
+                  const SizedBox(height: 10),
+                  Text(l, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: LrColors.muted)),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => unawaited(FileOpener.openUrl(l)),
+                      icon: const Icon(Icons.open_in_browser_rounded),
+                      label: Text(tr('incoming.open_link')),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+          actionsOverflowDirection: VerticalDirection.up,
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('incoming.close'))),
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(c);
+                say(tr(await onKeep(t.text) ? 'ptool.in_myfiles' : 'ptool.failed'));
+              },
+              child: Text(tr('incoming.keep')),
+            ),
+            FilledButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: t.text));
+                if (c.mounted) Navigator.pop(c);
+                say(tr('open.copied'));
+              },
+              child: Text(tr('ptool.copy')),
+            ),
+          ],
+        );
+      },
     );
 
 /// On the home screen while something arrives.

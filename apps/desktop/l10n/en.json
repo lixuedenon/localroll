@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Deleted items are kept for 30 days",
   "features.pdf": "Edit PDFs, convert files",
   "features.pdf_tip": "Change words, sign, convert to Word, MP4, JPG",
-  "player.download_sub": "Paste an address, keep it on this PC"
+  "player.download_sub": "Paste an address, keep it on this PC",
+  "text.phone_old": "{app} on “{name}” is too old to receive text. Please update {app} on the phone first."
 }

@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "تبقى المحذوفات 30 يومًا",
   "features.pdf": "تعديل PDF وتحويل الصيغ",
   "features.pdf_tip": "تغيير النص والتوقيع والتحويل إلى Word وMP4 وJPG",
-  "player.download_sub": "الصق عنوانًا واحفظه على الكمبيوتر"
+  "player.download_sub": "الصق عنوانًا واحفظه على الكمبيوتر",
+  "text.phone_old": "إصدار {app} على «{name}» قديم ولا يستقبل النصوص. حدّث {app} على الهاتف أولًا."
 }

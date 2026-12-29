@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
+import 'package:photo_manager/photo_manager.dart' show PhotoManager;
 
 import '../l10n/l10n.dart';
 import '../services/direct_link.dart';
@@ -13,6 +14,7 @@ import '../services/discovery.dart';
 import '../services/media_saver.dart';
 import '../services/mobile_settings.dart';
 import '../services/phone_names.dart';
+import '../services/reminders.dart';
 import '../services/visibility_sync.dart';
 import 'connect_page.dart';
 import 'device_badge.dart';
@@ -145,6 +147,12 @@ class SettingsPage extends StatelessWidget {
                   subtitle: Text(d == null ? tr('home.not_connected') : tr('settings.auto_send_hint', {'pc': d.name})),
                 ),
               ),
+              const SizedBox(height: 24),
+
+              // Reminders (beta.239).
+              Text(tr('tell.title'), style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              _Tell(settings: settings),
               const SizedBox(height: 24),
 
               // PC.
@@ -305,6 +313,75 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
+/// The three reminders, and a word when the phone itself does not let
+/// Keepnear notify.
+class _Tell extends StatefulWidget {
+  const _Tell({required this.settings});
+
+  final MobileSettings settings;
+
+  @override
+  State<_Tell> createState() => _TellState();
+}
+
+class _TellState extends State<_Tell> with WidgetsBindingObserver {
+  bool? _allowed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from the phone's settings: looked at again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    final a = await Reminders.instance.allowed();
+    if (mounted) setState(() => _allowed = a);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.settings;
+    Widget row(String key, bool on, IconData icon) => SwitchListTile(
+          secondary: Icon(icon),
+          value: on,
+          onChanged: (v) async {
+            await s.setTell(key, v);
+            if (v && !s.notifyAsked) await Reminders.instance.askOnce();
+            if (key == 'tellBackup') await Reminders.instance.plan(pending: -1);
+            await _look();
+          },
+          title: Text(tr(key == 'tellBackup' ? 'tell.set_backup' : key == 'tellEnded' ? 'tell.set_ended' : 'tell.set_arrived', {'n': Reminders.days})),
+        );
+    return Card(
+      child: Column(children: [
+        row('tellBackup', s.tellBackup, Icons.event_repeat_rounded),
+        row('tellEnded', s.tellEnded, Icons.task_alt_rounded),
+        row('tellArrived', s.tellArrived, Icons.download_done_rounded),
+        if (_allowed == false && s.notifyAsked)
+          ListTile(
+            leading: const Icon(Icons.notifications_off_outlined, color: LrColors.safelight),
+            title: Text(tr('tell.off_in_phone'), style: const TextStyle(fontSize: 13.5)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => unawaited(PhotoManager.openSetting()),
+          ),
+      ]),
+    );
+  }
+}
+
 extension on SettingsPage {
   Future<void> _editPhoneName(BuildContext context) => editPhoneName(context, settings, discovery);
 
@@ -455,7 +532,7 @@ Future<void> _showPrivacy(BuildContext context) => Navigator.of(context).push(Ma
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(tr('privacy.title'))),
         body: ListView(padding: const EdgeInsets.all(20), children: [
-          for (final k in ['p1', 'p2', 'p3', 'p4', 'perms', 'p5', 'p6'])
+          for (final k in ['p1', 'p2', 'p3', 'p4', 'notify', 'perms', 'p5', 'p6'])
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

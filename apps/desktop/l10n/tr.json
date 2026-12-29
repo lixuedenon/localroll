@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Silinenler 30 gün saklanır",
   "features.pdf": "PDF düzenle, dönüştür",
   "features.pdf_tip": "Yazıyı değiştir, imzala; Word, MP4, JPG yap",
-  "player.download_sub": "Adresi yapıştır, bilgisayara kaydet"
+  "player.download_sub": "Adresi yapıştır, bilgisayara kaydet",
+  "text.phone_old": "“{name}” üzerindeki {app} metin almak için çok eski. Önce telefondaki {app} uygulamasını güncelleyin."
 }

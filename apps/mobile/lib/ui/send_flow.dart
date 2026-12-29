@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:localroll_core/localroll_core.dart' show LrHttpError;
 import 'package:photo_manager/photo_manager.dart';
 
 import '../l10n/l10n.dart';
@@ -67,19 +68,40 @@ class _TargetsSheet extends StatefulWidget {
 }
 
 class _TargetsSheetState extends State<_TargetsSheet> {
-  late final Set<String> _on = {
-    for (final t in sendTargets(widget.settings, widget.discovery))
-      if (_can(t) && widget.settings.lastSendTo.contains(targetId(t))) targetId(t),
-  };
+  final Set<String> _on = {};
 
   bool _can(Object t) => !widget.files || _online(widget.discovery, t);
+
+  /// Ticked or unticked by hand: not chosen again by itself.
+  bool _touched = false;
+
+  /// Just opened (something shared from another app starts Keepnear): the
+  /// PCs are found a moment later, and ticked then.
+  void _found() {
+    if (_touched || _on.isNotEmpty || !mounted) return;
+    setState(_preset);
+  }
+
+  void _preset() {
+    for (final t in sendTargets(widget.settings, widget.discovery)) {
+      if (_can(t) && widget.settings.lastSendTo.contains(targetId(t))) _on.add(targetId(t));
+    }
+    final cur = widget.settings.current;
+    if (_on.isEmpty && cur != null && _can(cur)) _on.add(cur.id);
+  }
+
+  @override
+  void dispose() {
+    widget.discovery.removeListener(_found);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    // Nothing sent before: the backup PC ticked.
-    final cur = widget.settings.current;
-    if (_on.isEmpty && cur != null && _can(cur)) _on.add(cur.id);
+    // Those of the last time; nothing sent before: the backup PC ticked.
+    _preset();
+    widget.discovery.addListener(_found);
   }
 
   @override
@@ -133,7 +155,12 @@ class _TargetsSheetState extends State<_TargetsSheet> {
     final pc = t is PairedDesktop ? t : null;
     return CheckboxListTile(
       value: _on.contains(id),
-      onChanged: can ? (v) => setState(() => v == true ? _on.add(id) : _on.remove(id)) : null,
+      onChanged: can
+          ? (v) => setState(() {
+                _touched = true;
+                v == true ? _on.add(id) : _on.remove(id);
+              })
+          : null,
       controlAffinity: ListTileControlAffinity.leading,
       secondary: pc != null
           ? DeviceBadge(icon: pc.icon, color: pc.color, size: 34)
@@ -415,24 +442,58 @@ Future<void> sendClipboard(BuildContext context, MobileSettings settings, Deskto
     if (pic != null) await sendFilesTo(context, settings, discovery, targets, [pic]);
     return;
   }
+  await sendText(context, settings, discovery, targets, text);
+}
+
+/// [text] to [targets]: PCs get it into their clipboard, phones (beta.239)
+/// show it with a "Copy" button. Says who got it, and why not.
+Future<void> sendText(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<Object> targets, String text) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final pcs = [for (final t in targets) if (t is PairedDesktop) t];
-  await settings.setLastSendTo([for (final t in pcs) t.id]);
+  await settings.setLastSendTo([for (final t in targets) targetId(t)]);
+  // A phone asks its owner first: say that it is waiting for that.
+  final asked = [for (final t in targets) if (t is NearbyPhone) t.name];
+  if (asked.isNotEmpty) {
+    messenger?.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 130),
+      content: Text(tr('send.text_asking', {'name': asked.join(tr('send.and'))})),
+    ));
+  }
   final said = await Future.wait([
-    for (final pc in pcs)
+    for (final t in targets)
       () async {
+        final name = targetName(t);
         try {
-          await ClipboardSync.send(settings, discovery, pc, text);
-          return (pc.name, null as String?);
+          if (t is PairedDesktop) {
+            await ClipboardSync.send(settings, discovery, t, text);
+          } else {
+            await ClipboardSync.sendToPhone(settings, t as NearbyPhone, text);
+          }
+          return (t, null as String?);
+        } on LrHttpError catch (e) {
+          if (t is NearbyPhone) {
+            return (
+              t,
+              switch (e.code) {
+                // An older version there: it only takes files.
+                'not_found' => tr('send.text_old', {'name': name}),
+                'declined' => tr('send.text_no', {'name': name}),
+                _ => tr('cb.failed', {'pc': name}),
+              }
+            );
+          }
+          return (t, OwnerKey.text(e, name) ?? tr('cb.failed', {'pc': name}));
         } catch (e) {
-          return (pc.name, OwnerKey.text(e, pc.name) ?? tr('cb.failed', {'pc': pc.name}));
+          return (t, OwnerKey.text(e, name) ?? tr('cb.failed', {'pc': name}));
         }
       }(),
   ]);
-  final ok = [for (final (name, why) in said) if (why == null) name];
+  final pcs = [for (final (t, why) in said) if (why == null && t is PairedDesktop) t.name];
+  final phones = [for (final (t, why) in said) if (why == null && t is NearbyPhone) t.name];
+  messenger?.removeCurrentSnackBar();
   messenger?.showSnackBar(SnackBar(
     content: Text([
-      if (ok.isNotEmpty) tr('cb.sent', {'pc': ok.join(tr('send.and'))}),
+      if (pcs.isNotEmpty) tr('cb.sent', {'pc': pcs.join(tr('send.and'))}),
+      if (phones.isNotEmpty) tr('send.text_sent', {'name': phones.join(tr('send.and'))}),
       for (final (_, why) in said) ?why,
     ].join('\n')),
   ));

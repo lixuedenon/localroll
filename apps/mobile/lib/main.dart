@@ -15,6 +15,7 @@ import 'services/discovery.dart';
 import 'services/media_saver.dart';
 import 'services/mobile_settings.dart';
 import 'services/my_library.dart';
+import 'services/reminders.dart';
 import 'ui/home_look.dart';
 import 'ui/home_page.dart';
 
@@ -33,6 +34,7 @@ Future<void> main() async {
   // Discovery starts after the photo permission prompt (see HomePage).
   final discovery = DesktopDiscovery();
   ClipEnv.settings = settings;
+  Reminders.instance.settings = settings;
   ClipEnv.discovery = discovery;
   if (Platform.isAndroid) {
     // Android edits PDFs with pdfium (bundled libpdfium.so).

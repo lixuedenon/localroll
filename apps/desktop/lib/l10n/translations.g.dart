@@ -2998,6 +2998,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Edit PDFs, convert files',
     'features.pdf_tip': 'Change words, sign, convert to Word, MP4, JPG',
     'player.download_sub': 'Paste an address, keep it on this PC',
+    'text.phone_old': 'Keepnear on “{name}” is too old to receive text. Please update Keepnear on the phone first.',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -5994,6 +5995,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': '改 PDF、转格式',
     'features.pdf_tip': '直接改字、签名，转 Word、MP4、JPG',
     'player.download_sub': '粘贴网址，存到电脑',
+    'text.phone_old': '「{name}」上的 Keepnear 版本太旧，还不能接收文字。请先更新手机上的 Keepnear。',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -8990,6 +8992,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': '改 PDF、轉格式',
     'features.pdf_tip': '直接改字、簽名，轉 Word、MP4、JPG',
     'player.download_sub': '貼上網址，存到電腦',
+    'text.phone_old': '「{name}」上的 Keepnear 版本太舊，還不能接收文字。請先更新手機上的 Keepnear。',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -11986,6 +11989,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'PDF 編集・形式変換',
     'features.pdf_tip': '文字の修正、署名、Word・MP4・JPG への変換',
     'player.download_sub': 'URL を貼り付けて PC に保存',
+    'text.phone_old': '「{name}」の Keepnear は古いため、テキストを受け取れません。先にスマホの Keepnear を更新してください。',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -14982,6 +14986,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'PDF 편집, 형식 변환',
     'features.pdf_tip': '글자 수정, 서명, Word·MP4·JPG 변환',
     'player.download_sub': '주소를 붙여넣어 PC에 저장',
+    'text.phone_old': '‘{name}’의 Keepnear 버전이 오래되어 텍스트를 받을 수 없습니다. 먼저 휴대폰의 Keepnear을(를) 업데이트하세요.',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -17978,6 +17983,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Editar PDF, convertir',
     'features.pdf_tip': 'Cambiar texto, firmar, convertir a Word, MP4, JPG',
     'player.download_sub': 'Pega una dirección y guárdalo en el PC',
+    'text.phone_old': 'La versión de Keepnear en «{name}» es muy antigua para recibir texto. Actualiza primero Keepnear en el teléfono.',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -20974,6 +20980,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Modifier des PDF, convertir',
     'features.pdf_tip': 'Changer le texte, signer, convertir en Word, MP4, JPG',
     'player.download_sub': 'Collez une adresse, gardée sur ce PC',
+    'text.phone_old': 'La version de Keepnear sur « {name} » est trop ancienne pour recevoir du texte. Mettez d\'abord à jour Keepnear sur le téléphone.',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -23970,6 +23977,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'PDFs bearbeiten, umwandeln',
     'features.pdf_tip': 'Text ändern, unterschreiben, in Word, MP4, JPG umwandeln',
     'player.download_sub': 'Adresse einfügen, auf dem PC speichern',
+    'text.phone_old': 'Keepnear auf „{name}“ ist zu alt, um Text zu empfangen. Bitte zuerst Keepnear auf dem Telefon aktualisieren.',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -26966,6 +26974,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Editar PDF, converter',
     'features.pdf_tip': 'Mudar texto, assinar, converter em Word, MP4, JPG',
     'player.download_sub': 'Cole um endereço e guarde no PC',
+    'text.phone_old': 'O Keepnear em “{name}” é antigo demais para receber texto. Atualize primeiro o Keepnear no telefone.',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -29962,6 +29971,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Правка PDF, конвертация',
     'features.pdf_tip': 'Изменить текст, подписать, перевести в Word, MP4, JPG',
     'player.download_sub': 'Вставьте адрес — сохранится на ПК',
+    'text.phone_old': 'Keepnear на «{name}» слишком старой версии и не принимает текст. Сначала обновите Keepnear на телефоне.',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -32958,6 +32968,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Modificare PDF, convertire',
     'features.pdf_tip': 'Cambiare testo, firmare, convertire in Word, MP4, JPG',
     'player.download_sub': 'Incolla un indirizzo, salvalo sul PC',
+    'text.phone_old': 'Keepnear su “{name}” è troppo vecchio per ricevere testo. Aggiorna prima Keepnear sul telefono.',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -35954,6 +35965,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'تعديل PDF وتحويل الصيغ',
     'features.pdf_tip': 'تغيير النص والتوقيع والتحويل إلى Word وMP4 وJPG',
     'player.download_sub': 'الصق عنوانًا واحفظه على الكمبيوتر',
+    'text.phone_old': 'إصدار Keepnear على «{name}» قديم ولا يستقبل النصوص. حدّث Keepnear على الهاتف أولًا.',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -38950,6 +38962,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'PDF बदलें, फ़ॉर्मैट बदलें',
     'features.pdf_tip': 'शब्द बदलें, हस्ताक्षर करें, Word, MP4, JPG में बदलें',
     'player.download_sub': 'पता चिपकाएँ, पीसी में सहेजें',
+    'text.phone_old': '“{name}” पर Keepnear बहुत पुराना है, टेक्स्ट नहीं ले सकता। पहले फ़ोन पर Keepnear अपडेट करें।',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -41946,6 +41959,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Edit PDF, ubah format',
     'features.pdf_tip': 'Ubah teks, tanda tangan, jadikan Word, MP4, JPG',
     'player.download_sub': 'Tempel alamat, simpan di PC',
+    'text.phone_old': 'Keepnear di “{name}” terlalu lama untuk menerima teks. Perbarui dulu Keepnear di ponsel.',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -44942,6 +44956,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'Sửa PDF, đổi định dạng',
     'features.pdf_tip': 'Sửa chữ, ký tên, đổi sang Word, MP4, JPG',
     'player.download_sub': 'Dán địa chỉ, lưu vào máy',
+    'text.phone_old': 'Keepnear trên “{name}” quá cũ, chưa nhận được văn bản. Hãy cập nhật Keepnear trên điện thoại trước.',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -47938,6 +47953,7 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'แก้ PDF แปลงไฟล์',
     'features.pdf_tip': 'แก้ข้อความ เซ็นชื่อ แปลงเป็น Word, MP4, JPG',
     'player.download_sub': 'วางที่อยู่เว็บ เก็บไว้ในพีซี',
+    'text.phone_old': 'Keepnear บน “{name}” เก่าเกินไป ยังรับข้อความไม่ได้ โปรดอัปเดต Keepnear บนโทรศัพท์ก่อน',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -50934,5 +50950,6 @@ const Map<String, Map<String, String>> translations = {
     'features.pdf': 'PDF düzenle, dönüştür',
     'features.pdf_tip': 'Yazıyı değiştir, imzala; Word, MP4, JPG yap',
     'player.download_sub': 'Adresi yapıştır, bilgisayara kaydet',
+    'text.phone_old': '“{name}” üzerindeki Keepnear metin almak için çok eski. Önce telefondaki Keepnear uygulamasını güncelleyin.',
   },
 };

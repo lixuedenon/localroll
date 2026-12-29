@@ -376,6 +376,31 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     notifyListeners();
   }
 
+  /// Reminders (beta.239), each can be switched off in Settings.
+  bool get tellBackup => _prefs.getBool('tellBackup') ?? true;
+  bool get tellEnded => _prefs.getBool('tellEnded') ?? true;
+  bool get tellArrived => _prefs.getBool('tellArrived') ?? true;
+  Future<void> setTell(String key, bool on) async {
+    await _prefs.setBool(key, on);
+    notifyListeners();
+  }
+
+  /// The person was asked once whether Keepnear may notify.
+  bool get notifyAsked => _prefs.getBool('notifyAsked') ?? false;
+  Future<void> setNotifyAsked() => _prefs.setBool('notifyAsked', true);
+
+  /// Everything was on the backup PC at this moment (ms).
+  int allSafeMs(String desktopId) => _prefs.getInt('allSafe_$desktopId') ?? 0;
+  Future<void> setAllSafe(String desktopId) => _prefs.setInt('allSafe_$desktopId', DateTime.now().millisecondsSinceEpoch);
+
+  /// "Not backed up for 7 days": when it comes, and from which backup it
+  /// was counted (ms).
+  (int, int) get remindAt => (_prefs.getInt('remindAt') ?? 0, _prefs.getInt('remindFrom') ?? 0);
+  Future<void> setRemindAt(int at, int from) async {
+    await _prefs.setInt('remindAt', at);
+    await _prefs.setInt('remindFrom', from);
+  }
+
   /// On mobile data away from home: what goes without asking (beta.206).
   CellPolicy get cellPolicy => CellPolicy.values.where((v) => v.name == _prefs.getString('cellPolicy')).firstOrNull ?? CellPolicy.ask;
   Future<void> setCellPolicy(CellPolicy p) async {

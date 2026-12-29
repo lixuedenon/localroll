@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "刪掉的保留 30 天",
   "features.pdf": "改 PDF、轉格式",
   "features.pdf_tip": "直接改字、簽名，轉 Word、MP4、JPG",
-  "player.download_sub": "貼上網址，存到電腦"
+  "player.download_sub": "貼上網址，存到電腦",
+  "text.phone_old": "「{name}」上的 {app} 版本太舊，還不能接收文字。請先更新手機上的 {app}。"
 }

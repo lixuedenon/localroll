@@ -47,6 +47,20 @@ class ClipboardSync {
     }
   }
 
+  /// Sends [text] to a phone nearby (beta.239): its owner is asked first.
+  static Future<void> sendToPhone(MobileSettings settings, NearbyPhone phone, String text) async {
+    final d = await connectToPhone(settings, phone);
+    if (d == null) throw const SocketException('no answer');
+    final c = LrClient(host: d.host, port: d.port, deviceId: settings.deviceId, secure: true, pin: d.pin);
+    d.close();
+    try {
+      await c.sendText(text.length > LrProtocol.maxText ? text.substring(0, LrProtocol.maxText) : text,
+          from: settings.deviceInfo, timeout: const Duration(seconds: 130));
+    } finally {
+      c.close();
+    }
+  }
+
   /// A picture copied on this phone, as a JPEG file to send (null: none).
   static Future<File?> image() async {
     try {

@@ -2992,5 +2992,6 @@
   "features.undelete_tip": "Gli elementi eliminati restano 30 giorni",
   "features.pdf": "Modificare PDF, convertire",
   "features.pdf_tip": "Cambiare testo, firmare, convertire in Word, MP4, JPG",
-  "player.download_sub": "Incolla un indirizzo, salvalo sul PC"
+  "player.download_sub": "Incolla un indirizzo, salvalo sul PC",
+  "text.phone_old": "{app} su “{name}” è troppo vecchio per ricevere testo. Aggiorna prima {app} sul telefono."
 }

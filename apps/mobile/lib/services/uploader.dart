@@ -1,4 +1,5 @@
 // apps/mobile/lib/services/uploader.dart
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -11,6 +12,7 @@ import '../l10n/l10n.dart';
 import 'background_transfer.dart';
 import 'desktop_client.dart';
 import 'mobile_settings.dart';
+import 'reminders.dart';
 import '../ui/cleanup_page.dart' show formatSize;
 
 enum UploadState { waiting, preparing, uploading, verifying, done, skipped, failed }
@@ -159,6 +161,7 @@ class Uploader extends ChangeNotifier {
     try {
       await WakelockPlus.enable();
     } catch (_) {}
+    unawaited(Reminders.instance.askOnce());
     BackgroundTransfer.onExpired = () {
       _expired = true;
       _cancelled = true;
@@ -179,6 +182,15 @@ class Uploader extends ChangeNotifier {
         await _sendOne(items[i], i);
       }
     } finally {
+      // Before the background time is given back (iPhone sleeps at once).
+      if (stopReason != StopReason.user) {
+        await Reminders.instance.ended(
+          to: desktop.name,
+          done: doneCount,
+          complete: processedCount == items.length && failedCount == 0,
+          backup: !toPhone && desktop.id == settings.current?.id,
+        );
+      }
       await BackgroundTransfer.stop(success: failedCount == 0 && !_cancelled);
       BackgroundTransfer.onExpired = null;
       try {

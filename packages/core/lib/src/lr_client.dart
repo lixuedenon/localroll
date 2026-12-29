@@ -191,7 +191,10 @@ class LrClient {
   }
 
   /// Shows [text] in a small text window on the other side.
-  Future<void> sendText(String text) async => _send('POST', LrProtocol.pathText, json: {'text': text});
+  /// To a phone (since beta.239): [from] says who we are, and its owner may
+  /// be asked first ([timeout]).
+  Future<void> sendText(String text, {DeviceInfo? from, Duration timeout = const Duration(seconds: 20)}) async =>
+      _send('POST', LrProtocol.pathText, json: {'text': text, 'from': ?from?.toJson()}, timeout: timeout);
 
   /// The other side's clipboard text (null: empty, or an older version).
   Future<String?> clipboard() async {

@@ -228,8 +228,8 @@ Future<DeviceAction?> showDeviceSheet(BuildContext context, StripDevice d, {requ
               const Divider(),
               item(DeviceAction.sendPhotos, Icons.photo_library_rounded, tr('dev.send_photos'), tr('dev.send_photos_sub'), enabled: d.usable),
               item(DeviceAction.sendFiles, Icons.insert_drive_file_rounded, tr('dev.send_files'), tr('dev.send_files_sub'), enabled: d.usable),
+              item(DeviceAction.sendClip, Icons.content_paste_go_rounded, tr('dev.send_clip'), tr('dev.send_clip_sub'), enabled: d.usable),
               if (d.pc != null) ...[
-                item(DeviceAction.sendClip, Icons.content_paste_go_rounded, tr('dev.send_clip'), tr('dev.send_clip_sub'), enabled: d.usable),
                 item(DeviceAction.takeClip, Icons.content_paste_rounded, tr('dev.take_clip'), tr('dev.take_clip_sub'), enabled: d.usable),
                 item(DeviceAction.browse, Icons.photo_rounded, tr('dev.browse'), tr('dev.browse_sub'), enabled: d.usable),
                 if (!isBackupPc) item(DeviceAction.makeBackup, Icons.backup_rounded, tr('dev.make_backup'), tr('dev.make_backup_sub')),
@@ -309,7 +309,6 @@ class _SendSheetState extends State<_SendSheet> {
 
   /// Why [d] can't be chosen for this kind; null: it can.
   String? _not(StripDevice d) {
-    if (_kind == SendKind.clipboard && !d.isPc && _clip?.picture == null) return tr('send.no_text_phone');
     if (d.usable) return null;
     // Photos wait for a PC that is off.
     return _kind == SendKind.photos ? null : tr(d.isPc && _kind == SendKind.files ? 'send.off_files' : 'home.pc_offline');

@@ -20,9 +20,9 @@ import 'lr_dialog.dart';
 
 /// A small text editor: paste or type, then send to [peer]. The other PC
 /// shows it in the same kind of window.
-Future<void> showTextComposer(BuildContext context, AppServices s, PeerPc peer) => showLrDialog<void>(
+Future<void> showTextComposer(BuildContext context, AppServices s, PeerPc peer, {bool toPhone = false}) => showLrDialog<void>(
       context: context,
-      builder: (_) => _TextWindow(services: s, peer: peer),
+      builder: (_) => _TextWindow(services: s, peer: peer, toPhone: toPhone),
     );
 
 /// Text that arrived from another device: read, edit, copy or keep as a file.
@@ -78,10 +78,13 @@ String decodeText(List<int> b) {
 }
 
 class _TextWindow extends StatefulWidget {
-  const _TextWindow({required this.services, this.peer, this.received, this.file, this.fileText});
+  const _TextWindow({required this.services, this.peer, this.received, this.file, this.fileText, this.toPhone = false});
 
   final AppServices services;
   final PeerPc? peer;
+
+  /// [peer] is a phone (its owner may be asked first).
+  final bool toPhone;
   final ReceivedText? received;
 
   /// A text file being shown (read only).
@@ -174,14 +177,14 @@ class _TextWindowState extends State<_TextWindow> {
       _busy = true;
       _note = null;
     });
-    final err = await widget.services.sender.sendText(widget.peer!, text);
+    final err = await widget.services.sender.sendText(widget.peer!, text, toPhone: widget.toPhone);
     if (!mounted) return;
     setState(() => _busy = false);
     if (err == null) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('text.sent', {'name': widget.peer!.name}))));
     } else {
-      setState(() => _note = peerErrorText(err));
+      setState(() => _note = err == 'not_found' ? tr('text.phone_old', {'name': widget.peer!.name}) : peerErrorText(err));
     }
   }
 

@@ -485,7 +485,7 @@ class _DevicesPageState extends State<DevicesPage> {
         PopupMenuItem(value: 'files', child: Text(tr('send.files_pc'))),
         PopupMenuItem(value: 'library', child: Text(tr('send.files_library'))),
         PopupMenuItem(value: 'folder', child: Text(tr('send.folder'))),
-        if (d.isPc && d.ready) PopupMenuItem(value: 'text', child: Text(tr('send.text'))),
+        if (d.ready) PopupMenuItem(value: 'text', child: Text(tr('send.text'))),
         PopupMenuItem(value: 'clipboard', child: Text(tr('send.clipboard'))),
       ],
       child: Container(
@@ -537,7 +537,7 @@ class _DevicesPageState extends State<DevicesPage> {
       case 'folder':
         await _sendFolder(target);
       case 'text':
-        await showTextComposer(context, widget.services, target);
+        await showTextComposer(context, widget.services, target, toPhone: !d.isPc);
       case 'clipboard':
         await _sendClipboard(target, toPhone: !d.isPc);
     }
@@ -588,11 +588,15 @@ class _DevicesPageState extends State<DevicesPage> {
       await _sendPaths(p, c.files);
     } else if (c.image != null) {
       await _sendPaths(p, [c.image!]);
-    } else if (!toPhone) {
-      final err = await widget.services.sender.sendText(p, text);
-      if (mounted) m.showSnackBar(SnackBar(content: Text(err ?? tr('send.clipboard_sent', {'name': p.name}))));
     } else {
-      // Phones take files: the text as a .txt file.
+      // A phone may ask its owner first; one that is not open, or an older
+      // one, gets the text as a .txt file.
+      final open = !toPhone || widget.services.phoneTarget(p.id) != null;
+      final err = open ? await widget.services.sender.sendText(p, text, toPhone: toPhone) : 'not_found';
+      if (!toPhone || err != 'not_found') {
+        if (mounted) m.showSnackBar(SnackBar(content: Text(err == null ? tr(toPhone ? 'text.sent' : 'send.clipboard_sent', {'name': p.name}) : peerErrorText(err))));
+        return;
+      }
       final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}clipboard_${DateTime.now().millisecondsSinceEpoch}.txt');
       await f.writeAsString(text);
       if (mounted) await _sendPaths(p, [f.path]);
@@ -866,7 +870,7 @@ class _DevicesPageState extends State<DevicesPage> {
               child: Text(tr('send.folder')),
             ),
           ),
-          if (d.isPc) ...[
+          if (d.isPc || d.ready) ...[
             const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(

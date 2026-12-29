@@ -33,8 +33,8 @@ import 'ink_editor_page.dart';
 import 'open_file.dart';
 import 'send_files_page.dart';
 
-// The everyday tools on the phone (Home): photos, videos, PDFs, QR codes;
-// Office → PDF goes through the PC. Originals are never changed.
+// The everyday tools on the phone: photos, videos, PDFs; Office → PDF goes
+// through the PC. Originals are never changed.
 
 /// A photo (HEIC too) as an upright JPEG, by the phone's own decoder.
 Future<Uint8List?> phoneJpeg(String path, {int maxSide = 0, int quality = 92}) async {
@@ -50,18 +50,18 @@ Future<Uint8List?> phoneJpeg(String path, {int maxSide = 0, int quality = 92}) a
 enum PhoneTool {
   heicJpg(Icons.image_rounded, Color(0xFF2F6BFF)),
   compressVideo(Icons.movie_filter_rounded, Color(0xFFE8740C)),
-  cutVideo(Icons.content_cut_rounded, Color(0xFFC98A00)),
   photosPdf(Icons.picture_as_pdf_rounded, Color(0xFF16A36A)),
   pdfTools(Icons.draw_rounded, Color(0xFF7B4DEB)),
-  editImage(Icons.auto_fix_high_rounded, Color(0xFFD64545)),
+  editImage(Icons.badge_rounded, Color(0xFFD64545)),
   compressPhoto(Icons.photo_size_select_small_rounded, Color(0xFF1F5FD6)),
   officePdf(Icons.slideshow_rounded, Color(0xFFD9541E)),
   // Photos or a video made smaller (one tile; it asks which).
   compress(Icons.compress_rounded, Color(0xFF1F5FD6));
 
-  /// On Home (beta.200): the rest are offered where they fit (a selection's
-  /// "More"), or the phone does them itself (trimming a video).
-  static const List<PhoneTool> onHome = [photosPdf, pdfTools, compress, editImage, officePdf];
+  /// On Home (beta.200, fewer since beta.239): the rest are offered where
+  /// they fit — on an open file ([FileBar]), in a selection's "More" — or
+  /// the phone does them itself (cropping, trimming a video).
+  static const List<PhoneTool> onHome = [photosPdf, compress, editImage];
 
   const PhoneTool(this.icon, this.color);
 
@@ -185,11 +185,10 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
         if (bytes == null || !context.mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PhotoEditPage(settings: settings, discovery: discovery, bytes: bytes, name: x.name)));
       case PhoneTool.compressVideo:
-      case PhoneTool.cutVideo:
         final v = given != null ? chosen().firstOrNull : await ImagePicker().pickVideo(source: ImageSource.gallery);
         if (v == null || !context.mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => _VideoToolPage(settings: settings, discovery: discovery, path: v.path, name: v.name, compress: t == PhoneTool.compressVideo),
+          builder: (_) => _VideoToolPage(settings: settings, discovery: discovery, path: v.path, name: v.name),
         ));
       case PhoneTool.pdfTools:
         final paths = given ??
@@ -254,6 +253,19 @@ Future<File> _toMyFiles(MobileSettings settings, File f) async {
   await f.copy(target.path);
   await MyLibrary.instance.addFile(target.path, MyKind.document, fromId: me.id, fromName: me.name);
   return target;
+}
+
+/// Text that arrived, kept as a .txt in "My files".
+Future<bool> keepText(MobileSettings settings, String text) async {
+  try {
+    final f = File('${(await _outDir()).path}/${tr('incoming.text_file')} ${_stamp()}.txt');
+    await f.writeAsString(text);
+    await _toMyFiles(settings, f);
+    return true;
+  } catch (e) {
+    DiagLog.error('tools', e);
+    return false;
+  }
 }
 
 /// A moment's work with a turning circle (the screen can't be used meanwhile).
@@ -438,6 +450,7 @@ class _PhotoEditPage extends StatelessWidget {
         body: SafeArea(
           child: PhotoEditor(
             bytes: bytes,
+            plain: true,
             texts: (k) => tr('pe.$k'),
             onSave: (jpeg, _) async {
               final f = await _write(jpeg);
@@ -452,13 +465,12 @@ class _PhotoEditPage extends StatelessWidget {
 // ------------------------------------------------------------- video
 
 class _VideoToolPage extends StatefulWidget {
-  const _VideoToolPage({required this.settings, required this.discovery, required this.path, required this.name, required this.compress});
+  const _VideoToolPage({required this.settings, required this.discovery, required this.path, required this.name});
 
   final MobileSettings settings;
   final DesktopDiscovery discovery;
   final String path;
   final String name;
-  final bool compress;
 
   @override
   State<_VideoToolPage> createState() => _VideoToolPageState();
@@ -467,7 +479,7 @@ class _VideoToolPage extends StatefulWidget {
 class _VideoToolPageState extends State<_VideoToolPage> {
   late final VideoPlayerController _v = VideoPlayerController.file(File(widget.path));
   RangeValues _keep = const RangeValues(0, 1);
-  late int _side = widget.compress ? 1280 : 0;
+  int _side = 1280;
 
   @override
   void initState() {
@@ -522,7 +534,7 @@ class _VideoToolPageState extends State<_VideoToolPage> {
     final len = _v.value.duration.inMilliseconds.toDouble();
     return Scaffold(
       backgroundColor: const Color(0xFF141B26),
-      appBar: AppBar(title: Text(widget.compress ? PhoneTool.compressVideo.title : PhoneTool.cutVideo.title)),
+      appBar: AppBar(title: Text(PhoneTool.compressVideo.title)),
       body: SafeArea(
         child: Column(children: [
           Expanded(
