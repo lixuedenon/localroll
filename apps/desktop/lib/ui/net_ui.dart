@@ -1,6 +1,5 @@
 // apps/desktop/lib/ui/net_ui.dart
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
