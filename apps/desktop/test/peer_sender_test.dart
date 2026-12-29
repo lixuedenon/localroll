@@ -615,6 +615,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     kept.writeAsStringSync(asLeft);
     final again = PeerSender(settings: a.settings, peers: PeerDirectory(settings: a.settings, server: a.server))
+      ..isOnline = ((_) => true)
       ..onUnfinished = ((on) async => said.add(on));
     await again.loadHeld();
     final k = again.jobs.firstWhere((x) => x.id == j.id);
