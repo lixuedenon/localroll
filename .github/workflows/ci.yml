@@ -383,14 +383,21 @@ jobs:
             $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose()
             New-Item -ItemType Directory -Force shots | Out-Null
-            $m.Save("$pwd\shots\$name.png"); $m.Dispose()
+            $m.Save("$pwd\shots\$name.png")
+            # To the log as well, small.
+            $s = New-Object System.Drawing.Bitmap $m, 900, ([int](900 * $m.Height / $m.Width)); $o = New-Object IO.MemoryStream
+            $s.Save($o, [System.Drawing.Imaging.ImageFormat]::Jpeg); $m.Dispose()
+            $t = [Convert]::ToBase64String($o.ToArray()); for ($k = 0; $k -lt $t.Length; $k += 3000) { Write-Output "PIC $name $($t.Substring($k, [Math]::Min(3000, $t.Length - $k)))" }
           }
           $rel = (Resolve-Path "apps/desktop/build/windows/x64/runner/Release").Path
           $logs = "$env:APPDATA\io.github.lixuedenon\localroll_desktop\logs"
-          $env:KEEPNEAR_TRY_TROUBLE = '1'
-          $p = Start-Process "$rel\LocalRoll.exe" -PassThru
-          Start-Sleep -Milliseconds 1700; Shot 'opening'
-          Start-Sleep -Seconds 9; Shot 'trouble'
+          foreach ($lang in 'zh', 'ru') {
+            $env:KEEPNEAR_TRY_TROUBLE = $lang
+            $p = Start-Process "$rel\LocalRoll.exe" -PassThru
+            Start-Sleep -Milliseconds 1700; Shot "opening-$lang"
+            Start-Sleep -Seconds 9; Shot "trouble-$lang"
+            if ($lang -eq 'zh') { $p.Kill(); $p.WaitForExit() }
+          }
           if (-not (Test-Path "$logs\start-trouble.txt")) { Write-Output "::error::the start window wrote nothing"; $bad = 1 } else { Get-Content "$logs\start-trouble.txt" }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           Remove-Item Env:KEEPNEAR_TRY_TROUBLE

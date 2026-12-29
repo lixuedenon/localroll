@@ -36,6 +36,9 @@ const StartWords* Words() {
   LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), name, LOCALE_NAME_MAX_LENGTH, 0);
   std::wstring n = name;
   std::wstring want = n.substr(0, n.find(L'-'));
+  // (Tried by the build machine: in this language.)
+  wchar_t tried[16] = L"";
+  if (GetEnvironmentVariableW(L"KEEPNEAR_TRY_TROUBLE", tried, 16) > 0 && tried[0] >= L'a') want = tried;
   if (want == L"zh" && (n.find(L"TW") != std::wstring::npos || n.find(L"HK") != std::wstring::npos ||
                         n.find(L"MO") != std::wstring::npos || n.find(L"Hant") != std::wstring::npos)) {
     want = L"zh-Hant";
@@ -88,6 +91,9 @@ void Note(const char* why) {
   CloseHandle(f);
 }
 
+// The text under the title.
+std::wstring Body();
+
 // Is Keepnear's window, in front, nothing but white? (It is dark while it
 // starts.)
 bool AllWhite() {
@@ -138,8 +144,7 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         SetTextColor(dc, RGB(28, 36, 51));
         SelectObject(dc, g_big);
         DrawTextW(dc, g_words->title, -1, &t, DT_NOPREFIX | DT_SINGLELINE | rtl);
-        std::wstring body = g_basic ? g_words->driver : g_words->other;
-        if (!g_graphics.empty()) body += L"\n(" + g_graphics + L")";
+        const std::wstring body = Body();
         RECT b{Px(22), Px(54), r.right - Px(22), r.bottom - Px(56)};
         SelectObject(dc, g_small);
         SetTextColor(dc, RGB(70, 80, 100));
@@ -183,8 +188,39 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
   return DefWindowProcW(h, m, wp, lp);
 }
 
+std::wstring Body() {
+  std::wstring body = g_basic ? g_words->driver : g_words->other;
+  if (!g_graphics.empty()) body += L"\n(" + g_graphics + L")";
+  return body;
+}
+
 HWND Open(bool trouble) {
-  const int w = Px(trouble ? 560 : 300), h = Px(trouble ? 236 : 122);
+  int w = Px(300), h = Px(122);
+  const std::pair<int, const wchar_t*> all[] = {
+      {kUpdate, g_words->update}, {kAgain, g_words->again}, {kLog, g_words->log}, {kClose, g_words->close}};
+  int wide[4] = {};
+  if (trouble) {
+    // As wide as the buttons of this language, as high as its text.
+    const HDC dc = GetDC(nullptr);
+    const HGDIOBJ old = SelectObject(dc, g_small);
+    int sum = Px(18) * 2 - Px(8);
+    for (int i = 0; i < 4; ++i) {
+      SIZE s{};
+      GetTextExtentPoint32W(dc, all[i].second, lstrlenW(all[i].second), &s);
+      wide[i] = s.cx + Px(24);
+      sum += wide[i] + Px(8);
+    }
+    w = sum > Px(540) ? sum : Px(540);
+    RECT t{0, 0, w - Px(44), 0};
+    const std::wstring body = Body();
+    DrawTextW(dc, body.c_str(), -1, &t, DT_NOPREFIX | DT_WORDBREAK | DT_CALCRECT);
+    SelectObject(dc, old);
+    ReleaseDC(nullptr, dc);
+    RECT full{0, 0, w, Px(54) + t.bottom + Px(18) + Px(30) + Px(16)};
+    AdjustWindowRectEx(&full, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_TOPMOST);
+    w = full.right - full.left;
+    h = full.bottom - full.top;
+  }
   RECT area{};
   SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0);
   const DWORD style = trouble ? (WS_POPUP | WS_CAPTION | WS_SYSMENU) : (WS_POPUP | WS_BORDER);
@@ -197,20 +233,12 @@ HWND Open(bool trouble) {
     GetClientRect(win, &r);
     int x = Px(18);
     const int y = r.bottom - Px(46);
-    const std::pair<int, const wchar_t*> all[] = {
-        {kUpdate, g_words->update}, {kAgain, g_words->again}, {kLog, g_words->log}, {kClose, g_words->close}};
-    const HDC dc = GetDC(win);
-    SelectObject(dc, g_small);
-    for (const auto& [id, text] : all) {
-      SIZE s{};
-      GetTextExtentPoint32W(dc, text, lstrlenW(text), &s);
-      const int bw = s.cx + Px(22);
-      const HWND b = CreateWindowExW(0, L"BUTTON", text, WS_CHILD | WS_VISIBLE | WS_TABSTOP, x, y, bw, Px(30), win,
-                                     reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandleW(nullptr), nullptr);
+    for (int i = 0; i < 4; ++i) {
+      const HWND b = CreateWindowExW(0, L"BUTTON", all[i].second, WS_CHILD | WS_VISIBLE | WS_TABSTOP, x, y, wide[i], Px(30), win,
+                                     reinterpret_cast<HMENU>(static_cast<INT_PTR>(all[i].first)), GetModuleHandleW(nullptr), nullptr);
       SendMessageW(b, WM_SETFONT, reinterpret_cast<WPARAM>(g_small), TRUE);
-      x += bw + Px(8);
+      x += wide[i] + Px(8);
     }
-    ReleaseDC(win, dc);
   }
   ShowWindow(win, trouble ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
   UpdateWindow(win);
@@ -295,8 +323,8 @@ void Run(ULONGLONG began, bool test) {
 void Begin() {
   // Not for its small helpers, nor when it starts quietly with Windows.
   const std::wstring line = GetCommandLineW();
-  wchar_t test[8] = L"";
-  const bool trying = GetEnvironmentVariableW(L"KEEPNEAR_TRY_TROUBLE", test, 8) > 0;
+  wchar_t test[16] = L"";
+  const bool trying = GetEnvironmentVariableW(L"KEEPNEAR_TRY_TROUBLE", test, 16) > 0;
   if (line.find(L" --") != std::wstring::npos && !trying) return;
   std::thread(Run, GetTickCount64(), trying).detach();
 }
