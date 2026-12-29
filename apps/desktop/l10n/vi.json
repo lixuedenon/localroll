@@ -2993,5 +2993,22 @@
   "features.pdf": "Sửa PDF, đổi định dạng",
   "features.pdf_tip": "Sửa chữ, ký tên, đổi sang Word, MP4, JPG",
   "player.download_sub": "Dán địa chỉ, lưu vào máy",
-  "text.phone_old": "{app} trên “{name}” quá cũ, chưa nhận được văn bản. Hãy cập nhật {app} trên điện thoại trước."
+  "text.phone_old": "{app} trên “{name}” quá cũ, chưa nhận được văn bản. Hãy cập nhật {app} trên điện thoại trước.",
+  "snap.title": "Chụp bằng điện thoại",
+  "snap.which": "Dùng điện thoại nào?",
+  "snap.asked": "Hãy chạm “Chụp ảnh” trên “{name}”",
+  "snap.taking": "Đang chờ ảnh từ “{name}”…",
+  "snap.none": "Không có điện thoại nào trực tuyến. Hãy mở {app} trên điện thoại, cùng mạng Wi-Fi. Cần phiên bản mới nhất.",
+  "snap.none_short": "Không có điện thoại trực tuyến",
+  "snap.waiting_short": "Đang chờ ảnh…",
+  "snap.show": "Mở {app}",
+  "snap.gone": "“{name}” vừa ngắt kết nối. Hãy mở {app} trên máy đó rồi thử lại",
+  "snap.late": "“{name}” không trả lời",
+  "snap.not_taken": "“{name}” không chụp",
+  "snap.failed": "Không thành công. Hãy thử lại",
+  "snap.pasted": "Đã dán vào {prog}",
+  "snap.copied": "Đã chép ảnh. Nhấn Ctrl + V để dán",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Phím “Chụp bằng điện thoại”",
+  "settings.snap_key_hint": "Nhấn trong Word, Excel, trò chuyện hay phần mềm nào cũng được: ảnh từ điện thoại dán vào chỗ con trỏ"
 }

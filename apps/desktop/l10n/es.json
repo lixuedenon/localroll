@@ -2993,5 +2993,22 @@
   "features.pdf": "Editar PDF, convertir",
   "features.pdf_tip": "Cambiar texto, firmar, convertir a Word, MP4, JPG",
   "player.download_sub": "Pega una dirección y guárdalo en el PC",
-  "text.phone_old": "La versión de {app} en «{name}» es muy antigua para recibir texto. Actualiza primero {app} en el teléfono."
+  "text.phone_old": "La versión de {app} en «{name}» es muy antigua para recibir texto. Actualiza primero {app} en el teléfono.",
+  "snap.title": "Hacerla con el teléfono",
+  "snap.which": "¿Qué teléfono?",
+  "snap.asked": "Toca «Hacer foto» en «{name}»",
+  "snap.taking": "Esperando la foto de «{name}»…",
+  "snap.none": "No hay ningún teléfono en línea. Abre {app} en el teléfono, en la misma Wi-Fi. Debe ser la última versión.",
+  "snap.none_short": "Ningún teléfono en línea",
+  "snap.waiting_short": "Esperando la foto…",
+  "snap.show": "Abrir {app}",
+  "snap.gone": "«{name}» se acaba de desconectar. Abre {app} en él e inténtalo de nuevo",
+  "snap.late": "«{name}» no respondió",
+  "snap.not_taken": "No se hizo ninguna foto en «{name}»",
+  "snap.failed": "No ha funcionado. Inténtalo de nuevo",
+  "snap.pasted": "Pegada en {prog}",
+  "snap.copied": "Foto copiada. Pulsa Ctrl + V para pegarla",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Tecla para «Hacerla con el teléfono»",
+  "settings.snap_key_hint": "Púlsala en Word, Excel, un chat o cualquier programa: la foto se pega donde está el cursor"
 }

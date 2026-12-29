@@ -10,6 +10,7 @@ import QuickLookThumbnailing
 import Photos
 import UIKit
 import UserNotifications
+import Vision
 
 // UIScene lifecycle (required by iOS 26+/Xcode 27). Plugins are registered on the
 // implicit engine once it exists instead of in didFinishLaunching.
@@ -621,6 +622,39 @@ final class FilePreview: NSObject, QLPreviewControllerDataSource {
         result(UIDevice.current.name)
       case "preview":
         result(shared.show(path: args["path"] as? String ?? ""))
+      case "ocr":
+        // The words in a photo, read on this phone (Vision); beta.240.
+        let path = args["path"] as? String ?? ""
+        DispatchQueue.global(qos: .userInitiated).async {
+          guard let img = UIImage(contentsOfFile: path), let cg = img.cgImage else {
+            DispatchQueue.main.async { result(FlutterError(code: "ocr", message: "not a picture", details: nil)) }
+            return
+          }
+          let turned: [UIImage.Orientation: CGImagePropertyOrientation] = [
+            .up: .up, .down: .down, .left: .left, .right: .right,
+            .upMirrored: .upMirrored, .downMirrored: .downMirrored, .leftMirrored: .leftMirrored, .rightMirrored: .rightMirrored,
+          ]
+          let req = VNRecognizeTextRequest()
+          req.recognitionLevel = .accurate
+          req.usesLanguageCorrection = true
+          if #available(iOS 16.0, *) { req.automaticallyDetectsLanguage = true }
+          // The phone's own languages first, then the usual ones.
+          let can = (try? req.supportedRecognitionLanguages()) ?? []
+          var langs: [String] = []
+          for l in Locale.preferredLanguages + ["zh-Hans", "en-US", "zh-Hant", "ja-JP", "ko-KR"] {
+            if let m = can.first(where: { $0 == l || l.hasPrefix($0) || $0.hasPrefix(String(l.prefix(2)) + "-") && !l.hasPrefix("zh") }), !langs.contains(m) {
+              langs.append(m)
+            }
+          }
+          if !langs.isEmpty { req.recognitionLanguages = langs }
+          do {
+            try VNImageRequestHandler(cgImage: cg, orientation: turned[img.imageOrientation] ?? .up).perform([req])
+            let text = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+            DispatchQueue.main.async { result(text) }
+          } catch {
+            DispatchQueue.main.async { result(FlutterError(code: "ocr", message: "\(error)", details: nil)) }
+          }
+        }
       case "clipboardImage":
         // A copied picture as JPEG (iOS may ask the person to allow pasting).
         if UIPasteboard.general.hasImages, let img = UIPasteboard.general.image, let data = img.jpegData(compressionQuality: 0.92) {

@@ -72,6 +72,14 @@ class LiveMessage {
   /// PC → phone: "back up to me now" (the PC's "Back up now" button).
   static String backup() => jsonEncode({'t': 'backup'});
 
+  /// PC → phone (beta.240): "take a photo for me" — asked on the phone,
+  /// never taken by itself. [use]: 'pdf' (goes into the PDF being edited) or
+  /// 'app' ([app]: the program it is pasted into).
+  static String snap(String id, {required String use, String? app}) => jsonEncode({'t': 'snap', 'id': id, 'use': use, 'app': ?app});
+
+  /// PC → phone: not needed any more.
+  static String snapOver(String id) => jsonEncode({'t': 'snapover', 'id': id});
+
   List<OnlineDevice> get online => OnlineDevice.listFrom(json);
   OnlineDevice? get device {
     final d = json['d'];

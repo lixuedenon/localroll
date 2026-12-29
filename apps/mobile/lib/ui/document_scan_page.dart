@@ -2,9 +2,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -16,6 +14,7 @@ import '../services/media_saver.dart';
 import '../services/mobile_settings.dart';
 import '../services/my_library.dart';
 import '../services/scan_pdf.dart';
+import '../services/scanner.dart';
 import 'cleanup_page.dart' show formatSize;
 import 'send_files_page.dart';
 import 'theme.dart';
@@ -61,48 +60,16 @@ class _DocumentScanPageState extends State<DocumentScanPage> {
       ..showSnackBar(SnackBar(content: Text(t)));
   }
 
-  /// The system scanner is missing (Android without Google Play services):
-  /// pages are taken as photos instead.
-  bool _photoMode = false;
-
   Future<void> _scan({bool first = false}) async {
-    List<String>? got;
-    if (_photoMode) {
-      got = await _photo();
-    } else {
-      try {
-        got = await CunningDocumentScanner.getPictures();
-      } catch (e) {
-        DiagLog.error('scan', e);
-        if (Platform.isAndroid) {
-          // No scanner on this phone: take a photo instead (now and later).
-          _photoMode = true;
-          _toast(tr('scan.photo_mode'));
-          got = await _photo();
-        } else {
-          _toast(tr('scan.failed'));
-        }
-      }
-    }
+    final got = await Scanner.pages(context);
     if (!mounted) return;
+    if (got == null) _toast(tr('scan.failed'));
     final list = got ?? const <String>[];
     if (list.isEmpty) {
       if (first && _pages.isEmpty) Navigator.of(context).pop(); // cancelled before anything
       return;
     }
     setState(() => _pages.addAll(list));
-  }
-
-  /// One page as a camera photo (no edge finding).
-  Future<List<String>?> _photo() async {
-    try {
-      final x = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 90, maxWidth: 3000, maxHeight: 3000);
-      return x == null ? null : [x.path];
-    } catch (e) {
-      DiagLog.error('scan', e);
-      _toast(tr('scan.failed'));
-      return null;
-    }
   }
 
   /// The PDF for what is on screen now (made again only when pages or the

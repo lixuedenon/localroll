@@ -23,6 +23,7 @@ import '../../services/tool_outputs.dart';
 import '../../services/windows_ocr.dart';
 import '../light_look.dart';
 import '../lr_dialog.dart';
+import '../phone_snap_ui.dart';
 import '../player/ink_editor.dart';
 import 'annotate_page.dart';
 import 'office_edit.dart';
@@ -656,9 +657,15 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
 
   /// A signature (saved, drawn, from a file) or a picture, in the middle of
   /// the page shown; chosen, to move / size / turn.
-  Future<void> _addPut({required bool picture}) async {
+  Future<void> _addPut({required bool picture, bool phone = false}) async {
     _done();
-    final sig = picture ? await pictureCutout(context, s) : await pickSignature(context, s);
+    Signature? sig;
+    if (phone) {
+      final jpeg = await takeWithPhone(context, s);
+      if (jpeg != null) sig = await pictureOf(jpeg);
+    } else {
+      sig = picture ? await pictureCutout(context, s) : await pickSignature(context, s);
+    }
     if (sig == null || !mounted) {
       if (mounted) setState(() => _mode = picture ? _Mode.picture : _Mode.sign);
       return;
@@ -3531,6 +3538,14 @@ class _PdfTextEditPageState extends State<PdfTextEditPage> {
               icon: Icon(_mode == _Mode.picture ? Icons.add_photo_alternate_outlined : Icons.draw_rounded, size: 18),
               label: Text(tr(_mode == _Mode.picture ? 'edit.add_picture' : 'edit.add_sign')),
             ),
+            if (_mode == _Mode.picture) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => unawaited(_addPut(picture: true, phone: true)),
+                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: Text(tr('snap.title')),
+              ),
+            ],
             if (_sel != null) ...[
               const SizedBox(height: 8),
               Row(children: [

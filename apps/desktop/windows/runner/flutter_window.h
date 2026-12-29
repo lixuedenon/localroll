@@ -50,6 +50,11 @@ class FlutterWindow : public Win32Window {
   // folder when Keepnear runs as administrator).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> shell_;
 
+  // "Take it with the phone" (phone_snap.h): target / menu / note / paste /
+  // tray; to Dart: "noteClicked", "trayClicked".
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> snap_;
+  void OpenSnapChannel();
+
  public:
   void OnFilesDropped(HDROP drop);
 };

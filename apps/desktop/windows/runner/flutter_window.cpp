@@ -16,6 +16,8 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "owner_check.h"
+#include "phone_snap.h"
+#include "resource.h"
 #include "start_watch.h"
 
 namespace {
@@ -71,7 +73,10 @@ bool Reveal(const std::vector<std::wstring>& paths) {
 // The clipboard: files (pasted into a folder as copies) and, for one
 // photo, the picture too (pasted into a chat, Word, Paint…). [bgra]: top
 // row first, 4 bytes a pixel.
-bool CopyToClipboard(HWND hwnd, const std::vector<std::wstring>& files, const std::vector<uint8_t>* bgra, int w, int h) {
+// [jpeg]: the same picture as a JPEG file (Office takes that first, so a
+// document stays small).
+bool CopyToClipboard(HWND hwnd, const std::vector<std::wstring>& files, const std::vector<uint8_t>* bgra, int w, int h,
+                     const std::vector<uint8_t>* jpeg = nullptr) {
   if (!OpenClipboard(hwnd)) return false;
   EmptyClipboard();
   bool ok = false;
@@ -103,6 +108,17 @@ bool CopyToClipboard(HWND hwnd, const std::vector<std::wstring>& files, const st
       *static_cast<DWORD*>(GlobalLock(e)) = DROPEFFECT_COPY;
       GlobalUnlock(e);
       if (!SetClipboardData(effect, e)) GlobalFree(e);
+    }
+  }
+  if (jpeg && !jpeg->empty()) {
+    if (HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, jpeg->size())) {
+      memcpy(GlobalLock(g), jpeg->data(), jpeg->size());
+      GlobalUnlock(g);
+      if (SetClipboardData(RegisterClipboardFormatW(L"JFIF"), g)) {
+        ok = true;
+      } else {
+        GlobalFree(g);
+      }
     }
   }
   if (bgra && w > 0 && h > 0 && bgra->size() >= static_cast<size_t>(w) * h * 4) {
@@ -203,6 +219,7 @@ bool FlutterWindow::OnCreate() {
           // copy({files: [...], bgra: bytes?, w, h})
           std::vector<std::wstring> files;
           const std::vector<uint8_t>* bgra = nullptr;
+          const std::vector<uint8_t>* jpeg = nullptr;
           int w = 0, h = 0;
           if (const auto* m = std::get_if<flutter::EncodableMap>(call.arguments())) {
             auto at = [m](const char* k) -> const flutter::EncodableValue* {
@@ -217,6 +234,7 @@ bool FlutterWindow::OnCreate() {
               }
             }
             if (const auto* v = at("bgra")) bgra = std::get_if<std::vector<uint8_t>>(v);
+            if (const auto* v = at("jpeg")) jpeg = std::get_if<std::vector<uint8_t>>(v);
             if (const auto* v = at("w")) {
               if (const auto* i = std::get_if<int32_t>(v)) w = *i;
             }
@@ -224,7 +242,7 @@ bool FlutterWindow::OnCreate() {
               if (const auto* i = std::get_if<int32_t>(v)) h = *i;
             }
           }
-          result->Success(flutter::EncodableValue(CopyToClipboard(GetHandle(), files, bgra, w, h)));
+          result->Success(flutter::EncodableValue(CopyToClipboard(GetHandle(), files, bgra, w, h, jpeg)));
           return;
         }
         if (call.method_name() == "owner") {
@@ -275,6 +293,7 @@ bool FlutterWindow::OnCreate() {
         }
         result->Success(flutter::EncodableValue(Reveal(paths)));
       });
+  OpenSnapChannel();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   AllowDropWhenElevated();
 
@@ -289,6 +308,69 @@ bool FlutterWindow::OnCreate() {
   flutter_controller_->ForceRedraw();
 
   return true;
+}
+
+void FlutterWindow::OpenSnapChannel() {
+  phone_snap::Start();
+  snap_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "keepnear/snap",
+      &flutter::StandardMethodCodec::GetInstance());
+  auto tell = [this](const char* what) {
+    return [this, what]() {
+      if (snap_) snap_->InvokeMethod(what, nullptr);
+    };
+  };
+  snap_->SetMethodCallHandler(
+      [tell](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        const auto* m = std::get_if<flutter::EncodableMap>(call.arguments());
+        auto at = [m](const char* k) -> const flutter::EncodableValue* {
+          if (!m) return nullptr;
+          auto it = m->find(flutter::EncodableValue(std::string(k)));
+          return it == m->end() ? nullptr : &it->second;
+        };
+        auto text = [&at](const char* k) -> std::wstring {
+          const auto* v = at(k);
+          const auto* s = v ? std::get_if<std::string>(v) : nullptr;
+          return s ? Wide(*s) : std::wstring();
+        };
+        const std::string& name = call.method_name();
+        if (name == "target") {
+          const phone_snap::Target t = phone_snap::Current();
+          result->Success(flutter::EncodableValue(flutter::EncodableMap{
+              {flutter::EncodableValue("hwnd"), flutter::EncodableValue(static_cast<int64_t>(reinterpret_cast<intptr_t>(t.hwnd)))},
+              {flutter::EncodableValue("exe"), flutter::EncodableValue(Utf8(t.exe))},
+              {flutter::EncodableValue("name"), flutter::EncodableValue(Utf8(t.name))},
+              {flutter::EncodableValue("own"), flutter::EncodableValue(t.own)},
+              {flutter::EncodableValue("elevated"), flutter::EncodableValue(t.elevated)},
+          }));
+        } else if (name == "menu") {
+          std::vector<std::wstring> items;
+          if (const auto* l = std::get_if<flutter::EncodableList>(call.arguments())) {
+            for (const auto& v : *l) {
+              if (const auto* s = std::get_if<std::string>(&v)) items.push_back(Wide(*s));
+            }
+          }
+          result->Success(flutter::EncodableValue(phone_snap::Menu(items)));
+        } else if (name == "note") {
+          int hide = 0;
+          if (const auto* v = at("hide")) {
+            if (const auto* i = std::get_if<int32_t>(v)) hide = *i;
+          }
+          phone_snap::Note(text("text"), text("button"), tell("noteClicked"), hide);
+          result->Success(flutter::EncodableValue(true));
+        } else if (name == "paste") {
+          int64_t h = 0;
+          if (const auto* i = std::get_if<int32_t>(call.arguments())) h = *i;
+          if (const auto* i = std::get_if<int64_t>(call.arguments())) h = *i;
+          result->Success(flutter::EncodableValue(phone_snap::Paste(reinterpret_cast<HWND>(static_cast<intptr_t>(h)))));
+        } else if (name == "tray") {
+          phone_snap::Tray(LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON)), text("tip"), tell("trayClicked"));
+          result->Success(flutter::EncodableValue(true));
+        } else {
+          result->NotImplemented();
+        }
+      });
 }
 
 void FlutterWindow::AllowDropWhenElevated() {
@@ -333,6 +415,8 @@ void FlutterWindow::OnDestroy() {
   }
   admin_drop_ = nullptr;
   hotkeys_ = nullptr;
+  phone_snap::Stop();
+  snap_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

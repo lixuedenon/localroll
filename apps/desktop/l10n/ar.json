@@ -2993,5 +2993,22 @@
   "features.pdf": "تعديل PDF وتحويل الصيغ",
   "features.pdf_tip": "تغيير النص والتوقيع والتحويل إلى Word وMP4 وJPG",
   "player.download_sub": "الصق عنوانًا واحفظه على الكمبيوتر",
-  "text.phone_old": "إصدار {app} على «{name}» قديم ولا يستقبل النصوص. حدّث {app} على الهاتف أولًا."
+  "text.phone_old": "إصدار {app} على «{name}» قديم ولا يستقبل النصوص. حدّث {app} على الهاتف أولًا.",
+  "snap.title": "التصوير بالهاتف",
+  "snap.which": "أي هاتف؟",
+  "snap.asked": "اضغط «التقاط صورة» على «{name}»",
+  "snap.taking": "بانتظار الصورة من «{name}»…",
+  "snap.none": "لا يوجد هاتف متصل. افتح {app} على الهاتف على شبكة Wi-Fi نفسها. يجب أن يكون أحدث إصدار.",
+  "snap.none_short": "لا يوجد هاتف متصل",
+  "snap.waiting_short": "بانتظار الصورة…",
+  "snap.show": "فتح {app}",
+  "snap.gone": "انقطع اتصال «{name}» للتو. افتح {app} عليه وحاول مجددًا",
+  "snap.late": "لم يستجب «{name}»",
+  "snap.not_taken": "لم تُلتقط صورة على «{name}»",
+  "snap.failed": "لم ينجح ذلك. حاول مرة أخرى",
+  "snap.pasted": "أُلصقت في {prog}",
+  "snap.copied": "نُسخت الصورة. اضغط Ctrl + V للصقها",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "مفتاح «التصوير بالهاتف»",
+  "settings.snap_key_hint": "اضغطه في Word أو Excel أو الدردشة أو أي برنامج: تُلصق صورة الهاتف عند المؤشر"
 }

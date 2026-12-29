@@ -164,6 +164,35 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     const Divider(height: 1),
+                    // "Take it with the phone", in any program.
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      leading: const Icon(Icons.photo_camera_outlined),
+                      title: Text(tr('settings.snap_key')),
+                      subtitle: ValueListenableBuilder<bool?>(
+                        valueListenable: GlobalKeys.snapOk,
+                        builder: (_, ok, _) => Text(
+                          ok == false ? tr('settings.snip_key_taken') : tr('settings.snap_key_hint'),
+                          style: TextStyle(color: ok == false ? LrColors.danger : null),
+                        ),
+                      ),
+                      trailing: DropdownButton<SnapKey>(
+                        value: SnapKey.of(s.settings.snapKey),
+                        underline: const SizedBox.shrink(),
+                        onChanged: (v) async {
+                          if (v == null) return;
+                          await s.settings.update((x) => x.snapKey = v.name);
+                          final ok = await s.applySnapKey();
+                          if (mounted) setState(() {});
+                          if (!ok) _toast(tr('settings.snip_key_taken'));
+                        },
+                        items: [
+                          for (final k in SnapKey.values)
+                            DropdownMenuItem(value: k, child: Text(k == SnapKey.off ? tr('settings.snip_key_off') : k.label)),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                       leading: const Icon(Icons.save_alt_rounded),

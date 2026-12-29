@@ -2993,5 +2993,22 @@
   "features.pdf": "PDFs bearbeiten, umwandeln",
   "features.pdf_tip": "Text ändern, unterschreiben, in Word, MP4, JPG umwandeln",
   "player.download_sub": "Adresse einfügen, auf dem PC speichern",
-  "text.phone_old": "{app} auf „{name}“ ist zu alt, um Text zu empfangen. Bitte zuerst {app} auf dem Telefon aktualisieren."
+  "text.phone_old": "{app} auf „{name}“ ist zu alt, um Text zu empfangen. Bitte zuerst {app} auf dem Telefon aktualisieren.",
+  "snap.title": "Mit dem Telefon aufnehmen",
+  "snap.which": "Welches Telefon?",
+  "snap.asked": "Bitte auf „{name}“ auf „Foto aufnehmen“ tippen",
+  "snap.taking": "Warten auf das Foto von „{name}“…",
+  "snap.none": "Kein Telefon online. {app} auf dem Telefon öffnen, im selben WLAN. Es muss die neueste Version sein.",
+  "snap.none_short": "Kein Telefon online",
+  "snap.waiting_short": "Warten auf das Foto…",
+  "snap.show": "{app} öffnen",
+  "snap.gone": "„{name}“ ist gerade weg. {app} dort öffnen und erneut versuchen",
+  "snap.late": "„{name}“ hat nicht geantwortet",
+  "snap.not_taken": "Auf „{name}“ wurde kein Foto gemacht",
+  "snap.failed": "Das hat nicht geklappt. Bitte erneut versuchen",
+  "snap.pasted": "In {prog} eingefügt",
+  "snap.copied": "Foto kopiert. Mit Strg + V einfügen",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Taste für „Mit dem Telefon aufnehmen“",
+  "settings.snap_key_hint": "In Word, Excel, einem Chat oder jedem Programm: das Foto vom Telefon wird am Cursor eingefügt"
 }

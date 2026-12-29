@@ -26,6 +26,7 @@ class FileSender extends ChangeNotifier {
     required this.files,
     this.desktop,
     this.phone,
+    this.quiet = false,
   }) : assert(desktop != null || phone != null);
 
   final MobileSettings settings;
@@ -33,6 +34,9 @@ class FileSender extends ChangeNotifier {
   final List<File> files;
   final PairedDesktop? desktop;
   final NearbyPhone? phone;
+
+  /// One of many small ones: no notification of its own.
+  final bool quiet;
 
   String get targetName => phone?.name ?? desktop!.name;
 
@@ -127,7 +131,7 @@ class FileSender extends ChangeNotifier {
       DiagLog.log('send', 'files to $targetName failed: $error');
     } finally {
       c?.close();
-      if (!_cancel) await Reminders.instance.ended(to: targetName, done: done, complete: state == FileSendState.done);
+      if (!_cancel && !quiet) await Reminders.instance.ended(to: targetName, done: done, complete: state == FileSendState.done);
       current = null;
       notifyListeners();
     }

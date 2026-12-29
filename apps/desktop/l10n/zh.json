@@ -2993,5 +2993,22 @@
   "features.pdf": "改 PDF、转格式",
   "features.pdf_tip": "直接改字、签名，转 Word、MP4、JPG",
   "player.download_sub": "粘贴网址，存到电脑",
-  "text.phone_old": "「{name}」上的 {app} 版本太旧，还不能接收文字。请先更新手机上的 {app}。"
+  "text.phone_old": "「{name}」上的 {app} 版本太旧，还不能接收文字。请先更新手机上的 {app}。",
+  "snap.title": "用手机拍",
+  "snap.which": "用哪部手机？",
+  "snap.asked": "请在「{name}」上点“拍照”",
+  "snap.taking": "正在等「{name}」拍照…",
+  "snap.none": "没有手机在线。请在手机上打开 {app}，并连着同一个 Wi-Fi。手机上的 {app} 要是最新版。",
+  "snap.none_short": "没有手机在线",
+  "snap.waiting_short": "正在等手机拍照…",
+  "snap.show": "打开 {app}",
+  "snap.gone": "「{name}」刚刚断开了，请在手机上打开 {app} 再试",
+  "snap.late": "「{name}」没有回应",
+  "snap.not_taken": "「{name}」没有拍",
+  "snap.failed": "没有成功，请再试一次",
+  "snap.pasted": "已贴到 {prog}",
+  "snap.copied": "照片已复制，按 Ctrl + V 粘贴",
+  "snap.wechat": "微信",
+  "settings.snap_key": "用手机拍的快捷键",
+  "settings.snap_key_hint": "在 Word、Excel、微信等任何软件里按下，手机拍的照片就贴到光标那里"
 }

@@ -19,6 +19,7 @@ import '../library_picker.dart';
 import '../light_dialog.dart';
 import '../light_look.dart';
 import '../lr_dialog.dart';
+import '../phone_snap_ui.dart';
 
 /// "My signatures": saved as see-through PNGs in Keepnear's data folder.
 class SigStore {
@@ -126,6 +127,13 @@ Future<Signature?> pickSignature(BuildContext context, AppServices s) async {
   return sig;
 }
 
+/// A photo as it is, ready for a page.
+Future<Signature?> pictureOf(Uint8List jpeg) async {
+  final im = (await (await ui.instantiateImageCodec(jpeg)).getNextFrame()).image;
+  final png = await im.toByteData(format: ui.ImageByteFormat.png);
+  return png == null ? null : Signature(im, png.buffer.asUint8List());
+}
+
 /// Photos and PDFs a picture / signature can come from.
 const _pictureExts = {'jpg', 'jpeg', 'png', 'heic', 'heif', 'webp', 'bmp', 'gif', 'tif', 'tiff', 'pdf'};
 
@@ -139,9 +147,18 @@ Future<Signature?> pictureCutout(BuildContext context, AppServices s, {bool sign
     builder: (c) => SimpleDialog(title: Text(tr(signature ? 'sig.add_file' : 'pdf.add_picture')), children: [
       SimpleDialogOption(onPressed: () => Navigator.pop(c, 'lib'), child: Text(tr('tool.from_library'))),
       SimpleDialogOption(onPressed: () => Navigator.pop(c, 'pc'), child: Text(tr('tool.from_folder'))),
+      SimpleDialogOption(onPressed: () => Navigator.pop(c, 'phone'), child: Text(tr('snap.title'))),
     ]),
   );
   if (where == null || !context.mounted) return null;
+  if (where == 'phone') {
+    final jpeg = await takeWithPhone(context, s);
+    if (jpeg == null || !context.mounted) return null;
+    // A picture: straight onto the page. A signature: its paper is taken
+    // away first.
+    if (!signature) return pictureOf(jpeg);
+    return showLrDialog<Signature>(context: context, builder: (_) => _Cutout(src: jpeg, signature: true, maxSide: 2400));
+  }
   final List<String> paths = where == 'lib'
       ? (await pickFromLibrary(context, s, multiple: false, exts: _pictureExts) ?? const [])
       : await WinDialogs.pickFiles(title: tr(signature ? 'sig.add_file' : 'pdf.add_picture'), extensions: _pictureExts.toList());

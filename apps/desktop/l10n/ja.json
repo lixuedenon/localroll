@@ -2993,5 +2993,22 @@
   "features.pdf": "PDF 編集・形式変換",
   "features.pdf_tip": "文字の修正、署名、Word・MP4・JPG への変換",
   "player.download_sub": "URL を貼り付けて PC に保存",
-  "text.phone_old": "「{name}」の {app} は古いため、テキストを受け取れません。先にスマホの {app} を更新してください。"
+  "text.phone_old": "「{name}」の {app} は古いため、テキストを受け取れません。先にスマホの {app} を更新してください。",
+  "snap.title": "スマホで撮る",
+  "snap.which": "どのスマホを使いますか？",
+  "snap.asked": "「{name}」で「撮影する」を押してください",
+  "snap.taking": "「{name}」の写真を待っています…",
+  "snap.none": "オンラインのスマホがありません。同じ Wi-Fi でスマホの {app} を開いてください（最新版が必要です）。",
+  "snap.none_short": "オンラインのスマホなし",
+  "snap.waiting_short": "写真を待っています…",
+  "snap.show": "{app} を開く",
+  "snap.gone": "「{name}」の接続が切れました。{app} を開いてもう一度お試しください",
+  "snap.late": "「{name}」から返事がありません",
+  "snap.not_taken": "「{name}」では撮影されませんでした",
+  "snap.failed": "うまくいきませんでした。もう一度お試しください",
+  "snap.pasted": "{prog} に貼り付けました",
+  "snap.copied": "写真をコピーしました。Ctrl + V で貼り付けてください",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "「スマホで撮る」のキー",
+  "settings.snap_key_hint": "Word、Excel、チャットなどで押すと、スマホの写真がカーソルの位置に貼り付けられます"
 }

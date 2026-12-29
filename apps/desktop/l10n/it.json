@@ -2993,5 +2993,22 @@
   "features.pdf": "Modificare PDF, convertire",
   "features.pdf_tip": "Cambiare testo, firmare, convertire in Word, MP4, JPG",
   "player.download_sub": "Incolla un indirizzo, salvalo sul PC",
-  "text.phone_old": "{app} su “{name}” è troppo vecchio per ricevere testo. Aggiorna prima {app} sul telefono."
+  "text.phone_old": "{app} su “{name}” è troppo vecchio per ricevere testo. Aggiorna prima {app} sul telefono.",
+  "snap.title": "Scatta con il telefono",
+  "snap.which": "Quale telefono?",
+  "snap.asked": "Tocca “Scatta foto” su “{name}”",
+  "snap.taking": "In attesa della foto da “{name}”…",
+  "snap.none": "Nessun telefono online. Apri {app} sul telefono, sulla stessa rete Wi-Fi. Serve l'ultima versione.",
+  "snap.none_short": "Nessun telefono online",
+  "snap.waiting_short": "In attesa della foto…",
+  "snap.show": "Apri {app}",
+  "snap.gone": "“{name}” si è appena scollegato. Apri {app} lì e riprova",
+  "snap.late": "“{name}” non ha risposto",
+  "snap.not_taken": "Nessuna foto scattata su “{name}”",
+  "snap.failed": "Non ha funzionato. Riprova",
+  "snap.pasted": "Incollata in {prog}",
+  "snap.copied": "Foto copiata. Premi Ctrl + V per incollarla",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Tasto per “Scatta con il telefono”",
+  "settings.snap_key_hint": "In Word, Excel, una chat o qualsiasi programma: la foto del telefono viene incollata al cursore"
 }

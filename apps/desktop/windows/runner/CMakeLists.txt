@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
   "owner_check.cpp"
+  "phone_snap.cpp"
   "start_watch.cpp"
   "utils.cpp"
   "win32_window.cpp"
@@ -36,7 +37,7 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "comctl32.lib" "shell32.lib" "ole32.lib"
-  "runtimeobject.lib" "credui.lib" "advapi32.lib")
+  "runtimeobject.lib" "credui.lib" "advapi32.lib" "version.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

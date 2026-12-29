@@ -2993,5 +2993,22 @@
   "features.pdf": "Edit PDFs, convert files",
   "features.pdf_tip": "Change words, sign, convert to Word, MP4, JPG",
   "player.download_sub": "Paste an address, keep it on this PC",
-  "text.phone_old": "{app} on “{name}” is too old to receive text. Please update {app} on the phone first."
+  "text.phone_old": "{app} on “{name}” is too old to receive text. Please update {app} on the phone first.",
+  "snap.title": "Take it with the phone",
+  "snap.which": "Which phone?",
+  "snap.asked": "Please tap “Take photo” on “{name}”",
+  "snap.taking": "Waiting for the photo from “{name}”…",
+  "snap.none": "No phone is online. Open {app} on the phone, on the same Wi-Fi. It must be the latest version.",
+  "snap.none_short": "No phone is online",
+  "snap.waiting_short": "Waiting for the photo…",
+  "snap.show": "Open {app}",
+  "snap.gone": "“{name}” just went away. Open {app} on it and try again",
+  "snap.late": "“{name}” did not answer",
+  "snap.not_taken": "No photo was taken on “{name}”",
+  "snap.failed": "That did not work. Please try again",
+  "snap.pasted": "Pasted into {prog}",
+  "snap.copied": "Photo copied. Press Ctrl + V to paste it",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Key for “Take it with the phone”",
+  "settings.snap_key_hint": "Press it in Word, Excel, a chat or any program: the phone's photo is pasted where the cursor is"
 }

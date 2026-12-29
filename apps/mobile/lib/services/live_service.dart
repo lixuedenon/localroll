@@ -110,6 +110,10 @@ class LiveService extends ChangeNotifier {
   /// The PC's "Back up now": start backing up to it.
   void Function(String pcId)? onBackupAsked;
 
+  /// The PC asks for a photo (beta.240); and: not needed any more.
+  void Function(String pcId, String id, String use, String? app)? onSnapAsked;
+  void Function(String id)? onSnapOver;
+
   /// Devices seen online since this phone came on; and when that was.
   final Set<String> _seenUp = {};
   DateTime _startedAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -471,6 +475,13 @@ class LiveService extends ChangeNotifier {
         return;
       case 'rev':
         unawaited(_connectBack(pcId, m.json['id'] as String?));
+        return;
+      case 'snap':
+        final id = m.id, use = m.json['use'], app = m.json['app'];
+        if (id != null && id.length <= 64 && use is String) onSnapAsked?.call(pcId, id, use, app is String && app.length <= 60 ? app : null);
+        return;
+      case 'snapover':
+        if (m.id case final id?) onSnapOver?.call(id);
         return;
       case 'backup':
         onBackupAsked?.call(pcId);

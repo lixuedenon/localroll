@@ -245,6 +245,9 @@ Future<void> _toAlbum(File f) async {
   await PhotoManager.editor.saveImageWithPath(f.path, title: f.uri.pathSegments.last, relativePath: Platform.isAndroid ? 'Pictures/Keepnear' : null);
 }
 
+/// Into "My files" (for other pages).
+Future<File> keepInMyFiles(MobileSettings settings, File f) => _toMyFiles(settings, f);
+
 /// Into "My files" (Keepnear's folder › Documents › this phone).
 Future<File> _toMyFiles(MobileSettings settings, File f) async {
   final me = Sender(settings.deviceId, tr('mylib.this_phone'));

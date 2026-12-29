@@ -41,6 +41,9 @@ import 'send_flow.dart';
 import '../services/pending_sends.dart';
 import '../services/reminders.dart';
 import '../services/shared_in.dart';
+import '../services/snap_queue.dart';
+import 'scan_kinds.dart';
+import 'snap_ask.dart';
 import 'settings_page.dart';
 import 'simple_home.dart';
 import 'theme.dart';
@@ -138,6 +141,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         await _backupNow();
       }());
     };
+    // "Take a photo for me" (beta.240): asked here every time.
+    _live.onSnapAsked = (pcId, id, use, app) {
+      final pc = widget.settings.byId(pcId);
+      if (mounted && pc != null) unawaited(_snapAsk.ask(context, pc, id, use, app));
+    };
+    _live.onSnapOver = _snapAsk.over;
+    if (SnapQueue.instance == null) unawaited((SnapQueue.instance = SnapQueue(widget.settings, widget.discovery)).load());
     _live.onChanged = (pcId) {
       if (mounted) unawaited(refreshPairedLooks(widget.settings, widget.discovery, now: true, only: pcId));
     };
@@ -160,6 +170,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _live.receiveInfo = (pcId) => {
           // Connects back when the PC wants to send while we are away.
           'rback': '1',
+          // Can be asked for a photo (beta.240).
+          'snap': '1',
           if (_server.running) 'rport': '${_server.port}',
           if (_server.fingerprint != null) 'rfp': _server.fingerprint!,
           // The secret this PC shows when it sends here — only over an
@@ -191,6 +203,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (mounted) setState(() {});
     }));
   }
+
+  late final SnapAsk _snapAsk = SnapAsk(widget.settings, widget.discovery);
 
   String? _lastDesktop;
   int _lastLost = 0;
@@ -1354,7 +1368,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         title: tr('home.tile_scan'),
                         sub: tr('home.tile_scan_sub'),
                         tint: const Color(0xFF14B87A),
-                        onTap: _openScan,
+                        onTap: () => unawaited(openScan(context, widget.settings, widget.discovery)),
                       ),
                     ),
                     const SizedBox(width: 10),

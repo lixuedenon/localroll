@@ -298,6 +298,9 @@ class AppSettings extends ChangeNotifier {
   /// The key for "Snip & read text" anywhere in Windows (SnipKey name).
   String snipKey = 'ctrlAltX';
 
+  /// "Take it with the phone" anywhere in Windows (a SnapKey's name).
+  String snapKey = 'ctrlAltP';
+
   /// Receive from paired devices without asking. Off: each device's first
   /// transfer waits for "Accept" on this PC (then 30 minutes free).
   bool autoAccept = true;
@@ -393,6 +396,7 @@ class AppSettings extends ChangeNotifier {
     s.officeEngine = j['officeEngine'] as String? ?? 'auto';
     s.convertedShown = j['convertedShown'] == true;
     s.snipKey = j['snipKey'] as String? ?? 'ctrlAltX';
+    s.snapKey = j['snapKey'] as String? ?? 'ctrlAltP';
     s.recentSeenMs = (j['recentSeenMs'] as num?)?.toInt() ?? 0;
     s.sortHintSeen = j['sortHintSeen'] == true;
     s.autoAccept = j['autoAccept'] != false;
@@ -472,6 +476,7 @@ class AppSettings extends ChangeNotifier {
       'officeEngine': officeEngine,
       if (convertedShown) 'convertedShown': true,
       'snipKey': snipKey,
+      'snapKey': snapKey,
       'hiddenPeers': hiddenPeers.toList(),
       'recentSeenMs': recentSeenMs,
       if (sortHintSeen) 'sortHintSeen': true,

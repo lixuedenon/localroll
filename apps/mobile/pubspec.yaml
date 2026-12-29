@@ -63,6 +63,7 @@ dependencies:
   webview_flutter: ^4.10.0
   # Face / fingerprint / passcode before controlling the PC.
   local_auth: ^2.3.0
+  camera: ">=0.11.0 <0.13.0"
 
 dev_dependencies:
   flutter_test:

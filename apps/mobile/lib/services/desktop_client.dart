@@ -203,6 +203,20 @@ class DesktopClient {
     return bytes;
   }
 
+  /// The words in a photo, read by the PC (beta.240). Throws
+  /// [LrHttpException] (404: an older PC; 409: its Windows can't read).
+  Future<String> readText(List<int> jpeg) async =>
+      (await _send('POST', LrProtocol.pathOcr, bytes: jpeg, timeout: const Duration(seconds: 90)))['text'] as String? ?? '';
+
+  /// Answers the PC's "take a photo for me": the photo, or how it stands.
+  Future<void> snapped(String id, {List<int>? jpeg, bool open = false}) async => _send(
+        'POST',
+        '${LrProtocol.pathSnap}/${Uri.encodeComponent(id)}',
+        bytes: jpeg,
+        json: jpeg != null ? null : (open ? {'open': true} : {'no': true}),
+        timeout: const Duration(seconds: 60),
+      );
+
   /// How much this phone still has to back up to this PC (shown there).
   Future<void> backupStatus(int pending, int bytes) async {
     try {

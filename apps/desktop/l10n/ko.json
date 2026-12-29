@@ -2993,5 +2993,22 @@
   "features.pdf": "PDF 편집, 형식 변환",
   "features.pdf_tip": "글자 수정, 서명, Word·MP4·JPG 변환",
   "player.download_sub": "주소를 붙여넣어 PC에 저장",
-  "text.phone_old": "‘{name}’의 {app} 버전이 오래되어 텍스트를 받을 수 없습니다. 먼저 휴대폰의 {app}을(를) 업데이트하세요."
+  "text.phone_old": "‘{name}’의 {app} 버전이 오래되어 텍스트를 받을 수 없습니다. 먼저 휴대폰의 {app}을(를) 업데이트하세요.",
+  "snap.title": "휴대폰으로 찍기",
+  "snap.which": "어느 휴대폰으로 찍을까요?",
+  "snap.asked": "‘{name}’에서 ‘사진 찍기’를 눌러 주세요",
+  "snap.taking": "‘{name}’의 사진을 기다리는 중…",
+  "snap.none": "온라인 휴대폰이 없습니다. 같은 Wi-Fi에서 휴대폰의 {app}을(를) 열어 주세요. 최신 버전이어야 합니다.",
+  "snap.none_short": "온라인 휴대폰 없음",
+  "snap.waiting_short": "사진을 기다리는 중…",
+  "snap.show": "{app} 열기",
+  "snap.gone": "‘{name}’ 연결이 끊겼습니다. {app}을(를) 열고 다시 시도하세요",
+  "snap.late": "‘{name}’에서 응답이 없습니다",
+  "snap.not_taken": "‘{name}’에서 찍지 않았습니다",
+  "snap.failed": "잘되지 않았습니다. 다시 시도해 주세요",
+  "snap.pasted": "{prog}에 붙여넣었습니다",
+  "snap.copied": "사진을 복사했습니다. Ctrl + V로 붙여넣으세요",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "‘휴대폰으로 찍기’ 단축키",
+  "settings.snap_key_hint": "Word, Excel, 채팅 등 어디서든 누르면 휴대폰 사진이 커서 위치에 붙여넣어집니다"
 }

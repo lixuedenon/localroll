@@ -2993,5 +2993,22 @@
   "features.pdf": "Editar PDF, converter",
   "features.pdf_tip": "Mudar texto, assinar, converter em Word, MP4, JPG",
   "player.download_sub": "Cole um endereço e guarde no PC",
-  "text.phone_old": "O {app} em “{name}” é antigo demais para receber texto. Atualize primeiro o {app} no telefone."
+  "text.phone_old": "O {app} em “{name}” é antigo demais para receber texto. Atualize primeiro o {app} no telefone.",
+  "snap.title": "Tirar com o telefone",
+  "snap.which": "Qual telefone?",
+  "snap.asked": "Toque em “Tirar foto” em “{name}”",
+  "snap.taking": "Esperando a foto de “{name}”…",
+  "snap.none": "Nenhum telefone online. Abra o {app} no telefone, no mesmo Wi-Fi. Precisa ser a versão mais recente.",
+  "snap.none_short": "Nenhum telefone online",
+  "snap.waiting_short": "Esperando a foto…",
+  "snap.show": "Abrir o {app}",
+  "snap.gone": "“{name}” acabou de se desconectar. Abra o {app} nele e tente de novo",
+  "snap.late": "“{name}” não respondeu",
+  "snap.not_taken": "Nenhuma foto foi tirada em “{name}”",
+  "snap.failed": "Não funcionou. Tente de novo",
+  "snap.pasted": "Colada no {prog}",
+  "snap.copied": "Foto copiada. Pressione Ctrl + V para colar",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Tecla de “Tirar com o telefone”",
+  "settings.snap_key_hint": "No Word, no Excel, em um chat ou em qualquer programa: a foto do telefone é colada onde está o cursor"
 }

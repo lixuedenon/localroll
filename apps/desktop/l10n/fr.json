@@ -2993,5 +2993,22 @@
   "features.pdf": "Modifier des PDF, convertir",
   "features.pdf_tip": "Changer le texte, signer, convertir en Word, MP4, JPG",
   "player.download_sub": "Collez une adresse, gardée sur ce PC",
-  "text.phone_old": "La version de {app} sur « {name} » est trop ancienne pour recevoir du texte. Mettez d'abord à jour {app} sur le téléphone."
+  "text.phone_old": "La version de {app} sur « {name} » est trop ancienne pour recevoir du texte. Mettez d'abord à jour {app} sur le téléphone.",
+  "snap.title": "Prendre avec le téléphone",
+  "snap.which": "Quel téléphone ?",
+  "snap.asked": "Touchez « Prendre la photo » sur « {name} »",
+  "snap.taking": "En attente de la photo de « {name} »…",
+  "snap.none": "Aucun téléphone en ligne. Ouvrez {app} sur le téléphone, sur le même Wi-Fi. Il faut la dernière version.",
+  "snap.none_short": "Aucun téléphone en ligne",
+  "snap.waiting_short": "En attente de la photo…",
+  "snap.show": "Ouvrir {app}",
+  "snap.gone": "« {name} » vient de se déconnecter. Ouvrez {app} dessus et réessayez",
+  "snap.late": "« {name} » n'a pas répondu",
+  "snap.not_taken": "Aucune photo prise sur « {name} »",
+  "snap.failed": "Cela n'a pas marché. Réessayez",
+  "snap.pasted": "Collée dans {prog}",
+  "snap.copied": "Photo copiée. Appuyez sur Ctrl + V pour coller",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Touche « Prendre avec le téléphone »",
+  "settings.snap_key_hint": "Dans Word, Excel, une messagerie ou tout autre programme : la photo du téléphone est collée au curseur"
 }

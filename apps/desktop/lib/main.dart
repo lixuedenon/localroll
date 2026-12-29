@@ -134,6 +134,7 @@ Future<void> main(List<String> args) async {
   final services = await AppServices.create();
   MediaThumb.hoverPreview = services.settings.hoverPreview;
   services.server.onShowRequested = _bringToFront;
+  services.phoneSnap.showKeepnear = () => unawaited(_bringToFront());
   services.server.onOpenRequested = (paths) {
     unawaited(_bringToFront());
     PlayerLauncher.request(services, existingFiles(paths));

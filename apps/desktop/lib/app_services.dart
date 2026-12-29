@@ -22,6 +22,8 @@ import 'services/ffmpeg.dart';
 import 'services/lan_finder.dart';
 import 'services/library_index.dart';
 import 'services/network.dart';
+import 'services/windows_ocr.dart';
+import 'services/phone_snap.dart';
 import 'services/pdf_text.dart';
 import 'services/pc_files.dart';
 import 'services/pc_text.dart';
@@ -141,6 +143,11 @@ class AppServices {
     Tool.snipKeyLabel = ok && key != SnipKey.off ? key.label.replaceAll(' ', '') : '';
     return ok;
   }
+  /// "Take it with the phone".
+  late final PhoneSnap phoneSnap = PhoneSnap(this);
+
+  /// Its key, as Settings says; false: another program already uses it.
+  Future<bool> applySnapKey() => GlobalKeys.setSnap(SnapKey.of(settings.snapKey), () => unawaited(phoneSnap.fromKey()));
   late final PcTextSearch pcText = PcTextSearch(pcFiles, () => Directory('${settings.dataDir.path}${Platform.pathSeparator}pctext'));
   late final PlayerMemory player = PlayerMemory(File('${settings.dataDir.path}${Platform.pathSeparator}player.json'));
   /// Screen recordings, explanations, clips, screenshots.
@@ -422,6 +429,12 @@ class AppServices {
     converter.onDone = (src, out) => unawaited(s.tools.saved([out], tool: 'convert', sources: {out: src}));
     unawaited(s.tools.showOldConversions());
     unawaited(s.applySnipKey());
+    if (PhoneSnap.supported) {
+      s.phoneSnap.start();
+      unawaited(s.applySnapKey());
+    }
+    // A phone's photo → the words in it, by Windows' own reader.
+    s.server.readPicture = (path) async => WindowsOcr.supported ? await s.textIndexer.ocr.read(path) : null;
     await StampLibrary.instance.load(s.settings.dataDir);
     await PenSlots.instance.load(s.settings.dataDir, StampLibrary.instance.recent);
     unawaited(UpdateInbox.tidy(s.settings.dataDir));

@@ -105,13 +105,30 @@ class PhoneEndpoint {
 }
 
 class _LiveConn {
-  _LiveConn(this.ws, this.session, {this.outside = false});
+  _LiveConn(this.ws, this.session, {this.outside = false, this.snaps = false});
+
+  /// A phone that can be asked for a photo (beta.240).
+  final bool snaps;
 
   final WebSocket ws;
   final String session;
 
   /// It came in from another home / network.
   final bool outside;
+}
+
+/// A photo asked for from a phone (beta.240).
+class SnapWait {
+  SnapWait(this.id, this.deviceId, this.onOpen);
+
+  final String id;
+  final String deviceId;
+
+  /// The person there said yes, the camera is open.
+  final void Function()? onOpen;
+
+  /// The JPEG; null: not taken.
+  final Completer<List<int>?> photo = Completer();
 }
 
 /// What the user answered to "X wants to send …".
@@ -747,7 +764,7 @@ class TransferServer extends ChangeNotifier {
       list.remove(old);
       unawaited(old.ws.close(WebSocketStatus.goingAway).catchError((_) {}));
     }
-    final conn = _LiveConn(ws, session, outside: outside);
+    final conn = _LiveConn(ws, session, outside: outside, snaps: req.uri.queryParameters['snap'] == '1');
     list.add(conn);
     if (rport != null && rfp != null && rfp.isNotEmpty && host != null && !isDesktopPlatform(device.platform)) {
       // From outside it comes in through the helper on 127.0.0.1: that is
@@ -1080,6 +1097,113 @@ class TransferServer extends ChangeNotifier {
       w.done.complete(await res.detachSocket(writeHeaders: true));
     } catch (e) {
       if (!w.done.isCompleted) w.done.completeError(e);
+    }
+  }
+
+  // ------------------------------------------------ a photo from a phone
+
+  final Map<String, SnapWait> _snaps = {};
+
+  /// Phone [id] is there and can be asked for a photo.
+  bool canSnap(String id) => (_live[id] ?? const <_LiveConn>[]).any((c) => c.snaps);
+
+  /// Asks phone [id] for a photo ([use], [app]: see [LiveMessage.snap]).
+  /// Null: it is not there.
+  SnapWait? askSnap(String id, {required String use, String? app, void Function()? onOpen}) {
+    final w = SnapWait(randomId(24), id, onOpen);
+    var told = false;
+    for (final c in _live[id] ?? const <_LiveConn>[]) {
+      if (!c.snaps) continue;
+      try {
+        c.ws.add(LiveMessage.snap(w.id, use: use, app: app));
+        told = true;
+      } catch (_) {}
+    }
+    if (!told) return null;
+    _snaps[w.id] = w;
+    unawaited(w.photo.future.whenComplete(() => _snaps.remove(w.id)).then((_) {}, onError: (Object _) {}));
+    return w;
+  }
+
+  /// Not needed any more: the question there goes away.
+  void dropSnap(SnapWait w) {
+    if (w.photo.isCompleted) return;
+    w.photo.complete(null);
+    for (final c in _live[w.deviceId] ?? const <_LiveConn>[]) {
+      try {
+        c.ws.add(LiveMessage.snapOver(w.id));
+      } catch (_) {}
+    }
+  }
+
+  static const int _mostPhoto = 40 * 1024 * 1024;
+
+  /// The request's bytes; null: more than [most].
+  Future<List<int>?> _bytes(HttpRequest req, int most) async {
+    final b = BytesBuilder(copy: false);
+    var over = req.contentLength > most;
+    await for (final d in req) {
+      if (over) continue;
+      b.add(d);
+      if (b.length > most) over = true;
+    }
+    return over ? null : b.takeBytes();
+  }
+
+  static bool _isJpeg(List<int> b) => b.length > 4 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+
+  Future<void> _snapIn(HttpRequest req, TrustedDevice device, String id) async {
+    final w = _snaps[id];
+    if (w == null || w.deviceId != device.id || w.photo.isCompleted) {
+      await req.drain<void>();
+      return _json(req.response, 404, {'error': 'over'});
+    }
+    if (req.headers.contentType?.mimeType == 'application/json') {
+      final j = await _readJson(req);
+      if (j['open'] == true) {
+        w.onOpen?.call();
+      } else if (!w.photo.isCompleted) {
+        w.photo.complete(null);
+      }
+      return _json(req.response, 200, {'ok': true});
+    }
+    final b = await _bytes(req, _mostPhoto);
+    if (b == null) return _json(req.response, 413, {'error': 'too_large'});
+    if (!_isJpeg(b)) return _json(req.response, 400, {'error': 'bad_request'});
+    if (w.photo.isCompleted) return _json(req.response, 404, {'error': 'over'});
+    DiagLog.log('snap', '${device.name}: a photo, ${b.length} bytes');
+    w.photo.complete(b);
+    return _json(req.response, 200, {'ok': true});
+  }
+
+  /// Reads the words in a picture (the app sets it: Windows' own reader);
+  /// null: this PC can't.
+  Future<String?> Function(String path)? readPicture;
+  int _reading = 0;
+
+  /// A phone's photo in, its words out (beta.240); the photo is not kept.
+  Future<void> _ocr(HttpRequest req, TrustedDevice device) async {
+    if (_reading >= 3) {
+      await req.drain<void>();
+      return _json(req.response, 429, {'error': 'busy'});
+    }
+    _reading++;
+    File? f;
+    try {
+      final b = await _bytes(req, _mostPhoto);
+      if (b == null) return await _json(req.response, 413, {'error': 'too_large'});
+      if (!_isJpeg(b)) return await _json(req.response, 400, {'error': 'bad_request'});
+      f = File('${Directory.systemTemp.path}${Platform.pathSeparator}keepnear-read-${randomId(12)}.jpg');
+      await f.writeAsBytes(b, flush: true);
+      final t = await readPicture?.call(f.path);
+      DiagLog.log('ocr', 'for ${device.name}: ${t == null ? 'not read' : '${t.length} characters'}');
+      if (t == null) return await _json(req.response, 409, {'error': 'no_reader'});
+      return await _json(req.response, 200, {'text': t});
+    } finally {
+      _reading--;
+      try {
+        await f?.delete();
+      } catch (_) {}
     }
   }
 
@@ -1525,6 +1649,8 @@ class TransferServer extends ChangeNotifier {
         return await _membership(req, device);
       }
       if (req.method == 'POST' && path == LrProtocol.pathOfficePdf) return _officePdf(req, device);
+      if (req.method == 'POST' && path == LrProtocol.pathOcr) return _ocr(req, device);
+      if (req.method == 'POST' && path.startsWith('${LrProtocol.pathSnap}/')) return _snapIn(req, device, segs.last);
       if (req.method == 'POST' && path == LrProtocol.pathBackupStatus) {
         final body = await _readJson(req);
         final n = body['pending'];

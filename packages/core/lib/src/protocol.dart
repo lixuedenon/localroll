@@ -59,6 +59,14 @@ class LrProtocol {
   /// in a small text window. Signed in, at most [maxText] characters.
   static const String pathText = '/api/v1/text';
 
+  /// Phone → PC (beta.240): a photo in, the words in it out ({"text"}).
+  static const String pathOcr = '/api/v1/tools/ocr';
+
+  /// Phone → PC (beta.240): the photo this PC asked for, at
+  /// `/api/v1/snap/<id>` (or {"no": true}: not taken; {"open": true}: the
+  /// camera is open).
+  static const String pathSnap = '/api/v1/snap';
+
   /// The other side's clipboard text (GET; trusted devices only).
   static const String pathClipboard = '/api/v1/clipboard';
 

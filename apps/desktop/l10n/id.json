@@ -2993,5 +2993,22 @@
   "features.pdf": "Edit PDF, ubah format",
   "features.pdf_tip": "Ubah teks, tanda tangan, jadikan Word, MP4, JPG",
   "player.download_sub": "Tempel alamat, simpan di PC",
-  "text.phone_old": "{app} di “{name}” terlalu lama untuk menerima teks. Perbarui dulu {app} di ponsel."
+  "text.phone_old": "{app} di “{name}” terlalu lama untuk menerima teks. Perbarui dulu {app} di ponsel.",
+  "snap.title": "Foto dengan ponsel",
+  "snap.which": "Ponsel yang mana?",
+  "snap.asked": "Ketuk “Ambil foto” di “{name}”",
+  "snap.taking": "Menunggu foto dari “{name}”…",
+  "snap.none": "Tidak ada ponsel online. Buka {app} di ponsel, di Wi-Fi yang sama. Harus versi terbaru.",
+  "snap.none_short": "Tidak ada ponsel online",
+  "snap.waiting_short": "Menunggu foto…",
+  "snap.show": "Buka {app}",
+  "snap.gone": "“{name}” baru saja terputus. Buka {app} di sana dan coba lagi",
+  "snap.late": "“{name}” tidak menjawab",
+  "snap.not_taken": "Tidak ada foto dari “{name}”",
+  "snap.failed": "Tidak berhasil. Coba lagi",
+  "snap.pasted": "Ditempel ke {prog}",
+  "snap.copied": "Foto disalin. Tekan Ctrl + V untuk menempel",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "Tombol “Foto dengan ponsel”",
+  "settings.snap_key_hint": "Tekan di Word, Excel, obrolan, atau program apa pun: foto dari ponsel ditempel di posisi kursor"
 }

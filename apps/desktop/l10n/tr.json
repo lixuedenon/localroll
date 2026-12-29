@@ -2993,5 +2993,22 @@
   "features.pdf": "PDF düzenle, dönüştür",
   "features.pdf_tip": "Yazıyı değiştir, imzala; Word, MP4, JPG yap",
   "player.download_sub": "Adresi yapıştır, bilgisayara kaydet",
-  "text.phone_old": "“{name}” üzerindeki {app} metin almak için çok eski. Önce telefondaki {app} uygulamasını güncelleyin."
+  "text.phone_old": "“{name}” üzerindeki {app} metin almak için çok eski. Önce telefondaki {app} uygulamasını güncelleyin.",
+  "snap.title": "Telefonla çek",
+  "snap.which": "Hangi telefon?",
+  "snap.asked": "“{name}” üzerinde “Fotoğraf çek”e dokunun",
+  "snap.taking": "“{name}” fotoğrafı bekleniyor…",
+  "snap.none": "Çevrimiçi telefon yok. Aynı Wi-Fi'da telefonda {app} uygulamasını açın. En son sürüm olmalı.",
+  "snap.none_short": "Çevrimiçi telefon yok",
+  "snap.waiting_short": "Fotoğraf bekleniyor…",
+  "snap.show": "{app} uygulamasını aç",
+  "snap.gone": "“{name}” bağlantısı koptu. Orada {app} uygulamasını açıp yeniden deneyin",
+  "snap.late": "“{name}” yanıt vermedi",
+  "snap.not_taken": "“{name}” üzerinde fotoğraf çekilmedi",
+  "snap.failed": "Olmadı. Lütfen yeniden deneyin",
+  "snap.pasted": "{prog} içine yapıştırıldı",
+  "snap.copied": "Fotoğraf kopyalandı. Yapıştırmak için Ctrl + V",
+  "snap.wechat": "WeChat",
+  "settings.snap_key": "“Telefonla çek” kısayolu",
+  "settings.snap_key_hint": "Word, Excel, sohbet ya da herhangi bir programda basın: telefonun fotoğrafı imlecin olduğu yere yapıştırılır"
 }

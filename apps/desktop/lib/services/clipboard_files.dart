@@ -68,3 +68,29 @@ Future<bool> copyToClipboard(AppServices s, List<String> paths) async {
     return false;
   }
 }
+
+/// A photo as a picture only — no file with it (Word would put in an icon):
+/// pasted into Word, Excel, PowerPoint, a chat, an email (beta.240).
+Future<bool> copyPhoto(Uint8List jpeg) async {
+  if (!Platform.isWindows) return false;
+  try {
+    final codec = await ui.instantiateImageCodec(jpeg);
+    final im = (await codec.getNextFrame()).image;
+    final w = im.width, h = im.height;
+    final data = await im.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    im.dispose();
+    if (data == null) return false;
+    final b = data.buffer.asUint8List();
+    for (var i = 0; i + 3 < b.length; i += 4) {
+      final r = b[i];
+      b[i] = b[i + 2];
+      b[i + 2] = r;
+    }
+    final ok = await const MethodChannel('keepnear/shell').invokeMethod<bool>('copy', {'files': const <String>[], 'jpeg': jpeg, 'bgra': b, 'w': w, 'h': h}) ?? false;
+    DiagLog.log('snap', 'photo ${w}x$h on the clipboard: $ok');
+    return ok;
+  } catch (e) {
+    DiagLog.log('snap', 'photo not copied: $e');
+    return false;
+  }
+}

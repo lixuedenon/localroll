@@ -2993,5 +2993,22 @@
   "features.pdf": "改 PDF、轉格式",
   "features.pdf_tip": "直接改字、簽名，轉 Word、MP4、JPG",
   "player.download_sub": "貼上網址，存到電腦",
-  "text.phone_old": "「{name}」上的 {app} 版本太舊，還不能接收文字。請先更新手機上的 {app}。"
+  "text.phone_old": "「{name}」上的 {app} 版本太舊，還不能接收文字。請先更新手機上的 {app}。",
+  "snap.title": "用手機拍",
+  "snap.which": "用哪部手機？",
+  "snap.asked": "請在「{name}」上點“拍照”",
+  "snap.taking": "正在等「{name}」拍照…",
+  "snap.none": "沒有手機線上。請在手機上開啟 {app}，並連著同一個 Wi-Fi。手機上的 {app} 要是最新版。",
+  "snap.none_short": "沒有手機線上",
+  "snap.waiting_short": "正在等手機拍照…",
+  "snap.show": "開啟 {app}",
+  "snap.gone": "「{name}」剛剛斷開了，請在手機上開啟 {app} 再試",
+  "snap.late": "「{name}」沒有回應",
+  "snap.not_taken": "「{name}」沒有拍",
+  "snap.failed": "沒有成功，請再試一次",
+  "snap.pasted": "已貼到 {prog}",
+  "snap.copied": "照片已複製，按 Ctrl + V 貼上",
+  "snap.wechat": "微信",
+  "settings.snap_key": "用手機拍的快捷鍵",
+  "settings.snap_key_hint": "在 Word、Excel、微信等任何軟體裡按下，手機拍的照片就貼到游標那裡"
 }
