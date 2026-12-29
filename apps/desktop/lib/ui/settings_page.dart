@@ -98,7 +98,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       tr('features.settings'),
                       sub: tr('features.settings_tip'),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        OutlinedButton(onPressed: () => showFeatures(context), child: Text(tr('features.view'))),
+                        OutlinedButton(onPressed: () => showFeatures(context, s), child: Text(tr('features.view'))),
                         const SizedBox(width: 8),
                         Tooltip(
                           message: tr('features.on_home'),

@@ -25,7 +25,7 @@ String peerErrorText(String? code) {
 
 /// What a transfer is doing now, and its colour.
 /// Why it waits.
-String heldKey(SendJob j) => j.away ? 'send.held_away' : (j.blocked ? 'send.held_blocked' : 'send.held');
+String heldKey(SendJob j) => j.away ? 'send.held_away' : (j.blocked ? 'send.held_blocked' : (j.fromBefore ? 'send.held_before' : 'send.held'));
 
 /// What to say about sending to phone [id] now when it is away from this
 /// network; null: nothing special.

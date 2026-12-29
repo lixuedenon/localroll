@@ -1141,8 +1141,8 @@ class SendJob {
     failures.add((file: _madeFrom[f] ?? f, code: code));
   }
 
-  SendJob(this.peer, this.files, this.title, {this.toPhone = false, this.convert = false, this.platform = ''})
-      : id = randomId(10),
+  SendJob(this.peer, this.files, this.title, {this.toPhone = false, this.convert = false, this.platform = '', String? id})
+      : id = id ?? randomId(10),
         totalBytes = files.fold(0, (a, f) => a + f.size);
 
   /// To a phone: turn what its photo app can't take into formats it can
@@ -1163,6 +1163,10 @@ class SendJob {
 
   /// Since when it waits for the other device to come online.
   DateTime? heldSince;
+
+  /// Not finished when Keepnear (or the PC) went off: goes on by itself
+  /// (beta.235).
+  bool fromBefore = false;
 
   /// Waiting although the device is seen online: it can't be reached
   /// (most often its firewall).
@@ -1209,6 +1213,9 @@ class SendJob {
 
   int get processed => sentFiles + skippedFiles + failedFiles;
   bool get active => state == SendJobState.converting || state == SendJobState.connecting || state == SendJobState.sending;
+
+  /// Still has something to send, and no person stopped it.
+  bool get unfinished => !over && !_cancel;
   bool get over => state == SendJobState.done || state == SendJobState.failed || state == SendJobState.cancelled;
 
   /// The line broke in the middle (since when): it goes on by itself when
@@ -1354,12 +1361,12 @@ class PeerSender extends ChangeNotifier {
   PhoneFormatter? formatter;
 
   SendJob add(PeerPc peer, List<SendFile> files, String title,
-      {bool toPhone = false, bool convert = false, String platform = ''}) {
-    final j = SendJob(peer, files, title, toPhone: toPhone, convert: convert, platform: platform);
+      {bool toPhone = false, bool convert = false, String platform = '', String? id}) {
+    final j = SendJob(peer, files, title, toPhone: toPhone, convert: convert, platform: platform, id: id);
     // Not online: waits for it (nothing is copied; the files stay where they are).
     if (!(isOnline?.call(peer.id) ?? true)) _hold(j);
     jobs.insert(0, j);
-    while (jobs.length > 50 && jobs.last.over) {
+    while (jobs.length > 50 && jobs.last.over && !jobs.last.paused) {
       jobs.removeLast();
     }
     notifyListeners();
@@ -1503,9 +1510,16 @@ class PeerSender extends ChangeNotifier {
   File get _heldFile => File('${settings.dataDir.path}${Platform.pathSeparator}send_waiting.json');
   Future<void> _savingHeld = Future.value();
 
-  /// What waits for a device, kept across restarts.
+  /// Something was going on: Keepnear opens by itself once after the next
+  /// sign-in to Windows (set by AppServices).
+  Future<void> Function(bool on)? onUnfinished;
+
+  /// What is not finished, kept across restarts: waiting for a device, being
+  /// sent, in the queue, paused (until beta.234 only the first).
   Future<void> _saveHeld() => _savingHeld = _savingHeld.then((_) async {
-        final held = [for (final j in jobs) if (j.state == SendJobState.held) j];
+        final held = [for (final j in jobs) if (j.unfinished || j.paused) j];
+        // (Merely waiting for a device that is off is no reason to open.)
+        unawaited(onUnfinished?.call(held.any((j) => j.unfinished && (j.state != SendJobState.held || j.fromBefore || j.sentBytes > 0))));
         try {
           if (held.isEmpty) {
             if (await _heldFile.exists()) await _heldFile.delete();
@@ -1515,6 +1529,10 @@ class PeerSender extends ChangeNotifier {
           await tmp.writeAsString(jsonEncode([
             for (final j in held)
               {
+                'id': j.id,
+                'state': j.paused ? 'paused' : (j.state == SendJobState.held && !j.fromBefore && j.sentBytes == 0 ? 'held' : 'going'),
+                'done': j.sentFiles,
+                'sent': j.sentBytes,
                 'peer': j.peer.id,
                 'title': j.title,
                 'toPhone': j.toPhone,
@@ -1523,7 +1541,7 @@ class PeerSender extends ChangeNotifier {
                 'since': j.heldSince?.millisecondsSinceEpoch,
                 'files': [for (final f in j.files) f.toJson()],
               },
-          ]));
+          ]), flush: true); // (the power may go any moment)
           await tmp.rename(_heldFile.path);
         } catch (e) {
           DiagLog.log('send', 'waiting list not saved: $e');
@@ -1549,13 +1567,26 @@ class PeerSender extends ChangeNotifier {
         final files = [for (final f in (e['files'] as List? ?? const [])) ?SendFile.fromJson(f)];
         if (files.isEmpty) continue;
         final j = SendJob(peer, files, e['title'] as String? ?? '',
-            toPhone: toPhone, convert: e['convert'] == true, platform: e['platform'] as String? ?? '')
+            toPhone: toPhone, convert: e['convert'] == true, platform: e['platform'] as String? ?? '', id: e['id'] as String?)
+          ..fromBefore = e['state'] == 'going'
           ..state = SendJobState.held
           ..heldSince = e['since'] is num ? DateTime.fromMillisecondsSinceEpoch((e['since'] as num).toInt()) : DateTime.now();
+        if (e['done'] case final num n) j.sentFiles = n.toInt();
+        if (e['sent'] case final num n) j.sentBytes = min(n.toInt(), j.totalBytes);
+        if (e['state'] == 'paused') {
+          j
+            ..paused = true
+            .._cancel = true
+            ..heldSince = null
+            ..state = SendJobState.cancelled
+            ..finished = DateTime.now();
+        }
+        if (j.fromBefore) DiagLog.log('send', 'to ${j.peer.name}: "${j.title}" was not finished when Keepnear closed: goes on');
         jobs.add(j);
       }
       notifyListeners();
       _checkHeld();
+      unawaited(_saveHeld());
     } catch (e) {
       DiagLog.log('send', 'waiting list unreadable: $e');
     }
@@ -1601,24 +1632,28 @@ class PeerSender extends ChangeNotifier {
   void drop(SendJob j) {
     j.paused = false;
     notifyListeners();
+    unawaited(_saveHeld());
   }
 
   void resume(SendJob j) {
     if (!j.over) return;
     j.paused = false;
-    resend(j);
+    _again(j, id: j.id);
   }
 
   /// Send a failed or cancelled job again (what already arrived is skipped).
-  void resend(SendJob j) {
+  void resend(SendJob j) => _again(j);
+
+  /// [id]: it is the same transfer, going on.
+  void _again(SendJob j, {String? id}) {
     if (!j.over) return;
     final peer = (j.toPhone ? phoneTarget?.call(j.peer.id) : settings.peers[j.peer.id]) ?? j.peer;
     jobs.remove(j);
-    add(peer, j.files, j.title, toPhone: j.toPhone, convert: j.convert, platform: j.platform);
+    add(peer, j.files, j.title, toPhone: j.toPhone, convert: j.convert, platform: j.platform, id: id);
   }
 
   void clearFinished() {
-    jobs.removeWhere((j) => j.over);
+    jobs.removeWhere((j) => j.over && !j.paused);
     notifyListeners();
   }
 

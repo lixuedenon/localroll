@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../app_services.dart';
 import '../l10n/l10n.dart';
+import '../services/peers.dart' show SendJobState;
 import '../services/hotspot.dart';
 import '../services/update_restart.dart';
 import '../services/receive_hub.dart';
@@ -263,7 +264,9 @@ Future<void> confirmExit(AppServices services) async {
       .length;
   // Still making something (a recording, a clip, a PDF…).
   final making = BgTasks.instance.busy;
-  final warn = busy > 0 || making > 0;
+  // Being sent, or next in the queue.
+  final sending = services.sender.jobs.where((j) => j.active || j.state == SendJobState.waiting).length;
+  final warn = busy > 0 || making > 0 || sending > 0;
   final ok = await showLrDialog<bool>(
     context: ctx,
     builder: (context) => AlertDialog(
@@ -274,6 +277,7 @@ Future<void> confirmExit(AppServices services) async {
         constraints: const BoxConstraints(maxWidth: 380),
         child: Text([
           if (busy > 0) tr('exit.body_busy', {'count': busy}),
+          if (sending > 0) tr('exit.sending', {'count': sending}),
           if (making > 0) tr('task.exit_busy', {'count': making}),
           if (!warn) tr('exit.body'),
         ].join('\n\n')),

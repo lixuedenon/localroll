@@ -8,6 +8,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import 'l10n/l10n.dart';
 import 'server/transfer_server.dart';
+import 'services/autostart.dart';
 import 'services/updater.dart';
 import 'services/annotations.dart';
 import 'services/backup_vault.dart';
@@ -376,6 +377,7 @@ class AppServices {
     // A phone can be sent to while LocalRoll is open on it; a PC while it answers.
     s.sender.isOnline = (id) => s.settings.peers.containsKey(id) ? s.isOnline(id) : s.phoneTarget(id) != null;
     s.sender.stuckAway = (id) => s.server.phoneAway(id)?.canSend == false;
+    s.sender.onUnfinished = AutoStart.once;
     await s.sender.loadHeld();
     await s.transferLog.load();
     server.log = s.transferLog;

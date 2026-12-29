@@ -599,6 +599,42 @@ void main() {
     expect(left().where((e) => e != 'part'), isEmpty);
   });
 
+  test('this PC went off in the middle: goes on by itself when Keepnear opens again; a paused one stays paused (beta.235)', () async {
+    final said = <bool>[];
+    sender.onUnfinished = (on) async => said.add(on);
+    final j = await halfWay('off.bin');
+    final other = sender.add(bAsSeenByA, [SendFile.plain(await make('later.bin', bytesOf(5000, 8)), 'later.bin')!], 'later');
+    sender.pause(other);
+    final kept = File('${a.settings.dataDir.path}${Platform.pathSeparator}send_waiting.json');
+    await eventually(() => kept.existsSync() && kept.readAsStringSync().contains('"paused"'));
+    expect(said.last, isTrue);
+    // As the power going would leave it: only what is on the disk is known.
+    final asLeft = kept.readAsStringSync();
+    sender.cancel(j);
+    await eventually(() => j.over);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    kept.writeAsStringSync(asLeft);
+    final again = PeerSender(settings: a.settings, peers: PeerDirectory(settings: a.settings, server: a.server))
+      ..onUnfinished = ((on) async => said.add(on));
+    await again.loadHeld();
+    final k = again.jobs.firstWhere((x) => x.id == j.id);
+    expect(k.fromBefore, isTrue);
+    await eventually(() => k.over, within: const Duration(seconds: 60));
+    expect(k.state, SendJobState.done, reason: k.error);
+    expect(k.hadBytes, greaterThan(0), reason: 'not from the beginning');
+    final p = again.jobs.firstWhere((x) => x.id == other.id);
+    expect((p.paused, p.over), (true, true));
+    expect(Directory(b.library.rootPath).listSync(recursive: true).where((f) => f.path.endsWith('later.bin')), isEmpty);
+    // Nothing going on any more: no reason to open by itself.
+    await eventually(() => !said.last);
+    again.resume(p);
+    final q = again.jobs.firstWhere((x) => x.id == other.id);
+    await eventually(() => q.over, within: const Duration(seconds: 30));
+    expect(q.state, SendJobState.done, reason: q.error);
+    await eventually(() => !kept.existsSync());
+    again.dispose();
+  });
+
   test('cancelled for good: the half goes after a day, others stay', () async {
     final dir = Directory(b.library.incomingDir)..createSync(recursive: true);
     File f(String n) => File('${dir.path}${Platform.pathSeparator}$n')..writeAsStringSync('x');
