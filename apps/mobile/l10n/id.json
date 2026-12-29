@@ -122,7 +122,7 @@
   "connect.forget_body": "Ponsel menghapus pemasangan, dan PC tidak lagi memercayai ponsel ini. Foto yang sudah ada di PC tidak terpengaruh. Untuk memakainya lagi, cukup ketuk dan izinkan.",
   "connect.forgotten": "{name} dilupakan",
   "ios.photos": "{app} membaca foto dan video Anda agar dapat mengirim file asli ke komputer Anda.",
-  "ios.camera": "Memindai kode QR pemasangan di komputer dan dokumen kertas.",
+  "ios.camera": "Memindai kode QR pemasangan, kertas dan kartu, serta mengambil foto untuk komputer.",
   "ios.local_network": "Menemukan dan menghubungkan komputer dan ponsel yang menjalankan {app} di jaringan lokal. File tidak pernah melewati cloud.",
   "bg.channel": "Transfer",
   "settings.version": "Versi {version}",

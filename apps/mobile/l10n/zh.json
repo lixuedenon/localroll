@@ -122,7 +122,7 @@
   "connect.forget_body": "手机会删除和这台电脑的配对，电脑也会不再信任这部手机。电脑上已保存的照片不受影响。以后要再用，重新点一下它、在电脑上允许即可。",
   "connect.forgotten": "已忘记 {name}",
   "ios.photos": "{app} 需要读取你的照片和视频，才能把原图原片发送到你的电脑。",
-  "ios.camera": "扫描电脑上显示的配对二维码，以及扫描纸质文档。",
+  "ios.camera": "扫描电脑上显示的配对二维码，扫描文件和证件，以及拍照传到你的电脑。",
   "ios.local_network": "在局域网中查找并连接运行 {app} 的电脑和手机。文件不经过云端。",
   "bg.channel": "传输",
   "settings.version": "版本 {version}",

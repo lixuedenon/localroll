@@ -122,7 +122,7 @@
   "connect.forget_body": "Das Handy löscht die Kopplung, und der PC vertraut diesem Handy nicht mehr. Fotos auf dem PC bleiben erhalten. Zum erneuten Nutzen einfach antippen und erlauben.",
   "connect.forgotten": "{name} vergessen",
   "ios.photos": "{app} liest deine Fotos und Videos, um die Originale an deinen Computer zu senden.",
-  "ios.camera": "Den Kopplungs-QR-Code am Computer und Papierdokumente scannen.",
+  "ios.camera": "Kopplungs-QR-Code, Papiere und Ausweise scannen und Fotos für den Computer aufnehmen.",
   "ios.local_network": "Findet Computer und Telefone mit {app} im lokalen Netzwerk und verbindet sich. Dateien gehen nie über die Cloud.",
   "bg.channel": "Übertragungen",
   "settings.version": "Version {version}",

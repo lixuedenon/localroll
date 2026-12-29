@@ -122,7 +122,7 @@
   "connect.forget_body": "El teléfono elimina el emparejamiento y el PC deja de confiar en este teléfono. Las fotos ya guardadas en ese PC no se tocan. Para volver a usarlo, tócalo y permite.",
   "connect.forgotten": "Se olvidó {name}",
   "ios.photos": "{app} lee tus fotos y vídeos para enviar los originales a tu ordenador.",
-  "ios.camera": "Escanear el código QR de emparejamiento del ordenador y documentos en papel.",
+  "ios.camera": "Escanear el código QR de emparejamiento, papeles y carnés, y hacer fotos para tu ordenador.",
   "ios.local_network": "Busca y conecta con ordenadores y teléfonos con {app} en tu red local. Los archivos nunca pasan por la nube.",
   "bg.channel": "Transferencias",
   "settings.version": "Versión {version}",

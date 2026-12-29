@@ -122,7 +122,7 @@
   "connect.forget_body": "This phone removes the pairing, and the PC stops trusting this phone. Photos already on that PC are not affected. To use it again, just tap it and allow.",
   "connect.forgotten": "Forgot {name}",
   "ios.photos": "{app} reads your photos and videos so it can send the originals to your computer.",
-  "ios.camera": "Scan the pairing QR code shown on your computer, and scan paper documents.",
+  "ios.camera": "Scan the pairing QR code on your computer, scan papers and cards, and take photos for your computer.",
   "ios.local_network": "Find and connect to computers and phones running {app} on your local network. Files never go through the cloud.",
   "bg.channel": "Transfers",
   "settings.version": "Version {version}",

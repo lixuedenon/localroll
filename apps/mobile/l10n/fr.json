@@ -122,7 +122,7 @@
   "connect.forget_body": "Le téléphone supprime l’association et le PC cesse de faire confiance à ce téléphone. Les photos déjà sur ce PC ne sont pas touchées. Pour le réutiliser, touchez-le et autorisez.",
   "connect.forgotten": "{name} oublié",
   "ios.photos": "{app} lit vos photos et vidéos pour envoyer les originaux à votre ordinateur.",
-  "ios.camera": "Scanner le QR code d’appairage affiché sur l’ordinateur et des documents papier.",
+  "ios.camera": "Scanner le QR code d’appairage, des papiers et des cartes, et prendre des photos pour votre ordinateur.",
   "ios.local_network": "Trouve les ordinateurs et téléphones qui utilisent {app} sur ton réseau local et s'y connecte. Les fichiers ne passent jamais par le cloud.",
   "bg.channel": "Transferts",
   "settings.version": "Version {version}",

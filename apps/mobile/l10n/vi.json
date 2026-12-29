@@ -122,7 +122,7 @@
   "connect.forget_body": "Điện thoại sẽ xóa ghép nối và máy tính sẽ không tin cậy điện thoại này nữa. Ảnh đã lưu trên máy tính không bị ảnh hưởng. Muốn dùng lại, chỉ cần chạm và cho phép.",
   "connect.forgotten": "Đã quên {name}",
   "ios.photos": "{app} đọc ảnh và video của bạn để gửi bản gốc sang máy tính.",
-  "ios.camera": "Quét mã QR ghép nối trên máy tính và quét tài liệu giấy.",
+  "ios.camera": "Quét mã QR ghép nối, quét giấy tờ và thẻ, và chụp ảnh gửi vào máy tính.",
   "ios.local_network": "Tìm và kết nối máy tính, điện thoại chạy {app} trong mạng nội bộ. Tệp không bao giờ đi qua đám mây.",
   "bg.channel": "Truyền tệp",
   "settings.version": "Phiên bản {version}",

@@ -122,7 +122,7 @@
   "connect.forget_body": "Telefon eşleşmeyi siler ve bilgisayar bu telefona artık güvenmez. Bilgisayardaki fotoğraflar etkilenmez. Yeniden kullanmak için dokunup izin vermeniz yeterli.",
   "connect.forgotten": "{name} unutuldu",
   "ios.photos": "{app}, orijinallerini bilgisayarınıza gönderebilmek için fotoğraf ve videolarınızı okur.",
-  "ios.camera": "Bilgisayardaki eşleştirme QR kodunu ve kâğıt belgeleri taramak için.",
+  "ios.camera": "Eşleştirme QR kodunu, kâğıtları ve kimlikleri taramak ve bilgisayar için fotoğraf çekmek için.",
   "ios.local_network": "Yerel ağında {app} çalıştıran bilgisayar ve telefonları bulur ve bağlanır. Dosyalar asla buluta gitmez.",
   "bg.channel": "Aktarımlar",
   "settings.version": "Sürüm {version}",
