@@ -40,6 +40,8 @@ import '../send_page.dart';
 import '../screen/camera_button.dart';
 import '../screen/recordings_view.dart';
 import '../theme.dart';
+import '../../services/copy_in.dart';
+import '../copy_in_ui.dart';
 import '../trash_actions.dart';
 import 'clip_dialog.dart';
 import 'clip_export.dart';
@@ -1686,6 +1688,14 @@ class _PlayerPageState extends State<PlayerPage> {
   String? _from(MediaItem item) =>
       (item.deviceId == null ? null : widget.services.settings.family.labelOf(item.deviceId!)) ?? item.deviceName;
 
+  /// Opened together from outside the library.
+  List<String> get _outside => [for (final e in _entries) if (CopyIn.outside(widget.services, e.path)) e.path];
+
+  Future<void> _copyAll() async {
+    await copyIntoLibrary(widget.services, _outside);
+    if (mounted) setState(() {});
+  }
+
   Widget _btn(IconData icon, String tip, VoidCallback? onTap, {bool on = false}) => IconButton(
         tooltip: tip,
         onPressed: onTap,
@@ -1723,6 +1733,7 @@ class _PlayerPageState extends State<PlayerPage> {
             Text(parts.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white70)),
           ]),
         ),
+        CopyInButton(widget.services, e.path),
         if (image != null) ...[
           _btn(Icons.zoom_out_rounded, tr('player.zoom_out'), () => image.zoomBy(1 / 1.5)),
           _btn(Icons.zoom_in_rounded, tr('player.zoom_in'), () => image.zoomBy(1.5)),
@@ -1772,8 +1783,10 @@ class _PlayerPageState extends State<PlayerPage> {
             if (v == 'delete') unawaited(_delete(e));
             if (v == 'keys') unawaited(_shortcuts());
             if (v == 'convert') unawaited(_convert(e));
+            if (v == 'copyin') unawaited(_copyAll());
           },
           itemBuilder: (_) => [
+            if (_outside.length > 1) PopupMenuItem(value: 'copyin', child: Text(tr('copyin.put_all', {'count': _outside.length}))),
             PopupMenuItem(value: 'convert', child: Text(tr('convert.menu'))),
             PopupMenuItem(value: 'reveal', child: Text(tr('common.show_in_folder'))),
             PopupMenuItem(value: 'keys', child: Text(tr('player.shortcuts'))),

@@ -76,9 +76,29 @@ enum Store {
 
   /// http://<address>:53999/<path>
   static func url(_ path: String) -> URL? {
-    guard let a = get("pc")?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty else { return nil }
+    let a = pc
+    guard !a.isEmpty else { return nil }
     return URL(string: "http://\(a.contains(":") ? a : "\(a):53999")/\(path)")
   }
+
+  static var pc: String {
+    let typed = (get("pc") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    return typed.isEmpty ? (Bundle.main.object(forInfoDictionaryKey: "KNPC") as? String ?? "") : typed
+  }
+
+  /// [text] into the PC's window, waited for (a few seconds at most).
+  static func tell(_ who: String, _ text: String) {
+    log(who, text)
+    guard let u = url("log") else { return }
+    var r = URLRequest(url: u, timeoutInterval: 6)
+    r.httpMethod = "POST"
+    let done = DispatchSemaphore(value: 0)
+    URLSession.shared.uploadTask(with: r, from: Data("[\(who)] \(text)".utf8)) { _, _, _ in done.signal() }.resume()
+    _ = done.wait(timeout: .now() + 7)
+  }
+
+  /// A pasteboard of ours, not the one of copy and paste.
+  static let board = "com.lixuedenon.kntrial.hand"
 
   static func why(_ e: Error) -> String {
     let n = e as NSError

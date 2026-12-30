@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} já estão na biblioteca (mesmo conteúdo), não copiados",
   "copyin.failed": "Não copiados: {names}",
   "copyin.show": "Mostrar na pasta",
-  "copyin.offer_one": "Este arquivo não está na biblioteca",
-  "copyin.offer_many": "{count} destes arquivos não estão na biblioteca",
   "copyin.do": "Copiar para a biblioteca",
   "copyin.inside": "Estes arquivos já estão na biblioteca",
   "pcfiles.tip": "Outros arquivos deste PC (fora da biblioteca)",
@@ -3010,5 +3008,9 @@
   "snap.copied": "Foto copiada. Pressione Ctrl + V para colar",
   "snap.wechat": "WeChat",
   "settings.snap_key": "Tecla de “Tirar com o telefone”",
-  "settings.snap_key_hint": "No Word, no Excel, em um chat ou em qualquer programa: a foto do telefone é colada onde está o cursor"
+  "settings.snap_key_hint": "No Word, no Excel, em um chat ou em qualquer programa: a foto do telefone é colada onde está o cursor",
+  "copyin.put": "Pôr na biblioteca",
+  "copyin.in": "Na biblioteca",
+  "copyin.put_tip": "Põe uma cópia na biblioteca; o original fica onde está",
+  "copyin.put_all": "Pôr todos os {count} na biblioteca"
 }

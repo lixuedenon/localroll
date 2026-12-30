@@ -18,6 +18,9 @@ class CopyInResult {
   /// Already in the library (the same content): where.
   final List<String> had = [];
   final List<String> failed = [];
+
+  /// Original (lower case) → the one in the library, new or there before.
+  final Map<String, String> copies = {};
   int photos = 0, docs = 0, others = 0;
 }
 
@@ -31,6 +34,34 @@ class CopyIn {
 
   /// [path] is not in the library (nor its Documents / Other files).
   static bool outside(AppServices s, String path) => s.server.files.relOf(path) == null;
+
+  static Future<String?> _sameMedia(LibraryIndex lib, File f, int size) async {
+    final sum = await sha256OfFile(f);
+    final known = lib.findSame(size, sum);
+    if (known != null) return lib.absPath(known);
+    // Ones just copied in have no sum yet.
+    for (final i in lib.items.where((i) => i.size == size && i.sha256 == null).toList()) {
+      final there = File(lib.absPath(i));
+      try {
+        if (await sha256OfFile(there) == sum) return there.path;
+      } catch (_) {} // gone meanwhile
+    }
+    return null;
+  }
+
+  /// The same file (its content) directly in [folder]; null: none (beta.241).
+  static Future<String?> sameIn(String folder, File f, int size) async {
+    String? sum;
+    try {
+      await for (final e in Directory(folder).list(followLinks: false)) {
+        if (e is! File || await e.length() != size) continue;
+        if (await sha256OfFile(e) == (sum ??= await sha256OfFile(f))) return e.path;
+      }
+    } on FileSystemException catch (e) {
+      DiagLog.log('library', 'looking for the same file: $e');
+    }
+    return null;
+  }
 
   static Future<CopyInResult> copy(AppServices s, List<String> paths, {void Function(int done, int all)? progress}) async {
     final r = CopyInResult();
@@ -51,9 +82,10 @@ class CopyIn {
         final media = PlayerEntry.playable(name) && !PlayerEntry.isAudioName(name);
         if (media) {
           // The same photo / video is here already: kept once.
-          final same = lib.findSame(size, await sha256OfFile(f));
+          final same = await _sameMedia(lib, f, size);
           if (same != null) {
-            r.had.add(lib.absPath(same));
+            r.had.add(same);
+            r.copies[src.toLowerCase()] = same;
             continue;
           }
         }
@@ -64,11 +96,18 @@ class CopyIn {
           await Directory(folder).create(recursive: true);
         } else {
           folder = await s.server.folderPath(document: OpenWith.documentExtensions.contains(ext));
+          final same = await sameIn(folder, f, size);
+          if (same != null) {
+            r.had.add(same);
+            r.copies[src.toLowerCase()] = same;
+            continue;
+          }
         }
         final dest = LibraryIndex.uniquePath(folder, sanitizeFileName(name));
         // Windows' copy keeps the file's date (the library sorts by it).
         await f.copy(dest);
         r.added.add(dest);
+        r.copies[src.toLowerCase()] = dest;
         if (media) {
           r.photos++;
         } else {

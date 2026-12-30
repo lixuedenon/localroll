@@ -16,18 +16,22 @@ import 'tools/pdf_text_edit.dart';
 import 'tools/ocr_box_page.dart';
 import 'tools/pdf_notes.dart';
 import 'tools/print_page.dart';
+import 'copy_in_ui.dart';
 import 'trash_actions.dart';
 
 /// Reads a PDF inside LocalRoll (scans and documents that arrived): scroll
 /// through the pages, zoom with the buttons, Ctrl + wheel or a pinch, jump
 /// to a page. "Open with…" hands it to the PC's usual PDF program.
 class PdfViewerPage extends StatefulWidget {
-  const PdfViewerPage({super.key, required this.path, this.services});
+  const PdfViewerPage({super.key, required this.path, this.services, this.original});
 
   final String path;
 
   /// Given: a "Delete" button (into "Recently deleted").
   final AppServices? services;
+
+  /// The file this PDF was made from to be shown (an old .doc).
+  final String? original;
 
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
@@ -217,6 +221,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         appBar: AppBar(automaticallyImplyLeading: false,
           title: Text(_name, overflow: TextOverflow.ellipsis),
           actions: [
+            if (widget.services case final s?) CopyInButton(s, widget.original ?? widget.path),
             IconButton(tooltip: tr('pdf.zoom_out'), onPressed: () => _c.zoomDown(), icon: const Icon(Icons.zoom_out_rounded)),
             IconButton(tooltip: tr('pdf.zoom_in'), onPressed: () => _c.zoomUp(), icon: const Icon(Icons.zoom_in_rounded)),
             const SizedBox(width: 8),

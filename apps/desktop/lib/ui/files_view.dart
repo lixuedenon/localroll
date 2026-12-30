@@ -329,9 +329,6 @@ Future<void> openFromOutside(BuildContext context, AppServices services, List<St
   final media = [for (final p in paths) if (PlayerEntry.playable(p)) p];
   final rest = [for (final p in paths) if (!PlayerEntry.playable(p)) p];
   final nav = Navigator.of(context);
-  // Not in the library: "Copy to the library" offered (nothing copied
-  // unless asked).
-  offerCopyIn(context, services, paths);
   for (final p in rest.take(8)) {
     if (!context.mounted) return;
     final name = p.split(Platform.pathSeparator).last;
@@ -388,7 +385,7 @@ Future<void> _openLegacy(BuildContext context, AppServices services, String path
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('tool.failed', {'why': err ?? '?'}))));
     return;
   }
-  unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => PdfViewerPage(path: out, services: services))));
+  unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => PdfViewerPage(path: out, services: services, original: path))));
 }
 
 Future<void> openReceivedFile(BuildContext context, AppServices services, String path) async {
@@ -434,6 +431,7 @@ void previewOffice(BuildContext context, String path, {AppServices? services}) {
       path: path,
       name: path.split(Platform.pathSeparator).last,
       actions: [
+        if (services != null) CopyInButton(services, path),
         TextButton.icon(
           onPressed: () => Process.run('explorer.exe', [path]),
           icon: const Icon(Icons.open_in_new_rounded, size: 18),

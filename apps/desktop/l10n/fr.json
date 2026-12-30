@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} déjà dans la médiathèque (même contenu), pas recopiés",
   "copyin.failed": "Non copiés : {names}",
   "copyin.show": "Afficher dans le dossier",
-  "copyin.offer_one": "Ce fichier n’est pas dans la médiathèque",
-  "copyin.offer_many": "{count} de ces fichiers ne sont pas dans la médiathèque",
   "copyin.do": "Copier dans la médiathèque",
   "copyin.inside": "Ces fichiers sont déjà dans la médiathèque",
   "pcfiles.tip": "Autres fichiers de ce PC (hors médiathèque)",
@@ -3010,5 +3008,9 @@
   "snap.copied": "Photo copiée. Appuyez sur Ctrl + V pour coller",
   "snap.wechat": "WeChat",
   "settings.snap_key": "Touche « Prendre avec le téléphone »",
-  "settings.snap_key_hint": "Dans Word, Excel, une messagerie ou tout autre programme : la photo du téléphone est collée au curseur"
+  "settings.snap_key_hint": "Dans Word, Excel, une messagerie ou tout autre programme : la photo du téléphone est collée au curseur",
+  "copyin.put": "Mettre en bibliothèque",
+  "copyin.in": "Dans la bibliothèque",
+  "copyin.put_tip": "Met une copie dans la bibliothèque ; l’original ne bouge pas",
+  "copyin.put_all": "Mettre les {count} dans la bibliothèque"
 }

@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} già nella libreria (stesso contenuto), non ricopiati",
   "copyin.failed": "Non copiati: {names}",
   "copyin.show": "Mostra nella cartella",
-  "copyin.offer_one": "Questo file non è nella libreria",
-  "copyin.offer_many": "{count} di questi file non sono nella libreria",
   "copyin.do": "Copia nella libreria",
   "copyin.inside": "Questi file sono già nella libreria",
   "pcfiles.tip": "Altri file su questo PC (fuori dalla libreria)",
@@ -3010,5 +3008,9 @@
   "snap.copied": "Foto copiata. Premi Ctrl + V per incollarla",
   "snap.wechat": "WeChat",
   "settings.snap_key": "Tasto per “Scatta con il telefono”",
-  "settings.snap_key_hint": "In Word, Excel, una chat o qualsiasi programma: la foto del telefono viene incollata al cursore"
+  "settings.snap_key_hint": "In Word, Excel, una chat o qualsiasi programma: la foto del telefono viene incollata al cursore",
+  "copyin.put": "Metti nella libreria",
+  "copyin.in": "Nella libreria",
+  "copyin.put_tip": "Mette una copia nella libreria; l’originale resta dov’è",
+  "copyin.put_all": "Metti tutti e {count} nella libreria"
 }

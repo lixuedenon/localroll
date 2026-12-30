@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} 个已经在媒体库里（内容相同），没再复制",
   "copyin.failed": "没能复制：{names}",
   "copyin.show": "在文件夹中显示",
-  "copyin.offer_one": "这个文件不在媒体库里",
-  "copyin.offer_many": "其中 {count} 个文件不在媒体库里",
   "copyin.do": "复制到媒体库",
   "copyin.inside": "这些文件已经在媒体库里了",
   "pcfiles.tip": "这台电脑上的其他文件（不在媒体库）",
@@ -3010,5 +3008,9 @@
   "snap.copied": "照片已复制，按 Ctrl + V 粘贴",
   "snap.wechat": "微信",
   "settings.snap_key": "用手机拍的快捷键",
-  "settings.snap_key_hint": "在 Word、Excel、微信等任何软件里按下，手机拍的照片就贴到光标那里"
+  "settings.snap_key_hint": "在 Word、Excel、微信等任何软件里按下，手机拍的照片就贴到光标那里",
+  "copyin.put": "放进媒体库",
+  "copyin.in": "已在媒体库",
+  "copyin.put_tip": "复制一份进媒体库，原来的文件不动",
+  "copyin.put_all": "把这 {count} 个都放进媒体库"
 }

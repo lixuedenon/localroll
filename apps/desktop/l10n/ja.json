@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} 個は既にライブラリにあります（同じ内容）",
   "copyin.failed": "コピーできませんでした：{names}",
   "copyin.show": "フォルダーで表示",
-  "copyin.offer_one": "このファイルはライブラリにありません",
-  "copyin.offer_many": "うち {count} 個はライブラリにありません",
   "copyin.do": "ライブラリにコピー",
   "copyin.inside": "これらのファイルは既にライブラリにあります",
   "pcfiles.tip": "この PC の他のファイル（ライブラリ外）",
@@ -3010,5 +3008,9 @@
   "snap.copied": "写真をコピーしました。Ctrl + V で貼り付けてください",
   "snap.wechat": "WeChat",
   "settings.snap_key": "「スマホで撮る」のキー",
-  "settings.snap_key_hint": "Word、Excel、チャットなどで押すと、スマホの写真がカーソルの位置に貼り付けられます"
+  "settings.snap_key_hint": "Word、Excel、チャットなどで押すと、スマホの写真がカーソルの位置に貼り付けられます",
+  "copyin.put": "ライブラリに入れる",
+  "copyin.in": "ライブラリにあります",
+  "copyin.put_tip": "コピーをライブラリに入れます。元のファイルはそのままです",
+  "copyin.put_all": "{count} 個すべてをライブラリに入れる"
 }

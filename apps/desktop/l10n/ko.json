@@ -2353,8 +2353,6 @@
   "copyin.had": "{count}개는 이미 보관함에 있습니다(같은 내용)",
   "copyin.failed": "복사하지 못함: {names}",
   "copyin.show": "폴더에서 보기",
-  "copyin.offer_one": "이 파일은 보관함에 없습니다",
-  "copyin.offer_many": "그중 {count}개는 보관함에 없습니다",
   "copyin.do": "보관함에 복사",
   "copyin.inside": "이 파일들은 이미 보관함에 있습니다",
   "pcfiles.tip": "이 PC의 다른 파일(보관함 밖)",
@@ -3010,5 +3008,9 @@
   "snap.copied": "사진을 복사했습니다. Ctrl + V로 붙여넣으세요",
   "snap.wechat": "WeChat",
   "settings.snap_key": "‘휴대폰으로 찍기’ 단축키",
-  "settings.snap_key_hint": "Word, Excel, 채팅 등 어디서든 누르면 휴대폰 사진이 커서 위치에 붙여넣어집니다"
+  "settings.snap_key_hint": "Word, Excel, 채팅 등 어디서든 누르면 휴대폰 사진이 커서 위치에 붙여넣어집니다",
+  "copyin.put": "라이브러리에 넣기",
+  "copyin.in": "라이브러리에 있음",
+  "copyin.put_tip": "사본을 라이브러리에 넣습니다. 원본은 그대로 둡니다",
+  "copyin.put_all": "{count}개 모두 라이브러리에 넣기"
 }

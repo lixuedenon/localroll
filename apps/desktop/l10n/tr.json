@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} dosya zaten kitaplıkta (aynı içerik), yeniden kopyalanmadı",
   "copyin.failed": "Kopyalanamadı: {names}",
   "copyin.show": "Klasörde göster",
-  "copyin.offer_one": "Bu dosya kitaplıkta değil",
-  "copyin.offer_many": "Bunlardan {count} dosya kitaplıkta değil",
   "copyin.do": "Kitaplığa kopyala",
   "copyin.inside": "Bu dosyalar zaten kitaplıkta",
   "pcfiles.tip": "Bu bilgisayardaki diğer dosyalar (kitaplık dışı)",
@@ -3010,5 +3008,9 @@
   "snap.copied": "Fotoğraf kopyalandı. Yapıştırmak için Ctrl + V",
   "snap.wechat": "WeChat",
   "settings.snap_key": "“Telefonla çek” kısayolu",
-  "settings.snap_key_hint": "Word, Excel, sohbet ya da herhangi bir programda basın: telefonun fotoğrafı imlecin olduğu yere yapıştırılır"
+  "settings.snap_key_hint": "Word, Excel, sohbet ya da herhangi bir programda basın: telefonun fotoğrafı imlecin olduğu yere yapıştırılır",
+  "copyin.put": "Kitaplığa koy",
+  "copyin.in": "Kitaplıkta",
+  "copyin.put_tip": "Kitaplığa bir kopya koyar; asıl dosya yerinde kalır",
+  "copyin.put_all": "{count} dosyanın tümünü kitaplığa koy"
 }

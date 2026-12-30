@@ -22,6 +22,11 @@ jobs:
           curl.exe -sS --fail -H "X-Name: IMG_1.HEIC" --data-binary "@big.bin" http://127.0.0.1:53999/photo
           if ($LASTEXITCODE) { exit 1 }
           curl.exe -sS -o NUL -w "%{http_code}" -X OPTIONS http://127.0.0.1:53999/photo
+          [IO.File]::WriteAllText("$pwd\t.txt", ('[upload] ' + [char]0x7167 + [char]0x7247 + ' ok'))
+          curl.exe -sS --fail --data-binary "@t.txt" http://127.0.0.1:53999/log
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Content -Encoding UTF8 apps\ios-trial\iphone-test-log.txt
+          if (-not (Select-String -Path apps\ios-trial\iphone-test-log.txt -Encoding utf8 -Pattern ([string][char]0x7167 + [char]0x7247 + ' ok') -Quiet)) { exit 1 }
           Start-Sleep 1; Stop-Process $p; Get-Content out.txt
           if (-not (Select-String -Path out.txt -Pattern '3000000 / 3000000' -Quiet)) { exit 1 }
           exit 0
@@ -30,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          ls /Applications | grep Xcode
           xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version
           command -v xcodegen || brew install --quiet xcodegen
           cd apps/ios-trial && xcodegen

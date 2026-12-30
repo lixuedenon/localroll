@@ -9,6 +9,15 @@ Write-Host ''
 Write-Host 'Type this on the iPhone / 在手机里填这个:' -ForegroundColor Cyan
 foreach ($i in $ips) { Write-Host "    $i" -ForegroundColor Yellow }
 Write-Host ''
+# The PC stays awake while this window is open (a screen may go dark).
+Add-Type -Namespace Kn -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
+[void][Kn.Power]::SetThreadExecutionState([uint32]2147483649)
+$logFile = Join-Path $PSScriptRoot 'iphone-test-log.txt'
+function Say($t, $color) {
+  $t = "$(Get-Date -Format 'MM-dd HH:mm:ss')  $t"
+  Write-Host $t -ForegroundColor $color
+  Add-Content -LiteralPath $logFile -Value $t -Encoding UTF8
+}
 Write-Host 'Waiting... Close this window to stop. / 等着手机，关掉窗口就停止。'
 $ok = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Length: 2`r`nConnection: close`r`n`r`nok")
 $no = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 501 Not Implemented`r`nContent-Length: 0`r`nConnection: close`r`n`r`n")
@@ -35,17 +44,22 @@ while ($true) {
     if ($head -match '(?im)^content-length:\s*(\d+)') { $len = [long]$Matches[1] }
     $name = ''
     if ($head -match '(?im)^x-name:\s*([\w\-. ]{1,60})') { $name = $Matches[1] }
-    if ($line -like 'OPTIONS*') { $s.Write($no, 0, $no.Length); Write-Host "$(Get-Date -Format HH:mm:ss)  $line"; continue }
+    if ($line -like 'OPTIONS*') { $s.Write($no, 0, $no.Length); Say $line 'Gray'; continue }
     if ($head -match '(?im)^expect:\s*100') { $s.Write($go, 0, $go.Length) }
     $got = $h.Length - $end - 4
+    $isLog = $line -like 'POST /log*'
+    $body = New-Object System.IO.MemoryStream
+    if ($isLog -and $got -gt 0) { $body.Write($h.ToArray(), $end + 4, [int]$got) }
     while ($got -lt $len) {
       $n = $s.Read($buf, 0, $buf.Length)
       if ($n -le 0) { break }
+      if ($isLog -and $body.Length -lt 65536) { $body.Write($buf, 0, $n) }
       $got += $n
     }
     $s.Write($ok, 0, $ok.Length)
-    Write-Host "$(Get-Date -Format HH:mm:ss)  $line  $name  $got / $len" -ForegroundColor Green
+    if ($isLog) { Say ([Text.Encoding]::UTF8.GetString($body.ToArray())) 'Cyan' }
+    else { Say "$line  $name  $got / $len" 'Green' }
   } catch {
-    Write-Host "$(Get-Date -Format HH:mm:ss)  $($_.Exception.Message)" -ForegroundColor Red
+    Say $_.Exception.Message 'Red'
   } finally { $c.Close() }
 }

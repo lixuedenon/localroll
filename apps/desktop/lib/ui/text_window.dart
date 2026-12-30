@@ -9,6 +9,7 @@ import 'package:localroll_core/localroll_core.dart';
 
 import '../app_services.dart';
 import '../l10n/l10n.dart';
+import 'copy_in_ui.dart';
 import '../services/network.dart';
 import '../services/receive_hub.dart';
 import '../services/settings.dart';
@@ -202,6 +203,7 @@ class _TextWindowState extends State<_TextWindow> {
         Icon(_viewing ? Icons.notes_rounded : (_sending ? Icons.edit_note_rounded : Icons.mark_chat_read_outlined), color: LrColors.safelight),
         const SizedBox(width: 10),
         Expanded(child: Text(title, overflow: TextOverflow.ellipsis)),
+        if (_viewing) CopyInButton(widget.services, widget.file!),
       ]),
       content: SizedBox(
         width: 640,

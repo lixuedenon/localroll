@@ -1,10 +1,14 @@
 // apps/ios-trial/Share/ShareController.swift
+import Network
 import UIKit
 import UniformTypeIdentifiers
 
-/// The share-sheet entry: takes the photo and tries each way to hand it on.
+/// The share-sheet entry: takes the photo and hands it to the app. With a
+/// free account there is no shared folder, so two other ways are tried: a
+/// pasteboard of our own, and a connection inside the phone (127.0.0.1).
 final class ShareController: UIViewController {
   private let text = UILabel()
+  private var door: Door?
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -22,7 +26,7 @@ final class ShareController: UIViewController {
       s.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24), s.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
       s.centerYAnchor.constraint(equalTo: view.centerYAnchor),
     ])
-    say("Keepnear 测试：分享菜单能用")
+    say("正在交给 Keepnear 测试…")
     Task { await go() }
   }
 
@@ -33,34 +37,82 @@ final class ShareController: UIViewController {
 
   private func go() async {
     let all = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
-    say("收到 \(all.count) 项")
-    guard let one = all.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) else { return say("里面没有照片") }
+    guard let one = all.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) else { return say("里面没有照片，请选一张照片") }
     let data: Data? = await withCheckedContinuation { c in
       one.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { d, _ in c.resume(returning: d) }
     }
     guard let data else { return say("照片读不出来") }
-    say("照片 \(data.count / 1024) KB")
-    if let f = Store.folder {
-      let small = UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 800, height: 800))?.jpegData(compressionQuality: 0.8)
-      do {
-        try (small ?? data).write(to: f.appendingPathComponent("shared.jpg"))
-        say("放进共享文件夹：可以")
-      } catch { say("放进共享文件夹：不行 \(Store.why(error))") }
-    } else { say("放进共享文件夹：没有这个文件夹") }
-    if let u = Store.url("share") {
-      var r = URLRequest(url: u, timeoutInterval: 15)
-      r.httpMethod = "POST"
-      do {
-        let (_, a) = try await URLSession.shared.upload(for: r, from: data)
-        say("直接发到电脑：\((a as? HTTPURLResponse)?.statusCode == 200 ? "可以" : "不行")")
-      } catch { say("直接发到电脑：不行 \(Store.why(error))") }
-    } else { say("直接发到电脑：不知道电脑地址") }
-    // Opening the app itself from here.
+
+    let b = UIPasteboard(name: UIPasteboard.Name(Store.board), create: true)
+    b?.setData(data, forPasteboardType: "public.data")
+
+    // Waits for the app to fetch it; only who knows the key gets it. Kept
+    // running a little while after the app has come to the front.
+    let key = UUID().uuidString
+    let d = Door(data: data, key: key)
+    door = d
+    let port = await d.open()
+    ProcessInfo.processInfo.performExpiringActivity(withReason: "hand over") { over in
+      if over { d.over.signal() } else { _ = d.over.wait(timeout: .now() + 20) }
+    }
+
     var at: UIResponder? = self
     while let r = at, !(r is UIApplication) { at = r.next }
     guard let app = at as? UIApplication else { return say("打开主程序：找不到路") }
-    try? await Task.sleep(nanoseconds: 2_500_000_000) // time to read
-    let ok = await app.open(URL(string: "kntrial://share")!, options: [:])
+    let ok = await app.open(URL(string: "kntrial://share?port=\(port)&key=\(key)&size=\(data.count)")!, options: [:])
     say("打开主程序：\(ok ? "可以" : "不行")")
+  }
+}
+
+/// One file behind a port of this phone only, for one who has the key.
+final class Door: @unchecked Sendable {
+  init(data: Data, key: String) {
+    self.data = data
+    self.key = key
+  }
+
+  let data: Data
+  let key: String
+  let over = DispatchSemaphore(value: 0)
+  private var listener: NWListener?
+  private let queue = DispatchQueue(label: "door")
+
+  /// The port; 0: could not be opened.
+  func open() async -> Int {
+    let p = NWParameters.tcp
+    p.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+    guard let l = try? NWListener(using: p) else { return 0 }
+    listener = l
+    l.newConnectionHandler = { [weak self] c in self?.serve(c) }
+    return await withCheckedContinuation { go in
+      var told = false
+      l.stateUpdateHandler = { s in
+        if told { return }
+        switch s {
+        case .ready:
+          told = true
+          go.resume(returning: Int(l.port?.rawValue ?? 0))
+        case .failed, .cancelled:
+          told = true
+          go.resume(returning: 0)
+        default: break
+        }
+      }
+      l.start(queue: queue)
+    }
+  }
+
+  private func serve(_ c: NWConnection) {
+    c.start(queue: queue)
+    c.receive(minimumIncompleteLength: key.utf8.count, maximumLength: key.utf8.count) { [self] d, _, _, _ in
+      guard let d, String(data: d, encoding: .utf8) == key else { return c.cancel() }
+      c.send(content: data, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [self] _ in
+        queue.asyncAfter(deadline: .now() + 1) { [self] in
+          c.cancel()
+          listener?.cancel()
+          over.signal()
+        }
+      })
+    }
   }
 }

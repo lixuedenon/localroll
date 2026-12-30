@@ -2353,8 +2353,6 @@
   "copyin.had": "{count} already in the library (same content), not copied again",
   "copyin.failed": "Couldn't copy: {names}",
   "copyin.show": "Show in folder",
-  "copyin.offer_one": "This file isn't in the library",
-  "copyin.offer_many": "{count} of these files aren't in the library",
   "copyin.do": "Copy to library",
   "copyin.inside": "These files are in the library already",
   "pcfiles.tip": "Other files on this PC (not in the library)",
@@ -3010,5 +3008,9 @@
   "snap.copied": "Photo copied. Press Ctrl + V to paste it",
   "snap.wechat": "WeChat",
   "settings.snap_key": "Key for “Take it with the phone”",
-  "settings.snap_key_hint": "Press it in Word, Excel, a chat or any program: the phone's photo is pasted where the cursor is"
+  "settings.snap_key_hint": "Press it in Word, Excel, a chat or any program: the phone's photo is pasted where the cursor is",
+  "copyin.put": "Put into library",
+  "copyin.in": "In the library",
+  "copyin.put_tip": "Puts a copy into the library; the original stays where it is",
+  "copyin.put_all": "Put all {count} into the library"
 }
