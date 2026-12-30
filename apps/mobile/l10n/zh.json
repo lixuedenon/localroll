@@ -871,7 +871,7 @@
   "pdfw.turn": "转方向",
   "pdfw.new_sign": "重新写一个",
   "pdfw.last_sign": "用这个签名",
-  "pdfw.move_hint": "拖动可以移动，两指可以缩放",
+  "pdfw.move_hint": "拖动能移动，拖圆点能放大、缩小",
   "pdfw.ok": "好了",
   "pdfw.changed_name": "改过",
   "pdfw.joined_name": "合并",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "用手指在下面写日期",
   "pdfw.first_sign": "写一个签名",
   "pdfw.forget_sign": "删除留着的签名",
-  "pdfw.hand_font": "手写字体"
+  "pdfw.hand_font": "手写字体",
+  "ink.hint_picked": "已选中：拖动能移动，拖圆点能放大、缩小、旋转"
 }

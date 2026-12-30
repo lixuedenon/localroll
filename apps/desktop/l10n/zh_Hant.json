@@ -283,7 +283,6 @@
   "done.sent_failed": "傳送到「{name}」沒有全部完成",
   "done.sent_body": "已傳送 {sent} 個檔案 · 共 {size}",
   "library.filter_docs": "文件",
-  "library.filter_other": "收到的其他檔案",
   "files.delete_title": "刪除「{name}」？",
   "files.delete_body": "會移到資源回收筒，可從那裡還原。",
   "files.empty_docs": "還沒有文件。\n其他電腦傳來的 PDF、Word、Excel 等會出現在這裡。",

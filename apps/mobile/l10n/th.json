@@ -871,7 +871,7 @@
   "pdfw.turn": "หมุน",
   "pdfw.new_sign": "เขียนใหม่",
   "pdfw.last_sign": "ใช้ลายเซ็นนี้",
-  "pdfw.move_hint": "ลากเพื่อย้าย ใช้สองนิ้วปรับขนาด",
+  "pdfw.move_hint": "ลากเพื่อย้าย ลากจุดเพื่อย่อขยาย",
   "pdfw.ok": "เสร็จ",
   "pdfw.changed_name": "แก้ไขแล้ว",
   "pdfw.joined_name": "รวมแล้ว",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "ใช้นิ้วเขียนวันที่ด้านล่าง",
   "pdfw.first_sign": "เขียนลายเซ็น",
   "pdfw.forget_sign": "ลบลายเซ็นที่เก็บไว้",
-  "pdfw.hand_font": "ลายมือ"
+  "pdfw.hand_font": "ลายมือ",
+  "ink.hint_picked": "เลือกแล้ว: ลากเพื่อย้าย ลากจุดเพื่อย่อขยายและหมุน"
 }

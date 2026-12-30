@@ -180,24 +180,42 @@ class _LibraryPageState extends State<LibraryPage> {
       }
       _search = SearchQuery(words);
       _findPictures(words);
-      // Results come from everything: photos, videos and files.
-      if (_searching && _filesTab) _filter = _Filter.all;
       _clearSelection();
     });
   }
 
-  /// A condition changed. The Documents / Other tabs are folders: with
-  /// conditions the same files are shown on the timeline instead.
+  /// The kinds each quick choice stands for: they and the kinds in the
+  /// filter are one and the same (beta.247).
+  static const Map<_Filter, Set<LibType>> _tabTypes = {
+    _Filter.photos: {LibType.photo},
+    _Filter.videos: {LibType.video},
+    _Filter.docs: LibType.documents,
+    _Filter.other: {LibType.audio, LibType.zip, LibType.other},
+  };
+
+  /// Conditions beyond the quick choice that is lit.
+  int get _extra => _cond.count - (_tabTypes.containsKey(_filter) ? _cond.types.length : 0) + (_person == null ? 0 : 1);
+
+  void _pickTab(_Filter f) => _change(() {
+        _filter = f;
+        _cond.types
+          ..clear()
+          ..addAll(_tabTypes[f] ?? const {});
+        if (_panel != LibPanel.filter) _panel = LibPanel.none;
+      });
+
+  /// A condition changed: the quick choice that fits it is lit.
   void _change(VoidCallback change) {
-    final tab = _filter;
     setState(() {
       change();
-      if (_cond.isEmpty && _person == null) return;
       _clearSelection();
-      if (tab == _Filter.docs && _cond.types.isEmpty) _cond.types.addAll(LibType.documents);
-      if (tab == _Filter.other && _cond.types.isEmpty) _cond.types.addAll(const [LibType.audio, LibType.zip, LibType.other]);
-      // A kind asked for that the tab doesn't have.
-      if (_filesTab || _cond.types.isNotEmpty) _filter = _Filter.all;
+      final t = _cond.types;
+      if (_filter != _Filter.made || t.isNotEmpty) {
+        _filter = _Filter.all;
+        for (final e in _tabTypes.entries) {
+          if (e.value.length == t.length && t.containsAll(e.value)) _filter = e.key;
+        }
+      }
     });
     for (final l in _cond.looks) {
       if (!_lookHits.containsKey(l)) unawaited(_findLook(l));
@@ -409,7 +427,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// Received files that belong on the "All" timeline now.
   List<ReceivedFile> _visibleFiles() {
-    if (_filter != _Filter.all) return const [];
+    if (_filter == _Filter.made) return const [];
     // A smart album, or photos / videos asked for: no files.
     if (_cond.looks.isNotEmpty || _smart.kind != null) return const [];
     var list = _files;
@@ -471,7 +489,9 @@ class _LibraryPageState extends State<LibraryPage> {
   String _memberOf(FamilyDirectory family, MediaItem i) =>
       (i.deviceId == null ? null : family.memberOf(i.deviceId!)) ?? i.deviceName ?? '?';
 
-  bool get _filesTab => _filter == _Filter.docs || _filter == _Filter.other;
+  /// Documents / other files with nothing else asked for: their folder. With
+  /// a search or more conditions the same kinds are on the timeline.
+  bool get _filesTab => (_filter == _Filter.docs || _filter == _Filter.other) && _extra == 0 && !_searching;
 
   /// The order: when it was taken (default), when it arrived here, how
   /// large, or by name.
@@ -589,10 +609,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   List<MediaItem> _filtered(List<MediaItem> all, FamilyDirectory family) => [
         for (final i in all)
-          if (_filter == _Filter.all ||
-              (_filter == _Filter.photos && i.kind == MediaKind.image) ||
-              (_filter == _Filter.videos && i.kind == MediaKind.video) ||
-              (_filter == _Filter.made && _made(i)))
+          if (_filter != _Filter.made || _made(i))
             i,
       ];
 
@@ -618,21 +635,78 @@ class _LibraryPageState extends State<LibraryPage> {
 
   void _open(LibPanel p) => setState(() => _panel = _panel == p ? LibPanel.none : p);
 
+  /// Where the open list hangs (under the three buttons).
+  final LayerLink _hang = LayerLink();
+
+  static double _textWidth(String s, TextStyle style) {
+    final tp = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
+  /// The quick choices' width, "new" chip included.
+  double _tabsWidth(BuildContext context, List<MediaItem> all, bool recent) {
+    final style = DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600));
+    var w = 0.0;
+    for (final (_, _, label, n) in _tabs(all)) {
+      w += _textWidth(n == null ? label : '$label ($n)', style) + 55;
+    }
+    if (recent) w += _textWidth(tr('lib.recent_chip', {'count': _recent(all).length}), style) + 110;
+    return w.ceilToDouble() + 4;
+  }
+
+  double _buttonsWidth(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600));
+    return [for (final k in ['libf.filter', 'libf.view', 'aipack.more']) _textWidth(tr(k), style) + 66].fold(20, (a, b) => a + b);
+  }
+
+  /// The list that is open, over the photos.
+  Widget _dropDown(BoxConstraints box, List<MediaItem> all, FamilyDirectory family) {
+    final width = switch (_panel) { LibPanel.filter => 660.0, LibPanel.view => 560.0, _ => 290.0 };
+    return CompositedTransformFollower(
+      link: _hang,
+      showWhenUnlinked: false,
+      targetAnchor: Alignment.bottomRight,
+      followerAnchor: Alignment.topRight,
+      offset: const Offset(0, 6),
+      child: Material(
+        color: Colors.white,
+        elevation: 10,
+        shadowColor: const Color(0x55203A70),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFD9E1EF))),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: min(width, box.maxWidth - 60), maxHeight: max(180, box.maxHeight - 230)),
+          child: SingleChildScrollView(
+            padding: _panel == LibPanel.more ? const EdgeInsets.all(6) : const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            child: _panelBody(all, family),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// The search box and the three buttons that hold everything else.
-  Widget _tools(bool wide, Widget filterRow) => Padding(
+  Widget _tools(double? tabs, Widget filterRow) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Row(children: [
-          if (wide) ...[Expanded(flex: 3, child: filterRow), const SizedBox(width: 12)],
-          Expanded(flex: 2, child: _searchBox()),
+          if (tabs != null) ...[SizedBox(width: tabs, child: filterRow), const SizedBox(width: 8)],
+          Expanded(child: _searchBox()),
+          CompositedTransformTarget(
+            link: _hang,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
           LibBarButton(
             icon: Icons.tune_rounded,
             label: tr('libf.filter'),
             on: _panel == LibPanel.filter,
-            count: _cond.count + (_person == null ? 0 : 1),
+            count: _extra,
             onTap: () => _open(LibPanel.filter),
           ),
           LibBarButton(icon: Icons.grid_view_rounded, label: tr('libf.view'), on: _panel == LibPanel.view, onTap: () => _open(LibPanel.view)),
           LibBarButton(icon: Icons.more_horiz_rounded, label: tr('aipack.more'), on: _panel == LibPanel.more, onTap: () => _open(LibPanel.more)),
+            ]),
+          ),
         ]),
       );
 
@@ -673,12 +747,17 @@ class _LibraryPageState extends State<LibraryPage> {
           onThumb: (v) => unawaited(s.settings.update((x) => x.thumbSize = v)),
         ),
       LibPanel.more => LibraryMorePanel(items: [
+          // Files elsewhere on this PC first: often what people need.
+          (Icons.screen_search_desktop_outlined, tr('pcfiles.find_btn'), tr('pcfiles.title'), go(_openPcFiles)),
+          null,
           (Icons.slideshow_rounded, tr('slide.title'), tr('slide.tip'), go(() => unawaited(_slideshow(all, family, const [])))),
           (Icons.smart_toy_outlined, tr('aipack.page_title'), tr('aipack.page_tip'), go(() => page(() => AiPacksPage(services: s)))),
-          (Icons.cleaning_services_rounded, tr('clean.title'), tr('clean.tip'), go(() => unawaited(showCleanup(context, s)))),
-          (Icons.history_rounded, tr('trash.title'), tr('trash.tip'), go(() => page(() => TrashPage(services: s)))),
           (Icons.face_retouching_natural_rounded, tr('people.title'), tr('people.tip'), go(() => unawaited(_openPeople()))),
+          null,
+          (Icons.cleaning_services_rounded, tr('clean.title'), tr('clean.tip'), go(() => unawaited(showCleanup(context, s)))),
           (Icons.auto_fix_high_rounded, tr('libf.copies'), tr('pick.copies_hint'), go(() => unawaited(_pickCopies()))),
+          (Icons.history_rounded, tr('trash.title'), tr('trash.tip'), go(() => page(() => TrashPage(services: s)))),
+          null,
           (Icons.folder_open_rounded, tr('library.open_folder'), tr('library.open_folder_tip'), go(() => revealInExplorer(s.library.rootPath))),
         ]),
     };
@@ -708,10 +787,13 @@ class _LibraryPageState extends State<LibraryPage> {
         // A narrow window: what to show (photos, videos, …) gets its own
         // line under the tools, so none of it is hidden.
         return LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth >= 1750;
+        final recent = !_onlyRecent && _recent(all).isNotEmpty;
+        final tabs = _tabsWidth(context, all, recent);
+        // The quick choices beside the search box, if all of it fits.
+        final wide = box.maxWidth - 64 >= tabs + 250 + _buttonsWidth(context);
         final filterRow = Row(children: [
                     _filters(all),
-                    if (!_onlyRecent && _recent(all).isNotEmpty) ...[
+                    if (recent) ...[
                       const SizedBox(width: 8),
                       ActionChip(
                         avatar: const Icon(Icons.fiber_new_rounded, size: 18, color: LightLook.amberText),
@@ -727,7 +809,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     ],
                   ]);
         final files = _visibleFiles();
-        final bar = !_selecting ? _tools(wide, filterRow) : AppBar(
+        final bar = !_selecting ? _tools(wide ? tabs : null, filterRow) : AppBar(
             automaticallyImplyLeading: false,
             primary: false,
             toolbarHeight: 58,
@@ -804,10 +886,10 @@ class _LibraryPageState extends State<LibraryPage> {
               backgroundColor: LightLook.page,
               body: DecoratedBox(
                 decoration: LightLook.wash,
-                child: Column(
+                child: Stack(children: [Column(
                   children: [
                     // Stays while choosing, so the page doesn't jump.
-                    _hero(context, all, low: box.maxHeight < 760),
+                    _closing(_hero(context, all, low: box.maxHeight < 760)),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                       child: Container(
@@ -827,26 +909,19 @@ class _LibraryPageState extends State<LibraryPage> {
                                 child: filterRow,
                               ),
                             ),
-                          if (!_selecting && _panel != LibPanel.none)
-                            ConstrainedBox(
-                              constraints: BoxConstraints(maxHeight: max(150, box.maxHeight * 0.45)),
-                              child: Container(
-                                decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6ECF7)))),
-                                child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18, 2, 18, 4), child: _panelBody(all, family)),
-                              ),
-                            ),
-                          if (!_filesTab && (!_cond.isEmpty || _person != null))
+                          if (!_filesTab && _extra > 0)
                             Container(
                               decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6ECF7)))),
                               padding: const EdgeInsets.fromLTRB(18, 8, 14, 10),
                               child: LibraryChosen(
                                 filter: _cond,
+                                showTypes: !_tabTypes.containsKey(_filter),
                                 onChanged: _change,
                                 senders: _senders(all, family),
                                 count: items.length + files.length,
                                 size: s.library.withLive(items).fold<int>(0, (n, i) => n + i.size) + files.fold<int>(0, (n, f) => n + f.size),
                                 person: _person == null ? null : personLabel(s.server.people.person(_person!)!),
-                                onNoPerson: () => setState(() => _person = null),
+                                onNoPerson: () => _change(() => _person = null),
                                 onSelect: () => setState(() {
                                   _selected
                                     ..clear()
@@ -865,19 +940,23 @@ class _LibraryPageState extends State<LibraryPage> {
                         child: Container(
                           decoration: LightLook.card(),
                           clipBehavior: Clip.antiAlias,
-                          child: _filesTab
+                          child: _closing(_filesTab
                               // Documents / other files from PCs: a file list, not photos.
                               ? FilesView(services: s, document: _filter == _Filter.docs)
                               : items.isEmpty && _visibleFiles().isEmpty
-                                  ? (_searching ? _noResults(context) : _cond.isEmpty && _person == null ? _empty(context) : _nothingFits())
+                                  ? (_searching ? _noResults(context) : _cond.isEmpty && _person == null && _filter == _Filter.all ? _empty(context) : _nothingFits())
                                   : ((s.settings.libraryCompact || _noDays) && _search.isEmpty)
                                       ? _compactGrid(context, items)
-                                      : _grid(context, items),
+                                      : _grid(context, items)),
                         ),
                       ),
                     ),
                   ],
                 ),
+                // The follower itself has to be the stack's child (it is
+                // touched where it is seen).
+                if (!_selecting && _panel != LibPanel.none) Positioned(left: 0, top: 0, child: _dropDown(box, all, family)),
+                ]),
               ),
             ),
           ),
@@ -887,18 +966,41 @@ class _LibraryPageState extends State<LibraryPage> {
     );
   }
 
-  /// What to show: round, bright buttons (photos / videos with how many).
-  Widget _filters(List<MediaItem> all) {
-    final photos = all.where((i) => i.kind == MediaKind.image).length;
-    final videos = all.where((i) => i.kind == MediaKind.video).length;
-    final list = [
+  /// With a list open: a click beside it closes it, and does nothing else
+  /// (the wheel still scrolls).
+  Widget _closing(Widget child) => _panel == LibPanel.none
+      ? child
+      : Stack(fit: StackFit.passthrough, children: [
+          child,
+          Positioned.fill(
+            child: GestureDetector(
+              key: const ValueKey('close-list'),
+              behavior: HitTestBehavior.translucent,
+              onTap: () => setState(() => _panel = LibPanel.none),
+            ),
+          ),
+        ]);
+
+  void _openPcFiles() => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PcFilesPage(services: widget.services))));
+
+  /// The quick choices: photos and videos with how many, those that came
+  /// inside folders too.
+  List<(_Filter, IconData, String, int?)> _tabs(List<MediaItem> all) {
+    int n(MediaKind k, LibType t) => all.where((i) => i.kind == k).length + _files.where((f) => LibType.ofName(f.name) == t).length;
+    final photos = n(MediaKind.image, LibType.photo), videos = n(MediaKind.video, LibType.video);
+    return [
       (_Filter.all, Icons.apps_rounded, tr('library.filter_all'), all.length),
       (_Filter.photos, Icons.landscape_rounded, tr('library.filter_photos'), photos),
       (_Filter.videos, Icons.play_circle_rounded, tr('library.filter_videos'), videos),
       (_Filter.made, Icons.videocam_rounded, tr('recs.title'), null),
       (_Filter.docs, Icons.description_rounded, tr('library.filter_docs'), null),
-      (_Filter.other, Icons.folder_rounded, tr('library.filter_other'), null),
+      (_Filter.other, Icons.folder_rounded, tr('libf.other'), null),
     ];
+  }
+
+  /// What to show: round, bright buttons.
+  Widget _filters(List<MediaItem> all) {
+    final list = _tabs(all);
     return Flexible(
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -910,32 +1012,9 @@ class _LibraryPageState extends State<LibraryPage> {
                 icon: icon,
                 label: n == null ? label : '$label ($n)',
                 on: _filter == f,
-                onTap: () => setState(() {
-                  // The tab says what kind; the folders have no conditions.
-                  _filter = f;
-                  if (f != _Filter.all) _cond.types.clear();
-                  if (_filesTab) {
-                    _cond.clear();
-                    _person = null;
-                  }
-                }),
+                onTap: () => _pickTab(f),
               ),
             ),
-          // Files elsewhere on this PC: easy to see, it's often what people need.
-          Padding(
-            padding: const EdgeInsets.only(left: 10),
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF2F6BFF),
-                side: const BorderSide(color: Color(0xFF2F6BFF)),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              ),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PcFilesPage(services: widget.services))),
-              icon: const Icon(Icons.screen_search_desktop_outlined, size: 18),
-              label: Text(tr('pcfiles.find_btn')),
-            ),
-          ),
         ]),
       ),
     );
@@ -1078,6 +1157,10 @@ class _LibraryPageState extends State<LibraryPage> {
       ]));
       return KeyEventResult.handled;
     }
+    if (e.logicalKey == LogicalKeyboardKey.escape && _panel != LibPanel.none) {
+      setState(() => _panel = LibPanel.none);
+      return KeyEventResult.handled;
+    }
     if (_filesTab) return KeyEventResult.ignored;
     if (ctrl && e.logicalKey == LogicalKeyboardKey.keyA) {
       setState(() {
@@ -1178,7 +1261,7 @@ class _LibraryPageState extends State<LibraryPage> {
           Text(tr('pcfiles.empty')),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () => setState(() {
+            onPressed: () => _change(() {
               _cond.clear();
               _person = null;
             }),
@@ -1306,6 +1389,13 @@ class _LibraryPageState extends State<LibraryPage> {
           Text(tr('search.none', {'q': _searchCtrl.text.trim()})),
           const SizedBox(height: 4),
           Text(_searchNote(), textAlign: TextAlign.center, style: const TextStyle(color: LightLook.muted, fontSize: 12.5)),
+          const SizedBox(height: 14),
+          // Perhaps it is on this PC, only not in the library.
+          OutlinedButton.icon(
+            onPressed: _openPcFiles,
+            icon: const Icon(Icons.screen_search_desktop_outlined, size: 18),
+            label: Text(tr('pcfiles.find_btn')),
+          ),
         ]),
       );
 

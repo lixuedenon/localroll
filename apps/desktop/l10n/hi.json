@@ -283,7 +283,6 @@
   "done.sent_failed": "“{name}” को भेजना पूरा नहीं हुआ",
   "done.sent_body": "{sent} फ़ाइलें भेजीं · कुल {size}",
   "library.filter_docs": "दस्तावेज़",
-  "library.filter_other": "प्राप्त अन्य फ़ाइलें",
   "files.delete_title": "“{name}” हटाएँ?",
   "files.delete_body": "यह रीसायकल बिन में जाएगा; वहाँ से वापस ला सकते हैं।",
   "files.empty_docs": "अभी कोई दस्तावेज़ नहीं।\nदूसरे पीसी से भेजे PDF, Word, Excel… यहाँ दिखेंगे।",

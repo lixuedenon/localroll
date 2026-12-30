@@ -283,7 +283,6 @@
   "done.sent_failed": "El envío a «{name}» no terminó",
   "done.sent_body": "{sent} archivos enviados · {size} en total",
   "library.filter_docs": "Documentos",
-  "library.filter_other": "Otros archivos recibidos",
   "files.delete_title": "¿Eliminar «{name}»?",
   "files.delete_body": "Irá a la Papelera de reciclaje; puedes restaurarlo desde allí.",
   "files.empty_docs": "Aún no hay documentos.\nAquí aparecen los PDF, Word, Excel… enviados desde otro PC.",

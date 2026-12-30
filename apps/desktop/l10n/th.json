@@ -283,7 +283,6 @@
   "done.sent_failed": "การส่งถึง “{name}” ยังไม่เสร็จ",
   "done.sent_body": "ส่งแล้ว {sent} ไฟล์ · รวม {size}",
   "library.filter_docs": "เอกสาร",
-  "library.filter_other": "ไฟล์อื่นที่ได้รับ",
   "files.delete_title": "ลบ “{name}”?",
   "files.delete_body": "จะย้ายไปถังรีไซเคิล กู้คืนได้จากที่นั่น",
   "files.empty_docs": "ยังไม่มีเอกสาร\nPDF, Word, Excel… ที่ส่งจากเครื่องอื่นจะแสดงที่นี่",

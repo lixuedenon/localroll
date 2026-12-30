@@ -871,7 +871,7 @@
   "pdfw.turn": "Drehen",
   "pdfw.new_sign": "Neu schreiben",
   "pdfw.last_sign": "Diese Unterschrift verwenden",
-  "pdfw.move_hint": "Ziehen zum Verschieben, zwei Finger für die Größe",
+  "pdfw.move_hint": "Ziehen zum Verschieben, am Punkt ziehen für die Größe",
   "pdfw.ok": "Fertig",
   "pdfw.changed_name": "bearbeitet",
   "pdfw.joined_name": "verbunden",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Das Datum unten mit dem Finger schreiben",
   "pdfw.first_sign": "Unterschrift schreiben",
   "pdfw.forget_sign": "Gespeicherte Unterschrift löschen",
-  "pdfw.hand_font": "Handschrift"
+  "pdfw.hand_font": "Handschrift",
+  "ink.hint_picked": "Ausgewählt: ziehen zum Verschieben, am Punkt ziehen zum Vergrößern und Drehen"
 }

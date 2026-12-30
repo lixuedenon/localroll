@@ -871,7 +871,7 @@
   "pdfw.turn": "Tourner",
   "pdfw.new_sign": "En écrire une autre",
   "pdfw.last_sign": "Utiliser cette signature",
-  "pdfw.move_hint": "Glissez pour déplacer, deux doigts pour la taille",
+  "pdfw.move_hint": "Glissez pour déplacer, tirez le point pour redimensionner",
   "pdfw.ok": "Terminé",
   "pdfw.changed_name": "modifié",
   "pdfw.joined_name": "réuni",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Écrivez la date ci-dessous avec le doigt",
   "pdfw.first_sign": "Écrire une signature",
   "pdfw.forget_sign": "Supprimer la signature gardée",
-  "pdfw.hand_font": "Manuscrit"
+  "pdfw.hand_font": "Manuscrit",
+  "ink.hint_picked": "Sélectionné : glissez pour déplacer, tirez le point pour redimensionner et tourner"
 }

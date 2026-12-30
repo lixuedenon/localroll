@@ -871,7 +871,7 @@
   "pdfw.turn": "Turn",
   "pdfw.new_sign": "Write a new one",
   "pdfw.last_sign": "Use this signature",
-  "pdfw.move_hint": "Drag to move, two fingers to resize",
+  "pdfw.move_hint": "Drag to move, drag the dot to resize",
   "pdfw.ok": "Done",
   "pdfw.changed_name": "edited",
   "pdfw.joined_name": "joined",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Write the date below with a finger",
   "pdfw.first_sign": "Write a signature",
   "pdfw.forget_sign": "Delete the kept signature",
-  "pdfw.hand_font": "Handwriting"
+  "pdfw.hand_font": "Handwriting",
+  "ink.hint_picked": "Picked: drag to move it, drag the dot to resize and turn it"
 }

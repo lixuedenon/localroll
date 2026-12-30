@@ -871,7 +871,7 @@
   "pdfw.turn": "Putar",
   "pdfw.new_sign": "Tulis yang baru",
   "pdfw.last_sign": "Pakai tanda tangan ini",
-  "pdfw.move_hint": "Geser untuk memindah, dua jari untuk ukuran",
+  "pdfw.move_hint": "Seret untuk memindah, seret titik untuk mengubah ukuran",
   "pdfw.ok": "Selesai",
   "pdfw.changed_name": "diedit",
   "pdfw.joined_name": "gabungan",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Tulis tanggal di bawah dengan jari",
   "pdfw.first_sign": "Tulis tanda tangan",
   "pdfw.forget_sign": "Hapus tanda tangan tersimpan",
-  "pdfw.hand_font": "Tulisan tangan"
+  "pdfw.hand_font": "Tulisan tangan",
+  "ink.hint_picked": "Terpilih: seret untuk memindah, seret titik untuk mengubah ukuran dan memutar"
 }

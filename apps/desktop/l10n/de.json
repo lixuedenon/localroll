@@ -283,7 +283,6 @@
   "done.sent_failed": "Senden an „{name}“ nicht abgeschlossen",
   "done.sent_body": "{sent} Dateien gesendet · insgesamt {size}",
   "library.filter_docs": "Dokumente",
-  "library.filter_other": "Andere empfangene Dateien",
   "files.delete_title": "„{name}“ löschen?",
   "files.delete_body": "Es kommt in den Papierkorb und kann dort wiederhergestellt werden.",
   "files.empty_docs": "Noch keine Dokumente.\nVon einem anderen PC gesendete PDF-, Word-, Excel-Dateien erscheinen hier.",

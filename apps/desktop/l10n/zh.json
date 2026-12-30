@@ -283,7 +283,6 @@
   "done.sent_failed": "发送到「{name}」没有全部完成",
   "done.sent_body": "已发送 {sent} 个文件 · 共 {size}",
   "library.filter_docs": "文档",
-  "library.filter_other": "收到的其他文件",
   "files.delete_title": "删除「{name}」？",
   "files.delete_body": "会移到回收站，可以从回收站恢复。",
   "files.empty_docs": "还没有文档。\n其他电脑发来的 PDF、Word、Excel 等会出现在这里。",

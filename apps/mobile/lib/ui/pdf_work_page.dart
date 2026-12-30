@@ -24,6 +24,7 @@ import '../services/pdf_writer.dart';
 import '../services/scan_pdf.dart';
 import 'arrange_pages.dart';
 import 'ink_editor_page.dart';
+import 'pick_frame.dart';
 import 'send_flow.dart' show sendFilesChoosing;
 import 'theme.dart';
 import 'tools_page.dart' show askUnsaved, busyWork, keepInMyFiles, openPdfForm, toolDir;
@@ -53,25 +54,6 @@ class _WorkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WorkPainter old) => old.look != look || old.page != page;
-}
-
-/// The frame around a drawn mark that is picked.
-class _Picked extends CustomPainter {
-  _Picked(this.corners);
-
-  final List<Offset> corners;
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawPath(
-        Path()..addPolygon(corners, true),
-        Paint()
-          ..color = const Color(0xFF2F6BFF)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-
-  @override
-  bool shouldRepaint(_Picked old) => true;
 }
 
 class _Look {
@@ -121,6 +103,10 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
   /// The drawn mark picked on the page shown (its id).
   String? _mark;
   InkMark? _markFrom;
+
+  /// The grip's corner while it is dragged; where the finger came down.
+  int? _grip;
+  Offset _down = Offset.zero;
   Offset _start = Offset.zero;
 
   bool get _changed => _undo.isNotEmpty || _joined;
@@ -693,10 +679,24 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
               final r = sel == null ? null : p.laid[sel].rect(l.aspect);
               final mark = shown ? _markOf(p, _mark) : null;
               final picked = sel != null || mark != null;
-              return GestureDetector(
+              // The picked thing's frame, a little outside it.
+              List<Offset>? frame() {
+                if (mark != null) return InkGeometry.corners(mark, size);
+                if (r == null) return null;
+                final b = Rect.fromLTRB(r.left * size.width, r.top * size.height, r.right * size.width, r.bottom * size.height).inflate(4);
+                return [b.topLeft, b.topRight, b.bottomRight, b.bottomLeft];
+              }
+
+              return Listener(
+                onPointerDown: (e) {
+                  if (_grip == null) _down = e.localPosition;
+                },
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: shown && p.touched
                     ? (d) => setState(() {
+                          final c = frame();
+                          if (c != null && PickFrame.at(c, size, d.localPosition) != null) return;
                           _sel = at(d.localPosition);
                           _mark = _sel == null ? markAt(d.localPosition)?.id : null;
                         })
@@ -708,11 +708,30 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
                         _from = sel == null ? null : p.laid[sel];
                         _markFrom = mark;
                         _start = d.localFocalPoint;
+                        _grip = d.pointerCount > 1 ? null : PickFrame.at(frame()!, size, _down);
                       },
                 onScaleUpdate: !picked
                     ? null
                     : (d) {
                         final f = _from, g = _markFrom;
+                        final c = frame();
+                        if (_grip != null && c != null) {
+                          final (k, turn) = gripPull((c[0] + c[2]) / 2, _down, d.localFocalPoint);
+                          setState(() {
+                            if (g != null) {
+                              _swap(
+                                  p,
+                                  g.id,
+                                  g.copy()
+                                    ..scale = (g.scale * k).clamp(0.1, 20.0)
+                                    ..rotation = Candles.noTurn(g) ? g.rotation : nearlyStraight(g.rotation + turn));
+                            } else if (f != null && sel != null) {
+                              p.laid[sel] = f.moved(w: (f.w * k).clamp(0.04, 1.2));
+                              _tick++;
+                            }
+                          });
+                          return;
+                        }
                         final by = part(d.localFocalPoint - _start);
                         if (g != null) {
                           setState(() => _swap(
@@ -730,22 +749,13 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
                           _tick++;
                         });
                       },
+                onScaleEnd: !picked ? null : (_) => setState(() => _grip = null),
                 child: Stack(fit: StackFit.expand, children: [
                   ColoredBox(color: Colors.white, child: Image.memory(l.bytes, fit: BoxFit.fill, gaplessPlayback: true)),
                   CustomPaint(painter: _WorkPainter(p, _tick)),
-                  if (mark != null) IgnorePointer(child: CustomPaint(painter: _Picked(InkGeometry.corners(mark, size)))),
-                  if (r != null)
-                    Positioned(
-                      left: r.left * size.width - 4,
-                      top: r.top * size.height - 4,
-                      width: r.width * size.width + 8,
-                      height: r.height * size.height + 8,
-                      child: IgnorePointer(
-                        child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: const Color(0xFF2F6BFF), width: 2), borderRadius: BorderRadius.circular(4))),
-                      ),
-                    ),
+                  if (picked) IgnorePointer(child: CustomPaint(painter: PickFrame(frame, grip: () => _grip))),
                 ]),
-              );
+              ));
             }),
           );
           return InteractiveViewer(
@@ -781,7 +791,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     final mark = _markOf(p, _mark);
     if (mark != null) {
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        hint,
+        Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 4), child: Text(tr('ink.hint_picked'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13))),
         Row(children: [
           _act(
             Icons.delete_outline_rounded,

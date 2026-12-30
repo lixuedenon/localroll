@@ -283,7 +283,6 @@
   "done.sent_failed": "O envio para “{name}” não terminou",
   "done.sent_body": "{sent} arquivos enviados · {size} no total",
   "library.filter_docs": "Documentos",
-  "library.filter_other": "Outros arquivos recebidos",
   "files.delete_title": "Excluir “{name}”?",
   "files.delete_body": "Vai para a Lixeira; dá para restaurar de lá.",
   "files.empty_docs": "Nenhum documento ainda.\nPDF, Word, Excel… enviados de outro PC aparecem aqui.",

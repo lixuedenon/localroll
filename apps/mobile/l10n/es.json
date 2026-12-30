@@ -871,7 +871,7 @@
   "pdfw.turn": "Girar",
   "pdfw.new_sign": "Escribir otra",
   "pdfw.last_sign": "Usar esta firma",
-  "pdfw.move_hint": "Arrastra para mover, dos dedos para el tamaño",
+  "pdfw.move_hint": "Arrastra para mover; arrastra el punto para cambiar el tamaño",
   "pdfw.ok": "Listo",
   "pdfw.changed_name": "editado",
   "pdfw.joined_name": "unido",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Escribe la fecha abajo con el dedo",
   "pdfw.first_sign": "Escribir una firma",
   "pdfw.forget_sign": "Borrar la firma guardada",
-  "pdfw.hand_font": "Manuscrita"
+  "pdfw.hand_font": "Manuscrita",
+  "ink.hint_picked": "Seleccionado: arrastra para mover; arrastra el punto para cambiar el tamaño y girar"
 }

@@ -283,7 +283,6 @@
   "done.sent_failed": "لم يكتمل الإرسال إلى \"{name}\"",
   "done.sent_body": "أُرسل {sent} ملف · الإجمالي {size}",
   "library.filter_docs": "المستندات",
-  "library.filter_other": "ملفات أخرى مستلمة",
   "files.delete_title": "حذف \"{name}\"؟",
   "files.delete_body": "سيُنقل إلى سلة المحذوفات ويمكن استعادته منها.",
   "files.empty_docs": "لا توجد مستندات بعد.\nستظهر هنا ملفات PDF وWord وExcel المرسلة من كمبيوتر آخر.",

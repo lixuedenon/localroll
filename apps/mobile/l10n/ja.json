@@ -871,7 +871,7 @@
   "pdfw.turn": "回転",
   "pdfw.new_sign": "新しく書く",
   "pdfw.last_sign": "この署名を使う",
-  "pdfw.move_hint": "ドラッグで移動、2 本指で大きさ",
+  "pdfw.move_hint": "ドラッグで移動、丸い点をドラッグで大きさを変更",
   "pdfw.ok": "完了",
   "pdfw.changed_name": "編集済み",
   "pdfw.joined_name": "結合",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "下に指で日付を書いてください",
   "pdfw.first_sign": "署名を書く",
   "pdfw.forget_sign": "保存した署名を削除",
-  "pdfw.hand_font": "手書き風"
+  "pdfw.hand_font": "手書き風",
+  "ink.hint_picked": "選択中：ドラッグで移動、丸い点をドラッグで大きさと向きを変更"
 }

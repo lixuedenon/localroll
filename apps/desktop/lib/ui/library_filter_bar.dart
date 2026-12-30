@@ -246,12 +246,16 @@ class LibraryChosen extends StatelessWidget {
     required this.onSelect,
     this.person,
     this.onNoPerson,
+    this.showTypes = true,
   });
 
   final LibraryFilter filter;
   final void Function(VoidCallback change) onChanged;
   final Map<String, String> senders;
   final int count, size;
+
+  /// False: the kinds are said by the quick choice that is lit.
+  final bool showTypes;
   final VoidCallback onSelect;
 
   /// The person shown (their name).
@@ -278,11 +282,12 @@ class LibraryChosen extends StatelessWidget {
           ),
         );
     final none = f.isEmpty && person == null;
-    return Row(children: [
-      Expanded(
-        child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+    // From the left on: the filter's list hangs down at the right.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           for (final t in LibType.values)
-            if (f.types.contains(t)) chip(libTypeLabel(t), () => onChanged(() => f.types.remove(t))),
+            if (showTypes && f.types.contains(t)) chip(libTypeLabel(t), () => onChanged(() => f.types.remove(t))),
           if (f.when != LibWhen.any) chip(libWhenLabel(f, f.when), () => onChanged(() => f.when = LibWhen.any)),
           for (final s in LibSize.values)
             if (f.sizes.contains(s)) chip(libSizeLabel(s), () => onChanged(() => f.sizes.remove(s))),
@@ -297,13 +302,10 @@ class LibraryChosen extends StatelessWidget {
               }),
               child: Text(tr('libf.clear')),
             ),
-        ]),
-      ),
-      const SizedBox(width: 12),
       Text(tr('pick.result', {'count': count, 'size': formatBytes(size)}), style: const TextStyle(fontSize: 13, color: LightLook.muted)),
       if (!none && count > 0)
         Padding(
-          padding: const EdgeInsets.only(left: 10),
+          padding: const EdgeInsets.only(left: 6),
           child: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 14)),
             onPressed: onSelect,
@@ -311,7 +313,8 @@ class LibraryChosen extends StatelessWidget {
             label: Text(tr('pick.select')),
           ),
         ),
-    ]);
+      ]),
+    );
   }
 }
 
@@ -367,37 +370,35 @@ class LibraryViewPanel extends StatelessWidget {
   }
 }
 
-/// Everything else, by name.
+/// Everything else: a list, the name says what it is.
 class LibraryMorePanel extends StatelessWidget {
   const LibraryMorePanel({super.key, required this.items});
 
-  /// Icon, name, what it does (shown on hover), action.
-  final List<(IconData, String, String, VoidCallback)> items;
+  /// Icon, name, what it does (shown on hover), action; null: a line.
+  final List<(IconData, String, String, VoidCallback)?> items;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (icon, name, tip, run) in items)
-              Tooltip(
-                message: tip,
-                constraints: const BoxConstraints(maxWidth: 340),
-                waitDuration: const Duration(milliseconds: 500),
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: LightLook.text,
-                    side: const BorderSide(color: Color(0xFFDDE5F3)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                  ),
-                  onPressed: run,
-                  icon: Icon(icon, size: 19, color: LightLook.blue),
-                  label: Text(name),
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final i in items)
+          if (i == null)
+            const Divider(height: 9, indent: 10, endIndent: 10, color: Color(0xFFE6ECF7))
+          else
+            Tooltip(
+              message: i.$3,
+              constraints: const BoxConstraints(maxWidth: 340),
+              waitDuration: const Duration(milliseconds: 600),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(9),
+                onTap: i.$4,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  child: Row(children: [
+                    Icon(i.$1, size: 20, color: LightLook.blue),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(i.$2, style: const TextStyle(fontSize: 14, color: LightLook.text))),
+                  ]),
                 ),
               ),
-          ]),
-        ),
-      );
+            ),
+      ]);
 }

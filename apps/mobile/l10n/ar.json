@@ -871,7 +871,7 @@
   "pdfw.turn": "تدوير",
   "pdfw.new_sign": "كتابة توقيع جديد",
   "pdfw.last_sign": "استخدام هذا التوقيع",
-  "pdfw.move_hint": "اسحب للتحريك وبإصبعين لتغيير الحجم",
+  "pdfw.move_hint": "اسحب للنقل، واسحب النقطة لتغيير الحجم",
   "pdfw.ok": "تم",
   "pdfw.changed_name": "معدّل",
   "pdfw.joined_name": "مدمج",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "اكتب التاريخ بإصبعك في الأسفل",
   "pdfw.first_sign": "كتابة توقيع",
   "pdfw.forget_sign": "حذف التوقيع المحفوظ",
-  "pdfw.hand_font": "خط اليد"
+  "pdfw.hand_font": "خط اليد",
+  "ink.hint_picked": "محدّد: اسحب للنقل، واسحب النقطة لتغيير الحجم والتدوير"
 }

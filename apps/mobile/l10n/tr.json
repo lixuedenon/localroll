@@ -871,7 +871,7 @@
   "pdfw.turn": "Döndür",
   "pdfw.new_sign": "Yeni imza at",
   "pdfw.last_sign": "Bu imzayı kullan",
-  "pdfw.move_hint": "Taşımak için sürükleyin, boyut için iki parmak",
+  "pdfw.move_hint": "Taşımak için sürükleyin, boyut için noktayı sürükleyin",
   "pdfw.ok": "Tamam",
   "pdfw.changed_name": "düzenlendi",
   "pdfw.joined_name": "birleşik",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Tarihi aşağıya parmağınızla yazın",
   "pdfw.first_sign": "İmza yaz",
   "pdfw.forget_sign": "Saklanan imzayı sil",
-  "pdfw.hand_font": "El yazısı"
+  "pdfw.hand_font": "El yazısı",
+  "ink.hint_picked": "Seçildi: taşımak için sürükleyin, boyut ve yön için noktayı sürükleyin"
 }

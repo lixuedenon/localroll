@@ -283,7 +283,6 @@
   "done.sent_failed": "Gửi tới “{name}” chưa xong",
   "done.sent_body": "Đã gửi {sent} tệp · tổng {size}",
   "library.filter_docs": "Tài liệu",
-  "library.filter_other": "Tệp khác đã nhận",
   "files.delete_title": "Xóa “{name}”?",
   "files.delete_body": "Sẽ vào Thùng rác, có thể khôi phục từ đó.",
   "files.empty_docs": "Chưa có tài liệu.\nPDF, Word, Excel… gửi từ máy khác sẽ hiện ở đây.",

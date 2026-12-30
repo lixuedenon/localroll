@@ -68,7 +68,7 @@ void main() {
       }
     }
     applyLocale(Locale(look == null ? 'de' : 'zh')); // long words
-    t.view.physicalSize = const Size(1240, 860);
+    t.view.physicalSize = const Size(1690, 860);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final sep = Platform.pathSeparator;
@@ -123,16 +123,25 @@ void main() {
       await settle(3);
     }
 
+    List<String> cellNames() => find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Box').evaluate().map((e) => '${e.widget.key}').toList();
     String result(int n, int size) => tr('pick.result', {'count': n, 'size': formatBytes(size)});
 
     await settle();
     expect(t.takeException(), isNull);
     expect(find.byType(LibBarButton), findsNWidgets(3));
     await snap('plain');
+    // One row: the quick choices beside the search box.
+    double y(Finder f) => t.getCenter(f).dy;
+    final docsTab = find.text(tr('library.filter_docs'));
+    expect((y(docsTab) - y(find.byType(TextField))).abs(), lessThan(look == null ? 60 : 4));
+    final photos = t.getTopLeft(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Box').first);
     await press(find.text(tr('libf.filter')));
     expect(t.takeException(), isNull);
     await press(choice(tr('library.filter_videos')));
-    expect(find.text(result(3, 808 * mb)), findsOneWidget);
+    // The same as the quick choice "Videos": no row of chips, nothing moves.
+    expect(find.byType(LibraryChosen), findsNothing);
+    expect(cellNames(), hasLength(3));
+    expect(t.getTopLeft(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Box').first), photos);
     await press(choice('100 MB – 1 GB'));
     expect(find.text(result(2, 800 * mb)), findsOneWidget);
     await press(find.textContaining('Ben · '));
@@ -147,6 +156,11 @@ void main() {
     await press(choice('PDF'));
     await press(choice(tr('libf.audio')));
     expect(find.text(result(2, 4 * mb)), findsOneWidget);
+    // A click beside the list closes it, and opens nothing.
+    await t.tapAt(const Offset(80, 700));
+    await settle(3);
+    expect(find.byType(LibraryFilterPanel), findsNothing);
+    expect(find.byType(LibraryPage), findsOneWidget);
 
     // "Select these" = exactly those.
     await press(find.text(tr('pick.select')));
@@ -156,12 +170,14 @@ void main() {
 
     // Smart album by name, without the picture model.
     await press(find.text(tr('libf.clear')));
+    await press(find.text(tr('libf.filter')));
     await press(choice(tr('smart.screens')));
     expect(find.text(result(1, mb ~/ 2)), findsOneWidget);
     await press(find.text(tr('libf.clear')));
 
     // On the Documents tab a condition stays with documents.
-    await press(find.text(tr('library.filter_docs')));
+    await press(docsTab);
+    expect(find.byType(LibraryChosen), findsNothing);
     await press(choice('1 – 10 MB'));
     expect(find.text(result(2, 4 * mb)), findsOneWidget);
     await press(find.text(tr('libf.clear')));
@@ -176,9 +192,26 @@ void main() {
     expect(cells[1], contains('dog.mp4'));
     await press(find.text(tr('aipack.more')));
     await snap('more');
+    expect(find.byType(LibraryViewPanel), findsNothing);
     expect(t.takeException(), isNull);
     await press(find.text(tr('libf.copies')));
     expect(find.text(tr('libf.no_copies')), findsOneWidget);
+    expect(find.byType(LibraryMorePanel), findsNothing);
+
+    // Nothing found: look on the whole PC.
+    await t.enterText(find.byType(TextField), 'qqzz');
+    await settle(3);
+    expect(find.text(tr('pcfiles.find_btn')), findsOneWidget);
+    await t.enterText(find.byType(TextField), '');
+
+    // A narrow window: two rows, everything still there.
+    t.view.physicalSize = const Size(900, 700);
+    await settle(3);
+    expect(t.takeException(), isNull);
+    expect(y(docsTab), greaterThan(y(find.byType(TextField)) + 20));
+    await press(find.text(tr('libf.filter')));
+    expect(t.takeException(), isNull);
+    await snap('narrow');
 
     await t.pumpWidget(const SizedBox());
     await settle(3);

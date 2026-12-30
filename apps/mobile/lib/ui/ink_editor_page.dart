@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../services/clip_maker.dart';
 import '../services/file_sender.dart';
 import '../services/phone_notes.dart';
+import 'pick_frame.dart';
 import 'send_files_page.dart';
 
 /// What making a clip of a video needs: its file (fetched when asked) and
@@ -77,8 +78,9 @@ class InkPenButton extends StatelessWidget {
 
 /// Drawing on a photo or a paused video frame, by touch.
 ///
-/// One finger draws. "Select": tap a mark to pick it, drag to move it, two
-/// fingers to resize and turn it. Marks are kept as parts of the picture
+/// One finger draws. Pen, marker and eraser stay in the hand; any other tool
+/// makes one mark, which is picked then (beta.247): dragged, made larger and
+/// turned by its grip (or two fingers). A tap elsewhere only lets go of it. Marks are kept as parts of the picture
 /// (0–1), the same as on the PC.
 class InkEditorPage extends StatefulWidget {
   const InkEditorPage({
@@ -142,6 +144,9 @@ IconData _toolIcon(InkTool? t) => switch (t) {
       _ => Icons.edit_rounded,
     };
 
+/// Tools that go on until another is chosen.
+bool _stays(InkTool? t) => t == InkTool.pen || t == InkTool.marker;
+
 /// Tools placed with a tap (not drawn).
 bool _tapTool(InkTool? t) => t == InkTool.text || t == InkTool.check || t == InkTool.cross || t == InkTool.number;
 
@@ -183,6 +188,12 @@ class _InkEditorPageState extends State<InkEditorPage> {
   Offset _from = Offset.zero;
   double _dx0 = 0, _dy0 = 0, _k0 = 1, _r0 = 0;
   bool _pinch = false;
+
+  /// The grip's corner while it is dragged.
+  int? _grip;
+
+  /// Where the finger came down (a drag is reported a little later).
+  Offset _down = Offset.zero;
 
   final List<String> _undo = [];
   final List<String> _redo = [];
@@ -319,7 +330,15 @@ class _InkEditorPageState extends State<InkEditorPage> {
       return;
     }
     if (_tool == null) {
-      setState(() => _sel = _hitAt(p));
+      final was = _sel;
+      final mine = was != null && (insideMark(was, _size, p) || PickFrame.at(InkGeometry.corners(was, _size), _size, p) != null);
+      setState(() => _sel = _hitAt(p) ?? (mine ? was : null));
+      return;
+    }
+    // One that is there: picked, no second one on top.
+    final hit = _stays(_tool) ? null : _hitAt(p);
+    if (hit != null) {
+      _pick(hit);
       return;
     }
     if (!_tapTool(_tool)) return;
@@ -332,8 +351,16 @@ class _InkEditorPageState extends State<InkEditorPage> {
     if (_tool == InkTool.number) {
       m.number = 1 + _visible.where((i) => i.tool == InkTool.number).fold<int>(0, (a, i) => math.max(a, i.number ?? 0));
     }
-    setState(() => _current.inks.add(m));
+    _current.inks.add(m);
+    _pick(m);
   }
+
+  /// [m] is picked and the tool put away: the next one is asked for anew.
+  void _pick(InkMark m) => setState(() {
+        _sel = m;
+        _tool = null;
+        _erase = false;
+      });
 
   Future<void> _addText(Offset p) async {
     final ctl = TextEditingController();
@@ -356,7 +383,9 @@ class _InkEditorPageState extends State<InkEditorPage> {
     ctl.dispose();
     if (!mounted || text == null || text.trim().isEmpty) return;
     _push();
-    setState(() => _current.inks.add(_newMark(InkTool.text, _rel(p))..text = text.trim()));
+    final m = _newMark(InkTool.text, _rel(p))..text = text.trim();
+    _current.inks.add(m);
+    _pick(m);
   }
 
   void _onStart(ScaleStartDetails d) {
@@ -391,11 +420,22 @@ class _InkEditorPageState extends State<InkEditorPage> {
       return;
     }
     if (_tool == null) {
-      final hit = _hitAt(p);
+      final was = _sel;
+      if (was != null) {
+        _grip = PickFrame.at(InkGeometry.corners(was, _size), _size, _down);
+        if (_grip != null) {
+          _push();
+          _k0 = was.scale;
+          _r0 = was.rotation;
+          return;
+        }
+      }
+      // What is picked can be taken anywhere inside its frame.
+      final hit = was != null && insideMark(was, _size, _down) ? was : _hitAt(_down);
       setState(() => _sel = hit);
       if (hit != null) {
         _push();
-        _from = p;
+        _from = _down;
         _dx0 = hit.dx;
         _dy0 = hit.dy;
       }
@@ -403,7 +443,7 @@ class _InkEditorPageState extends State<InkEditorPage> {
     }
     if (_tapTool(_tool)) return;
     _push();
-    final at = _rel(p);
+    final at = _rel(_stays(_tool) ? p : _down);
     final m = _newMark(_tool!, at);
     if (_tool != InkTool.pen && _tool != InkTool.marker) {
       m.points = [at, at];
@@ -418,6 +458,14 @@ class _InkEditorPageState extends State<InkEditorPage> {
   void _onUpdate(ScaleUpdateDetails d) {
     final p = d.localFocalPoint;
     final s = _sel;
+    if (_grip != null && s != null) {
+      final (k, turn) = gripPull(middleOf(s, _size), _down, p);
+      s
+        ..scale = (_k0 * k).clamp(0.1, 20.0)
+        ..rotation = Candles.noTurn(s) ? s.rotation : nearlyStraight(_r0 + turn);
+      _tick.value++;
+      return;
+    }
     if (_pinch || d.pointerCount >= 2) {
       if (s == null) return;
       s
@@ -466,11 +514,14 @@ class _InkEditorPageState extends State<InkEditorPage> {
         if (Offset((a.dx - b.dx) * _size.width, (a.dy - b.dy) * _size.height).distance < 6) {
           _current.inks.remove(m);
           if (_undo.isNotEmpty) _undo.removeLast();
+        } else {
+          _pick(m);
         }
       }
       _lastStroke = m;
       _lastEnd = _clock.elapsedMilliseconds;
     }
+    _grip = null;
     if (d.pointerCount == 0) _pinch = false;
     setState(() {});
   }
@@ -691,7 +742,11 @@ class _InkEditorPageState extends State<InkEditorPage> {
                   _size = box.biggest;
                   return Stack(fit: StackFit.expand, children: [
                     widget.background,
-                    GestureDetector(
+                    Listener(
+                      onPointerDown: (e) {
+                        if (_grip == null) _down = e.localPosition;
+                      },
+                      child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapUp: _onTap,
                       onScaleStart: _onStart,
@@ -702,10 +757,15 @@ class _InkEditorPageState extends State<InkEditorPage> {
                           notes: [..._notes, _current],
                           video: _video,
                           ms: () => widget.atMs ?? 0,
-                          selected: () => _sel,
+                          repaint: _tick,
+                        ),
+                        foregroundPainter: PickFrame(
+                          () => _sel == null ? null : InkGeometry.corners(_sel!, _size),
+                          grip: () => _grip,
                           repaint: _tick,
                         ),
                       ),
+                    ),
                     ),
                   ]);
                 }),
@@ -714,11 +774,16 @@ class _InkEditorPageState extends State<InkEditorPage> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Text(
-              tr(_erase ? 'ink.hint_erase' : _tool == null ? 'ink.hint_select' : 'ink.hint_draw'),
+            // Always as high: the picture stays where it is.
+            child: SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(12) * 2.9,
+              child: Text(
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              tr(_erase ? 'ink.hint_erase' : _tool == null ? (_sel == null ? 'ink.hint_select' : 'ink.hint_picked') : 'ink.hint_draw'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white60, fontSize: 12),
-            ),
+            )),
           ),
         ]),
         bottomNavigationBar: SafeArea(
@@ -763,19 +828,24 @@ class _InkEditorPageState extends State<InkEditorPage> {
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)),
                   ),
                 ),
-                if (_sel != null)
-                  IconButton(
+                Visibility(
+                  visible: _sel != null,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: IconButton(
                     tooltip: tr('ink.delete'),
                     onPressed: _delete,
                     icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A80)),
                   ),
+                ),
               ]),
               Row(children: [
                 Expanded(child: _button(Icons.undo_rounded, tr('ink.undo'), _undo.isEmpty ? null : _doUndo)),
                 Expanded(child: _button(Icons.edit_rounded, tr('ink.tool_pen'), () => _use(InkTool.pen), on: !_erase && _tool == InkTool.pen)),
                 Expanded(child: _button(Icons.cleaning_services_rounded, tr('ink.eraser'), () => _use(null, erase: true), on: _erase)),
                 Expanded(child: _button(Icons.text_fields_rounded, tr('ink.tool_text'), () => _use(InkTool.text), on: !_erase && _tool == InkTool.text)),
-                Expanded(child: _button(_more ? Icons.expand_more_rounded : Icons.more_horiz_rounded, tr('ink.more'), () => setState(() => _more = !_more), on: !_erase && _tools.contains(_tool))),
+                Expanded(child: _button(_more ? Icons.expand_more_rounded : Icons.more_horiz_rounded, tr('ink.more'), () => setState(() => _more = !_more), on: !_erase && _tool != null && _tools.contains(_tool))),
                 Expanded(child: _button(Icons.delete_sweep_outlined, tr('ink.clear'), _visible.isEmpty ? null : _clearAll)),
               ]),
             ]),

@@ -871,7 +871,7 @@
   "pdfw.turn": "회전",
   "pdfw.new_sign": "새로 쓰기",
   "pdfw.last_sign": "이 서명 사용",
-  "pdfw.move_hint": "끌어서 이동, 두 손가락으로 크기 조절",
+  "pdfw.move_hint": "끌어서 옮기고, 둥근 점을 끌어 크기를 바꾸세요",
   "pdfw.ok": "완료",
   "pdfw.changed_name": "편집됨",
   "pdfw.joined_name": "합침",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "아래에 손가락으로 날짜를 쓰세요",
   "pdfw.first_sign": "서명 쓰기",
   "pdfw.forget_sign": "저장된 서명 삭제",
-  "pdfw.hand_font": "손글씨체"
+  "pdfw.hand_font": "손글씨체",
+  "ink.hint_picked": "선택됨: 끌어서 옮기고, 둥근 점을 끌어 크기와 방향을 바꾸세요"
 }

@@ -871,7 +871,7 @@
   "pdfw.turn": "Xoay",
   "pdfw.new_sign": "Viết cái mới",
   "pdfw.last_sign": "Dùng chữ ký này",
-  "pdfw.move_hint": "Kéo để di chuyển, hai ngón để đổi cỡ",
+  "pdfw.move_hint": "Kéo để di chuyển, kéo chấm tròn để đổi cỡ",
   "pdfw.ok": "Xong",
   "pdfw.changed_name": "đã sửa",
   "pdfw.joined_name": "đã ghép",
@@ -896,5 +896,6 @@
   "pdfw.date_hint": "Viết ngày bên dưới bằng ngón tay",
   "pdfw.first_sign": "Viết chữ ký",
   "pdfw.forget_sign": "Xóa chữ ký đã lưu",
-  "pdfw.hand_font": "Chữ viết tay"
+  "pdfw.hand_font": "Chữ viết tay",
+  "ink.hint_picked": "Đã chọn: kéo để di chuyển, kéo chấm tròn để đổi cỡ và xoay"
 }

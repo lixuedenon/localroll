@@ -335,6 +335,77 @@ void main() {
     expect(out!.single.inks.length, 2);
   });
 
+  testWidgets('one mark, then it is picked: nothing more by a second tap; grip; pen goes on (beta.247)', (t) async {
+    phone(t);
+    List<Note>? out;
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () async => out = await Navigator.of(c).push(MaterialPageRoute<List<Note>>(builder: (_) => InkEditorPage(notes: [], aspect: 0.7, background: const ColoredBox(color: Colors.white)))),
+          child: const Text('go'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    Future<void> tap(Offset o) async {
+      await t.tapAt(o);
+      await t.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> tool(String k) async {
+      await t.ensureVisible(find.text(tr(k)));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text(tr(k)));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+
+    bool picked() => find.text(tr('ink.hint_picked')).evaluate().isNotEmpty;
+
+    await tool('ink.more');
+    await tool('ink.tool_check');
+    final sheet = t.getRect(find.byType(AspectRatio).last);
+    await tap(const Offset(180, 250));
+    expect(picked(), isTrue);
+    expect(t.getRect(find.byType(AspectRatio).last), sheet); // nothing jumps
+    await tap(const Offset(180, 250)); // on it: stays picked
+    expect(picked(), isTrue);
+    await tap(const Offset(90, 400)); // beside it: let go of, nothing drawn
+    expect(picked(), isFalse);
+    await tap(const Offset(90, 400));
+
+    // A frame, drawn; moved by its hollow middle; larger and turned by the grip.
+    await tool('ink.tool_rect');
+    await t.timedDragFrom(const Offset(100, 330), const Offset(80, 60), const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(picked(), isTrue);
+    await t.timedDragFrom(const Offset(140, 360), const Offset(40, 0), const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 500));
+    // Middle now (180, 360), its corner about (222, 392): pulled to below.
+    await t.timedDragFrom(const Offset(222, 392), const Offset(-42, 74), const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 500));
+
+    // A tool in the hand and one tapped that is there: picked instead.
+    await tool('ink.tool_cross');
+    await tap(const Offset(180, 250));
+    expect(picked(), isTrue);
+
+    // The pen goes on.
+    await tool('ink.tool_pen');
+    for (final y in [180.0, 200.0]) {
+      await t.timedDragFrom(Offset(80, y), const Offset(100, 0), const Duration(milliseconds: 200));
+      await t.pump(const Duration(milliseconds: 500));
+    }
+    await t.tap(find.text(tr('ink.done')));
+    await t.pumpAndSettle();
+    final inks = out!.single.inks;
+    expect([for (final m in inks) m.tool], [InkTool.check, InkTool.rect, InkTool.pen, InkTool.pen]);
+    final f = inks[1];
+    expect(f.dx, greaterThan(0.08));
+    expect(f.scale, closeTo(106 / 53, 0.15));
+    expect(f.rotation, closeTo(math.pi / 2 - math.atan2(32, 42), 0.1));
+  });
+
   testWidgets('what is on a page turns with it (beta.244)', (t) async {
     await t.runAsync(() async {
       const w = 300, h = 420;

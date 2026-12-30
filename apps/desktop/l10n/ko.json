@@ -283,7 +283,6 @@
   "done.sent_failed": "“{name}”(으)로 보내기가 끝나지 않았습니다",
   "done.sent_body": "파일 {sent}개 보냄 · 총 {size}",
   "library.filter_docs": "문서",
-  "library.filter_other": "받은 기타 파일",
   "files.delete_title": "“{name}”을(를) 삭제할까요?",
   "files.delete_body": "휴지통으로 이동하며 거기서 복원할 수 있습니다.",
   "files.empty_docs": "아직 문서가 없습니다.\n다른 PC에서 보낸 PDF, Word, Excel 등이 여기에 표시됩니다.",
