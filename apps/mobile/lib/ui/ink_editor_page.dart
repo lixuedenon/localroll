@@ -114,16 +114,14 @@ const List<int> _colors = [0xFFFF3B30, 0xFFFFCC00, 0xFF34C759, 0xFF0A84FF, 0xFFF
 /// Line widths (part of the picture's height): thin, medium, thick.
 const List<double> _widths = [0.004, 0.008, 0.014];
 
-/// Tools in the bar; null = select.
+/// Tools under "More"; null = select. (Pen, eraser and words are in the bar.)
 const List<InkTool?> _tools = [
   null,
-  InkTool.pen,
   InkTool.marker,
   InkTool.arrow,
   InkTool.line,
   InkTool.rect,
   InkTool.ellipse,
-  InkTool.text,
   InkTool.check,
   InkTool.cross,
   InkTool.number,
@@ -157,6 +155,14 @@ class _InkEditorPageState extends State<InkEditorPage> {
   );
 
   InkTool? _tool = InkTool.pen;
+
+  /// The eraser: what a finger touches goes, a whole mark at a time.
+  bool _erase = false;
+  Offset _rub = Offset.zero;
+  bool _rubbed = false;
+
+  /// The other tools are shown.
+  bool _more = false;
   int _color = _colors.first;
   int _width = 1;
 
@@ -266,8 +272,52 @@ class _InkEditorPageState extends State<InkEditorPage> {
         times: [0],
       );
 
+  void _use(InkTool? t, {bool erase = false}) => setState(() {
+        _tool = t;
+        _erase = erase;
+        if (t != null || erase) _sel = null;
+      });
+
+  /// Everything touched from the last place to [p] goes (one step back
+  /// brings back all that one wipe took).
+  void _wipe(Offset p) {
+    final n = math.max(1, ((p - _rub).distance / 6).ceil());
+    for (var k = 1; k <= n; k++) {
+      final at = Offset.lerp(_rub, p, k / n)!;
+      for (var m = _hitAt(at); m != null; m = _hitAt(at)) {
+        if (!_rubbed) {
+          _push();
+          _rubbed = true;
+        }
+        for (final o in [..._notes, _current]) {
+          o.inks.remove(m);
+        }
+      }
+    }
+    _rub = p;
+    setState(() {});
+  }
+
+  void _clearAll() {
+    final all = _visible.toList();
+    if (all.isEmpty) return;
+    _push();
+    setState(() {
+      for (final n in [..._notes, _current]) {
+        n.inks.removeWhere(all.contains);
+      }
+      _sel = null;
+    });
+  }
+
   void _onTap(TapUpDetails d) {
     final p = d.localPosition;
+    if (_erase) {
+      _rub = p;
+      _rubbed = false;
+      _wipe(p);
+      return;
+    }
     if (_tool == null) {
       setState(() => _sel = _hitAt(p));
       return;
@@ -334,6 +384,12 @@ class _InkEditorPageState extends State<InkEditorPage> {
       return;
     }
     _pinch = false;
+    if (_erase) {
+      _rub = p;
+      _rubbed = false;
+      _wipe(p);
+      return;
+    }
     if (_tool == null) {
       final hit = _hitAt(p);
       setState(() => _sel = hit);
@@ -370,6 +426,10 @@ class _InkEditorPageState extends State<InkEditorPage> {
         ..dx = _dx0 + (p.dx - _from.dx) / math.max(1, _size.width)
         ..dy = _dy0 + (p.dy - _from.dy) / math.max(1, _size.height);
       _tick.value++;
+      return;
+    }
+    if (_erase) {
+      _wipe(p);
       return;
     }
     if (_tool == null) {
@@ -563,6 +623,27 @@ class _InkEditorPageState extends State<InkEditorPage> {
 
   // ------------------------------------------------------------ build
 
+  /// A button with its name under it.
+  Widget _button(IconData icon, String name, VoidCallback? run, {bool on = false, bool two = false}) {
+    final color = run == null ? Colors.white30 : (on ? const Color(0xFF8FB4FF) : Colors.white);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: run,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
+        decoration: on ? BoxDecoration(color: const Color(0x552F6BFF), borderRadius: BorderRadius.circular(10)) : null,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 3),
+          if (two)
+            SizedBox(height: 30, child: Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w600, color: color)))
+          else
+            FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color))),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -579,23 +660,26 @@ class _InkEditorPageState extends State<InkEditorPage> {
           leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => unawaited(_leave())),
           title: Text(tr('ink.title'), style: const TextStyle(fontSize: 16)),
           actions: [
-            IconButton(
-              tooltip: tr('ink.undo'),
-              onPressed: _undo.isEmpty ? null : _doUndo,
-              icon: const Icon(Icons.undo_rounded),
-            ),
-            IconButton(
-              tooltip: tr('ink.redo'),
-              onPressed: _redo.isEmpty ? null : _doRedo,
-              icon: const Icon(Icons.redo_rounded),
-            ),
+            if (_redo.isNotEmpty) IconButton(tooltip: tr('ink.redo'), onPressed: _doRedo, icon: const Icon(Icons.redo_rounded)),
             if (widget.clip != null)
               IconButton(
                 tooltip: tr('clip.title'),
                 onPressed: () => unawaited(_clip()),
                 icon: const Icon(Icons.movie_creation_outlined),
               ),
-            TextButton(onPressed: _done, child: Text(tr('ink.done'))),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4, end: 10),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF2F6BFF),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(64, 38),
+                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                ),
+                onPressed: _done,
+                child: Text(tr('ink.done')),
+              ),
+            ),
           ],
         ),
         body: Column(children: [
@@ -631,7 +715,7 @@ class _InkEditorPageState extends State<InkEditorPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Text(
-              tr(_tool == null ? 'ink.hint_select' : 'ink.hint_draw'),
+              tr(_erase ? 'ink.hint_erase' : _tool == null ? 'ink.hint_select' : 'ink.hint_draw'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white60, fontSize: 12),
             ),
@@ -642,24 +726,17 @@ class _InkEditorPageState extends State<InkEditorPage> {
             color: const Color(0xFF151515),
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final t in _tools)
-                    IconButton(
-                      tooltip: tr('ink.tool_${t?.name ?? 'select'}'),
-                      isSelected: _tool == t,
-                      style: IconButton.styleFrom(
-                        backgroundColor: _tool == t ? theme.colorScheme.primary.withValues(alpha: 0.3) : null,
+              if (_more)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final t in _tools)
+                      SizedBox(
+                        width: 78,
+                        child: _button(_toolIcon(t), tr('ink.tool_${t?.name ?? 'select'}'), () => _use(t), on: !_erase && _tool == t, two: true),
                       ),
-                      onPressed: () => setState(() {
-                        _tool = t;
-                        if (t != null) _sel = null;
-                      }),
-                      icon: Icon(_toolIcon(t), color: _tool == t ? theme.colorScheme.primary : Colors.white),
-                    ),
-                ]),
-              ),
+                  ]),
+                ),
               Row(children: [
                 const SizedBox(width: 8),
                 for (final c in _colors)
@@ -686,11 +763,20 @@ class _InkEditorPageState extends State<InkEditorPage> {
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)),
                   ),
                 ),
-                IconButton(
-                  tooltip: tr('ink.delete'),
-                  onPressed: _sel == null ? null : _delete,
-                  icon: Icon(Icons.delete_outline_rounded, color: _sel == null ? Colors.white24 : Colors.white),
-                ),
+                if (_sel != null)
+                  IconButton(
+                    tooltip: tr('ink.delete'),
+                    onPressed: _delete,
+                    icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A80)),
+                  ),
+              ]),
+              Row(children: [
+                Expanded(child: _button(Icons.undo_rounded, tr('ink.undo'), _undo.isEmpty ? null : _doUndo)),
+                Expanded(child: _button(Icons.edit_rounded, tr('ink.tool_pen'), () => _use(InkTool.pen), on: !_erase && _tool == InkTool.pen)),
+                Expanded(child: _button(Icons.cleaning_services_rounded, tr('ink.eraser'), () => _use(null, erase: true), on: _erase)),
+                Expanded(child: _button(Icons.text_fields_rounded, tr('ink.tool_text'), () => _use(InkTool.text), on: !_erase && _tool == InkTool.text)),
+                Expanded(child: _button(_more ? Icons.expand_more_rounded : Icons.more_horiz_rounded, tr('ink.more'), () => setState(() => _more = !_more), on: !_erase && _tools.contains(_tool))),
+                Expanded(child: _button(Icons.delete_sweep_outlined, tr('ink.clear'), _visible.isEmpty ? null : _clearAll)),
               ]),
             ]),
           ),

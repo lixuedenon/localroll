@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../l10n/l10n.dart';
+import 'pdf_layers.dart';
 
 /// What kind of item (decides the filter tab and how it opens).
 enum MyKind {
@@ -162,7 +163,7 @@ class MyLibrary extends ChangeNotifier {
     return Directory('${d.path}/my_trash');
   }
 
-  Future<void> load() => _loading ??= _load();
+  Future<void> load() async => _loaded ? null : await (_loading ??= _load());
 
   Future<void> _load() async {
     try {
@@ -313,6 +314,18 @@ class MyLibrary extends ChangeNotifier {
       _scheduleSave();
       notifyListeners();
     }
+    await _clearLayers();
+  }
+
+  /// What was kept for changing a PDF later goes with the PDF.
+  Future<void> _clearLayers() async {
+    final all = <String>[];
+    for (final i in _items) {
+      if (i.assetId != null || !i.name.toLowerCase().endsWith('.pdf')) continue;
+      final p = await pathOf(i);
+      if (p != null) all.add(p);
+    }
+    await PdfLayers.sweep(all);
   }
 
   /// Things received before "My files" existed (files in LocalRoll's
@@ -455,6 +468,7 @@ class MyLibrary extends ChangeNotifier {
     }
     _scheduleSave();
     notifyListeners();
+    await _clearLayers();
   }
 
   /// New name for a file (keeps its extension if none is given).

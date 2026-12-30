@@ -18,6 +18,7 @@ import '../services/discovery.dart';
 import '../services/media_saver.dart';
 import '../services/mobile_settings.dart';
 import '../services/my_library.dart';
+import '../services/pdf_layers.dart';
 import '../services/pdf_pages.dart';
 import '../services/pdf_writer.dart';
 import '../services/scan_pdf.dart';
@@ -27,39 +28,6 @@ import 'send_flow.dart' show sendFilesChoosing;
 import 'theme.dart';
 import 'tools_page.dart' show askUnsaved, busyWork, keepInMyFiles, openPdfForm, toolDir;
 
-/// A signature or picture laid on a page: its middle and its width, as
-/// parts (0–1) of the page.
-class Laid {
-  const Laid(this.sig, this.at, this.w);
-
-  final Signature sig;
-  final Offset at;
-  final double w;
-
-  /// [aspect]: the page's width / height.
-  Rect rect(double aspect) => Rect.fromCenter(center: at, width: w, height: w * sig.height / sig.width * aspect);
-}
-
-/// A page of the PDF being worked on.
-class WorkPage {
-  WorkPage(this.path, this.index, {this.turns = 0, List<Laid>? laid, List<Note>? notes})
-      : laid = laid ?? [],
-        notes = notes ?? [];
-
-  String path;
-  int index;
-
-  /// Quarter turns clockwise, on top of how the file shows it.
-  int turns;
-  List<Laid> laid;
-  List<Note> notes;
-
-  bool get touched => laid.isNotEmpty || notes.any((n) => n.inks.isNotEmpty);
-
-  /// Notes and [Laid] are replaced, never changed: sharing them is enough.
-  WorkPage copy() => WorkPage(path, index, turns: turns, laid: List.of(laid), notes: List.of(notes));
-}
-
 /// What is drawn on [p], on a page of [size].
 void paintWork(Canvas c, Size size, WorkPage p) {
   for (final n in p.notes) {
@@ -68,13 +36,7 @@ void paintWork(Canvas c, Size size, WorkPage p) {
     }
   }
   for (final l in p.laid) {
-    final r = l.rect(size.width / size.height);
-    c.drawImageRect(
-      l.sig.image,
-      Rect.fromLTWH(0, 0, l.sig.width.toDouble(), l.sig.height.toDouble()),
-      Rect.fromLTWH(r.left * size.width, r.top * size.height, r.width * size.width, r.height * size.height),
-      Paint()..filterQuality = FilterQuality.high,
-    );
+    l.paint(c, size);
   }
 }
 
@@ -91,6 +53,25 @@ class _WorkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WorkPainter old) => old.look != look || old.page != page;
+}
+
+/// The frame around a drawn mark that is picked.
+class _Picked extends CustomPainter {
+  _Picked(this.corners);
+
+  final List<Offset> corners;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+        Path()..addPolygon(corners, true),
+        Paint()
+          ..color = const Color(0xFF2F6BFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+
+  @override
+  bool shouldRepaint(_Picked old) => true;
 }
 
 class _Look {
@@ -112,9 +93,6 @@ class PdfWorkPage extends StatefulWidget {
   /// One PDF; several: joined into a new one.
   final List<String> files;
   final String? title;
-
-  /// The last signature written (until Keepnear is closed; never on disk).
-  static Signature? lastSignature;
 
   @override
   State<PdfWorkPage> createState() => _PdfWorkPageState();
@@ -139,6 +117,10 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
   /// The laid thing being placed on the page shown (its place in the list).
   int? _sel;
   Laid? _from;
+
+  /// The drawn mark picked on the page shown (its id).
+  String? _mark;
+  InkMark? _markFrom;
   Offset _start = Offset.zero;
 
   bool get _changed => _undo.isNotEmpty || _joined;
@@ -162,7 +144,8 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
 
   Future<List<WorkPage>> _pagesOf(List<String> files) async => [
         for (final f in files)
-          for (var i = 0, n = await PdfPages.count(f); i < n; i++) WorkPage(f, i),
+          // Saved here before: what was drawn and signed, still one by one.
+          ...await PdfLayers.open(f) ?? [for (var i = 0, n = await PdfPages.count(f); i < n; i++) WorkPage(f, i)],
       ];
 
   Future<void> _open() async {
@@ -207,82 +190,196 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     if (_undo.isEmpty) return;
     setState(() {
       _pages = _undo.removeLast();
-      _sel = null;
+      _unpick();
       _tick++;
       _now = _now.clamp(0, _pages.length - 1);
     });
   }
 
   /// The page shown is written as turned, so that a signature or a drawing
-  /// goes on it the way it is seen.
+  /// goes on it the way it is seen. What is on it turns with it.
   Future<void> _level(WorkPage p) async {
-    if (p.turns % 4 == 0) return;
+    final n = p.turns % 4;
+    if (n == 0) return;
+    final l = await _look(p);
+    if (l == null || !mounted) return;
     final path = await busyWork<String?>(context, () async {
-      final dir = await toolDir();
-      final out = '${dir.path}/turned.pdf';
-      final ok = await PdfWriter.write([PdfOutPage(p.path, p.index, turn: p.turns, stamp: await _stamp(p, dir.path, 0))], out);
-      return ok ? out : null;
+      final out = '${(await toolDir()).path}/turned.pdf';
+      return await PdfWriter.write([PdfOutPage(p.path, p.index, turn: n)], out) ? out : null;
     });
     if (path == null) return;
+    var a = l.aspect;
+    for (var i = 0; i < n; i++) {
+      p.turnLayers(a);
+      a = 1 / a;
+    }
     p
       ..path = path
       ..index = 0
-      ..turns = 0
-      ..laid = []
-      ..notes = [];
+      ..turns = 0;
   }
 
   // ------------------------------------------------------------ on the page
 
-  Future<void> _lay(Signature s, {required bool picture}) async {
+  void _unpick() {
+    _sel = null;
+    _mark = null;
+  }
+
+  /// Lays things on the page shown (one step back takes them all); the
+  /// first is picked, ready to be moved.
+  Future<void> _lay(List<Laid> Function(double aspect) make) async {
     _push();
     final p = _pages[_now];
     await _level(p);
     final l = await _look(p);
     if (!mounted || l == null) return;
-    var w = picture ? 0.6 : 0.38;
-    // A tall picture: not higher than most of the page.
-    w = math.min(w, 0.7 / (s.height / s.width * l.aspect));
     setState(() {
-      p.laid.add(Laid(s, picture ? const Offset(0.5, 0.45) : const Offset(0.62, 0.8), w));
-      _sel = p.laid.length - 1;
+      final first = p.laid.length;
+      p.laid = [...p.laid, ...make(l.aspect)];
+      _unpick();
+      _sel = first;
       _tick++;
     });
   }
 
+  /// A date's letters: this part of the page's width, however it is written.
+  static double _dateW(Signature s, double aspect) => (0.024 * s.width / s.height / math.max(aspect, 1)).clamp(0.08, 0.6);
+
+  Future<Laid> _date(DateTime day, double aspect, Offset at) async {
+    final look = await SignKept.look();
+    final s = await DateLook.picture(day, look);
+    return Laid(s, at, _dateW(s, aspect), day: day, look: look);
+  }
+
+  Future<void> _dateOnly() async {
+    final d = await _date(DateTime.now(), 1, const Offset(0.7, 0.8));
+    if (mounted) await _lay((a) => [Laid(d.sig, d.at, _dateW(d.sig, a), day: d.day, look: d.look)]);
+  }
+
   Future<void> _sign() async {
-    var s = PdfWorkPage.lastSignature;
-    if (s != null) {
-      final last = s;
-      final again = await showModalBottomSheet<bool>(
-        context: context,
-        showDragHandle: true,
-        backgroundColor: Colors.white,
-        builder: (c) => SafeArea(
+    var last = await SignKept.load();
+    var dated = await SignKept.withDate();
+    if (!mounted) return;
+    const ink = TextStyle(color: Color(0xFF0C1E45), fontWeight: FontWeight.w600);
+    // true: this one; false: a new one.
+    final use = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (c) => StatefulBuilder(
+        builder: (c, redo) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(
-              title: Text(tr('pdfw.last_sign'), style: const TextStyle(color: Color(0xFF0C1E45), fontWeight: FontWeight.w600)),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Align(alignment: AlignmentDirectional.centerStart, child: Image.memory(last.png, height: 56, fit: BoxFit.contain)),
+            if (last != null)
+              ListTile(
+                title: Text(tr('pdfw.last_sign'), style: ink),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: Image.memory(last!.png, height: 56, fit: BoxFit.contain)),
+                ),
+                trailing: IconButton(
+                  tooltip: tr('pdfw.forget_sign'),
+                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFC62828)),
+                  onPressed: () async {
+                    await SignKept.forget();
+                    if (c.mounted) redo(() => last = null);
+                  },
+                ),
+                onTap: () => Navigator.pop(c, true),
               ),
-              onTap: () => Navigator.pop(c, false),
-            ),
             ListTile(
               leading: const Icon(Icons.draw_rounded, color: LrColors.safelight),
-              title: Text(tr('pdfw.new_sign'), style: const TextStyle(color: Color(0xFF0C1E45), fontWeight: FontWeight.w600)),
-              onTap: () => Navigator.pop(c, true),
+              title: Text(tr(last == null ? 'pdfw.first_sign' : 'pdfw.new_sign'), style: ink),
+              onTap: () => Navigator.pop(c, false),
             ),
+            SwitchListTile(
+              secondary: const Icon(Icons.calendar_today_rounded, color: LrColors.safelight),
+              title: Text(tr('pdfw.with_date'), style: ink),
+              value: dated,
+              onChanged: (v) {
+                redo(() => dated = v);
+                unawaited(SignKept.setWithDate(v));
+              },
+            ),
+            const SizedBox(height: 8),
           ]),
         ),
-      );
-      if (again == null || !mounted) return;
-      if (again) s = null;
+      ),
+    );
+    if (use == null || !mounted) return;
+    var s = use ? last : null;
+    if (s == null) {
+      s = await showSignaturePad(context, (k) => tr('sig.$k'));
+      if (s == null) return;
+      await SignKept.save(s);
     }
-    s ??= await showSignaturePad(context, (k) => tr('sig.$k'));
-    if (s == null || !mounted) return;
-    PdfWorkPage.lastSignature = s;
-    await _lay(s, picture: false);
+    final day = dated ? await _date(DateTime.now(), 1, const Offset(0.76, 0.82)) : null;
+    if (!mounted) return;
+    final sig = s;
+    await _lay((a) => [
+          Laid(sig, day == null ? const Offset(0.62, 0.8) : const Offset(0.32, 0.8), _fit(0.38, sig, a)),
+          if (day != null) Laid(day.sig, day.at, _dateW(day.sig, a), day: day.day, look: day.look),
+        ]);
+  }
+
+  /// [w], less for a tall picture: not higher than most of the page.
+  static double _fit(double w, Signature s, double aspect) => math.min(w, 0.7 / (s.height / s.width * aspect));
+
+  /// The date picked, written another way or another day.
+  Future<void> _redate(WorkPage p, int i, {DateTime? day, int? look}) async {
+    final l = p.laid[i];
+    final d = day ?? l.day!, k = look ?? l.look;
+    if (d == l.day && k == l.look) return;
+    final s = await DateLook.picture(d, k);
+    if (look != null) unawaited(SignKept.setLook(look));
+    if (!mounted || i >= p.laid.length || p.laid[i] != l) return;
+    setState(() {
+      _push();
+      p.laid[i] = l.withPicture(s, day: d, look: k);
+    });
+  }
+
+  Future<void> _otherDay(WorkPage p, int i) async {
+    final d = await showDatePicker(context: context, initialDate: p.laid[i].day!, firstDate: DateTime(1950), lastDate: DateTime(2100));
+    if (d != null && mounted) await _redate(p, i, day: d);
+  }
+
+  /// The date picked, by hand (for this once; not kept).
+  Future<void> _dateByHand(WorkPage p, int i) async {
+    final l = p.laid[i];
+    final s = await showSignaturePad(context, (k) => tr(k == 'title' ? 'pdfw.date_hand' : k == 'hint' ? 'pdfw.date_hint' : k == 'ok' ? 'pdfw.ok' : 'sig.$k'));
+    if (s == null || !mounted || i >= p.laid.length || p.laid[i] != l) return;
+    setState(() {
+      _push();
+      p.laid[i] = l.withPicture(s, k: 1.7);
+    });
+  }
+
+  /// The drawn mark [id] changed to [to] (null: gone).
+  void _swap(WorkPage p, String id, InkMark? to) {
+    p.notes = [
+      for (final n in p.notes)
+        if (!n.inks.any((m) => m.id == id))
+          n
+        else
+          Note.fromJson(n.toJson())
+            ..inks = [
+              for (final m in n.inks)
+                if (m.id != id) m else ?to,
+            ],
+    ];
+    _tick++;
+  }
+
+  static InkMark? _markOf(WorkPage p, String? id) {
+    if (id == null) return null;
+    for (final n in p.notes) {
+      for (final m in n.inks) {
+        if (m.id == id) return m;
+      }
+    }
+    return null;
   }
 
   Future<void> _picture() async {
@@ -292,7 +389,8 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     final im = (await codec.getNextFrame()).image;
     final png = await im.toByteData(format: ui.ImageByteFormat.png);
     if (png == null || !mounted) return;
-    await _lay(Signature(im, png.buffer.asUint8List()), picture: true);
+    final s = Signature(im, png.buffer.asUint8List());
+    await _lay((a) => [Laid(s, const Offset(0.5, 0.45), _fit(0.6, s, a))]);
   }
 
   Future<void> _draw() async {
@@ -324,7 +422,20 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
       }
       String of(List<Note> l) => jsonEncode([for (final n in l) if (n.inks.isNotEmpty) n.toJson()['inks'] ?? n.toJson()]);
       if (of(out) == of(p.notes)) return; // looked only
-      if (before[_now].path == p.path) _push();
+      final level = before[_now].path != p.path;
+      final old = [for (final n in p.notes) for (final m in n.inks) m];
+      final all = [for (final n in out) for (final m in n.inks) m];
+      final same = all.length > old.length && [for (var i = 0; i < old.length; i++) jsonEncode(all[i].toJson()) == jsonEncode(old[i].toJson())].every((x) => x);
+      if (same && out.isNotEmpty && out.last.inks.length == all.length - old.length) {
+        // Only added to: taken back stroke by stroke.
+        final base = p.notes, added = out.last;
+        for (var k = 0; k < added.inks.length; k++) {
+          if (k > 0 || !level) _push();
+          p.notes = [...base, Note.fromJson(added.toJson())..inks = added.inks.sublist(0, k + 1)];
+        }
+      } else if (!level) {
+        _push();
+      }
       p.notes = out;
       _tick++;
     });
@@ -411,7 +522,15 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
 
   /// [pages] as a new PDF: kept as they are (text stays text); as pictures
   /// only if that can't be done.
+  ///
+  /// What is on them is also kept apart, to be changed later.
   Future<File?> _write(List<WorkPage> pages) async {
+    final out = await _writeOnly(pages);
+    if (out != null) await PdfLayers.keep(out, pages);
+    return out;
+  }
+
+  Future<File?> _writeOnly(List<WorkPage> pages) async {
     final dir = await toolDir();
     final out = File('${dir.path}/out.pdf');
     final ok = await PdfWriter.write([
@@ -439,7 +558,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     final wasOurs = _ours && !_joined;
     File? done;
     try {
-      done = await busyWork<File?>(context, () async {
+      done = await busyWork<File?>(context, () => PdfLayers.saving(() async {
         final made = await _write(_pages);
         if (made == null || await made.length() == 0) return null;
         if (!wasOurs) return _kept(made, '$_name ${tr(_joined ? 'pdfw.joined_name' : 'pdfw.changed_name')}.pdf');
@@ -449,7 +568,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
         PdfPages.forget(_file);
         await MyLibrary.instance.fileChanged(_file);
         return File(_file);
-      });
+      }));
     } catch (e) {
       DiagLog.error('pdf', e);
     }
@@ -467,7 +586,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
       _pages = pages;
       _undo.clear();
       _looks.clear();
-      _sel = null;
+      _unpick();
       _joined = false;
       _ours = true;
       _saved = true;
@@ -483,10 +602,10 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     final n = _now + 1;
     File? out;
     try {
-      out = await busyWork<File?>(context, () async {
+      out = await busyWork<File?>(context, () => PdfLayers.saving(() async {
         final made = await _write([_pages[_now]]);
         return made == null ? null : _kept(made, '$_name ${tr('ptool.page_n', {'n': n})}.pdf');
-      });
+      }));
     } catch (e) {
       DiagLog.error('pdf', e);
     }
@@ -538,6 +657,8 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
 
   // ------------------------------------------------------------ build
 
+  bool get _picked => _sel != null || _mark != null;
+
   Widget _page(WorkPage p, bool shown) => FutureBuilder<_Look?>(
         future: _look(p),
         builder: (context, s) {
@@ -557,31 +678,59 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
                 return null;
               }
 
+              InkMark? markAt(Offset o) {
+                for (final n in p.notes.reversed) {
+                  for (final m in n.inks.reversed) {
+                    if (InkGeometry.hits(m, size, o, slop: 14)) return m;
+                  }
+                }
+                return null;
+              }
+
               final r = sel == null ? null : p.laid[sel].rect(l.aspect);
+              final mark = shown ? _markOf(p, _mark) : null;
+              final picked = sel != null || mark != null;
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: shown && (p.laid.isNotEmpty || sel != null) ? (d) => setState(() => _sel = at(d.localPosition)) : null,
-                onScaleStart: sel == null
+                onTapUp: shown && p.touched
+                    ? (d) => setState(() {
+                          _sel = at(d.localPosition);
+                          _mark = _sel == null ? markAt(d.localPosition)?.id : null;
+                        })
+                    : null,
+                onScaleStart: !picked
                     ? null
                     : (d) {
                         _push();
-                        _from = p.laid[sel];
+                        _from = sel == null ? null : p.laid[sel];
+                        _markFrom = mark;
                         _start = d.localFocalPoint;
                       },
-                onScaleUpdate: sel == null
+                onScaleUpdate: !picked
                     ? null
                     : (d) {
-                        final f = _from;
-                        if (f == null) return;
+                        final f = _from, g = _markFrom;
                         final by = part(d.localFocalPoint - _start);
+                        if (g != null) {
+                          setState(() => _swap(
+                              p,
+                              g.id,
+                              g.copy()
+                                ..dx = g.dx + by.dx
+                                ..dy = g.dy + by.dy
+                                ..scale = (g.scale * d.scale).clamp(0.1, 20.0)));
+                          return;
+                        }
+                        if (f == null || sel == null) return;
                         setState(() {
-                          p.laid[sel] = Laid(f.sig, Offset((f.at.dx + by.dx).clamp(0.0, 1.0), (f.at.dy + by.dy).clamp(0.0, 1.0)), (f.w * d.scale).clamp(0.06, 1.2));
+                          p.laid[sel] = f.moved(at: Offset((f.at.dx + by.dx).clamp(0.0, 1.0), (f.at.dy + by.dy).clamp(0.0, 1.0)), w: (f.w * d.scale).clamp(0.04, 1.2));
                           _tick++;
                         });
                       },
                 child: Stack(fit: StackFit.expand, children: [
                   ColoredBox(color: Colors.white, child: Image.memory(l.bytes, fit: BoxFit.fill, gaplessPlayback: true)),
                   CustomPaint(painter: _WorkPainter(p, _tick)),
+                  if (mark != null) IgnorePointer(child: CustomPaint(painter: _Picked(InkGeometry.corners(mark, size)))),
                   if (r != null)
                     Positioned(
                       left: r.left * size.width - 4,
@@ -598,23 +747,23 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
           );
           return InteractiveViewer(
             maxScale: 6,
-            panEnabled: sel == null,
-            scaleEnabled: sel == null,
+            panEnabled: !(shown && _picked),
+            scaleEnabled: !(shown && _picked),
             child: Center(child: Padding(padding: const EdgeInsets.all(8), child: RotatedBox(quarterTurns: p.turns, child: sheet))),
           );
         },
       );
 
-  Widget _act(IconData icon, String label, void Function(BuildContext c)? run) => Expanded(
+  Widget _act(IconData icon, String label, void Function(BuildContext c)? run, {Color color = Colors.white}) => Expanded(
         child: Builder(
           builder: (c) => InkWell(
             onTap: run == null ? null : () => run(c),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: Colors.white),
+                Icon(icon, color: color),
                 const SizedBox(height: 3),
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white)),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
               ]),
             ),
           ),
@@ -623,6 +772,64 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
 
   Widget _bar() {
     final sel = _sel, p = _pages[_now];
+    final hint = Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 4), child: Text(tr('pdfw.move_hint'), style: const TextStyle(color: Colors.white70, fontSize: 13)));
+    final ok = _act(Icons.check_rounded, tr('pdfw.ok'), (_) => setState(_unpick), color: const Color(0xFF8FB4FF));
+    const red = Color(0xFFFF8A80);
+    final mark = _markOf(p, _mark);
+    if (mark != null) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        hint,
+        Row(children: [
+          _act(
+            Icons.delete_outline_rounded,
+            tr('pdfw.del_mark'),
+            (_) => setState(() {
+              _push();
+              _swap(p, mark.id, null);
+              _unpick();
+            }),
+            color: red,
+          ),
+          ok,
+        ]),
+      ]);
+    }
+    if (sel != null && sel < p.laid.length && p.laid[sel].day != null) {
+      final l = p.laid[sel];
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        hint,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(children: [
+            for (var k = 0; k < DateLook.count; k++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: Text(DateLook.text(l.day!, k)),
+                  selected: k == l.look,
+                  onSelected: (_) => unawaited(_redate(p, sel, look: k)),
+                ),
+              ),
+          ]),
+        ),
+        Row(children: [
+          _act(Icons.calendar_month_rounded, tr('pdfw.other_day'), (_) => unawaited(_otherDay(p, sel))),
+          _act(Icons.draw_rounded, tr('pdfw.date_hand'), (_) => unawaited(_dateByHand(p, sel))),
+          _act(
+            Icons.delete_outline_rounded,
+            tr('ink.delete'),
+            (_) => setState(() {
+              _push();
+              p.laid.removeAt(sel);
+              _unpick();
+            }),
+            color: red,
+          ),
+          ok,
+        ]),
+      ]);
+    }
     if (sel != null && sel < p.laid.length) {
       final l = p.laid[sel];
       return Column(mainAxisSize: MainAxisSize.min, children: [
@@ -633,7 +840,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
             onPressed: () => setState(() {
               _push();
               p.laid.removeAt(sel);
-              _sel = null;
+              _unpick();
             }),
             icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A80)),
           ),
@@ -644,14 +851,14 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
               max: 1.2,
               onChangeStart: (_) => _push(),
               onChanged: (v) => setState(() {
-                p.laid[sel] = Laid(l.sig, l.at, v);
+                p.laid[sel] = l.moved(w: v);
                 _tick++;
               }),
             ),
           ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 12),
-            child: FilledButton(onPressed: () => setState(() => _sel = null), child: Text(tr('pdfw.ok'))),
+            child: FilledButton(onPressed: () => setState(_unpick), child: Text(tr('pdfw.ok'))),
           ),
         ]),
       ]);
@@ -715,6 +922,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
                   onSelected: (run) => run(),
                   itemBuilder: (_) => [
                     item(Icons.image_outlined, tr('ptool.add_picture'), () => unawaited(_picture())),
+                    item(Icons.calendar_today_rounded, tr('pdfw.date_today'), () => unawaited(_dateOnly())),
                     item(Icons.rotate_right_rounded, tr('pdfw.turn'), _turn),
                     item(Icons.grid_view_rounded, tr('pdfw.order'), () => unawaited(_order())),
                     if (n > 1) item(Icons.call_split_rounded, tr('ptool.page_alone'), () => unawaited(_alone())),
@@ -731,11 +939,11 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
               : Stack(children: [
                   PageView.builder(
                     controller: _pc,
-                    physics: _sel == null ? null : const NeverScrollableScrollPhysics(),
+                    physics: !_picked ? null : const NeverScrollableScrollPhysics(),
                     itemCount: n,
                     onPageChanged: (i) => setState(() {
                       _now = i;
-                      _sel = null;
+                      _unpick();
                     }),
                     itemBuilder: (context, i) => _page(_pages[i], i == _now),
                   ),

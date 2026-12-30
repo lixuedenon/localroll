@@ -160,6 +160,8 @@ class InkGeometry {
     switch (i.tool) {
       case InkTool.pen:
       case InkTool.marker:
+        // Along the line as drawn, not straight from its start to its end.
+        return _polyDist(q, pts) <= w;
       case InkTool.line:
       case InkTool.arrow:
       case InkTool.arrow2:
