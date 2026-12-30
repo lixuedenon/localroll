@@ -79,7 +79,9 @@ class DeviceStrip extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         children: [
-          // Add a device: first, orange and labelled, so it is seen.
+          // Add a device: orange and labelled while there is none (and in
+          // simple mode); else a small + after them (beta.242).
+          if (big || list.isEmpty)
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Center(
@@ -146,6 +148,21 @@ class DeviceStrip extends StatelessWidget {
                         ),
                       ]),
                     ]),
+                  ),
+                ),
+              ),
+            ),
+          if (!big && list.isNotEmpty)
+            Center(
+              child: Tooltip(
+                message: tr('home.add_device'),
+                child: Material(
+                  color: light ? Colors.white.withValues(alpha: 0.22) : LrColors.surface,
+                  shape: CircleBorder(side: BorderSide(color: light ? Colors.white.withValues(alpha: 0.55) : LrColors.line, width: 1.2)),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onAdd,
+                    child: SizedBox(width: h - 6, height: h - 6, child: Icon(Icons.add_rounded, color: light ? Colors.white : LrColors.safelight, size: 26)),
                   ),
                 ),
               ),

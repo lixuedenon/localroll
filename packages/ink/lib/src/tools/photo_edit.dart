@@ -28,6 +28,9 @@ class PhotoEdit {
   /// Exactly this many pixels (an ID photo); 0: as cropped.
   int outW = 0, outH = 0;
 
+  /// All of it as text (to tell whether something changed since).
+  String get state => '$turns $crop $brightness $contrast $saturation $mosaic $maxSide $outW $outH';
+
   bool get changed =>
       turns % 4 != 0 ||
       crop != const Rect.fromLTWH(0, 0, 1, 1) ||
@@ -147,7 +150,7 @@ enum _Mode { crop, adjust, mosaic, id, size }
 /// mosaic_hint, size_hint, cancel, crop_hint, id_photos, id_us, id_eu,
 /// id_cn, id_hint, out_size.
 class PhotoEditor extends StatefulWidget {
-  const PhotoEditor({super.key, required this.bytes, required this.texts, required this.onSave, this.dark = true, this.plain = false, this.extraActions = const []});
+  const PhotoEditor({super.key, required this.bytes, required this.texts, required this.onSave, this.dark = true, this.plain = false, this.edit, this.extraActions = const []});
 
   final Uint8List bytes;
   final String Function(String key) texts;
@@ -158,6 +161,9 @@ class PhotoEditor extends StatefulWidget {
   /// what should not be seen, ID photos, size. No free crop, no colour.
   final bool plain;
 
+  /// Kept by the page around it (to know whether something was changed).
+  final PhotoEdit? edit;
+
   /// More buttons next to "Save" (e.g. "Send to phone"), given the JPEG.
   final List<(String, IconData, Future<void> Function(Uint8List jpeg))> extraActions;
 
@@ -166,7 +172,7 @@ class PhotoEditor extends StatefulWidget {
 }
 
 class _PhotoEditorState extends State<PhotoEditor> {
-  final PhotoEdit _e = PhotoEdit();
+  late final PhotoEdit _e = widget.edit ?? PhotoEdit();
   late _Mode _mode = widget.plain ? _Mode.mosaic : _Mode.crop;
 
   /// The box on the picture can be moved now.

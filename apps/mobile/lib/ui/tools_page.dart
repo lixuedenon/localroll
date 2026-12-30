@@ -1,9 +1,7 @@
 // apps/mobile/lib/ui/tools_page.dart
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -24,13 +22,13 @@ import '../services/file_sender.dart';
 import '../services/media_saver.dart';
 import '../services/mobile_settings.dart';
 import '../services/my_library.dart';
-import '../services/pdf_pages.dart';
 import '../services/pdf_writer.dart';
 import '../services/scan_pdf.dart';
+import 'arrange_pages.dart';
 import 'cleanup_page.dart' show formatSize;
-import 'home_look.dart';
-import 'ink_editor_page.dart';
 import 'open_file.dart';
+import 'pdf_work_page.dart';
+import 'send_flow.dart' show PickPhotosPage;
 import 'send_files_page.dart';
 
 // The everyday tools on the phone: photos, videos, PDFs; Office → PDF goes
@@ -56,12 +54,14 @@ enum PhoneTool {
   compressPhoto(Icons.photo_size_select_small_rounded, Color(0xFF1F5FD6)),
   officePdf(Icons.slideshow_rounded, Color(0xFFD9541E)),
   // Photos or a video made smaller (one tile; it asks which).
-  compress(Icons.compress_rounded, Color(0xFF1F5FD6));
+  compress(Icons.compress_rounded, Color(0xFF1F5FD6)),
+  // Photos into a PDF, or a PDF there is (one tile; it asks which).
+  pdf(Icons.picture_as_pdf_rounded, Color(0xFFD64545));
 
-  /// On Home (beta.200, fewer since beta.239): the rest are offered where
-  /// they fit — on an open file ([FileBar]), in a selection's "More" — or
-  /// the phone does them itself (cropping, trimming a video).
-  static const List<PhoneTool> onHome = [photosPdf, compress, editImage];
+  /// On Home (beta.200, fewer since beta.239, a tile like "Send" since
+  /// beta.242): the rest are offered where they fit — on an open file, in a
+  /// selection's "More" — or the phone does them itself.
+  static const List<PhoneTool> onHome = [pdf, compress, editImage];
 
   const PhoneTool(this.icon, this.color);
 
@@ -70,68 +70,6 @@ enum PhoneTool {
 
   String get title => tr('ptool.$name');
   String get sub => tr('ptool.${name}_sub');
-}
-
-/// Home's "Tools" tiles.
-class PhoneToolsGrid extends StatelessWidget {
-  const PhoneToolsGrid({super.key, required this.settings, required this.discovery});
-
-  final MobileSettings settings;
-  final DesktopDiscovery discovery;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Icon(Icons.handyman_rounded, color: HomeColors.blue, size: 22),
-            const SizedBox(width: 8),
-            Text(tr('ptool.section'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: HomeColors.ink)),
-          ]),
-          const SizedBox(height: 10),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.05,
-            children: [
-              for (final t in PhoneTool.onHome)
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => unawaited(openPhoneTool(context, settings, discovery, t)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(color: t.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                          child: Icon(t.icon, color: t.color, size: 22),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(t.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: HomeColors.ink)),
-                        Text(t.sub,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF6B7A99))),
-                      ]),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ]),
-      );
 }
 
 /// [given]: files chosen already (a selection anywhere in the app); null:
@@ -143,41 +81,59 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
     switch (t) {
       case PhoneTool.heicJpg:
       case PhoneTool.compressPhoto:
-        final picked = given != null ? chosen() : await ImagePicker().pickMultiImage(requestFullMetadata: false);
-        if (picked.isEmpty || !context.mounted) return;
         final small = t == PhoneTool.compressPhoto;
+        final picked = await _photos(context, given);
+        if (picked == null || picked.isEmpty || !context.mounted) return;
+        var before = 0;
+        for (final (p, _) in picked) {
+          before += await File(p).length();
+        }
+        if (!context.mounted) return;
+        (int, int)? how = (0, 92);
+        if (small) how = await _askSize(context, picked.length, before);
+        if (how == null || !context.mounted) return;
+        final (side, quality) = how;
+        var no = 0;
         final outs = await _busy(context, () async {
           final dir = await _outDir();
           final made = <File>[];
-          for (final p in picked) {
-            final j = await phoneJpeg(p.path, maxSide: small ? 2048 : 0, quality: small ? 80 : 92);
-            if (j == null) continue;
-            final f = File('${dir.path}/${_stem(p.name)}${small ? '-small' : ''}.jpg');
+          before = 0;
+          for (final (path, name) in picked) {
+            final j = await phoneJpeg(path, maxSide: side, quality: quality);
+            final was = await File(path).length();
+            // Small as it is: nothing to gain.
+            if (j == null || (small && j.length >= was)) {
+              if (j != null) no++;
+              continue;
+            }
+            final f = File('${dir.path}/${_stem(name)}${small ? '-small' : ''}.jpg');
             await f.writeAsBytes(j);
             await _toAlbum(f);
             made.add(f);
+            before += was;
           }
           return made;
         });
-        if (context.mounted && outs != null) await showPhoneResult(context, settings, discovery, outs, note: tr('ptool.in_album'));
+        if (!context.mounted || outs == null) return;
+        if (outs.isEmpty && no > 0) return _toast(context, tr('ptool.already_small'));
+        await showPhoneResult(context, settings, discovery, outs, note: tr('ptool.in_album'), before: small ? before : 0);
       case PhoneTool.photosPdf:
-        final picked = given != null ? chosen() : await ImagePicker().pickMultiImage(requestFullMetadata: false);
+        final picked = given ?? [for (final x in await ImagePicker().pickMultiImage(requestFullMetadata: false)) x.path];
         if (picked.isEmpty || !context.mounted) return;
-        final out = await _busy(context, () async {
-          final dir = await _outDir();
-          final pages = <String>[];
-          for (final p in picked) {
-            final j = await phoneJpeg(p.path, maxSide: 3508);
-            if (j == null) continue;
-            final f = File('${dir.path}/p${pages.length}.jpg');
-            await f.writeAsBytes(j);
-            pages.add(f.path);
-          }
-          if (pages.isEmpty) return null;
-          final pdf = await ScanPdf.build(pages, File('${dir.path}/${tr('ptool.photos_pdf_name')} ${_stamp()}.pdf'));
-          return _toMyFiles(settings, pdf);
-        });
-        if (context.mounted && out != null) await showPhoneResult(context, settings, discovery, [out], note: tr('ptool.in_myfiles'));
+        await _photosPdf(context, settings, discovery, picked);
+      case PhoneTool.pdf:
+        final photos = await showModalBottomSheet<bool>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(tr('pdfw.from_photos')), subtitle: Text(tr('pdfw.from_photos_sub')), onTap: () => Navigator.pop(c, true)),
+              ListTile(leading: const Icon(Icons.picture_as_pdf_rounded), title: Text(tr('pdfw.open')), subtitle: Text(tr('pdfw.open_sub')), onTap: () => Navigator.pop(c, false)),
+            ]),
+          ),
+        );
+        if (photos == null || !context.mounted) return;
+        await openPhoneTool(context, settings, discovery, photos ? PhoneTool.photosPdf : PhoneTool.pdfTools);
       case PhoneTool.editImage:
         final x = given != null ? chosen().firstOrNull : await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
         if (x == null || !context.mounted) return;
@@ -198,7 +154,7 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
                 if (f.path != null) f.path!,
             ];
         if (paths.isEmpty || !context.mounted) return;
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PdfToolPage(settings: settings, discovery: discovery, files: paths)));
+        await openPdfTools(context, settings, discovery, paths);
       case PhoneTool.compress:
         // Photos or a video: asked, then that tool.
         final video = await showModalBottomSheet<bool>(
@@ -221,6 +177,66 @@ Future<void> openPhoneTool(BuildContext context, MobileSettings settings, Deskto
     if (context.mounted) _toast(context, tr('ptool.failed'));
   }
 }
+
+/// Photos as (file, name): [given], or picked here from the album as they
+/// are (the system's picker hands over iPhone photos converted: their real
+/// size would not be known). Without full access: the system's picker.
+Future<List<(String, String)>?> _photos(BuildContext context, List<String>? given) async {
+  if (given != null) return [for (final p in given) (p, p.split('/').last)];
+  if (await PhotoManager.getPermissionState(requestOption: const PermissionRequestOption()) == PermissionState.authorized) {
+    if (!context.mounted) return null;
+    final got = await Navigator.of(context).push<List<AssetEntity>>(MaterialPageRoute(builder: (_) => PickPhotosPage(title: tr('pdfw.pick_photos'), photosOnly: true)));
+    if (got == null || !context.mounted) return null;
+    return _busy(context, () async => [
+          for (final a in got)
+            if (await a.originFile case final f?) (f.path, await a.titleAsync),
+        ]);
+  }
+  return [for (final x in await ImagePicker().pickMultiImage(requestFullMetadata: false)) (x.path, x.name)];
+}
+
+/// How small: (longest side, quality); null: not now.
+Future<(int, int)?> _askSize(BuildContext context, int count, int bytes) => showModalBottomSheet<(int, int)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(tr('psize.title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+            child: Text(tr('psize.now', {'count': count, 'size': formatSize(bytes)}), style: const TextStyle(color: Color(0xFF6B7A99))),
+          ),
+          for (final (k, side, q) in const [('clear', 3000, 85), ('mid', 2048, 80), ('small', 1280, 72)])
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              title: Text(tr('psize.$k'), style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(tr('psize.${k}_sub')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(c, (side, q)),
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+
+/// Not saved yet: true save, false drop, null stay.
+Future<bool?> askUnsaved(BuildContext context) => showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('pdfw.leave_title')),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('ptool.save'))),
+          const SizedBox(height: 6),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('pdfw.leave_nosave'), style: const TextStyle(color: Color(0xFFD14343)))),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('pdfw.leave_stay'))),
+        ]),
+      ),
+    );
+
+/// For other pages: a moment's work, a folder for what is being made.
+Future<T?> busyWork<T>(BuildContext context, Future<T> Function() job) => _busy<T>(context, job);
+Future<Directory> toolDir() => _outDir();
 
 void _toast(BuildContext context, String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
 
@@ -318,7 +334,7 @@ Future<T?> _busy<T>(BuildContext context, Future<T> Function() job) async {
 }
 
 /// Done: where it went; share it, send it to a computer / phone, open it.
-Future<void> showPhoneResult(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<File> outs, {String? note}) {
+Future<void> showPhoneResult(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<File> outs, {String? note, int before = 0}) {
   if (outs.isEmpty) {
     _toast(context, tr('ptool.failed'));
     return Future.value();
@@ -336,6 +352,14 @@ Future<void> showPhoneResult(BuildContext context, MobileSettings settings, Desk
             Expanded(child: Text(tr('ptool.done', {'count': outs.length}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           ]),
           if (note != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(note, style: const TextStyle(color: Color(0xFF6B7A99)))),
+          if (before > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                tr('ptool.before_after', {'a': formatSize(before), 'b': formatSize(outs.fold<int>(0, (n, o) => n + o.lengthSync()))}),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF12A35F)),
+              ),
+            ),
           const SizedBox(height: 8),
           for (final o in outs.take(5))
             Text('· ${o.uri.pathSegments.last}  (${formatSize(o.lengthSync())})', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -431,7 +455,7 @@ Future<void> _officePdf(BuildContext context, MobileSettings settings, DesktopDi
 
 // ------------------------------------------------------------- photo edit
 
-class _PhotoEditPage extends StatelessWidget {
+class _PhotoEditPage extends StatefulWidget {
   const _PhotoEditPage({required this.settings, required this.discovery, required this.bytes, required this.name});
 
   final MobileSettings settings;
@@ -439,27 +463,59 @@ class _PhotoEditPage extends StatelessWidget {
   final Uint8List bytes;
   final String name;
 
-  Future<File> _write(Uint8List jpeg) async {
-    final dir = await _outDir();
-    final f = File('${dir.path}/${_stem(name)}-edited.jpg');
+  @override
+  State<_PhotoEditPage> createState() => _PhotoEditPageState();
+}
+
+class _PhotoEditPageState extends State<_PhotoEditPage> {
+  final PhotoEdit _edit = PhotoEdit();
+
+  /// As it was when last saved.
+  String? _kept;
+
+  Future<bool> _save(Uint8List jpeg) async {
+    final f = File('${(await _outDir()).path}/${tr('ptool.edited_name')} ${_stamp()}.jpg');
     await f.writeAsBytes(jpeg);
-    return f;
+    await _toAlbum(f);
+    _kept = _edit.state;
+    if (mounted) await showPhoneResult(context, widget.settings, widget.discovery, [f], note: tr('ptool.in_album'));
+    return true;
+  }
+
+  Future<void> _leave() async {
+    final nav = Navigator.of(context);
+    if (_edit.changed && _edit.state != _kept) {
+      final what = await askUnsaved(context);
+      if (what == null || !mounted) return;
+      if (what) {
+        final jpeg = await _busy(context, () => renderPhotoEdit(widget.bytes, _edit));
+        if (jpeg == null) {
+          if (mounted) _toast(context, tr('ptool.failed'));
+          return;
+        }
+        await _save(jpeg);
+      }
+    }
+    if (mounted) nav.pop();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF141B26),
-        appBar: AppBar(title: Text(PhoneTool.editImage.title)),
-        body: SafeArea(
-          child: PhotoEditor(
-            bytes: bytes,
-            plain: true,
-            texts: (k) => tr('pe.$k'),
-            onSave: (jpeg, _) async {
-              final f = await _write(jpeg);
-              await _toAlbum(f);
-              if (context.mounted) await showPhoneResult(context, settings, discovery, [f], note: tr('ptool.in_album'));
-            },
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (did, _) {
+          if (!did) unawaited(_leave());
+        },
+        child: Scaffold(
+          backgroundColor: const Color(0xFF141B26),
+          appBar: AppBar(title: Text(PhoneTool.editImage.title)),
+          body: SafeArea(
+            child: PhotoEditor(
+              bytes: widget.bytes,
+              plain: true,
+              edit: _edit,
+              texts: (k) => tr('pe.$k'),
+              onSave: (jpeg, _) => _save(jpeg),
+            ),
           ),
         ),
       );
@@ -523,7 +579,9 @@ class _VideoToolPageState extends State<_VideoToolPage> {
       await ClipMaker.saveToAlbum(f, f.uri.pathSegments.last);
       return f;
     });
-    if (mounted && out != null) await showPhoneResult(context, widget.settings, widget.discovery, [out], note: tr('ptool.in_album'));
+    if (out == null) return;
+    final was = await File(widget.path).length();
+    if (mounted) await showPhoneResult(context, widget.settings, widget.discovery, [out], note: tr('ptool.in_album'), before: _side > 0 ? was : 0);
   }
 
   static String _clock(num ms) {
@@ -596,413 +654,51 @@ class _VideoToolPageState extends State<_VideoToolPage> {
 
 // ------------------------------------------------------------- PDF
 
-class _PPage {
-  _PPage(this.path, this.index);
-
-  final String path;
-  final int index;
-  int turns = 0;
-
-  /// Signatures and pictures laid on it (0–1 of the page as shown).
-  final List<(Signature, Rect)> signs = [];
-
-  /// What was drawn / written on it (pen, highlighter, text, shapes).
-  List<Note> notes = [];
-  Uint8List? thumb;
-
-  bool get touched => signs.isNotEmpty || notes.any((n) => n.inks.isNotEmpty);
-}
-
-/// The PDF tool, opened on [files] (from the PDF reader too).
+/// The PDF page, opened on [files] (several: joined).
 Future<void> openPdfTools(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<String> files) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PdfToolPage(settings: settings, discovery: discovery, files: files)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PdfWorkPage(settings: settings, discovery: discovery, files: files)));
 
-/// PDF on the phone: mark, sign, add pictures, join, turn, delete,
-/// reorder, take pages out. Saved as a PDF that keeps its text (iPhone:
-/// PDFKit; Android: pdfium); only if that fails, as pictures.
-class _PdfToolPage extends StatefulWidget {
-  const _PdfToolPage({required this.settings, required this.discovery, required this.files});
-
-  final MobileSettings settings;
-  final DesktopDiscovery discovery;
-  final List<String> files;
-
-  @override
-  State<_PdfToolPage> createState() => _PdfToolPageState();
-}
-
-class _PdfToolPageState extends State<_PdfToolPage> {
-  final List<_PPage> _pages = [];
-  bool _loading = true;
-  Signature? _sig;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_add(widget.files));
-  }
-
-  Future<void> _add(List<String> files) async {
-    setState(() => _loading = true);
-    for (final f in files) {
-      final n = await PdfPages.count(f);
-      for (var i = 0; i < n; i++) {
-        final p = _PPage(f, i);
-        _pages.add(p);
-        unawaited(PdfPages.render(f, i, 240).then((b) {
-          if (mounted) setState(() => p.thumb = b);
-        }));
-      }
-    }
-    if (mounted) setState(() => _loading = false);
-  }
-
-  /// One page as a picture: turned, signed.
-  Future<String?> _pageFile(_PPage p, String dir, int k) async {
-    final png = await PdfPages.render(p.path, p.index, 1654);
-    if (png == null) return null;
-    final codec = await ui.instantiateImageCodec(png);
-    final base = (await codec.getNextFrame()).image;
-    final w = base.width, h = base.height;
-    final t = p.turns % 4;
-    final ow = t.isOdd ? h : w, oh = t.isOdd ? w : h;
-    final rec = ui.PictureRecorder();
-    final c = Canvas(rec);
-    c.drawColor(Colors.white, BlendMode.src);
-    c.translate(ow / 2, oh / 2);
-    c.rotate(t * math.pi / 2);
-    c.translate(-w / 2, -h / 2);
-    c.drawImage(base, Offset.zero, Paint()..filterQuality = FilterQuality.high);
-    for (final n in p.notes) {
-      for (final m in n.inks) {
-        InkGeometry.paint(c, Size(w.toDouble(), h.toDouble()), m);
-      }
-    }
-    for (final (sg, r) in p.signs) {
-      c.drawImageRect(sg.image, Rect.fromLTWH(0, 0, sg.width.toDouble(), sg.height.toDouble()),
-          Rect.fromLTWH(r.left * w, r.top * h, r.width * w, r.height * h), Paint()..filterQuality = FilterQuality.high);
-    }
-    final out = await rec.endRecording().toImage(ow, oh);
-    final data = await out.toByteData(format: ui.ImageByteFormat.png);
-    base.dispose();
-    out.dispose();
-    if (data == null) return null;
-    final f = File('$dir/$k.png');
-    await f.writeAsBytes(data.buffer.asUint8List());
-    return f.path;
-  }
-
-  /// What was drawn / placed on [p], as files covering the page as shown
-  /// (null: nothing on it).
-  Future<PdfStampFile?> _stamp(_PPage p, String dir, int k) async {
-    if (!p.touched) return null;
-    final small = p.thumb ?? await PdfPages.render(p.path, p.index, 240);
-    if (small == null) return null;
-    final dims = await decodeImageFromList(small);
-    final aspect = dims.width / dims.height;
-    dims.dispose();
-    const w = 1600;
-    final h = (w / aspect).round().clamp(1, 6000);
-    final size = Size(w.toDouble(), h.toDouble());
-    final rec = ui.PictureRecorder();
-    final c = Canvas(rec);
-    for (final n in p.notes) {
-      for (final m in n.inks) {
-        InkGeometry.paint(c, size, m);
-      }
-    }
-    for (final (sg, r) in p.signs) {
-      c.drawImageRect(sg.image, Rect.fromLTWH(0, 0, sg.width.toDouble(), sg.height.toDouble()),
-          Rect.fromLTWH(r.left * w, r.top * h, r.width * w, r.height * h), Paint()..filterQuality = FilterQuality.high);
-    }
-    final img = await rec.endRecording().toImage(w, h);
-    try {
-      final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      final raw = await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-      if (png == null || raw == null) return null;
-      final b = raw.buffer.asUint8List();
-      for (var i = 0; i + 3 < b.length; i += 4) {
-        final r = b[i];
-        b[i] = b[i + 2];
-        b[i + 2] = r;
-      }
-      final pf = File('$dir/s$k.png'), bf = File('$dir/s$k.bgra');
-      await pf.writeAsBytes(png.buffer.asUint8List());
-      await bf.writeAsBytes(b);
-      return PdfStampFile(png: pf.path, bgra: bf.path, width: w, height: h);
-    } finally {
-      img.dispose();
-    }
-  }
-
-  /// [pages] into a new PDF in "My files": kept as they are (text stays
-  /// text); as pictures only if that can't be done.
-  Future<File?> _write(List<_PPage> pages, String name) async {
+/// Photos put in order, then one PDF, shown at once (beta.242).
+Future<void> _photosPdf(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<String> first) async {
+  ArrangeItem item(String path) => ArrangeItem(data: path, look: () => phoneJpeg(path, maxSide: 420, quality: 80));
+  final pages = await Navigator.of(context).push<List<ArrangeItem>>(MaterialPageRoute(
+    builder: (_) => ArrangePagesPage(
+      items: [for (final p in first) item(p)],
+      addLabel: tr('pdfw.add_photos'),
+      doneLabel: tr('pdfw.make'),
+      onAdd: () async => [for (final x in await ImagePicker().pickMultiImage(requestFullMetadata: false)) item(x.path)],
+    ),
+  ));
+  if (pages == null || pages.isEmpty || !context.mounted) return;
+  var left = 0;
+  final out = await _busy<File?>(context, () async {
     final dir = await _outDir();
-    final out = File('${dir.path}/$name');
-    final list = <PdfOutPage>[];
-    for (var k = 0; k < pages.length; k++) {
-      final p = pages[k];
-      list.add(PdfOutPage(p.path, p.index, turn: p.turns, stamp: await _stamp(p, dir.path, k)));
-    }
-    if (await PdfWriter.write(list, out.path) && await out.exists()) return _toMyFiles(widget.settings, out);
-    DiagLog.log('pdf', 'kept-as-is writing failed: pages saved as pictures');
     final files = <String>[];
-    for (var k = 0; k < pages.length; k++) {
-      final f = await _pageFile(pages[k], dir.path, k);
-      if (f != null) files.add(f);
+    for (final p in pages) {
+      final j = await phoneJpeg(p.data as String, maxSide: ScanPdf.maxSide);
+      if (j == null) {
+        left++;
+        continue;
+      }
+      final f = File('${dir.path}/p${files.length}.jpg');
+      await f.writeAsBytes(await turnedPicture(j, p.turns));
+      files.add(f.path);
     }
     if (files.isEmpty) return null;
-    final pdf = await ScanPdf.build(files, out);
-    return _toMyFiles(widget.settings, pdf);
-  }
-
-  Future<void> _save({List<_PPage>? only}) async {
-    final pages = only ?? _pages;
-    final out = await _busy(context, () async {
-      final signed = pages.any((p) => p.signs.isNotEmpty);
-      final stem = _stem(widget.files.first.split('/').last);
-      final name = only != null ? '$stem-${tr('ptool.page_n', {'n': _pages.indexOf(only.first) + 1})}.pdf' : '$stem${signed ? '-signed' : '-edited'}.pdf';
-      return _write(pages, name);
-    });
-    if (mounted && out != null) await showPhoneResult(context, widget.settings, widget.discovery, [out], note: tr('ptool.in_myfiles'));
-  }
-
-  /// Draw / write / highlight on [p] (the same tools as on photos).
-  Future<void> _mark(_PPage p) async {
-    final big = await PdfPages.render(p.path, p.index, 1400);
-    if (big == null || !mounted) return;
-    final dims = await decodeImageFromList(big);
-    final aspect = dims.width / dims.height;
-    dims.dispose();
-    if (!mounted) return;
-    final out = await Navigator.of(context).push<List<Note>>(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => InkEditorPage(
-        notes: [for (final n in p.notes) Note.fromJson(n.toJson())],
-        aspect: aspect,
-        background: ColoredBox(color: Colors.white, child: Image.memory(big, fit: BoxFit.fill)),
-      ),
-    ));
-    if (out != null && mounted) setState(() => p.notes = out);
-  }
-
-  /// A photo laid on [p] (moved and sized like a signature).
-  Future<void> _picture(_PPage p) async {
-    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, maxHeight: 2000);
-    if (x == null || !mounted) return;
-    final bytes = await x.readAsBytes();
-    final codec = await ui.instantiateImageCodec(bytes);
-    final im = (await codec.getNextFrame()).image;
-    final png = await im.toByteData(format: ui.ImageByteFormat.png);
-    if (png == null || !mounted) return;
-    final pic = Signature(im, png.buffer.asUint8List());
-    final big = await PdfPages.render(p.path, p.index, 900);
-    if (big == null || !mounted) return;
-    final r = await Navigator.of(context).push<Rect>(MaterialPageRoute(builder: (_) => _PlaceSign(page: big, sig: pic)));
-    if (r != null) setState(() => p.signs.add((pic, r)));
-  }
-
-  /// The PDF to a PC, to change it there (Keepnear's full editor).
-  Future<void> _toPc() async {
-    final files = [for (final f in widget.files) File(f)];
-    final sender = await pickFileTarget(context, widget.settings, widget.discovery, files);
-    if (sender == null || !mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SendFilesPage(sender: sender)));
-  }
-
-  Future<void> _sign(_PPage p) async {
-    _sig ??= await showSignaturePad(context, (k) => tr('sig.$k'));
-    final sig = _sig;
-    if (sig == null || !mounted) return;
-    final big = await PdfPages.render(p.path, p.index, 900);
-    if (big == null || !mounted) return;
-    final r = await Navigator.of(context).push<Rect>(MaterialPageRoute(builder: (_) => _PlaceSign(page: big, sig: sig)));
-    if (r != null) setState(() => p.signs.add((sig, r)));
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(PhoneTool.pdfTools.title),
-          actions: [
-            IconButton(
-              tooltip: tr('ptool.pdf_to_pc'),
-              onPressed: _toPc,
-              icon: const Icon(Icons.laptop_rounded),
-            ),
-            IconButton(
-              tooltip: tr('ptool.pdf_add'),
-              onPressed: () async {
-                final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf'], allowMultiple: true);
-                final paths = [for (final f in r?.files ?? const <PlatformFile>[]) if (f.path != null) f.path!];
-                if (paths.isNotEmpty) await _add(paths);
-              },
-              icon: const Icon(Icons.note_add_rounded),
-            ),
-            TextButton(onPressed: _pages.isEmpty ? null : _save, child: Text(tr('ptool.save'))),
-          ],
-        ),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text(tr('ptool.pdf_hint'), style: const TextStyle(color: Color(0xFF6B7A99), fontSize: 12.5)),
-          ),
-          Expanded(
-            child: _loading && _pages.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : ReorderableListView.builder(
-                    itemCount: _pages.length,
-                    onReorder: (a, b) => setState(() {
-                      final p = _pages.removeAt(a);
-                      _pages.insert(b > a ? b - 1 : b, p);
-                    }),
-                    itemBuilder: (context, i) {
-                      final p = _pages[i];
-                      return ListTile(
-                        key: ObjectKey(p),
-                        leading: SizedBox(
-                          width: 56,
-                          height: 72,
-                          child: p.thumb == null
-                              ? const ColoredBox(color: Color(0xFFEEF1F6))
-                              : RotatedBox(quarterTurns: p.turns, child: Image.memory(p.thumb!, fit: BoxFit.contain)),
-                        ),
-                        title: Text(tr('ptool.page_n', {'n': i + 1})),
-                        subtitle: Text([
-                          if (widget.files.length > 1 || p.path != widget.files.first) p.path.split('/').last,
-                          if (p.signs.isNotEmpty) tr('ptool.signed'),
-                          if (p.notes.any((n) => n.inks.isNotEmpty)) tr('ptool.marked'),
-                        ].join(' · ')),
-                        onTap: () => unawaited(_mark(p)),
-                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(
-                              tooltip: tr('ptool.mark'),
-                              onPressed: () => unawaited(_mark(p)),
-                              icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF7B4DEB))),
-                          IconButton(onPressed: () => setState(() => p.turns = (p.turns + 1) % 4), icon: const Icon(Icons.rotate_right_rounded)),
-                          PopupMenuButton<String>(
-                            onSelected: (v) {
-                              switch (v) {
-                                case 'sign':
-                                  unawaited(_sign(p));
-                                case 'pic':
-                                  unawaited(_picture(p));
-                                case 'alone':
-                                  unawaited(_save(only: [p]));
-                                case 'del':
-                                  setState(() => _pages.remove(p));
-                              }
-                            },
-                            itemBuilder: (_) => [
-                              PopupMenuItem(value: 'sign', child: ListTile(leading: const Icon(Icons.draw_rounded), title: Text(tr('ptool.sign')))),
-                              PopupMenuItem(value: 'pic', child: ListTile(leading: const Icon(Icons.image_rounded), title: Text(tr('ptool.add_picture')))),
-                              PopupMenuItem(value: 'alone', child: ListTile(leading: const Icon(Icons.call_split_rounded), title: Text(tr('ptool.page_alone')))),
-                              PopupMenuItem(value: 'del', child: ListTile(leading: const Icon(Icons.delete_outline_rounded), title: Text(tr('ptool.delete_page')))),
-                            ],
-                          ),
-                        ]),
-                      );
-                    },
-                  ),
-          ),
-        ]),
-      );
-}
-
-/// Where the signature goes on the page: drag, size.
-class _PlaceSign extends StatefulWidget {
-  const _PlaceSign({required this.page, required this.sig});
-
-  final Uint8List page;
-  final Signature sig;
-
-  @override
-  State<_PlaceSign> createState() => _PlaceSignState();
-}
-
-class _PlaceSignState extends State<_PlaceSign> {
-  Offset _at = const Offset(0.6, 0.85);
-  double _w = 0.35;
-  Size? _size;
-
-  @override
-  void initState() {
-    super.initState();
-    decodeImageFromList(widget.page).then((i) {
-      if (mounted) setState(() => _size = Size(i.width.toDouble(), i.height.toDouble()));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ps = _size;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('ptool.place_sign')),
-        actions: [
-          TextButton(
-            onPressed: ps == null
-                ? null
-                : () {
-                    final h = _w * widget.sig.height / widget.sig.width * ps.width / ps.height;
-                    Navigator.pop(context, Rect.fromLTWH(_at.dx - _w / 2, _at.dy - h / 2, _w, h));
-                  },
-            child: Text(tr('ptool.place_ok')),
-          ),
-        ],
-      ),
-      body: ps == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(children: [
-              Expanded(
-                child: LayoutBuilder(builder: (context, c) {
-                  final k = math.min(c.maxWidth / ps.width, c.maxHeight / ps.height);
-                  final w = ps.width * k, h = ps.height * k;
-                  final sw = _w * w, sh = sw * widget.sig.height / widget.sig.width;
-                  return Center(
-                    child: SizedBox(
-                      width: w,
-                      height: h,
-                      child: GestureDetector(
-                        onPanUpdate: (d) => setState(() => _at = Offset(((_at.dx * w + d.delta.dx) / w).clamp(0.0, 1.0), ((_at.dy * h + d.delta.dy) / h).clamp(0.0, 1.0))),
-                        onTapDown: (d) => setState(() => _at = Offset(d.localPosition.dx / w, d.localPosition.dy / h)),
-                        child: Stack(children: [
-                          Positioned.fill(child: Image.memory(widget.page, fit: BoxFit.fill)),
-                          Positioned(
-                            left: _at.dx * w - sw / 2,
-                            top: _at.dy * h - sh / 2,
-                            width: sw,
-                            height: sh,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(border: Border.all(color: const Color(0x882F6BFF))),
-                              child: Image.memory(widget.sig.png, fit: BoxFit.fill),
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(children: [
-                  Text(tr('ptool.sign_size')),
-                  Expanded(child: Slider(value: _w, min: 0.1, max: 0.9, onChanged: (v) => setState(() => _w = v))),
-                ]),
-              ),
-            ]),
-    );
-  }
+    return _toMyFiles(settings, await ScanPdf.build(files, File('${dir.path}/${tr('ptool.photos_pdf_name')} ${_stamp()}.pdf')));
+  });
+  if (!context.mounted) return;
+  if (out == null || left > 0) _toast(context, tr(out == null ? 'ptool.failed' : 'pdfw.left_out', {'n': left}));
+  if (out != null) await openPdfTools(context, settings, discovery, [out.path]);
 }
 
 // ------------------------------------------------------------- PDF form
 
 /// Filling in a PDF's own form: each box, check box and choice as a list
 /// (by page); saved as a new PDF in "My files" that is still a form.
-Future<void> openPdfForm(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, String path, List<PdfFormField> fields) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PdfFormPage(settings: settings, discovery: discovery, path: path, fields: fields)));
+/// The filled PDF, or null.
+Future<File?> openPdfForm(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, String path, List<PdfFormField> fields) =>
+    Navigator.of(context).push<File>(MaterialPageRoute(builder: (_) => _PdfFormPage(settings: settings, discovery: discovery, path: path, fields: fields)));
 
 class _PdfFormPage extends StatefulWidget {
   const _PdfFormPage({required this.settings, required this.discovery, required this.path, required this.fields});
@@ -1055,7 +751,18 @@ class _PdfFormPageState extends State<_PdfFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ptool.form_failed'))));
       return;
     }
-    await showPhoneResult(context, widget.settings, widget.discovery, [out], note: tr('ptool.in_myfiles'));
+    _toast(context, tr('pdfw.saved_copy', {'name': _stem(out.path.split('/').last)}));
+    Navigator.of(context).pop(out);
+  }
+
+  Future<void> _leave() async {
+    final nav = Navigator.of(context);
+    if (_values.isNotEmpty) {
+      final what = await askUnsaved(context);
+      if (what == null || !mounted) return;
+      if (what) return _save();
+    }
+    nav.pop();
   }
 
   Widget _field(PdfFormField f) {
@@ -1106,10 +813,22 @@ class _PdfFormPageState extends State<_PdfFormPage> {
   @override
   Widget build(BuildContext context) {
     final pages = <int>{for (final f in widget.fields) f.page}.toList()..sort();
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('ptool.form')),
-        actions: [TextButton(onPressed: _values.isEmpty ? null : _save, child: Text(tr('ptool.save')))],
+    return PopScope(
+      canPop: _values.isEmpty,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) unawaited(_leave());
+      },
+      child: Scaffold(
+      appBar: AppBar(title: Text(tr('ptool.form'))),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            onPressed: _values.isEmpty ? null : _save,
+            child: Text(tr('ptool.save')),
+          ),
+        ),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
         Padding(
@@ -1125,6 +844,7 @@ class _PdfFormPageState extends State<_PdfFormPage> {
             if (f.page == p) _field(f),
         ],
       ]),
+    ),
     );
   }
 }

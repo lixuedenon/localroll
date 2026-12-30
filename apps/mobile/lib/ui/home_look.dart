@@ -106,16 +106,27 @@ ThemeData homeTheme(ThemeData base) {
 
 /// The sky behind the top of the home page: a blue gradient fading into
 /// the page, with a few soft light swirls.
+/// Words to tap on the blue bar at the top (blue on blue until beta.242).
+final ButtonStyle barButton = TextButton.styleFrom(foregroundColor: Colors.white, textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700));
+
 class HomeBackdrop extends StatelessWidget {
   const HomeBackdrop({super.key, required this.height});
 
+  /// How much is shown of it; its light lower part stays out of sight.
   final double height;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: _SkyPainter()),
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: height * 1.7,
+            maxHeight: height * 1.7,
+            child: SizedBox.expand(child: CustomPaint(painter: _SkyPainter())),
+          ),
+        ),
       );
 }
 
@@ -238,166 +249,120 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(_LogoPainter old) => false;
 }
 
-/// A frosted white card.
-class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 8)});
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: HomeColors.glass,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white, width: 1.2),
-          boxShadow: const [BoxShadow(color: Color(0x1F1E4FB8), blurRadius: 24, offset: Offset(0, 10))],
-        ),
-        child: child,
-      );
-}
-
-/// A pastel tile: a coloured icon, a title, a line under it, a small ›.
-class PastelTile extends StatelessWidget {
-  const PastelTile({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.sub,
-    required this.tint,
-    required this.onTap,
-    this.subColor,
-  });
+/// What Home does, two in a row (beta.242): a coloured icon, the name, a
+/// line under it. All the same size, names shown in full.
+class HomeTile {
+  const HomeTile(this.icon, this.tint, this.title, this.sub, this.onTap, {this.lit = false});
 
   final IconData icon;
-  final String title;
-  final String sub;
-
-  /// The tile's colour (its icon; the background is a light wash of it).
   final Color tint;
-  final Color? subColor;
+  final String title, sub;
   final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color.alphaBlend(tint.withValues(alpha: 0.16), Colors.white), Color.alphaBlend(tint.withValues(alpha: 0.06), Colors.white)],
-            ),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white, width: 1.2),
-            boxShadow: [BoxShadow(color: tint.withValues(alpha: 0.16), blurRadius: 16, offset: const Offset(0, 6))],
+  /// The line under it in blue (there is something to do).
+  final bool lit;
+}
+
+class HomeTiles extends StatelessWidget {
+  const HomeTiles({super.key, required this.tiles});
+
+  final List<HomeTile> tiles;
+
+  Widget _tile(HomeTile t) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: HomeColors.line)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: t.onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 8, 14),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: t.tint.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(14)),
+                child: Icon(t.icon, color: t.tint, size: 25),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.15, color: HomeColors.ink)),
+                  const SizedBox(height: 3),
+                  Text(t.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: t.lit ? HomeColors.blue : HomeColors.muted)),
+                ]),
+              ),
+            ]),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 16, 8, 10),
-              child: Column(children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color.alphaBlend(Colors.white.withValues(alpha: 0.25), tint), tint],
-                    ),
-                    boxShadow: [BoxShadow(color: tint.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 26),
-                ),
-                const SizedBox(height: 10),
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: HomeColors.ink)),
-                const SizedBox(height: 3),
-                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: subColor ?? HomeColors.muted)),
-                const SizedBox(height: 8),
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.8)),
-                  child: const Icon(Icons.chevron_right_rounded, size: 18, color: HomeColors.muted),
-                ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (var i = 0; i < tiles.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: _tile(tiles[i])),
+                const SizedBox(width: 10),
+                Expanded(child: i + 1 < tiles.length ? _tile(tiles[i + 1]) : const SizedBox.shrink()),
               ]),
             ),
           ),
-        ),
-      );
+      ]);
 }
 
-/// A wide pill button with the blue gradient.
-class SkyButton extends StatelessWidget {
-  const SkyButton({super.key, required this.label, required this.onPressed, this.icon});
+/// Backup in one line: what is left, whether new photos go by themselves,
+/// "Back up". A tap elsewhere opens the rest.
+class HomeBackupRow extends StatelessWidget {
+  const HomeBackupRow({super.key, required this.title, required this.sub, required this.done, this.button, this.onButton, this.onTap, this.busy = false});
 
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
+  final String title, sub;
+
+  /// Everything is on the PC.
+  final bool done;
+  final String? button;
+  final VoidCallback? onButton, onTap;
+  final bool busy;
 
   @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: onPressed == null ? 0.5 : 1,
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(
-            height: 54,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF2F7BFF), HomeColors.blueDeep]),
-              borderRadius: BorderRadius.circular(27),
-              boxShadow: const [BoxShadow(color: Color(0x552F7BFF), blurRadius: 16, offset: Offset(0, 6))],
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(27),
-              onTap: onPressed,
-              child: Center(
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (icon != null) ...[Icon(icon, color: Colors.white, size: 22), const SizedBox(width: 10)],
-                  Flexible(
-                    child: Text(label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-                  ),
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            child: Row(children: [
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: busy
+                    ? const Padding(padding: EdgeInsets.all(6), child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : Icon(done ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded, color: done ? HomeColors.green : HomeColors.blue, size: 28),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.2, color: HomeColors.ink)),
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    Flexible(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: HomeColors.muted))),
+                    if (onTap != null) const Icon(Icons.chevron_right_rounded, size: 17, color: HomeColors.muted),
+                  ]),
                 ]),
               ),
-            ),
+              if (button case final b?) ...[
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 18), minimumSize: const Size(0, 44), textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                  onPressed: onButton,
+                  child: Text(b),
+                ),
+              ],
+            ]),
           ),
         ),
       );
-}
-
-/// Small floating tiles (photo, video, document) for the card's corner.
-class FloatingKinds extends StatelessWidget {
-  const FloatingKinds({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget tile(IconData i, List<Color> c, double angle, double size) => Transform.rotate(
-          angle: angle,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(size * 0.28),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c),
-              boxShadow: [BoxShadow(color: c.last.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
-            ),
-            child: Icon(i, color: Colors.white, size: size * 0.55),
-          ),
-        );
-    return SizedBox(
-      width: 112,
-      height: 74,
-      child: Stack(children: [
-        Positioned(left: 0, top: 14, child: tile(Icons.image_rounded, const [Color(0xFF6CC3FF), Color(0xFF2F7BFF)], -0.18, 38)),
-        Positioned(left: 38, top: 0, child: tile(Icons.play_arrow_rounded, const [Color(0xFFB18CFF), Color(0xFF7B4DFF)], 0.12, 40)),
-        Positioned(left: 76, top: 22, child: tile(Icons.picture_as_pdf_rounded, const [Color(0xFFFF8A80), Color(0xFFE5393B)], 0.2, 34)),
-      ]),
-    );
-  }
 }

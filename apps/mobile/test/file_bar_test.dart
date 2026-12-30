@@ -40,14 +40,12 @@ void main() {
     });
     Future<void> show(String name) => tester.pumpWidget(MaterialApp(home: Scaffold(bottomNavigationBar: FileBar(path: '/x/$name', name: name))));
     await show('a.pdf');
-    expect(find.text(tr('open.sign')), findsOneWidget);
     expect(find.text(tr('open.to_pdf')), findsNothing);
     await show('a.docx');
-    expect(find.text(tr('open.sign')), findsNothing);
     expect(find.text(tr('open.to_pdf')), findsOneWidget);
     expect(find.text(tr('sel.send')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(PhoneTool.onHome, [PhoneTool.photosPdf, PhoneTool.compress, PhoneTool.editImage]);
+    expect(PhoneTool.onHome, [PhoneTool.pdf, PhoneTool.compress, PhoneTool.editImage]);
   });
 
   testWidgets('blur and ID photo: no free crop, no colour (beta.239)', (tester) async {

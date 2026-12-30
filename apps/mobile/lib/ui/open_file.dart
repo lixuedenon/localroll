@@ -14,11 +14,11 @@ import '../services/clip_maker.dart' show ClipEnv;
 import 'cleanup_page.dart' show formatSize;
 import 'office_view.dart';
 import '../services/pdf_pages.dart';
-import 'pdf_view_page.dart';
+import 'pdf_work_page.dart';
 import 'select_actions.dart' show PickKind, pickKindOf;
 import 'send_flow.dart' show sendFilesChoosing;
 import 'theme.dart';
-import 'tools_page.dart' show PhoneTool, openPdfTools, openPhoneTool;
+import 'tools_page.dart' show PhoneTool, openPhoneTool;
 
 /// Opening any file that arrived, without other apps where possible:
 ///  * PDF → LocalRoll's reader (both phones);
@@ -38,7 +38,8 @@ Future<void> openDocument(BuildContext context, String path, {String? name, Futu
     final n = await PdfPages.count(path).timeout(const Duration(seconds: 8), onTimeout: () => -1);
     DiagLog.log('files', 'pdf: ${n < 0 ? 'no answer in 8 s' : '$n pages'}');
     if (n > 0) {
-      await nav.push(MaterialPageRoute(builder: (_) => PdfViewPage(path: path, title: shown)));
+      final s = ClipEnv.settings, d = ClipEnv.discovery;
+      if (s != null && d != null) await nav.push(MaterialPageRoute(builder: (_) => PdfWorkPage(settings: s, discovery: d, files: [path], title: shown)));
       return;
     }
     await _logUnreadable(path, n);
@@ -231,8 +232,8 @@ Widget _shareAction(String path) => Builder(
       ),
     );
 
-/// Under an open PDF or Office file (beta.239): what fits it — sign and
-/// mark, or turn it into a PDF — then send and share.
+/// Under an open Office file (beta.239): turn it into a PDF, send, share.
+/// (A PDF has its own page, [PdfWorkPage].)
 class FileBar extends StatelessWidget {
   const FileBar({super.key, required this.path, required this.name, this.dark = false});
 
@@ -277,8 +278,6 @@ class FileBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Row(children: [
-          if (s != null && d != null && kind == PickKind.pdf)
-            b(Icons.draw_rounded, tr('open.sign'), (_) => openPdfTools(context, s, d, [path])),
           if (s != null && d != null && kind == PickKind.office)
             b(Icons.picture_as_pdf_rounded, tr('open.to_pdf'), (_) async {
               final f = await _named();

@@ -241,6 +241,17 @@ class MyLibrary extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The file at [path] was written anew in its place.
+  Future<void> fileChanged(String path) async {
+    await load();
+    final rel = await _relOf(path);
+    for (final i in _items) {
+      if (rel != null && i.rel == rel && i.deletedMs == null) i.size = await File(path).length();
+    }
+    _scheduleSave();
+    notifyListeners();
+  }
+
   Future<String?> _relOf(String path) async {
     final r = (await root()).path;
     if (!path.startsWith('$r/')) return null;

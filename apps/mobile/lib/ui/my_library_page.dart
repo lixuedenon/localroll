@@ -19,6 +19,7 @@ import 'first_page_view.dart';
 import 'open_file.dart';
 import 'send_flow.dart';
 import 'lr_video.dart';
+import 'home_look.dart';
 import 'theme.dart';
 import 'select_actions.dart';
 
@@ -848,6 +849,7 @@ class _TrashPageState extends State<_TrashPage> {
         actions: [
           if (selecting) ...[
             TextButton(
+              style: barButton,
               onPressed: () async {
                 await _restore(context, chosen);
                 if (mounted) setState(_selected.clear);
@@ -855,13 +857,14 @@ class _TrashPageState extends State<_TrashPage> {
               child: Text(tr('mylib.restore')),
             ),
             TextButton(
+              style: barButton,
               onPressed: () async {
                 if (await _purge(context, chosen) && mounted) setState(_selected.clear);
               },
               child: Text(tr('mylib.purge')),
             ),
           ] else if (list.isNotEmpty)
-            TextButton(onPressed: () => _purge(context, list), child: Text(tr('mylib.purge_everything'))),
+            TextButton(style: barButton, onPressed: () => _purge(context, list), child: Text(tr('mylib.purge_everything'))),
         ],
       ),
       body: list.isEmpty

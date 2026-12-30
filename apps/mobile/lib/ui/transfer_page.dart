@@ -9,6 +9,7 @@ import '../services/discovery.dart';
 import '../services/mobile_settings.dart';
 import '../services/uploader.dart';
 import 'cleanup_page.dart';
+import 'home_look.dart';
 import 'theme.dart';
 
 /// Connects to the PC, sends the selected assets and shows per-file progress.
@@ -139,6 +140,7 @@ class _TransferPageState extends State<TransferPage> {
               listenable: up,
               builder: (context, _) => _busy
                   ? TextButton.icon(
+                      style: barButton,
                       onPressed: _confirmStop,
                       icon: const Icon(Icons.stop_circle_outlined),
                       label: Text(tr('transfer.stop')),

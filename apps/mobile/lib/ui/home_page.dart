@@ -1080,7 +1080,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             actions: [
               if (!widget.settings.simpleMode && _selected.isEmpty)
-                TextButton(onPressed: () => setState(() => _choosing = true), child: Text(tr('photos.select'))),
+                TextButton(style: barButton, onPressed: () => setState(() => _choosing = true), child: Text(tr('photos.select'))),
               if (!widget.settings.simpleMode)
                 PopupMenuButton<String>(
                   onSelected: (v) {
@@ -1168,224 +1168,139 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       );
 
-  /// Home: the devices (one row), what still needs backing up, three
-  /// actions, notices when there are any, and what arrived lately.
-  Widget _home(BuildContext context, PairedDesktop? d) {
-    final base = Theme.of(context);
-    final last = d == null ? null : widget.settings.lastBackup(d.id);
+  /// The rest about backing up: when last, choose what, new photos by
+  /// themselves.
+  Future<void> _backupSheet(PairedDesktop d) async {
+    final last = widget.settings.lastBackup(d.id);
     final pending = _pending;
-    final top = MediaQuery.of(context).padding.top;
-    final card = GlassCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Stack(children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 104),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(9),
-                    gradient: const LinearGradient(colors: [Color(0xFF4F9BFF), HomeColors.blue]),
-                  ),
-                  child: const Icon(Icons.cloud_upload_rounded, color: Colors.white, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(d == null ? tr('home.not_connected') : tr('home.not_backed_up_to', {'pc': d.name}),
-                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HomeColors.muted, fontSize: 14)),
-                ),
-              ]),
-              const SizedBox(height: 10),
-              if (pending == null)
-                Row(children: [
-                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                  const SizedBox(width: 10),
-                  Text(tr('home.counting')),
-                ])
-              else
-                Text.rich(TextSpan(children: [
-                  TextSpan(
-                    text: tr('home.items', {'count': pending.assets.length}),
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: HomeColors.ink, height: 1.15),
-                  ),
-                  if (pending.sizesKnown && pending.totalBytes > 0)
-                    TextSpan(text: '  ${tr('home.about', {'size': formatSize(pending.totalBytes)})}', style: const TextStyle(color: HomeColors.muted)),
-                ])),
-              if (last != null) ...[
-                const SizedBox(height: 4),
-                Text(
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => ListenableBuilder(
+        listenable: widget.settings,
+        builder: (c, _) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(tr('home.backup_to', {'pc': d.name}), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text([
+                if (pending != null)
+                  pending.assets.isEmpty
+                      ? tr('home.left_none')
+                      : tr('home.left', {'count': pending.assets.length}) +
+                          (pending.sizesKnown && pending.totalBytes > 0 ? ' · ${tr('home.about', {'size': formatSize(pending.totalBytes)})}' : ''),
+                if (last != null)
                   tr('home.last_backup', {
-                    'when': MaterialLocalizations.of(context).formatShortDate(last.time),
-                    'time': TimeOfDay.fromDateTime(last.time).format(context),
+                    'when': MaterialLocalizations.of(c).formatShortDate(last.time),
+                    'time': TimeOfDay.fromDateTime(last.time).format(c),
                     'count': last.count,
                   }),
-                  style: const TextStyle(color: HomeColors.muted, fontSize: 13),
-                ),
-              ],
+              ].join('\n')),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('home.auto_new')),
+                value: widget.settings.autoSend,
+                onChanged: (on) async {
+                  await widget.settings.setAutoSend(on);
+                  await _onAutoSendChanged();
+                },
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                onPressed: pending == null || pending.assets.isEmpty ? null : () => Navigator.pop(c, true),
+                icon: const Icon(Icons.cloud_upload_rounded),
+                label: Text(tr('home.backup_now')),
+              ),
+              const SizedBox(height: 6),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(tr('home.backup_choose')),
+              ),
             ]),
           ),
-          const Positioned(right: -4, top: 0, child: FloatingKinds()),
-        ]),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(
-            child: SkyButton(
-              icon: d == null ? Icons.link_rounded : Icons.cloud_upload_rounded,
-              label: tr(d == null ? 'home.connect_pc' : 'home.backup_now'),
-              onPressed: d == null ? _openConnect : _backupNow,
-            ),
-          ),
-          if (d != null) ...[
-            const SizedBox(width: 10),
-            SizedBox(
-              height: 54,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
-                onPressed: () async {
-                  await _backupAll();
-                  unawaited(_refreshHome());
-                },
-                child: Text(tr('home.backup_choose'), style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ],
-        ]),
-        const SizedBox(height: 10),
-        const Divider(height: 18),
-        Row(children: [
-          const Icon(Icons.photo_camera_rounded, color: HomeColors.blue, size: 22),
-          const SizedBox(width: 10),
-          Expanded(child: Text(tr('home.auto_new'), style: const TextStyle(fontSize: 14.5, color: HomeColors.ink))),
-          Switch(
-            value: widget.settings.autoSend,
-            onChanged: d == null
-                ? null
-                : (on) async {
-                    await widget.settings.setAutoSend(on);
-                    await _onAutoSendChanged();
-                  },
-          ),
-        ]),
-      ]),
+        ),
+      ),
     );
+    if (go == null || !mounted) return;
+    if (go) return _backupNow();
+    await _backupAll();
+    unawaited(_refreshHome());
+  }
+
+  /// Home (beta.242): name, devices and backup in a line each, then what the
+  /// app does, all in sight; notices when there are any; what arrived lately.
+  Widget _home(BuildContext context, PairedDesktop? d) {
+    final pending = _pending;
+    final left = pending?.assets.length ?? 0;
+    final top = MediaQuery.of(context).padding.top;
+    final backup = d == null
+        ? HomeBackupRow(title: tr('home.not_connected'), sub: tr('home.connect_hint'), done: false, button: tr('home.connect_short'), onButton: _openConnect)
+        : HomeBackupRow(
+            title: pending == null ? tr('home.counting') : (left == 0 ? tr('home.left_none') : tr('home.left', {'count': left})),
+            sub: tr(widget.settings.autoSend ? 'home.auto_is_on' : 'home.auto_is_off'),
+            done: pending != null && left == 0,
+            busy: pending == null,
+            button: left > 0 ? tr('home.backup_short') : null,
+            onButton: () => unawaited(_backupNow()),
+            onTap: () => unawaited(_backupSheet(d)),
+          );
+    void tool(PhoneTool t) => unawaited(openPhoneTool(context, widget.settings, widget.discovery, t));
     return Theme(
-      data: homeTheme(base),
+      data: homeTheme(Theme.of(context)),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
           backgroundColor: HomeColors.page,
           body: Stack(children: [
-            HomeBackdrop(height: top + 330),
-            RefreshIndicator(
-              onRefresh: _pullDown,
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(16, top + 10, 16, 24),
-                children: [
-                  // The mark, the name, what it does; settings.
-                  Row(children: [
-                    const LogoMark(size: 54),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text(appName, style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
-                        Text(tr('home.tagline'),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 13.5)),
-                      ]),
-                    ),
-                    Material(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.55))),
-                      child: IconButton(
+            HomeBackdrop(height: top + 176),
+            // Below the clock and battery: nothing slides under them.
+            Padding(
+              padding: EdgeInsets.only(top: top),
+              child: RefreshIndicator(
+                onRefresh: _pullDown,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    Row(children: [
+                      const LogoMark(size: 34),
+                      const SizedBox(width: 8),
+                      const Expanded(child: Text(appName, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.4))),
+                      IconButton(
                         tooltip: tr('settings.title'),
                         onPressed: _openSettings,
                         icon: const Icon(Icons.settings_rounded, color: Colors.white),
                       ),
-                    ),
-                  ]),
-                  const SizedBox(height: 14),
-                  // This phone: the name the computers see it by; tap to change.
-                  ListenableBuilder(
-                    listenable: widget.settings,
-                    builder: (context, _) => Material(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
+                    ]),
+                    const SizedBox(height: 4),
+                    DeviceStrip(settings: widget.settings, discovery: widget.discovery, onTap: _onDevice, onAdd: _openConnect, light: true),
+                    const SizedBox(height: 12),
+                    backup,
+                    ReceivingBanner(server: _server),
+                    _lostBanner(context),
+                    _autoBanner(context),
+                    const SizedBox(height: 14),
+                    HomeTiles(tiles: [
+                      HomeTile(Icons.send_rounded, const Color(0xFF2F6BFF), tr('home.act_send'), tr('home.act_send_sub'), () => unawaited(_startSend())),
+                      HomeTile(Icons.document_scanner_rounded, const Color(0xFF12A35F), tr('home.tile_scan'), tr('home.tile_scan_sub'),
+                          () => unawaited(openScan(context, widget.settings, widget.discovery))),
+                      for (final t in PhoneTool.onHome) HomeTile(t.icon, t.color, t.title, t.sub, () => tool(t)),
+                      HomeTile(
+                        Icons.cleaning_services_rounded,
+                        const Color(0xFFE8740C),
+                        tr('home.cleanup'),
+                        _freeable > 0 ? tr('home.tile_free_sub', {'size': formatSize(_freeable)}) : tr('home.tile_free_none'),
+                        () => unawaited(d == null ? _openConnect() : _openCleanup(d)),
+                        lit: _freeable > 0,
                       ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => unawaited(editPhoneName(context, widget.settings, widget.discovery)),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                          child: Row(children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.9)),
-                              child: const Icon(Icons.smartphone_rounded, color: HomeColors.blue, size: 20),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(widget.settings.deviceName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                                Text(tr('home.me_shown'),
-                                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12.5)),
-                              ]),
-                            ),
-                            const Icon(Icons.edit_rounded, color: Colors.white, size: 18),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DeviceStrip(settings: widget.settings, discovery: widget.discovery, onTap: _onDevice, onAdd: _openConnect, light: true),
-                  ReceivingBanner(server: _server),
-                  _lostBanner(context),
-                  _autoBanner(context),
-                  const SizedBox(height: 16),
-                  card,
-                  const SizedBox(height: 14),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(
-                      child: PastelTile(
-                        icon: Icons.send_rounded,
-                        title: tr('home.act_send'),
-                        sub: tr('home.act_send_sub'),
-                        tint: const Color(0xFF2F7BFF),
-                        onTap: () => _startSend(),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: PastelTile(
-                        icon: Icons.document_scanner_rounded,
-                        title: tr('home.tile_scan'),
-                        sub: tr('home.tile_scan_sub'),
-                        tint: const Color(0xFF14B87A),
-                        onTap: () => unawaited(openScan(context, widget.settings, widget.discovery)),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: PastelTile(
-                        icon: Icons.cleaning_services_rounded,
-                        title: tr('home.cleanup'),
-                        sub: _freeable > 0 ? tr('home.tile_free_sub', {'size': formatSize(_freeable)}) : tr('home.tile_free_none'),
-                        subColor: _freeable > 0 ? HomeColors.blue : null,
-                        tint: const Color(0xFFFF8A1F),
-                        onTap: d == null ? _openConnect : () => _openCleanup(d),
-                      ),
-                    ),
-                  ]),
-                  PhoneToolsGrid(settings: widget.settings, discovery: widget.discovery),
-                  _recentStrip(context),
-                ],
+                    ]),
+                    _recentStrip(context),
+                  ],
+                ),
               ),
             ),
           ]),

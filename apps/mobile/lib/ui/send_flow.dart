@@ -502,9 +502,13 @@ Future<void> sendText(BuildContext context, MobileSettings settings, DesktopDisc
 /// Picking photos and videos to send to [forName]: a page of its own (no
 /// tabs to wander off to); ✕ asks before dropping what was picked.
 class PickPhotosPage extends StatefulWidget {
-  const PickPhotosPage({super.key, required this.forName});
+  const PickPhotosPage({super.key, this.forName = '', this.title, this.photosOnly = false});
 
   final String forName;
+
+  /// Picked for a tool, not to send: its own title.
+  final String? title;
+  final bool photosOnly;
 
   @override
   State<PickPhotosPage> createState() => _PickPhotosPageState();
@@ -529,7 +533,7 @@ class _PickPhotosPageState extends State<PickPhotosPage> {
     final ps = await PhotoManager.requestPermissionExtend();
     if (!ps.hasAccess) return;
     final paths = await PhotoManager.getAssetPathList(
-      type: RequestType.common,
+      type: widget.photosOnly ? RequestType.image : RequestType.common,
       onlyAll: true,
       filterOption: FilterOptionGroup(orders: [const OrderOption(type: OrderOptionType.createDate, asc: false)]),
     );
@@ -556,7 +560,7 @@ class _PickPhotosPageState extends State<PickPhotosPage> {
   }
 
   Future<void> _close() async {
-    if (_chosen.isNotEmpty) {
+    if (_chosen.isNotEmpty && widget.title == null) {
       final drop = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
@@ -574,14 +578,14 @@ class _PickPhotosPageState extends State<PickPhotosPage> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: _chosen.isEmpty,
+        canPop: _chosen.isEmpty || widget.title != null,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) unawaited(_close());
         },
         child: Scaffold(
           appBar: AppBar(
             leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => unawaited(_close())),
-            title: Text(tr('send.pick_for', {'name': widget.forName}), overflow: TextOverflow.ellipsis),
+            title: Text(widget.title ?? tr('send.pick_for', {'name': widget.forName}), overflow: TextOverflow.ellipsis),
           ),
           body: NotificationListener<ScrollNotification>(
             onNotification: (n) {
