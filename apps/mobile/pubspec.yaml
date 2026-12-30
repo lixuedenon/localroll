@@ -72,3 +72,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+  # Dates on PDFs as if written by hand (only the letters dates need).
+  fonts:
+    - family: DateHand
+      fonts:
+        - asset: assets/fonts/DateHand.ttf
+    - family: DateHandCn
+      fonts:
+        - asset: assets/fonts/DateHandCn.ttf

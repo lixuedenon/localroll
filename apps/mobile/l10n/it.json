@@ -895,5 +895,6 @@
   "pdfw.date_hand": "A mano",
   "pdfw.date_hint": "Scrivi la data qui sotto con il dito",
   "pdfw.first_sign": "Scrivi una firma",
-  "pdfw.forget_sign": "Elimina la firma salvata"
+  "pdfw.forget_sign": "Elimina la firma salvata",
+  "pdfw.hand_font": "Scritto a mano"
 }

@@ -895,5 +895,6 @@
   "pdfw.date_hand": "हाथ से",
   "pdfw.date_hint": "नीचे उँगली से तारीख लिखें",
   "pdfw.first_sign": "हस्ताक्षर लिखें",
-  "pdfw.forget_sign": "रखा हुआ हस्ताक्षर हटाएँ"
+  "pdfw.forget_sign": "रखा हुआ हस्ताक्षर हटाएँ",
+  "pdfw.hand_font": "हस्तलिपि"
 }

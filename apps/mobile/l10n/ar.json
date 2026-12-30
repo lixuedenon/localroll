@@ -895,5 +895,6 @@
   "pdfw.date_hand": "بخط اليد",
   "pdfw.date_hint": "اكتب التاريخ بإصبعك في الأسفل",
   "pdfw.first_sign": "كتابة توقيع",
-  "pdfw.forget_sign": "حذف التوقيع المحفوظ"
+  "pdfw.forget_sign": "حذف التوقيع المحفوظ",
+  "pdfw.hand_font": "خط اليد"
 }

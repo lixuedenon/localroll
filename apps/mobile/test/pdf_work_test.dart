@@ -24,6 +24,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   late Directory dir;
   final jpg = Uint8List.fromList(img.encodeJpg(img.Image(width: 210, height: 297)..clear(img.ColorRgb8(255, 255, 255))));
+  setUpAll(() async {
+    for (final f in ['DateHand', 'DateHandCn']) {
+      await (FontLoader(f)..addFont(File('assets/fonts/$f.ttf').readAsBytes().then(ByteData.sublistView))).load();
+    }
+  });
   setUp(() {
     dir = Directory.systemTemp.createTempSync('lr_pdf');
     SignKept.drop();
@@ -201,6 +206,7 @@ void main() {
     expect(File(kept.single.path).readAsStringSync(), 'theirs, clean');
     expect(kept.single.laid.length, 2);
     expect(kept.single.laid[1].day!.day, DateTime.now().day);
+    expect(kept.single.laid[1].hand, isTrue);
     // Large enough to be found, beside the signature and inside the page.
     final name = kept.single.laid[0].rect(210 / 297), date = kept.single.laid[1].rect(210 / 297);
     expect(date.height, closeTo(0.048 * 210 / 297, 0.004));
@@ -258,6 +264,16 @@ void main() {
     await until(t, () => seen('pdfw.date_hand'));
     expect(t.takeException(), isNull);
     final now = DateTime.now();
+    // Written by hand, unless printed letters are wanted (beta.246).
+    bool hand() => t.widget<FilterChip>(find.widgetWithText(FilterChip, tr('pdfw.hand_font'))).selected;
+    expect(hand(), isTrue);
+    await t.tap(find.text(tr('pdfw.hand_font')));
+    await until(t, () => !hand());
+    expect(await SignKept.hand(), isFalse);
+    await t.tap(find.text(tr('pdfw.hand_font')));
+    await until(t, hand);
+    await t.ensureVisible(find.text(DateLook.text(now, 1)));
+    await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text(DateLook.text(now, 1)));
     await until(t, () => t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, DateLook.text(now, 1))).selected);
     expect(await SignKept.look(), 1);

@@ -895,5 +895,6 @@
   "pdfw.date_hand": "손글씨",
   "pdfw.date_hint": "아래에 손가락으로 날짜를 쓰세요",
   "pdfw.first_sign": "서명 쓰기",
-  "pdfw.forget_sign": "저장된 서명 삭제"
+  "pdfw.forget_sign": "저장된 서명 삭제",
+  "pdfw.hand_font": "손글씨체"
 }

@@ -17,7 +17,7 @@ import 'pdf_writer.dart';
 /// A signature, picture or date laid on a page: its middle and the width it
 /// takes there, as parts (0–1) of the page.
 class Laid {
-  const Laid(this.sig, this.at, this.w, {this.turn = 0, this.day, this.look = 0});
+  const Laid(this.sig, this.at, this.w, {this.turn = 0, this.day, this.look = 0, this.hand = false});
 
   final Signature sig;
   final Offset at;
@@ -30,13 +30,16 @@ class Laid {
   final DateTime? day;
   final int look;
 
-  Laid moved({Offset? at, double? w}) => Laid(sig, at ?? this.at, w ?? this.w, turn: turn, day: day, look: look);
+  /// ... in the handwriting letters (beta.246).
+  final bool hand;
+
+  Laid moved({Offset? at, double? w}) => Laid(sig, at ?? this.at, w ?? this.w, turn: turn, day: day, look: look, hand: hand);
 
   /// The same place and letter height with another picture ([k]: this much
   /// higher).
-  Laid withPicture(Signature s, {DateTime? day, int look = 0, double k = 1}) {
+  Laid withPicture(Signature s, {DateTime? day, int look = 0, bool hand = false, double k = 1}) {
     final n = turn.isOdd ? w * k : w * k * (s.width / s.height) / (sig.width / sig.height);
-    return Laid(s, at, n, turn: turn, day: day, look: look);
+    return Laid(s, at, n, turn: turn, day: day, look: look, hand: hand);
   }
 
   /// [aspect]: the page's width / height.
@@ -86,7 +89,7 @@ class WorkPage {
   /// page's width / height before.
   void turnLayers(double aspect) {
     laid = [
-      for (final l in laid) Laid(l.sig, Offset(1 - l.at.dy, l.at.dx), l.rect(aspect).height, turn: (l.turn + 1) % 4, day: l.day, look: l.look),
+      for (final l in laid) Laid(l.sig, Offset(1 - l.at.dy, l.at.dx), l.rect(aspect).height, turn: (l.turn + 1) % 4, day: l.day, look: l.look, hand: l.hand),
     ];
     notes = [
       for (final n in notes) Note.fromJson(n.toJson())..inks = [for (final m in n.inks) turnedMark(m, aspect)],
@@ -120,6 +123,8 @@ class DateLook {
 
   static const List<String> _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  static const double handSize = 104;
+
   /// month/day/year · Dec 29, 2026 · 2026-12-29 · 年月日 · day/month/year
   static const int count = 5;
 
@@ -143,14 +148,30 @@ class DateLook {
         _ => 2,
       };
 
-  static Future<Signature> picture(DateTime d, int look) async {
+  static const TextStyle _printed = TextStyle(fontSize: 96, color: Color(0xFF111111), height: 1.1);
+
+  /// By hand: its own Chinese letters are in the second font.
+  static TextStyle handStyle(double size, Color color) =>
+      TextStyle(fontFamily: 'DateHand', fontFamilyFallback: const ['DateHandCn'], fontSize: size, color: color);
+
+  /// A little room around each "/", which looks much like a 1 there.
+  static TextSpan _byHand(String t) => TextSpan(style: handStyle(handSize, const Color(0xFF111111)), children: [
+        for (var i = 0; i < t.length; i++)
+          TextSpan(text: t[i], style: t[i] == '/' || (i + 1 < t.length && t[i + 1] == '/') ? const TextStyle(letterSpacing: 13) : null),
+      ]);
+
+  static Future<Signature> picture(DateTime d, int look, {bool hand = false}) async {
     final tp = TextPainter(
-      text: TextSpan(text: text(d, look), style: const TextStyle(fontSize: 96, color: Color(0xFF111111), height: 1.1)),
+      text: hand ? _byHand(text(d, look)) : TextSpan(text: text(d, look), style: _printed),
       textDirection: TextDirection.ltr,
     )..layout();
+    // Both pictures equally high with their digits on the same line: the
+    // date stays as large when the letters are changed.
+    const h = 106.0, line = 85.0, side = 6.0;
+    final up = hand ? line - tp.computeDistanceToActualBaseline(TextBaseline.alphabetic) : 0.0;
     final rec = ui.PictureRecorder();
-    tp.paint(Canvas(rec), const Offset(4, 0));
-    final im = await rec.endRecording().toImage(tp.width.ceil() + 8, tp.height.ceil());
+    tp.paint(Canvas(rec), Offset(side, up));
+    final im = await rec.endRecording().toImage((tp.width + 2 * side).ceil(), hand ? h.ceil() : tp.height.ceil());
     tp.dispose();
     final png = await im.toByteData(format: ui.ImageByteFormat.png);
     return Signature(im, png!.buffer.asUint8List());
@@ -201,6 +222,10 @@ class SignKept {
 
   static Future<bool> withDate() async => (await SharedPreferences.getInstance()).getBool('sign_with_date') ?? false;
   static Future<void> setWithDate(bool v) async => (await SharedPreferences.getInstance()).setBool('sign_with_date', v);
+
+  /// Dates in the handwriting letters (the usual) or printed ones.
+  static Future<bool> hand() async => (await SharedPreferences.getInstance()).getBool('date_hand') ?? true;
+  static Future<void> setHand(bool v) async => (await SharedPreferences.getInstance()).setBool('date_hand', v);
 
   static Future<int> look() async => (await SharedPreferences.getInstance()).getInt('date_look') ?? DateLook.usual(ui.PlatformDispatcher.instance.locale);
   static Future<void> setLook(int v) async => (await SharedPreferences.getInstance()).setInt('date_look', v);
@@ -260,6 +285,7 @@ class PdfLayers {
                   turn: l['turn'] as int,
                   day: l['day'] == null ? null : DateTime.parse(l['day'] as String),
                   look: l['look'] as int? ?? 0,
+                  hand: l['hand'] == true,
                 ),
             ],
           ),
@@ -312,7 +338,7 @@ class PdfLayers {
             'notes': [for (final n in p.notes) if (n.inks.isNotEmpty) n.toJson()],
             'laid': [
               for (final l in p.laid)
-                {'pic': pic(l.sig), 'x': l.at.dx, 'y': l.at.dy, 'w': l.w, 'turn': l.turn, if (l.day != null) 'day': l.day!.toIso8601String(), 'look': l.look},
+                {'pic': pic(l.sig), 'x': l.at.dx, 'y': l.at.dy, 'w': l.w, 'turn': l.turn, if (l.day != null) 'day': l.day!.toIso8601String(), 'look': l.look, if (l.hand) 'hand': true},
             ],
           },
       ];

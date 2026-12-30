@@ -895,5 +895,6 @@
   "pdfw.date_hand": "Von Hand",
   "pdfw.date_hint": "Das Datum unten mit dem Finger schreiben",
   "pdfw.first_sign": "Unterschrift schreiben",
-  "pdfw.forget_sign": "Gespeicherte Unterschrift löschen"
+  "pdfw.forget_sign": "Gespeicherte Unterschrift löschen",
+  "pdfw.hand_font": "Handschrift"
 }

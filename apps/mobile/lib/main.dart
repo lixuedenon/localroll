@@ -4,6 +4,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:path_provider/path_provider.dart';
@@ -31,6 +32,9 @@ Future<void> main() async {
       yield LicenseEntryWithLineBreaks(['Iroh (direct connection)'], licences);
     });
   }
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Nothing You Could Do, Long Cang (fonts)'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   // Discovery starts after the photo permission prompt (see HomePage).
   final discovery = DesktopDiscovery();
   ClipEnv.settings = settings;

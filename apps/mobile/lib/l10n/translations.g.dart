@@ -896,6 +896,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Write the date below with a finger',
     'pdfw.first_sign': 'Write a signature',
     'pdfw.forget_sign': 'Delete the kept signature',
+    'pdfw.hand_font': 'Handwriting',
   },
   'zh': {
     'common.cancel': '取消',
@@ -1790,6 +1791,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': '用手指在下面写日期',
     'pdfw.first_sign': '写一个签名',
     'pdfw.forget_sign': '删除留着的签名',
+    'pdfw.hand_font': '手写字体',
   },
   'zh_Hant': {
     'common.cancel': '取消',
@@ -2684,6 +2686,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': '用手指在下面寫日期',
     'pdfw.first_sign': '寫一個簽名',
     'pdfw.forget_sign': '刪除留著的簽名',
+    'pdfw.hand_font': '手寫字型',
   },
   'ja': {
     'common.cancel': 'キャンセル',
@@ -3578,6 +3581,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': '下に指で日付を書いてください',
     'pdfw.first_sign': '署名を書く',
     'pdfw.forget_sign': '保存した署名を削除',
+    'pdfw.hand_font': '手書き風',
   },
   'ko': {
     'common.cancel': '취소',
@@ -4472,6 +4476,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': '아래에 손가락으로 날짜를 쓰세요',
     'pdfw.first_sign': '서명 쓰기',
     'pdfw.forget_sign': '저장된 서명 삭제',
+    'pdfw.hand_font': '손글씨체',
   },
   'es': {
     'common.cancel': 'Cancelar',
@@ -5366,6 +5371,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Escribe la fecha abajo con el dedo',
     'pdfw.first_sign': 'Escribir una firma',
     'pdfw.forget_sign': 'Borrar la firma guardada',
+    'pdfw.hand_font': 'Manuscrita',
   },
   'fr': {
     'common.cancel': 'Annuler',
@@ -6260,6 +6266,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Écrivez la date ci-dessous avec le doigt',
     'pdfw.first_sign': 'Écrire une signature',
     'pdfw.forget_sign': 'Supprimer la signature gardée',
+    'pdfw.hand_font': 'Manuscrit',
   },
   'de': {
     'common.cancel': 'Abbrechen',
@@ -7154,6 +7161,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Das Datum unten mit dem Finger schreiben',
     'pdfw.first_sign': 'Unterschrift schreiben',
     'pdfw.forget_sign': 'Gespeicherte Unterschrift löschen',
+    'pdfw.hand_font': 'Handschrift',
   },
   'pt': {
     'common.cancel': 'Cancelar',
@@ -8048,6 +8056,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Escreva a data abaixo com o dedo',
     'pdfw.first_sign': 'Escrever uma assinatura',
     'pdfw.forget_sign': 'Excluir a assinatura guardada',
+    'pdfw.hand_font': 'Manuscrita',
   },
   'ru': {
     'common.cancel': 'Отмена',
@@ -8942,6 +8951,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Напишите дату ниже пальцем',
     'pdfw.first_sign': 'Написать подпись',
     'pdfw.forget_sign': 'Удалить сохранённую подпись',
+    'pdfw.hand_font': 'Рукописный',
   },
   'it': {
     'common.cancel': 'Annulla',
@@ -9836,6 +9846,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Scrivi la data qui sotto con il dito',
     'pdfw.first_sign': 'Scrivi una firma',
     'pdfw.forget_sign': 'Elimina la firma salvata',
+    'pdfw.hand_font': 'Scritto a mano',
   },
   'ar': {
     'common.cancel': 'إلغاء',
@@ -10730,6 +10741,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'اكتب التاريخ بإصبعك في الأسفل',
     'pdfw.first_sign': 'كتابة توقيع',
     'pdfw.forget_sign': 'حذف التوقيع المحفوظ',
+    'pdfw.hand_font': 'خط اليد',
   },
   'hi': {
     'common.cancel': 'रद्द करें',
@@ -11624,6 +11636,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'नीचे उँगली से तारीख लिखें',
     'pdfw.first_sign': 'हस्ताक्षर लिखें',
     'pdfw.forget_sign': 'रखा हुआ हस्ताक्षर हटाएँ',
+    'pdfw.hand_font': 'हस्तलिपि',
   },
   'id': {
     'common.cancel': 'Batal',
@@ -12518,6 +12531,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Tulis tanggal di bawah dengan jari',
     'pdfw.first_sign': 'Tulis tanda tangan',
     'pdfw.forget_sign': 'Hapus tanda tangan tersimpan',
+    'pdfw.hand_font': 'Tulisan tangan',
   },
   'vi': {
     'common.cancel': 'Hủy',
@@ -13412,6 +13426,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Viết ngày bên dưới bằng ngón tay',
     'pdfw.first_sign': 'Viết chữ ký',
     'pdfw.forget_sign': 'Xóa chữ ký đã lưu',
+    'pdfw.hand_font': 'Chữ viết tay',
   },
   'th': {
     'common.cancel': 'ยกเลิก',
@@ -14306,6 +14321,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'ใช้นิ้วเขียนวันที่ด้านล่าง',
     'pdfw.first_sign': 'เขียนลายเซ็น',
     'pdfw.forget_sign': 'ลบลายเซ็นที่เก็บไว้',
+    'pdfw.hand_font': 'ลายมือ',
   },
   'tr': {
     'common.cancel': 'İptal',
@@ -15200,5 +15216,6 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.date_hint': 'Tarihi aşağıya parmağınızla yazın',
     'pdfw.first_sign': 'İmza yaz',
     'pdfw.forget_sign': 'Saklanan imzayı sil',
+    'pdfw.hand_font': 'El yazısı',
   },
 };

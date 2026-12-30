@@ -895,5 +895,6 @@
   "pdfw.date_hand": "Viết tay",
   "pdfw.date_hint": "Viết ngày bên dưới bằng ngón tay",
   "pdfw.first_sign": "Viết chữ ký",
-  "pdfw.forget_sign": "Xóa chữ ký đã lưu"
+  "pdfw.forget_sign": "Xóa chữ ký đã lưu",
+  "pdfw.hand_font": "Chữ viết tay"
 }

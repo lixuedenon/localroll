@@ -13,6 +13,7 @@ import '../l10n/l10n.dart';
 import '../services/file_actions.dart';
 import '../services/file_tools.dart' show OfficePdf;
 import '../services/format_convert.dart';
+import '../services/library_filter.dart';
 import '../services/library_index.dart';
 import '../services/clipboard_files.dart';
 import '../services/network.dart';
@@ -28,12 +29,12 @@ import 'convert_dialog.dart';
 import 'files_view.dart';
 import 'format.dart';
 import 'hover_tip.dart';
+import 'library_filter_bar.dart';
 import 'library_recovery.dart';
 import 'library_tools.dart';
 import 'light_look.dart';
 import 'media_thumb.dart';
 import 'people_page.dart';
-import 'select_by_dialog.dart';
 import 'send_page.dart';
 import 'trash_actions.dart';
 import 'tools/pdf_text_edit.dart';
@@ -60,6 +61,9 @@ class _Cell {
   final ReceivedFile? file;
   final DateTime day;
 
+  String get name => media?.name ?? file!.name;
+  int get size => media?.size ?? file!.size;
+
   /// Its selection key: the item's path in the library, or "f:" + the
   /// received file's full path.
   String get key => media?.relPath ?? _LibraryPageState.fileKey(file!.path);
@@ -79,9 +83,12 @@ class _LibraryPageState extends State<LibraryPage> {
   _Filter _filter = _Filter.all;
   final Set<String> _selected = {};
 
-  /// Family group: show one member only (null = everyone).
-  String? _member;
+  /// The conditions chosen (beta.246) and what is open under the search box.
+  final LibraryFilter _cond = LibraryFilter();
+  LibPanel _panel = LibPanel.none;
 
+  /// Smart albums chosen: what looks like each (label → keys).
+  final Map<String, Set<String>> _lookHits = {};
 
   bool get _selecting => _selected.isNotEmpty || _copies.isNotEmpty;
 
@@ -157,14 +164,10 @@ class _LibraryPageState extends State<LibraryPage> {
   /// The search said in ordinary words: when / what taken out.
   SmartQuery _smart = const SmartQuery(rest: '');
 
-  /// A smart album chosen (screenshots, receipts…): what it looks like.
-  _Category? _cat;
-
   void _onSearch(String v) {
     final s = widget.services;
     unawaited(s.server.textIndex.load());
     setState(() {
-      _cat = null;
       _smart = SmartQuery.parse(v);
       var words = _smart.rest;
       _who = null;
@@ -183,19 +186,54 @@ class _LibraryPageState extends State<LibraryPage> {
     });
   }
 
-  /// A smart album: found by what the photo looks like (and its words /
-  /// name), on this PC.
-  void _openCategory(_Category c) {
-    _searchCtrl.text = tr(c.label);
+  /// A condition changed. The Documents / Other tabs are folders: with
+  /// conditions the same files are shown on the timeline instead.
+  void _change(VoidCallback change) {
+    final tab = _filter;
     setState(() {
-      _smart = const SmartQuery(rest: '');
-      _search = SearchQuery('');
-      _who = null;
-      _cat = c;
-      _findPictures(c.looks);
-      _filter = _Filter.all;
+      change();
+      if (_cond.isEmpty && _person == null) return;
       _clearSelection();
+      if (tab == _Filter.docs && _cond.types.isEmpty) _cond.types.addAll(LibType.documents);
+      if (tab == _Filter.other && _cond.types.isEmpty) _cond.types.addAll(const [LibType.audio, LibType.zip, LibType.other]);
+      // A kind asked for that the tab doesn't have.
+      if (_filesTab || _cond.types.isNotEmpty) _filter = _Filter.all;
     });
+    for (final l in _cond.looks) {
+      if (!_lookHits.containsKey(l)) unawaited(_findLook(l));
+    }
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// A smart album: found by what the photo looks like, on this PC (its
+  /// words and name count too, see [_looksRight]).
+  Future<void> _findLook(String label) async {
+    final ix = widget.services.pictureIndexer;
+    unawaited(widget.services.server.textIndex.load());
+    if (!ix.ready) return;
+    final hits = await ix.find(_categories.firstWhere((c) => c.label == label).looks);
+    if (mounted) setState(() => _lookHits[label] = {for (final (k, _) in hits) k});
+  }
+
+  bool _looksRight(MediaItem i) {
+    if (_cond.looks.isEmpty) return true;
+    if (i.kind != MediaKind.image) return false;
+    final key = TextIndex.mediaKey(i);
+    final idx = widget.services.server.textIndex;
+    for (final c in _categories) {
+      if (!_cond.looks.contains(c.label)) continue;
+      if (_lookHits[c.label]?.contains(key) ?? false) return true;
+      if (c.names.any((w) => i.name.toLowerCase().contains(w))) return true;
+      if (c.words.any((w) => idx.matches(key, i.name, SearchQuery(w)))) return true;
+    }
+    return false;
+  }
+
+  /// Who sent a received file, as for photos ("?": this PC, or not known).
+  String _senderOf(FamilyDirectory family, ReceivedFile f) {
+    final o = f.owner;
+    if (o == null || o.deviceId == 'this-pc') return '?';
+    return family.memberOf(o.deviceId) ?? o.deviceName;
   }
 
   /// Search by picture: items that look like the words (key → how alike).
@@ -257,12 +295,12 @@ class _LibraryPageState extends State<LibraryPage> {
     widget.services.server.files.changes.addListener(_reloadFilesSoon);
     AppNav.instance.libraryRecent.addListener(_showRecent);
     if (AppNav.instance.takeLibraryRecent()) {
-      _byReceived = true;
+      _sort = LibSort.received;
       _sortHint = !widget.services.settings.sortHintSeen;
     }
     final asked = AppNav.instance.libraryMember.value;
     if (asked != null) {
-      _member = asked;
+      _cond.senders.add(FamilyDirectory.keyOf(asked));
       AppNav.instance.libraryMember.value = null;
     }
     AppNav.instance.libraryMember.addListener(_showMember);
@@ -303,7 +341,9 @@ class _LibraryPageState extends State<LibraryPage> {
     AppNav.instance.libraryMember.value = null;
     setState(() {
       _filter = _Filter.all;
-      _member = m;
+      _cond
+        ..clear()
+        ..senders.add(FamilyDirectory.keyOf(m));
       _clearSelection();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -317,9 +357,9 @@ class _LibraryPageState extends State<LibraryPage> {
     setState(() {
       _person = null;
       _filter = _Filter.all;
-      _member = null;
+      _cond.clear();
       _onlyRecent = false;
-      _byReceived = true;
+      _sort = LibSort.received;
       _sortHint = !widget.services.settings.sortHintSeen;
       _clearSelection();
     });
@@ -369,11 +409,25 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// Received files that belong on the "All" timeline now.
   List<ReceivedFile> _visibleFiles() {
-    // Files carry no sender: hidden while one person is picked.
-    if (_filter != _Filter.all || _member != null) return const [];
+    if (_filter != _Filter.all) return const [];
     // A smart album, or photos / videos asked for: no files.
-    if (_cat != null || _smart.kind != null) return const [];
+    if (_cond.looks.isNotEmpty || _smart.kind != null) return const [];
     var list = _files;
+    if (!_cond.isEmpty) {
+      final family = widget.services.settings.family;
+      final now = DateTime.now();
+      list = [
+        for (final f in list)
+          if (_cond.fits(
+              type: LibType.ofName(f.name),
+              taken: f.arrived,
+              received: f.arrived,
+              size: f.size,
+              sender: FamilyDirectory.keyOf(_senderOf(family, f)),
+              now: now))
+            f,
+      ];
+    }
     if (_onlyRecent) {
       list = [for (final f in list) if (f.arrived.millisecondsSinceEpoch > _recentFrom) f];
     }
@@ -400,7 +454,15 @@ class _LibraryPageState extends State<LibraryPage> {
     final out = [
       for (final i in items) _Cell.media(i, _dayOf(i)),
       for (final f in _visibleFiles()) _Cell.file(f),
-    ]..sort((a, b) => b.day.compareTo(a.day));
+    ];
+    switch (_sort) {
+      case LibSort.size:
+        out.sort((a, b) => b.size.compareTo(a.size));
+      case LibSort.name:
+        out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      case LibSort.taken || LibSort.received:
+        out.sort((a, b) => b.day.compareTo(a.day));
+    }
     return out;
   }
 
@@ -411,8 +473,13 @@ class _LibraryPageState extends State<LibraryPage> {
 
   bool get _filesTab => _filter == _Filter.docs || _filter == _Filter.other;
 
-  /// Order by when it was taken (default) or when it arrived here.
-  bool _byReceived = false;
+  /// The order: when it was taken (default), when it arrived here, how
+  /// large, or by name.
+  LibSort _sort = LibSort.taken;
+  bool get _byReceived => _sort == LibSort.received;
+
+  /// By size or name: no days to group by.
+  bool get _noDays => !_onlyRecent && (_sort == LibSort.size || _sort == LibSort.name);
 
   /// Came here to see what has just arrived: said that it is first now,
   /// and that the order can be changed (beta.218; until "Got it").
@@ -420,7 +487,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   /// One of the two orders in that hint; the present one is filled.
   Widget _orderButton(String text, bool received) {
-    void go() => setState(() => _byReceived = received);
+    void go() => setState(() => _sort = received ? LibSort.received : LibSort.taken);
     return _byReceived == received
         ? FilledButton.tonal(onPressed: go, child: Text(text))
         : TextButton(onPressed: go, child: Text(text));
@@ -480,15 +547,18 @@ class _LibraryPageState extends State<LibraryPage> {
             i,
       ];
     }
-    final cat = _cat;
-    if (cat != null) {
-      final idx = widget.services.server.textIndex;
+    if (!_cond.isEmpty) {
+      final now = DateTime.now();
       list = [
         for (final i in list)
-          if (i.kind == MediaKind.image &&
-              (_picHits.containsKey(TextIndex.mediaKey(i)) ||
-                  cat.names.any((w) => i.name.toLowerCase().contains(w)) ||
-                  cat.words.any((w) => idx.matches(TextIndex.mediaKey(i), i.name, SearchQuery(w)))))
+          if (_cond.fits(
+                  type: i.kind == MediaKind.video ? LibType.video : LibType.photo,
+                  taken: i.captureTime,
+                  received: DateTime.fromMillisecondsSinceEpoch(i.receivedMs),
+                  size: i.size,
+                  sender: FamilyDirectory.keyOf(_memberOf(family, i)),
+                  now: now) &&
+              _looksRight(i))
             i,
       ];
     }
@@ -500,7 +570,14 @@ class _LibraryPageState extends State<LibraryPage> {
       ];
     }
     if (_person != null || _who != null) list = [for (final i in list) if (_keepKey(TextIndex.mediaKey(i))) i];
-    if (_byReceived || _onlyRecent) list.sort((a, b) => b.receivedMs.compareTo(a.receivedMs));
+    // The viewer pages in this order too.
+    if (_byReceived || _onlyRecent) {
+      list.sort((a, b) => b.receivedMs.compareTo(a.receivedMs));
+    } else if (_sort == LibSort.size) {
+      list.sort((a, b) => b.size.compareTo(a.size));
+    } else if (_sort == LibSort.name) {
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    }
     return list;
   }
 
@@ -512,55 +589,99 @@ class _LibraryPageState extends State<LibraryPage> {
 
   List<MediaItem> _filtered(List<MediaItem> all, FamilyDirectory family) => [
         for (final i in all)
-          if ((_filter == _Filter.all ||
-                  (_filter == _Filter.photos && i.kind == MediaKind.image) ||
-                  (_filter == _Filter.videos && i.kind == MediaKind.video) ||
-                  (_filter == _Filter.made && _made(i))) &&
-              (_member == null || FamilyDirectory.keyOf(_memberOf(family, i)) == FamilyDirectory.keyOf(_member!)))
+          if (_filter == _Filter.all ||
+              (_filter == _Filter.photos && i.kind == MediaKind.image) ||
+              (_filter == _Filter.videos && i.kind == MediaKind.video) ||
+              (_filter == _Filter.made && _made(i)))
             i,
       ];
 
-  /// Member chips + "show only-me items", shown once there is a family.
-  /// "Everyone ▾": whose items to show (one entry per person / phone /
-  /// other PC, with how many), and whether to show "only me" items.
-  Widget? _personMenu(List<MediaItem> all, FamilyDirectory family) {
+  /// Everyone whose items are here: key → name and how many.
+  Map<String, String> _senders(List<MediaItem> all, FamilyDirectory family) {
+    final names = <String, String>{};
     final counts = <String, int>{};
-    final pcs = <String>{};
-    final st = widget.services.settings;
-    for (final i in all) {
-      final m = _memberOf(family, i);
-      counts[m] = (counts[m] ?? 0) + 1;
-      final t = i.deviceId == null ? null : st.trusted[i.deviceId!];
-      if (t != null && isDesktopPlatform(t.platform)) pcs.add(m);
+    void add(String m) {
+      final k = FamilyDirectory.keyOf(m);
+      names[k] ??= senderLabel(m);
+      counts[k] = (counts[k] ?? 0) + 1;
     }
-    final members = counts.keys.toList();
-    if (members.length < 2) return null;
-    return HoverTip(
-      text: tr('lib.senders_tip_long'),
-      child: PopupMenuButton<String>(
-      tooltip: '',
-      onSelected: (v) => setState(() {
-        if (v.isEmpty) {
-          _member = null;
-        } else {
-          _member = v;
-        }
-      }),
-      itemBuilder: (_) => [
-        CheckedPopupMenuItem(value: '', checked: _member == null, child: Text(tr('family.everyone'))),
-        for (final m in members)
-          CheckedPopupMenuItem(
-            value: m,
-            checked: _member != null && FamilyDirectory.keyOf(_member!) == FamilyDirectory.keyOf(m),
-            child: Row(children: [
-              if (pcs.contains(m)) const Padding(padding: EdgeInsets.only(right: 6), child: Icon(Icons.computer_rounded, size: 16)),
-              Text('${senderLabel(m)} · ${counts[m]}'),
-            ]),
+
+    for (final i in all) {
+      add(_memberOf(family, i));
+    }
+    for (final f in _files) {
+      add(_senderOf(family, f));
+    }
+    final keys = names.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    return {for (final k in keys) k: '${names[k]} · ${counts[k]}'};
+  }
+
+  void _open(LibPanel p) => setState(() => _panel = _panel == p ? LibPanel.none : p);
+
+  /// The search box and the three buttons that hold everything else.
+  Widget _tools(bool wide, Widget filterRow) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Row(children: [
+          if (wide) ...[Expanded(flex: 3, child: filterRow), const SizedBox(width: 12)],
+          Expanded(flex: 2, child: _searchBox()),
+          LibBarButton(
+            icon: Icons.tune_rounded,
+            label: tr('libf.filter'),
+            on: _panel == LibPanel.filter,
+            count: _cond.count + (_person == null ? 0 : 1),
+            onTap: () => _open(LibPanel.filter),
           ),
-      ],
-      child: ToolIcon(icon: Icons.groups_rounded, color: ToolColors.senders, label: _member == null ? null : senderLabel(_member!)),
-      ),
-    );
+          LibBarButton(icon: Icons.grid_view_rounded, label: tr('libf.view'), on: _panel == LibPanel.view, onTap: () => _open(LibPanel.view)),
+          LibBarButton(icon: Icons.more_horiz_rounded, label: tr('aipack.more'), on: _panel == LibPanel.more, onTap: () => _open(LibPanel.more)),
+        ]),
+      );
+
+  Widget _panelBody(List<MediaItem> all, FamilyDirectory family) {
+    final s = widget.services;
+    // Done from "More": it closes.
+    VoidCallback go(VoidCallback run) => () {
+          setState(() => _panel = LibPanel.none);
+          run();
+        };
+    void page(Widget Function() make) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => make())));
+    return switch (_panel) {
+      LibPanel.none => const SizedBox.shrink(),
+      LibPanel.filter => LibraryFilterPanel(
+          filter: _cond,
+          onChanged: _change,
+          senders: _senders(all, family),
+          looks: {for (final c in _categories) c.label: c.icon},
+          people: s.settings.faces ? {for (final p in s.server.people.people().where((p) => p.person.name != null).take(12)) p.person.id: p.person.name!} : const {},
+          person: _person,
+          onPerson: (id) => _change(() => _person = id),
+          onAllPeople: s.settings.faces ? _openPeople : null,
+          onEnableLooks: s.settings.pictureSearch || s.pictureModel.downloading != null ? null : _enablePictures,
+        ),
+      LibPanel.view => LibraryViewPanel(
+          sort: _sort,
+          onSort: (v) => setState(() {
+            _sort = v;
+            if (_scroll.hasClients) _scroll.jumpTo(0);
+          }),
+          compact: s.settings.libraryCompact,
+          zoom: s.settings.libraryZoom,
+          onLayout: (c, z) => unawaited(s.settings.update((x) {
+            x.libraryCompact = c;
+            x.libraryZoom = z;
+          })),
+          thumb: s.settings.thumbSize,
+          onThumb: (v) => unawaited(s.settings.update((x) => x.thumbSize = v)),
+        ),
+      LibPanel.more => LibraryMorePanel(items: [
+          (Icons.slideshow_rounded, tr('slide.title'), tr('slide.tip'), go(() => unawaited(_slideshow(all, family, const [])))),
+          (Icons.smart_toy_outlined, tr('aipack.page_title'), tr('aipack.page_tip'), go(() => page(() => AiPacksPage(services: s)))),
+          (Icons.cleaning_services_rounded, tr('clean.title'), tr('clean.tip'), go(() => unawaited(showCleanup(context, s)))),
+          (Icons.history_rounded, tr('trash.title'), tr('trash.tip'), go(() => page(() => TrashPage(services: s)))),
+          (Icons.face_retouching_natural_rounded, tr('people.title'), tr('people.tip'), go(() => unawaited(_openPeople()))),
+          (Icons.auto_fix_high_rounded, tr('libf.copies'), tr('pick.copies_hint'), go(() => unawaited(_pickCopies()))),
+          (Icons.folder_open_rounded, tr('library.open_folder'), tr('library.open_folder_tip'), go(() => revealInExplorer(s.library.rootPath))),
+        ]),
+    };
   }
 
   @override
@@ -605,7 +726,8 @@ class _LibraryPageState extends State<LibraryPage> {
                       ),
                     ],
                   ]);
-        final bar = AppBar(
+        final files = _visibleFiles();
+        final bar = !_selecting ? _tools(wide, filterRow) : AppBar(
             automaticallyImplyLeading: false,
             primary: false,
             toolbarHeight: 58,
@@ -614,14 +736,10 @@ class _LibraryPageState extends State<LibraryPage> {
             elevation: 0,
             scrolledUnderElevation: 0,
             titleSpacing: 12,
-            title: _selecting
-                ? Text(tr('lib.selected_size', {'count': _selected.length + _copies.length, 'size': formatBytes(_selectedSize(chosenMedia))}))
-                : (wide ? filterRow : null),
-            leading: _selecting
-                ? IconButton(tooltip: tr('common.cancel'), icon: const Icon(Icons.close), onPressed: () => setState(_clearSelection))
-                : null,
+            title: Text(tr('lib.selected_size', {'count': _selected.length + _copies.length, 'size': formatBytes(_selectedSize(chosenMedia))})),
+            leading: IconButton(tooltip: tr('common.cancel'), icon: const Icon(Icons.close), onPressed: () => setState(_clearSelection)),
             actions: [
-              if (_selecting) ...[
+              ...[
                 // Photos / videos and files alike.
                 IconButton(
                   tooltip: tr('aipack.title'),
@@ -670,137 +788,6 @@ class _LibraryPageState extends State<LibraryPage> {
                     }
                   },
                 ),
-              ] else ...[
-                _searchBox(),
-                PopupMenuButton<_Category>(
-                  tooltip: tr('smart.title'),
-                  onSelected: _openCategory,
-                  itemBuilder: (_) => [for (final c in _categories) PopupMenuItem(value: c, child: Row(children: [Icon(c.icon, size: 18), const SizedBox(width: 10), Text(tr(c.label))]))],
-                  icon: const Icon(Icons.auto_awesome_rounded, color: ToolColors.people),
-                ),
-                HoverTip(
-                  text: tr('slide.tip'),
-                  child: IconButton(
-                    onPressed: () => unawaited(_slideshow(all, family, const [])),
-                    icon: const Icon(Icons.slideshow_rounded, color: Color(0xFF2F6BFF)),
-                  ),
-                ),
-                // Nothing chosen: the AI packages made before.
-                HoverTip(
-                  text: tr('aipack.page_tip'),
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AiPacksPage(services: s))),
-                    icon: const Icon(Icons.smart_toy_outlined, color: ToolColors.people),
-                  ),
-                ),
-                if (!_filesTab)
-                  HoverTip(
-                    text: tr('clean.tip'),
-                    child: IconButton(
-                      onPressed: () => unawaited(showCleanup(context, s)),
-                      icon: const Icon(Icons.cleaning_services_rounded, color: ToolColors.trash),
-                    ),
-                  ),
-                const SizedBox(width: 8),
-                // New arrivals from a phone or PC can have old capture dates
-                // and land far down the list; "by arrival" puts them on top.
-                if (!_filesTab) ?_personMenu(all, family),
-                const SizedBox(width: 8),
-                HoverTip(
-                  text: tr('library.sort_tip'),
-                  child: PopupMenuButton<bool>(
-                    tooltip: '',
-                    initialValue: _byReceived,
-                    onSelected: (v) => setState(() => _byReceived = v),
-                    itemBuilder: (_) => [
-                      CheckedPopupMenuItem(value: false, checked: !_byReceived, child: Text(tr('library.sort_taken'))),
-                      CheckedPopupMenuItem(value: true, checked: _byReceived, child: Text(tr('library.sort_received'))),
-                    ],
-                    child: ToolIcon(
-                      icon: Icons.swap_vert_rounded,
-                      color: ToolColors.sort,
-                      label: _byReceived ? tr('library.sort_received_short') : null,
-                    ),
-                  ),
-                ),
-                if (!_filesTab)
-                  HoverTip(
-                    text: tr('people.tip'),
-                    child: IconButton(
-                      onPressed: _openPeople,
-                      icon: const Icon(Icons.face_retouching_natural_rounded, color: ToolColors.people),
-                    ),
-                  ),
-                if (!_filesTab)
-                  HoverTip(
-                    text: tr('pick.tip'),
-                    child: IconButton(
-                      onPressed: () => _selectBy(all, family),
-                      icon: const Icon(Icons.checklist_rounded, color: ToolColors.select),
-                    ),
-                  ),
-                if (!_filesTab)
-                  HoverTip(
-                    text: tr('library.layout_tip'),
-                    child: PopupMenuButton<String>(
-                      tooltip: '',
-                      onSelected: (v) => s.settings.update((x) {
-                        switch (v) {
-                          case 'compact':
-                            x.libraryCompact = true;
-                          case 'rows':
-                            x.libraryCompact = false;
-                          case 'z0':
-                          case 'z1':
-                          case 'z2':
-                            x.libraryCompact = true;
-                            x.libraryZoom = int.parse(v.substring(1));
-                        }
-                      }),
-                      itemBuilder: (_) => [
-                        CheckedPopupMenuItem(
-                            value: 'compact', checked: s.settings.libraryCompact, child: Text(tr('library.layout_compact'))),
-                        CheckedPopupMenuItem(
-                            value: 'rows', checked: !s.settings.libraryCompact, child: Text(tr('library.layout_rows'))),
-                        const PopupMenuDivider(),
-                        for (final (v, k) in [(0, 'library.zoom_day'), (1, 'library.zoom_month'), (2, 'library.zoom_year')])
-                          CheckedPopupMenuItem(
-                            value: 'z$v',
-                            checked: s.settings.libraryCompact && s.settings.libraryZoom == v,
-                            child: Text(tr(k)),
-                          ),
-                      ],
-                      icon: const Icon(Icons.calendar_view_month_rounded, color: ToolColors.size),
-                    ),
-                  ),
-                if (!_filesTab)
-                  HoverTip(
-                    text: tr('library.size_tip'),
-                    child: PopupMenuButton<int>(
-                      tooltip: '',
-                      initialValue: s.settings.thumbSize,
-                      onSelected: (v) => s.settings.update((x) => x.thumbSize = v),
-                      itemBuilder: (_) => [
-                        for (final (v, k) in [(0, 'library.size_s'), (1, 'library.size_m'), (2, 'library.size_l')])
-                          CheckedPopupMenuItem(value: v, checked: s.settings.thumbSize == v, child: Text(tr(k))),
-                      ],
-                      icon: const Icon(Icons.photo_size_select_large_rounded, color: ToolColors.size),
-                    ),
-                  ),
-                HoverTip(
-                  text: tr('trash.tip'),
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrashPage(services: s))),
-                    icon: const Icon(Icons.history_rounded, color: ToolColors.trash),
-                  ),
-                ),
-                HoverTip(
-                  text: tr('library.open_folder_tip'),
-                  child: IconButton(
-                    onPressed: () => revealInExplorer(s.library.rootPath),
-                    icon: const Icon(Icons.folder_open_rounded, color: ToolColors.plain),
-                  ),
-                ),
               ],
               const SizedBox(width: 8),
             ],
@@ -840,6 +827,34 @@ class _LibraryPageState extends State<LibraryPage> {
                                 child: filterRow,
                               ),
                             ),
+                          if (!_selecting && _panel != LibPanel.none)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: max(150, box.maxHeight * 0.45)),
+                              child: Container(
+                                decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6ECF7)))),
+                                child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18, 2, 18, 4), child: _panelBody(all, family)),
+                              ),
+                            ),
+                          if (!_filesTab && (!_cond.isEmpty || _person != null))
+                            Container(
+                              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6ECF7)))),
+                              padding: const EdgeInsets.fromLTRB(18, 8, 14, 10),
+                              child: LibraryChosen(
+                                filter: _cond,
+                                onChanged: _change,
+                                senders: _senders(all, family),
+                                count: items.length + files.length,
+                                size: s.library.withLive(items).fold<int>(0, (n, i) => n + i.size) + files.fold<int>(0, (n, f) => n + f.size),
+                                person: _person == null ? null : personLabel(s.server.people.person(_person!)!),
+                                onNoPerson: () => setState(() => _person = null),
+                                onSelect: () => setState(() {
+                                  _selected
+                                    ..clear()
+                                    ..addAll([for (final i in items) i.relPath, for (final f in files) fileKey(f.path)]);
+                                  _focus.requestFocus();
+                                }),
+                              ),
+                            ),
                         ]),
                       ),
                     ),
@@ -854,8 +869,8 @@ class _LibraryPageState extends State<LibraryPage> {
                               // Documents / other files from PCs: a file list, not photos.
                               ? FilesView(services: s, document: _filter == _Filter.docs)
                               : items.isEmpty && _visibleFiles().isEmpty
-                                  ? (_searching ? _noResults(context) : _empty(context))
-                                  : (s.settings.libraryCompact && _search.isEmpty)
+                                  ? (_searching ? _noResults(context) : _cond.isEmpty && _person == null ? _empty(context) : _nothingFits())
+                                  : ((s.settings.libraryCompact || _noDays) && _search.isEmpty)
                                       ? _compactGrid(context, items)
                                       : _grid(context, items),
                         ),
@@ -895,7 +910,15 @@ class _LibraryPageState extends State<LibraryPage> {
                 icon: icon,
                 label: n == null ? label : '$label ($n)',
                 on: _filter == f,
-                onTap: () => setState(() => _filter = f),
+                onTap: () => setState(() {
+                  // The tab says what kind; the folders have no conditions.
+                  _filter = f;
+                  if (f != _Filter.all) _cond.types.clear();
+                  if (_filesTab) {
+                    _cond.clear();
+                    _person = null;
+                  }
+                }),
               ),
             ),
           // Files elsewhere on this PC: easy to see, it's often what people need.
@@ -1121,78 +1144,52 @@ class _LibraryPageState extends State<LibraryPage> {
     await _loadFiles();
   }
 
-  /// "Select by…": everything (only-me items when shown), whatever the
-  /// filter; the page then shows all so the selection can be seen.
-  Future<void> _selectBy(List<MediaItem> all, FamilyDirectory family) async {
-    final s = widget.services;
-    final cands = <PickCandidate>[
-      for (final i in all)
-          PickCandidate(
-            key: i.relPath,
-            size: s.library.withLive([i]).fold(0, (a, x) => a + x.size),
-            taken: i.captureTime,
-            received: DateTime.fromMillisecondsSinceEpoch(i.receivedMs),
-            type: i.kind == MediaKind.video ? PickType.video : PickType.photo,
-            from: _memberOf(family, i),
-          ),
-      for (final f in _files)
-        PickCandidate(
-          key: fileKey(f.path),
-          size: f.size,
-          taken: f.arrived,
-          received: f.arrived,
-          type: f.document ? PickType.doc : PickType.other,
-          from: f.owner == null ? null : (family.memberOf(f.owner!.deviceId) ?? f.owner!.deviceName),
-        ),
-      ...await _convertedCopies(),
-    ];
-    if (!mounted) return;
-    final picked = await showSelectByDialog(context, cands);
-    if (picked == null || !mounted) return;
-    setState(() {
-      _filter = _Filter.all;
-      _member = null;
-      _onlyRecent = false;
-      _clearSelection();
-      for (final c in picked) {
-        if (c.type == PickType.copy) {
-          _copies[c.key.substring(2)] = c.size;
-        } else {
-          _selected.add(c.key);
+  /// The conversion results (_converted; not shown in the grid), chosen all
+  /// at once to be exported or deleted. The originals stay.
+  Future<void> _pickCopies() async {
+    final dir = Directory('${widget.services.library.rootPath}${Platform.pathSeparator}_converted');
+    final found = <String, int>{};
+    try {
+      if (await dir.exists()) {
+        await for (final e in dir.list(recursive: true, followLinks: false)) {
+          if (e is! File || e.path.split(Platform.pathSeparator).last.toLowerCase() == 'desktop.ini') continue;
+          try {
+            found[e.path] = await e.length();
+          } catch (_) {}
         }
       }
+    } catch (_) {}
+    if (!mounted) return;
+    if (found.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('libf.no_copies'))));
+      return;
+    }
+    setState(() {
+      _clearSelection();
+      _copies.addAll(found);
     });
     _focus.requestFocus();
   }
 
-  /// Files in _converted (conversion results; the originals stay).
-  Future<List<PickCandidate>> _convertedCopies() async {
-    final dir = Directory('${widget.services.library.rootPath}${Platform.pathSeparator}_converted');
-    final out = <PickCandidate>[];
-    try {
-      if (!await dir.exists()) return out;
-      await for (final e in dir.list(recursive: true, followLinks: false)) {
-        if (e is! File) continue;
-        if (e.path.split(Platform.pathSeparator).last.toLowerCase() == 'desktop.ini') continue;
-        try {
-          final st = await e.stat();
-          out.add(PickCandidate(
-            key: 'c:${e.path}',
-            size: st.size,
-            taken: st.modified,
-            received: st.modified,
-            type: PickType.copy,
-          ));
-        } catch (_) {}
-      }
-    } catch (_) {}
-    return out;
-  }
+  Widget _nothingFits() => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.filter_alt_off_rounded, size: 52, color: LightLook.muted),
+          const SizedBox(height: 10),
+          Text(tr('pcfiles.empty')),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => setState(() {
+              _cond.clear();
+              _person = null;
+            }),
+            child: Text(tr('libf.clear')),
+          ),
+        ]),
+      );
 
   /// Library folder unreachable, or many files vanished at once.
   /// The search box in the toolbar.
   Widget _searchBox() => SizedBox(
-        width: 230,
         height: 38,
         child: TextField(
           controller: _searchCtrl,
@@ -1266,7 +1263,7 @@ class _LibraryPageState extends State<LibraryPage> {
     setState(() {
       _person = id;
       _filter = _Filter.all;
-      _member = null;
+      _cond.clear();
       _onlyRecent = false;
       _clearSelection();
     });
@@ -1800,7 +1797,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final groupOf = List<int>.filled(cells.length, 0);
     int? last;
     for (var i = 0; i < cells.length; i++) {
-      final k = _unitKey(cells[i].day, zoom);
+      final k = _noDays ? 0 : _unitKey(cells[i].day, zoom);
       if (k != last) {
         starts.add(i);
         last = k;
@@ -1812,7 +1809,7 @@ class _LibraryPageState extends State<LibraryPage> {
     _groupOf = groupOf;
     _zoomShown = zoom;
     _order = [for (final c in cells) c.key];
-    final extent = switch (zoom) {
+    final extent = switch (_noDays ? 0 : zoom) {
       0 => const [120.0, 180.0, 260.0][settings.thumbSize],
       1 => 72.0,
       _ => 44.0,
@@ -1844,7 +1841,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 final m = c.media;
                 Widget child = m != null ? _cell(context, items, indexOf[m.relPath]!) : _fileCell(context, c.file!);
                 final g = groupOf[i];
-                if (starts[g] == i) child = _labelled(context, child, g, first: i == 0, side: side);
+                if (starts[g] == i && !_noDays) child = _labelled(context, child, g, first: i == 0, side: side);
                 return _Box(key: ValueKey(c.key), id: c.key, boxes: _boxes, child: child);
               },
             ),
@@ -1860,7 +1857,7 @@ class _LibraryPageState extends State<LibraryPage> {
           ValueListenableBuilder<int>(
             valueListenable: _topIndex,
             builder: (context, top, _) {
-              if (top < 0 || _flat.isEmpty) return const SizedBox.shrink();
+              if (top < 0 || _flat.isEmpty || _noDays) return const SizedBox.shrink();
               final g = _groupOf[min(top, _flat.length - 1)];
               return Positioned(top: 6, left: 16, child: _dateBar(context, theme, g));
             },
@@ -1888,7 +1885,11 @@ class _LibraryPageState extends State<LibraryPage> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       child: Text(
-                        zoom == 0 ? formatDayShort(_flat[i].day, withYear: true) : _unitFull(_flat[i].day, zoom),
+                        _sort == LibSort.size && _noDays
+                            ? formatBytes(_flat[i].size)
+                            : _noDays
+                            ? _flat[i].name
+                            : zoom == 0 ? formatDayShort(_flat[i].day, withYear: true) : _unitFull(_flat[i].day, zoom),
                         style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onInverseSurface),
                       ),
                     ),

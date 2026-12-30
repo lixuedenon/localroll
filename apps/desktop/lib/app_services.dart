@@ -76,6 +76,21 @@ class AppServices {
     required this.converter,
   });
 
+  /// For trying a page in a test: nothing started, nothing listening.
+  @visibleForTesting
+  factory AppServices.still(AppSettings settings, LibraryIndex library) {
+    final hub = ReceiveHub();
+    final ffmpeg = FfmpegService(settings, library);
+    return AppServices._(
+      settings: settings,
+      library: library,
+      hub: hub,
+      server: TransferServer(settings: settings, library: library, hub: hub),
+      ffmpeg: ffmpeg,
+      converter: ConverterService(ffmpeg, library),
+    );
+  }
+
   final AppSettings settings;
   final LibraryIndex library;
   final ReceiveHub hub;

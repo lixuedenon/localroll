@@ -249,13 +249,14 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
 
   Future<Laid> _date(DateTime day, double aspect, Offset at) async {
     final look = await SignKept.look();
-    final s = await DateLook.picture(day, look);
-    return Laid(s, at, _dateW(s, aspect), day: day, look: look);
+    final hand = await SignKept.hand();
+    final s = await DateLook.picture(day, look, hand: hand);
+    return Laid(s, at, _dateW(s, aspect), day: day, look: look, hand: hand);
   }
 
   Future<void> _dateOnly() async {
     final d = await _date(DateTime.now(), 1, const Offset(0.7, 0.8));
-    if (mounted) await _lay((a) => [Laid(d.sig, d.at, _dateW(d.sig, a), day: d.day, look: d.look)]);
+    if (mounted) await _lay((a) => [Laid(d.sig, d.at, _dateW(d.sig, a), day: d.day, look: d.look, hand: d.hand)]);
   }
 
   Future<void> _sign() async {
@@ -320,7 +321,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     final sig = s;
     await _lay((a) => [
           Laid(sig, day == null ? const Offset(0.62, 0.8) : const Offset(0.32, 0.8), _fit(0.38, sig, a)),
-          if (day != null) Laid(day.sig, day.at, _dateW(day.sig, a), day: day.day, look: day.look),
+          if (day != null) Laid(day.sig, day.at, _dateW(day.sig, a), day: day.day, look: day.look, hand: day.hand),
         ]);
   }
 
@@ -328,16 +329,17 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
   static double _fit(double w, Signature s, double aspect) => math.min(w, 0.7 / (s.height / s.width * aspect));
 
   /// The date picked, written another way or another day.
-  Future<void> _redate(WorkPage p, int i, {DateTime? day, int? look}) async {
+  Future<void> _redate(WorkPage p, int i, {DateTime? day, int? look, bool? hand}) async {
     final l = p.laid[i];
-    final d = day ?? l.day!, k = look ?? l.look;
-    if (d == l.day && k == l.look) return;
-    final s = await DateLook.picture(d, k);
+    final d = day ?? l.day!, k = look ?? l.look, h = hand ?? l.hand;
+    if (d == l.day && k == l.look && h == l.hand) return;
+    final s = await DateLook.picture(d, k, hand: h);
     if (look != null) unawaited(SignKept.setLook(look));
+    if (hand != null) unawaited(SignKept.setHand(hand));
     if (!mounted || i >= p.laid.length || p.laid[i] != l) return;
     setState(() {
       _push();
-      p.laid[i] = l.withPicture(s, day: d, look: k);
+      p.laid[i] = l.withPicture(s, day: d, look: k, hand: h);
     });
   }
 
@@ -803,6 +805,14 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FilterChip(
+                label: Text(tr('pdfw.hand_font')),
+                selected: l.hand,
+                onSelected: (v) => unawaited(_redate(p, sel, hand: v)),
+              ),
+            ),
             for (var k = 0; k < DateLook.count; k++)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
