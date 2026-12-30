@@ -201,6 +201,11 @@ void main() {
     expect(File(kept.single.path).readAsStringSync(), 'theirs, clean');
     expect(kept.single.laid.length, 2);
     expect(kept.single.laid[1].day!.day, DateTime.now().day);
+    // Large enough to be found, beside the signature and inside the page.
+    final name = kept.single.laid[0].rect(210 / 297), date = kept.single.laid[1].rect(210 / 297);
+    expect(date.height, closeTo(0.048 * 210 / 297, 0.004));
+    expect(date.left, greaterThan(name.right));
+    expect(date.right, lessThan(1));
     expect([for (final n in kept.single.notes) n.inks.length], [2]);
 
     // Opened again: touching the curve itself picks it.

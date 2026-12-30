@@ -244,7 +244,8 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
   }
 
   /// A date's letters: this part of the page's width, however it is written.
-  static double _dateW(Signature s, double aspect) => (0.024 * s.width / s.height / math.max(aspect, 1)).clamp(0.08, 0.6);
+  /// Easy to see on a phone; made smaller by hand if need be (beta.245).
+  static double _dateW(Signature s, double aspect) => (0.048 * s.width / s.height / math.max(aspect, 1)).clamp(0.08, 0.6);
 
   Future<Laid> _date(DateTime day, double aspect, Offset at) async {
     final look = await SignKept.look();
