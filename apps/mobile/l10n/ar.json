@@ -882,5 +882,6 @@
   "psize.mid": "متوسط",
   "psize.mid_sub": "مناسب للإرسال أو الرفع",
   "psize.small": "الأصغر",
-  "psize.small_sub": "للمشاهدة على الهاتف"
+  "psize.small_sub": "للمشاهدة على الهاتف",
+  "shared.missing": "تعذّر استلام {n} فلم تُضف"
 }

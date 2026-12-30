@@ -883,6 +883,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Good to send or upload',
     'psize.small': 'Smallest',
     'psize.small_sub': 'For looking at on a phone',
+    'shared.missing': '{n} could not be taken over and are left out',
   },
   'zh': {
     'common.cancel': '取消',
@@ -1764,6 +1765,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': '适合发给别人、上传',
     'psize.small': '最小',
     'psize.small_sub': '只在手机上看',
+    'shared.missing': '有 {n} 个没能取到，没有放进去',
   },
   'zh_Hant': {
     'common.cancel': '取消',
@@ -2645,6 +2647,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': '適合發給別人、上傳',
     'psize.small': '最小',
     'psize.small_sub': '只在手機上看',
+    'shared.missing': '有 {n} 個沒能取得，沒有放進去',
   },
   'ja': {
     'common.cancel': 'キャンセル',
@@ -3526,6 +3529,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': '送信やアップロード向き',
     'psize.small': '最小',
     'psize.small_sub': 'スマホで見るだけ',
+    'shared.missing': '{n} 件は受け取れなかったため入っていません',
   },
   'ko': {
     'common.cancel': '취소',
@@ -4407,6 +4411,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': '보내기나 올리기에 적당',
     'psize.small': '가장 작게',
     'psize.small_sub': '휴대폰에서 보기용',
+    'shared.missing': '{n}개는 가져오지 못해 빠졌습니다',
   },
   'es': {
     'common.cancel': 'Cancelar',
@@ -5288,6 +5293,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Para enviar o subir',
     'psize.small': 'Mínimo',
     'psize.small_sub': 'Para ver en el teléfono',
+    'shared.missing': '{n} no se pudieron recibir y no se incluyen',
   },
   'fr': {
     'common.cancel': 'Annuler',
@@ -6169,6 +6175,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Pour envoyer ou téléverser',
     'psize.small': 'Minimum',
     'psize.small_sub': 'Pour regarder sur un téléphone',
+    'shared.missing': '{n} éléments n’ont pas pu être repris',
   },
   'de': {
     'common.cancel': 'Abbrechen',
@@ -7050,6 +7057,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Zum Senden oder Hochladen',
     'psize.small': 'Am kleinsten',
     'psize.small_sub': 'Zum Ansehen auf dem Telefon',
+    'shared.missing': '{n} ließen sich nicht übernehmen und fehlen',
   },
   'pt': {
     'common.cancel': 'Cancelar',
@@ -7931,6 +7939,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Para enviar ou publicar',
     'psize.small': 'Mínimo',
     'psize.small_sub': 'Para ver no telefone',
+    'shared.missing': '{n} não puderam ser recebidos e ficaram de fora',
   },
   'ru': {
     'common.cancel': 'Отмена',
@@ -8812,6 +8821,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Для отправки и загрузки',
     'psize.small': 'Минимум',
     'psize.small_sub': 'Для просмотра на телефоне',
+    'shared.missing': 'Не удалось принять: {n}, они не добавлены',
   },
   'it': {
     'common.cancel': 'Annulla',
@@ -9693,6 +9703,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Per inviare o caricare',
     'psize.small': 'Minimo',
     'psize.small_sub': 'Da guardare sul telefono',
+    'shared.missing': '{n} non sono stati ricevuti e mancano',
   },
   'ar': {
     'common.cancel': 'إلغاء',
@@ -10574,6 +10585,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'مناسب للإرسال أو الرفع',
     'psize.small': 'الأصغر',
     'psize.small_sub': 'للمشاهدة على الهاتف',
+    'shared.missing': 'تعذّر استلام {n} فلم تُضف',
   },
   'hi': {
     'common.cancel': 'रद्द करें',
@@ -11455,6 +11467,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'भेजने या अपलोड के लिए',
     'psize.small': 'सबसे छोटा',
     'psize.small_sub': 'फ़ोन पर देखने के लिए',
+    'shared.missing': '{n} नहीं लिए जा सके, इसलिए शामिल नहीं हैं',
   },
   'id': {
     'common.cancel': 'Batal',
@@ -12336,6 +12349,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Cocok untuk dikirim atau diunggah',
     'psize.small': 'Terkecil',
     'psize.small_sub': 'Untuk dilihat di ponsel',
+    'shared.missing': '{n} tidak bisa diambil dan tidak disertakan',
   },
   'vi': {
     'common.cancel': 'Hủy',
@@ -13217,6 +13231,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Hợp để gửi, tải lên',
     'psize.small': 'Nhỏ nhất',
     'psize.small_sub': 'Chỉ xem trên điện thoại',
+    'shared.missing': '{n} mục không nhận được nên bị bỏ ra',
   },
   'th': {
     'common.cancel': 'ยกเลิก',
@@ -14098,6 +14113,7 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'เหมาะส่งหรืออัปโหลด',
     'psize.small': 'เล็กสุด',
     'psize.small_sub': 'ไว้ดูบนโทรศัพท์',
+    'shared.missing': 'รับไม่ได้ {n} รายการ จึงไม่ได้รวมไว้',
   },
   'tr': {
     'common.cancel': 'İptal',
@@ -14979,5 +14995,6 @@ const Map<String, Map<String, String>> translations = {
     'psize.mid_sub': 'Göndermek, yüklemek için',
     'psize.small': 'En küçük',
     'psize.small_sub': 'Telefonda bakmak için',
+    'shared.missing': '{n} öğe alınamadı ve eklenmedi',
   },
 };

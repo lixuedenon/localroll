@@ -882,5 +882,6 @@
   "psize.mid": "Vừa",
   "psize.mid_sub": "Hợp để gửi, tải lên",
   "psize.small": "Nhỏ nhất",
-  "psize.small_sub": "Chỉ xem trên điện thoại"
+  "psize.small_sub": "Chỉ xem trên điện thoại",
+  "shared.missing": "{n} mục không nhận được nên bị bỏ ra"
 }

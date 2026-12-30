@@ -882,5 +882,6 @@
   "psize.mid": "Orta",
   "psize.mid_sub": "Göndermek, yüklemek için",
   "psize.small": "En küçük",
-  "psize.small_sub": "Telefonda bakmak için"
+  "psize.small_sub": "Telefonda bakmak için",
+  "shared.missing": "{n} öğe alınamadı ve eklenmedi"
 }

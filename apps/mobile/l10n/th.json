@@ -882,5 +882,6 @@
   "psize.mid": "กลาง",
   "psize.mid_sub": "เหมาะส่งหรืออัปโหลด",
   "psize.small": "เล็กสุด",
-  "psize.small_sub": "ไว้ดูบนโทรศัพท์"
+  "psize.small_sub": "ไว้ดูบนโทรศัพท์",
+  "shared.missing": "รับไม่ได้ {n} รายการ จึงไม่ได้รวมไว้"
 }

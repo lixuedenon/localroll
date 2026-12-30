@@ -882,5 +882,6 @@
   "psize.mid": "ふつう",
   "psize.mid_sub": "送信やアップロード向き",
   "psize.small": "最小",
-  "psize.small_sub": "スマホで見るだけ"
+  "psize.small_sub": "スマホで見るだけ",
+  "shared.missing": "{n} 件は受け取れなかったため入っていません"
 }

@@ -882,5 +882,6 @@
   "psize.mid": "Medium",
   "psize.mid_sub": "Good to send or upload",
   "psize.small": "Smallest",
-  "psize.small_sub": "For looking at on a phone"
+  "psize.small_sub": "For looking at on a phone",
+  "shared.missing": "{n} could not be taken over and are left out"
 }

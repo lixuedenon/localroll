@@ -1,0 +1,4 @@
+# apps/mobile/ios/ShareExtension/.gitignore
+*.xcodeproj
+Info.plist
+build/

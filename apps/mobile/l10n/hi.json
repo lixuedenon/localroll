@@ -882,5 +882,6 @@
   "psize.mid": "मध्यम",
   "psize.mid_sub": "भेजने या अपलोड के लिए",
   "psize.small": "सबसे छोटा",
-  "psize.small_sub": "फ़ोन पर देखने के लिए"
+  "psize.small_sub": "फ़ोन पर देखने के लिए",
+  "shared.missing": "{n} नहीं लिए जा सके, इसलिए शामिल नहीं हैं"
 }

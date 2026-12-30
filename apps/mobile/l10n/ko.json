@@ -882,5 +882,6 @@
   "psize.mid": "보통",
   "psize.mid_sub": "보내기나 올리기에 적당",
   "psize.small": "가장 작게",
-  "psize.small_sub": "휴대폰에서 보기용"
+  "psize.small_sub": "휴대폰에서 보기용",
+  "shared.missing": "{n}개는 가져오지 못해 빠졌습니다"
 }

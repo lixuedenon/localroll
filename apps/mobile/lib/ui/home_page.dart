@@ -328,10 +328,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   /// Shared from another app (beta.239): to whom, then sent.
-  bool _sharing = false;
+  bool _sharing = false, _shareAgain = false;
   Future<void> _takeShared() async {
-    if (_sharing || !mounted) return;
+    if (!mounted) return;
+    if (_sharing) {
+      // The next one came while looking: looked at once more afterwards.
+      _shareAgain = true;
+      return;
+    }
     _sharing = true;
+    _shareAgain = false;
     try {
       final m = ScaffoldMessenger.maybeOf(context);
       final got = await SharedIn.take(
@@ -342,6 +348,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         m?.showSnackBar(SnackBar(content: Text(tr('shared.failed'))));
         return;
       }
+      if (got.missing > 0) m?.showSnackBar(SnackBar(content: Text(tr('shared.missing', {'n': got.missing})), duration: const Duration(seconds: 8)));
       if (got.text case final text?) {
         final ts = await chooseTargets(context, widget.settings, widget.discovery, what: tr('shared.text'), files: true, onAdd: _openConnect);
         if (ts != null && ts.isNotEmpty && mounted) await sendText(context, widget.settings, widget.discovery, ts, text);
@@ -359,6 +366,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } finally {
       _sharing = false;
     }
+    if (_shareAgain) unawaited(_takeShared());
   }
 
   final Set<IncomingAsk> _shownAsks = {};

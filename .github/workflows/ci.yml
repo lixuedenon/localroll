@@ -559,6 +559,22 @@ jobs:
           unzip -q p2p.zip -d Runner.app/Frameworks
           test -f Runner.app/Frameworks/KeepnearP2P.framework/KeepnearP2P
           rm p2p.zip
+      # Keepnear in the share sheet: its own small project, put into the app
+      # (whoever installs it signs both).
+      - name: Add the share sheet part
+        working-directory: apps/mobile/ios/ShareExtension
+        run: |
+          set -o pipefail
+          { echo 'import Foundation'; echo 'import Network'; sed -n '/^\/\/ <asker>/,/^\/\/ <\/asker>/p' ../Runner/AppDelegate.swift; } > "$RUNNER_TEMP/asker.swift"
+          swiftc -parse-as-library -O try.swift Door.swift "$RUNNER_TEMP/asker.swift" -o "$RUNNER_TEMP/try" && "$RUNNER_TEMP/try"
+          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          xcodegen --quiet
+          xcodebuild -project KeepnearShare.xcodeproj -scheme KeepnearShare -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error" build.log | head -8 | while IFS= read -r l; do echo "::error::${l:0:900}"; done; exit 1; }
+          app=../../build/ios/iphoneos/Runner.app
+          mkdir -p "$app/PlugIns"
+          cp -R build/Build/Products/Release-iphoneos/KeepnearShare.appex "$app/PlugIns/"
+          codesign -f -s - "$app/PlugIns/KeepnearShare.appex"
+          test -f "$app/PlugIns/KeepnearShare.appex/KeepnearShare"
       - name: Package unsigned IPA
         working-directory: apps/mobile/build/ios/iphoneos
         run: |

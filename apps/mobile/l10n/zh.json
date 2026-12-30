@@ -882,5 +882,6 @@
   "psize.mid": "适中",
   "psize.mid_sub": "适合发给别人、上传",
   "psize.small": "最小",
-  "psize.small_sub": "只在手机上看"
+  "psize.small_sub": "只在手机上看",
+  "shared.missing": "有 {n} 个没能取到，没有放进去"
 }

@@ -882,5 +882,6 @@
   "psize.mid": "Medio",
   "psize.mid_sub": "Para enviar o subir",
   "psize.small": "Mínimo",
-  "psize.small_sub": "Para ver en el teléfono"
+  "psize.small_sub": "Para ver en el teléfono",
+  "shared.missing": "{n} no se pudieron recibir y no se incluyen"
 }

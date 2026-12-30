@@ -4,6 +4,7 @@ import BackgroundTasks
 import CryptoKit
 import Flutter
 import LocalAuthentication
+import Network
 import PDFKit
 import QuickLook
 import QuickLookThumbnailing
@@ -44,12 +45,217 @@ import Vision
       FilePreview.register(messenger: reg.messenger())
       OwnerKey.register(messenger: reg.messenger())
       Notify.register(messenger: reg.messenger())
+      SharedIn.register(messenger: reg.messenger())
     }
     if let reg = engineBridge.pluginRegistry.registrar(forPlugin: "LocalRollClip") {
       ClipMaker.register(messenger: reg.messenger())
     }
   }
 }
+
+/// The window; told when the share sheet's Keepnear opens this one.
+class SceneDelegate: FlutterSceneDelegate {
+  override func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
+    SharedIn.opened(connectionOptions.urlContexts.map { $0.url })
+  }
+
+  override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    super.scene(scene, openURLContexts: URLContexts)
+    SharedIn.opened(URLContexts.map { $0.url })
+  }
+}
+
+/// What the share sheet's Keepnear hands over (beta.243; see
+/// ios/ShareExtension and lib/services/shared_in.dart): fetched from it over
+/// a connection inside the phone, with the key that came in the address; if
+/// that fails, from a pasteboard of our own (small things).
+/// Channel: localroll/shared.
+enum SharedIn {
+  private static var channel: FlutterMethodChannel?
+  private static var from: (port: UInt16, key: String)?
+
+  /// The list taken last and, from the pasteboard, all the files' bytes.
+  private static var files: [[String: Any]] = []
+  private static var board: Data?
+  private static let queue = DispatchQueue(label: "keepnear.shared")
+
+  static func opened(_ urls: [URL]) {
+    for u in urls where u.scheme == "keepnear-share" {
+      let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
+      let port = UInt16(q.first { $0.name == "port" }?.value ?? "") ?? 0
+      from = (port, q.first { $0.name == "key" }?.value ?? "")
+      channel?.invokeMethod("shared", arguments: nil)
+    }
+  }
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "localroll/shared", binaryMessenger: messenger)
+    channel = ch
+    ch.setMethodCallHandler { call, result in
+      switch call.method {
+      case "take": take { r in DispatchQueue.main.async { result(r) } }
+      case "copy": copy { r in DispatchQueue.main.async { result(r) } }
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func take(_ done: @escaping ([String: Any]?) -> Void) {
+    let f = from
+    files = []
+    board = nil
+    func list(_ d: Data?) -> [String: Any]? {
+      guard let d, let m = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return nil }
+      files = m["files"] as? [[String: Any]] ?? []
+      var out: [String: Any] = ["ids": files.map { _ in "" }]
+      if let t = m["text"] as? String { out["text"] = t }
+      return out
+    }
+    func waiting() -> [String: Any]? {
+      guard let b = UIPasteboard(name: UIPasteboard.Name("io.github.lixuedenon.localroll.shared"), create: false),
+            let d = b.data(forPasteboardType: "public.data"), d.count > 4 else { return nil }
+      b.items = []
+      let n = d.prefix(4).reduce(0) { $0 << 8 | Int($1) }
+      guard n > 0, d.count >= 4 + n, let m = list(d.subdata(in: 4..<(4 + n))) else { return nil }
+      board = d.subdata(in: (4 + n)..<d.count)
+      return m
+    }
+    guard let f, f.port > 0 else {
+      from = nil
+      return done(waiting())
+    }
+    let c = SharedAsker(f.port, f.key, "list", into: nil)
+    c.go(queue) { d in
+      DispatchQueue.main.async {
+        if let m = list(d) {
+          // Nothing left behind on the pasteboard.
+          UIPasteboard(name: UIPasteboard.Name("io.github.lixuedenon.localroll.shared"), create: false)?.items = []
+          if files.isEmpty { finished() }
+          return done(m)
+        }
+        from = nil
+        done(waiting())
+      }
+    }
+  }
+
+  private static func finished() {
+    if let f = from, f.port > 0 { SharedAsker(f.port, f.key, "done", into: nil).go(queue) { _ in } }
+    from = nil
+  }
+
+  /// All of them into our temporary folder; missing ones are left out.
+  private static func copy(_ done: @escaping ([String]) -> Void) {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("shared-\(UUID().uuidString)")
+    var out: [String] = []
+    var at = 0
+    func place(_ i: Int) -> URL? {
+      // Each in its own folder: two may have the same name.
+      let d = dir.appendingPathComponent("\(i)")
+      guard (try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)) != nil else { return nil }
+      let name = ((files[i]["n"] as? String ?? "file") as NSString).lastPathComponent
+      return d.appendingPathComponent(name.isEmpty || name.hasPrefix(".") ? "file" : name)
+    }
+    func keep(_ i: Int, _ to: URL) {
+      let want = (files[i]["s"] as? NSNumber)?.int64Value ?? -1
+      let has = ((try? FileManager.default.attributesOfItem(atPath: to.path))?[.size] as? NSNumber)?.int64Value ?? -2
+      guard want == has else {
+        try? FileManager.default.removeItem(at: to)
+        return
+      }
+      if let m = files[i]["m"] as? Double {
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: to.path)
+      }
+      out.append(to.path)
+    }
+    func next(_ i: Int) {
+      guard i < files.count else {
+        finished()
+        files = []
+        board = nil
+        return done(out)
+      }
+      guard let to = place(i) else { return next(i + 1) }
+      if let b = board {
+        let n = (files[i]["s"] as? NSNumber)?.intValue ?? 0
+        if n >= 0, at + n <= b.count {
+          try? b.subdata(in: at..<(at + n)).write(to: to)
+          keep(i, to)
+        }
+        at += n
+        return next(i + 1)
+      }
+      guard let f = from else { return done(out) }
+      SharedAsker(f.port, f.key, "\(i)", into: to).go(queue) { _ in
+        DispatchQueue.main.async {
+          keep(i, to)
+          next(i + 1)
+        }
+      }
+    }
+    next(0)
+  }
+}
+
+// <asker> (also tried on its own by CI, with the other side)
+/// One question to the share sheet's part, the answer in memory or a file.
+final class SharedAsker {
+  private let c: NWConnection
+  private let ask: String
+  private let into: URL?
+  private var got = Data()
+  private var file: FileHandle?
+  private var done: ((Data?) -> Void)?
+
+  init(_ port: UInt16, _ key: String, _ what: String, into: URL?) {
+    c = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port) ?? 1, using: .tcp)
+    ask = "\(key) \(what)\n"
+    self.into = into
+  }
+
+  func go(_ q: DispatchQueue, _ done: @escaping (Data?) -> Void) {
+    self.done = done
+    if let into {
+      FileManager.default.createFile(atPath: into.path, contents: nil)
+      file = try? FileHandle(forWritingTo: into)
+    }
+    var ready = false
+    c.stateUpdateHandler = { [self] s in
+      switch s {
+      case .ready:
+        ready = true
+        more()
+      case .waiting, .failed: end(nil) // nobody there
+      default: break
+      }
+    }
+    c.start(queue: q)
+    c.send(content: Data(ask.utf8), completion: .contentProcessed { _ in })
+    q.asyncAfter(deadline: .now() + 6) { [self] in if !ready { end(nil) } }
+  }
+
+  private func more() {
+    c.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [self] d, _, over, e in
+      if let d {
+        if let file { file.write(d) } else { got.append(d) }
+      }
+      if e != nil { return end(nil) }
+      if over { return end(got) }
+      more()
+    }
+  }
+
+  private func end(_ d: Data?) {
+    guard let f = done else { return }
+    done = nil
+    file?.closeFile()
+    c.stateUpdateHandler = nil
+    c.cancel()
+    f(d)
+  }
+}
+// </asker>
 
 /// Notifications made on this phone (see lib/services/reminders.dart):
 /// shown at once, or "not backed up for 7 days" at a set time — also when
