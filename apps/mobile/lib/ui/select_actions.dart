@@ -5,6 +5,7 @@ import 'package:localroll_core/localroll_core.dart' show extensionOf;
 import '../l10n/l10n.dart';
 import '../services/discovery.dart';
 import '../services/mobile_settings.dart';
+import 'theme.dart' show DarkColors;
 import 'tools_page.dart' show PhoneTool, openPhoneTool;
 
 // One way to act on what is chosen, wherever it was chosen (Photos, Files,
@@ -33,8 +34,83 @@ class MoreItem {
   final Future<void> Function() onTap;
 }
 
-/// The bar under a selection. [note]: a line above it (what the buttons do
-/// here, e.g. for the PC's files).
+/// One button of [ActionBar]; [run] null: greyed out.
+class BarAct {
+  const BarAct(this.icon, this.label, this.run, {this.main = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback? run;
+  final bool main;
+}
+
+/// The bar at the bottom wherever something is chosen or open. [header]:
+/// "已选 N 个", with 取消选择 beside it. [dark]: on full-screen pictures.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.acts, this.header, this.onClear, this.note, this.busy = false, this.dark = false});
+
+  final List<BarAct> acts;
+  final String? header;
+  final VoidCallback? onClear;
+  final String? note;
+  final bool busy;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? const Color(0xFFE6EFEC) : const Color(0xFF3C4A63);
+    final main = dark ? const Color(0xFF7FB0FF) : const Color(0xFF2F6BFF);
+    final off = dark ? Colors.white24 : Colors.black26;
+    Widget b(BarAct a) {
+      final c = a.run == null || busy ? off : (a.main ? main : fg);
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: busy ? null : a.run,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(a.icon, color: c),
+              const SizedBox(height: 3),
+              Text(a.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: a.main ? FontWeight.w700 : FontWeight.w500, color: c)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: dark ? DarkColors.surface : Colors.white,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (header != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+              child: Row(children: [
+                Expanded(child: Text(header!, style: TextStyle(fontWeight: FontWeight.w700, color: dark ? fg : null))),
+                if (onClear != null) TextButton(onPressed: onClear, child: Text(tr('home.clear_selection'))),
+              ]),
+            ),
+          if (note != null)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFFFFF4E0),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              child: Text(note!, style: const TextStyle(fontSize: 12, color: Color(0xFF8A5A00), height: 1.35)),
+            ),
+          Padding(padding: const EdgeInsets.fromLTRB(6, 6, 6, 4), child: Row(children: [for (final a in acts) b(a)])),
+        ]),
+      ),
+    );
+  }
+}
+
+/// [ActionBar] with the usual four: send, share, delete, more. [note]: a
+/// line above it (what the buttons do here, e.g. for the PC's files).
 class SelectionBar extends StatelessWidget {
   const SelectionBar({
     super.key,
@@ -48,9 +124,10 @@ class SelectionBar extends StatelessWidget {
     this.busy = false,
     this.header,
     this.onClear,
+    this.dark = false,
   });
 
-  /// "已选 N 个", with 取消选择 beside it.
+  final bool dark;
   final String? header;
   final VoidCallback? onClear;
   final String sendLabel;
@@ -60,62 +137,19 @@ class SelectionBar extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) {
-    Widget b(IconData icon, String label, VoidCallback? f, {bool main = false}) => Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: busy ? null : f,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: f == null || busy ? Colors.black26 : (main ? const Color(0xFF2F6BFF) : const Color(0xFF3C4A63))),
-                const SizedBox(height: 3),
-                Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: main ? FontWeight.w700 : FontWeight.w500,
-                      color: f == null || busy ? Colors.black26 : (main ? const Color(0xFF2F6BFF) : const Color(0xFF3C4A63)),
-                    )),
-              ]),
-            ),
-          ),
-        );
-    return Material(
-      color: Colors.white,
-      elevation: 8,
-      child: SafeArea(
-        top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (header != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
-              child: Row(children: [
-                Expanded(child: Text(header!, style: const TextStyle(fontWeight: FontWeight.w700))),
-                if (onClear != null) TextButton(onPressed: onClear, child: Text(tr('home.clear_selection'))),
-              ]),
-            ),
-          if (note != null)
-            Container(
-              width: double.infinity,
-              color: const Color(0xFFFFF4E0),
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-              child: Text(note!, style: const TextStyle(fontSize: 12, color: Color(0xFF8A5A00), height: 1.35)),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-            child: Row(children: [
-              b(Icons.send_rounded, sendLabel, onSend, main: true),
-              b(Icons.ios_share_rounded, tr('sel.share'), onShare),
-              b(Icons.delete_outline_rounded, deleteLabel ?? tr('sel.delete'), onDelete),
-              b(Icons.more_horiz_rounded, tr('sel.more'), onMore),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ActionBar(
+        header: header,
+        onClear: onClear,
+        note: note,
+        busy: busy,
+        dark: dark,
+        acts: [
+          BarAct(Icons.send_rounded, sendLabel, onSend, main: true),
+          BarAct(Icons.ios_share_rounded, tr('sel.share'), onShare),
+          BarAct(Icons.delete_outline_rounded, deleteLabel ?? tr('sel.delete'), onDelete),
+          BarAct(Icons.more_horiz_rounded, tr('sel.more'), onMore),
+        ],
+      );
 }
 
 /// The "更多" sheet: [sections] of things to do (empty sections left out).

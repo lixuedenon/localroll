@@ -3003,5 +3003,6 @@
   "libf.clear": "Hepsini kaldır",
   "libf.copies": "Dönüştürülen kopyaları seç",
   "libf.no_copies": "Dönüştürülmüş kopya yok",
-  "libf.looks_off": "Resim araması kapalı: yalnızca adlar ve yazılar kullanılır"
+  "libf.looks_off": "Resim araması kapalı: yalnızca adlar ve yazılar kullanılır",
+  "remote.unselect": "Seçimi temizle"
 }

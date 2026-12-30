@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Scrivi una firma",
   "pdfw.forget_sign": "Elimina la firma salvata",
   "pdfw.hand_font": "Scritto a mano",
-  "ink.hint_picked": "Selezionato: trascina per spostare, trascina il punto per ridimensionare e ruotare"
+  "ink.hint_picked": "Selezionato: trascina per spostare, trascina il punto per ridimensionare e ruotare",
+  "pdfw.del_file": "Elimina l’intero file"
 }

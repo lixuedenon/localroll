@@ -897,5 +897,6 @@
   "pdfw.first_sign": "寫一個簽名",
   "pdfw.forget_sign": "刪除留著的簽名",
   "pdfw.hand_font": "手寫字型",
-  "ink.hint_picked": "已選中：拖動能移動，拖圓點能放大、縮小、旋轉"
+  "ink.hint_picked": "已選中：拖動能移動，拖圓點能放大、縮小、旋轉",
+  "pdfw.del_file": "刪除整個檔案"
 }

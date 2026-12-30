@@ -3003,5 +3003,6 @@
   "libf.clear": "Alle entfernen",
   "libf.copies": "Konvertierte Kopien wählen",
   "libf.no_copies": "Keine konvertierten Kopien vorhanden",
-  "libf.looks_off": "Bildsuche ist aus: Es zählen nur Namen und Text"
+  "libf.looks_off": "Bildsuche ist aus: Es zählen nur Namen und Text",
+  "remote.unselect": "Auswahl aufheben"
 }

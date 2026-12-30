@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Escribir una firma",
   "pdfw.forget_sign": "Borrar la firma guardada",
   "pdfw.hand_font": "Manuscrita",
-  "ink.hint_picked": "Seleccionado: arrastra para mover; arrastra el punto para cambiar el tamaño y girar"
+  "ink.hint_picked": "Seleccionado: arrastra para mover; arrastra el punto para cambiar el tamaño y girar",
+  "pdfw.del_file": "Eliminar todo el archivo"
 }

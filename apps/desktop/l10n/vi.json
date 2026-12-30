@@ -3003,5 +3003,6 @@
   "libf.clear": "Xóa hết",
   "libf.copies": "Chọn bản đã chuyển đổi",
   "libf.no_copies": "Không có bản đã chuyển đổi",
-  "libf.looks_off": "Tìm theo hình đang tắt: chỉ dùng tên và chữ"
+  "libf.looks_off": "Tìm theo hình đang tắt: chỉ dùng tên và chữ",
+  "remote.unselect": "Bỏ chọn"
 }

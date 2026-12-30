@@ -3003,5 +3003,6 @@
   "libf.clear": "すべて解除",
   "libf.copies": "変換したコピーを選択",
   "libf.no_copies": "変換したコピーはありません",
-  "libf.looks_off": "画像の内容検索はオフです。名前と文字だけで探します"
+  "libf.looks_off": "画像の内容検索はオフです。名前と文字だけで探します",
+  "remote.unselect": "選択を解除"
 }

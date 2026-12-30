@@ -785,8 +785,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  void _selectTab(int i) {
-    setState(() => _tab = i);
+  /// What "Received files" opens with chosen (held down on Home).
+  String? _pickMine;
+
+  void _selectTab(int i, {String? pick}) {
+    setState(() {
+      _tab = i;
+      _pickMine = pick;
+    });
     if (i == 0) unawaited(_refreshHome());
   }
 
@@ -829,7 +835,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _openMyLibrary();
     final i = MyLibrary.instance.items.firstOrNull;
     if (r.done != 1 || r.toAlbum != 1 || i == null || !i.kind.isMedia || i.fromId != r.from.id) return;
-    unawaited(openMyMedia(context, i));
+    unawaited(openMine(context, i));
   }
 
   /// Scan paper into a PDF, then send / share / keep it.
@@ -941,7 +947,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           body: switch (_tab) {
             0 => _home(context, desktop),
             1 => _photos(context, desktop, sent, visible),
-            2 => MyLibraryPage(settings: widget.settings, discovery: widget.discovery),
+            2 => MyLibraryPage(settings: widget.settings, discovery: widget.discovery, pick: _pickMine),
             _ => _pcTabPage(context),
           },
           bottomNavigationBar: _tab == 0
@@ -1137,14 +1143,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ));
     if (r == null || !mounted) return;
     final (action, id) = r;
-    if (action == PhotoAction.send) {
-      setState(() => _selected
-        ..clear()
-        ..add(id));
-      await _send();
-    } else {
-      await _deletePhotos([id]);
-    }
+    if (action == PhotoAction.delete) return _deletePhotos([id]);
+    setState(() => _selected
+      ..clear()
+      ..add(id));
+    if (action == PhotoAction.send) return _send();
+    action == PhotoAction.share ? await _sharePhotos() : await _morePhotos(sent);
+    // (It was only looked at, not chosen.)
+    if (mounted) setState(() => _selected.remove(id));
   }
 
   /// Deletes from this phone's photos (the system asks first); they go to
@@ -1339,7 +1345,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: k < items.length
                     ? InkWell(
                         borderRadius: BorderRadius.circular(10),
-                        onTap: () => _selectTab(2),
+                        // As in "Received files": a tap opens, held down
+                        // chooses (there, with the buttons).
+                        onTap: () => unawaited(openMine(context, items[k])),
+                        onLongPress: () => _selectTab(2, pick: items[k].id),
                         child: Container(
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(

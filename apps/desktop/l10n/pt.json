@@ -3003,5 +3003,6 @@
   "libf.clear": "Limpar tudo",
   "libf.copies": "Selecionar cópias convertidas",
   "libf.no_copies": "Não há cópias convertidas",
-  "libf.looks_off": "A busca por imagem está desligada: só contam nomes e texto"
+  "libf.looks_off": "A busca por imagem está desligada: só contam nomes e texto",
+  "remote.unselect": "Limpar seleção"
 }

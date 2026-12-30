@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:localroll_core/localroll_core.dart';
 import 'package:photo_manager/photo_manager.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../l10n/l10n.dart';
@@ -17,9 +16,9 @@ import '../services/pdf_pages.dart';
 import 'cleanup_page.dart' show formatSize;
 import 'first_page_view.dart';
 import 'open_file.dart';
-import 'send_flow.dart';
 import 'lr_video.dart';
 import 'home_look.dart';
+import 'my_item_actions.dart';
 import 'theme.dart';
 import 'select_actions.dart';
 
@@ -27,7 +26,10 @@ import 'select_actions.dart';
 /// like the PC's library — by day, filtered by kind and by who sent it,
 /// searchable; open, share, send, rename, delete.
 class MyLibraryPage extends StatefulWidget {
-  const MyLibraryPage({super.key, required this.settings, required this.discovery});
+  const MyLibraryPage({super.key, required this.settings, required this.discovery, this.pick});
+
+  /// Chosen from the start (held down on Home, id).
+  final String? pick;
 
   final MobileSettings settings;
   final DesktopDiscovery discovery;
@@ -45,7 +47,7 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
   String? _source; // sender id, null = everyone
   String _query = '';
   bool _searching = false;
-  final Set<String> _selected = {};
+  late final Set<String> _selected = {?widget.pick};
   bool _busy = true;
 
   @override
@@ -94,114 +96,15 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
 
   // ------------------------------------------------------------- actions
 
-  void _toast(String t) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(t)));
-  }
-
-  Future<void> _open(MyItem i) async {
-    if (i.kind.isMedia) {
-      final media = _shown.where((x) => x.kind.isMedia).toList();
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => _MediaViewer(items: media, start: media.indexOf(i).clamp(0, media.length - 1)),
-      ));
-      return;
-    }
-    final path = await lib.pathOf(i);
-    if (path == null || !await File(path).exists()) {
-      _toast(tr('mylib.cannot_open'));
-      return;
-    }
-    if (!mounted) return;
-    // Shown inside LocalRoll wherever the phone can (see open_file.dart).
-    await openDocument(context, path, name: i.name, onSend: () => _sendFiles([File(path)]));
-  }
-
-  Future<void> _shareFiles(List<File> files) async {
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(ShareParams(
-      files: [for (final f in files) XFile(f.path)],
-      sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-    ));
-  }
-
-  Future<List<File>> _filesOf(List<MyItem> items) async {
-    final out = <File>[];
-    for (final i in items) {
-      final f = await lib.fileOf(i);
-      if (f != null && await f.exists()) out.add(f);
-    }
-    return out;
-  }
-
-  Future<void> _share() async {
-    final files = await _filesOf(_selection);
-    if (files.isEmpty) return _toast(tr('mylib.cannot_open'));
-    await _shareFiles(files);
-  }
+  Future<void> _open(MyItem i) => openMine(context, i, among: _shown);
 
   Future<void> _send() async {
-    final files = await _filesOf(_selection);
-    if (files.isEmpty) return _toast(tr('mylib.cannot_open'));
-    if (!mounted) return;
-    await _sendFiles(files, clearSelection: true);
-  }
-
-  Future<void> _sendFiles(List<File> files, {bool clearSelection = false}) async {
-    // What first: "Send to…", several can be ticked (beta.200).
-    final done = await sendFilesChoosing(context, widget.settings, widget.discovery, files);
-    if (done == null || !mounted) return;
-    if (clearSelection && done.isNotEmpty) setState(_selected.clear);
+    final done = await sendMine(context, _selection);
+    if (done != null && done.isNotEmpty && mounted) setState(_selected.clear);
   }
 
   Future<void> _delete() async {
-    final list = _selection;
-    if (list.isEmpty) return;
-    final files = list.where((i) => !i.isAsset).length;
-    // Photos and videos: the system asks itself. Files: we ask.
-    if (files > 0) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(tr('mylib.delete_title', {'count': list.length})),
-          content: Text(tr('mylib.delete_body')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('common.cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('mylib.delete'))),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
-    final n = await lib.delete(list);
-    if (!mounted) return;
-    setState(_selected.clear);
-    _toast(tr('mylib.deleted', {'count': n}));
-  }
-
-  Future<void> _rename() async {
-    final list = _selection;
-    if (list.length != 1 || list.first.isAsset) return;
-    final i = list.first;
-    final dot = i.name.lastIndexOf('.');
-    final c = TextEditingController(text: dot > 0 ? i.name.substring(0, dot) : i.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('mylib.rename')),
-        content: TextField(controller: c, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('common.ok'))),
-        ],
-      ),
-    );
-    c.dispose();
-    if (name == null || name.trim().isEmpty) return;
-    if (!await lib.rename(i, name)) _toast(tr('mylib.rename_failed'));
-    if (mounted) setState(_selected.clear);
+    if (await deleteMine(context, _selection) && mounted) setState(_selected.clear);
   }
 
   // ------------------------------------------------------------------ UI
@@ -364,24 +267,18 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
     );
   }
 
-  Widget _actions() {
-    final sel = _selection;
-    final canRename = sel.length == 1 && !sel.first.isAsset;
-    // The same bar as everywhere a selection is made; renaming is in 更多.
-    return SelectionBar(
-      sendLabel: tr('send.to_dots'),
-      onSend: _send,
-      onShare: _share,
-      onDelete: _delete,
-      onMore: () => showMoreSheet(context, tr('sel.chosen', {'count': sel.length}), [
-        ...phoneToolSections(context, widget.settings, widget.discovery, [for (final i in sel) i.name],
-            () async => [for (final f in await _filesOf(sel)) f.path]),
-        (tr('sel.this_file'), [
-          if (canRename) MoreItem(Icons.drive_file_rename_outline_rounded, tr('mylib.rename'), _rename),
-        ]),
-      ]),
-    );
-  }
+  // The same bar as everywhere a selection is made; renaming is in 更多.
+  Widget _actions() => SelectionBar(
+        header: tr('sel.chosen', {'count': _selected.length}),
+        onClear: () => setState(_selected.clear),
+        sendLabel: tr('send.to_dots'),
+        onSend: _send,
+        onShare: () => unawaited(shareMine(context, _selection)),
+        onDelete: _delete,
+        onMore: () => unawaited(moreMine(context, _selection, renamed: () {
+          if (mounted) setState(_selected.clear);
+        })),
+      );
 
   Widget _tile(MyItem i) {
     final selected = _selected.contains(i.id);
@@ -404,9 +301,25 @@ class _MyLibraryPageState extends State<MyLibraryPage> {
   }
 }
 
-/// Opens one photo / video of "My files" large.
-Future<void> openMyMedia(BuildContext context, MyItem i) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MediaViewer(items: [i], start: 0)));
+/// Opens [i]: a photo / video large ([among]: swipe through these),
+/// anything else inside Keepnear wherever the phone can (open_file.dart).
+Future<void> openMine(BuildContext context, MyItem i, {List<MyItem> among = const []}) async {
+  if (i.kind.isMedia) {
+    final media = [for (final x in among) if (x.kind.isMedia) x];
+    final at = media.indexOf(i);
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _MediaViewer(items: at < 0 ? [i] : media, start: at < 0 ? 0 : at),
+    ));
+    return;
+  }
+  final m = ScaffoldMessenger.maybeOf(context);
+  final path = await MyLibrary.instance.pathOf(i);
+  if (path == null || !await File(path).exists()) {
+    m?.showSnackBar(SnackBar(content: Text(tr('mylib.cannot_open'))));
+    return;
+  }
+  if (context.mounted) await openDocument(context, path, name: i.name);
+}
 
 /// An item's small picture: a thumbnail, or the file's kind and name.
 class MyItemThumb extends StatelessWidget {
@@ -672,6 +585,7 @@ class _MediaViewerState extends State<_MediaViewer> {
           return it.kind == MyKind.video ? _Video(key: ValueKey(it.id), item: it, active: k == _at) : _Photo(item: it);
         },
       ),
+      bottomNavigationBar: MyItemBar(item: i, dark: true),
     );
   }
 }
@@ -814,6 +728,17 @@ Future<bool> _purge(BuildContext context, List<MyItem> items) async {
   return true;
 }
 
+/// The two buttons of "Recently deleted", chosen or open.
+List<BarAct> _trashActs(BuildContext context, List<MyItem> items, VoidCallback done) => [
+      BarAct(Icons.restore_rounded, tr('mylib.restore'), () async {
+        await _restore(context, items);
+        done();
+      }, main: true),
+      BarAct(Icons.delete_forever_rounded, tr('mylib.purge'), () async {
+        if (await _purge(context, items)) done();
+      }),
+    ];
+
 class _TrashPageState extends State<_TrashPage> {
   final MyLibrary lib = MyLibrary.instance;
 
@@ -847,26 +772,19 @@ class _TrashPageState extends State<_TrashPage> {
         leading: selecting ? IconButton(onPressed: () => setState(_selected.clear), icon: const Icon(Icons.close_rounded)) : null,
         title: Text(selecting ? tr('mylib.selected', {'count': _selected.length}) : tr('mylib.trash')),
         actions: [
-          if (selecting) ...[
-            TextButton(
-              style: barButton,
-              onPressed: () async {
-                await _restore(context, chosen);
-                if (mounted) setState(_selected.clear);
-              },
-              child: Text(tr('mylib.restore')),
-            ),
-            TextButton(
-              style: barButton,
-              onPressed: () async {
-                if (await _purge(context, chosen) && mounted) setState(_selected.clear);
-              },
-              child: Text(tr('mylib.purge')),
-            ),
-          ] else if (list.isNotEmpty)
+          if (!selecting && list.isNotEmpty)
             TextButton(style: barButton, onPressed: () => _purge(context, list), child: Text(tr('mylib.purge_everything'))),
         ],
       ),
+      bottomNavigationBar: !selecting
+          ? null
+          : ActionBar(
+              header: tr('sel.chosen', {'count': chosen.length}),
+              onClear: () => setState(_selected.clear),
+              acts: _trashActs(context, chosen, () {
+                if (mounted) setState(_selected.clear);
+              }),
+            ),
       body: list.isEmpty
           ? Center(child: Text(tr('mylib.trash_empty'), style: const TextStyle(color: LrColors.muted)))
           : CustomScrollView(slivers: [
@@ -985,33 +903,7 @@ class _TrashViewerState extends State<_TrashViewer> {
           );
         },
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () async {
-                  await _restore(context, [i]);
-                  _done(i);
-                },
-                icon: const Icon(Icons.restore_rounded),
-                label: Text(tr('mylib.restore')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  if (await _purge(context, [i])) _done(i);
-                },
-                icon: const Icon(Icons.delete_forever_rounded),
-                label: Text(tr('mylib.purge')),
-              ),
-            ),
-          ]),
-        ),
-      ),
+      bottomNavigationBar: ActionBar(dark: true, acts: _trashActs(context, [i], () => _done(i))),
     );
   }
 }

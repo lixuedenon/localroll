@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Écrire une signature",
   "pdfw.forget_sign": "Supprimer la signature gardée",
   "pdfw.hand_font": "Manuscrit",
-  "ink.hint_picked": "Sélectionné : glissez pour déplacer, tirez le point pour redimensionner et tourner"
+  "ink.hint_picked": "Sélectionné : glissez pour déplacer, tirez le point pour redimensionner et tourner",
+  "pdfw.del_file": "Supprimer tout le fichier"
 }

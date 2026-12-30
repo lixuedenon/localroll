@@ -8,13 +8,14 @@ import 'package:video_player/video_player.dart';
 
 import '../l10n/l10n.dart';
 import 'lr_video.dart';
+import 'select_actions.dart';
 import 'theme.dart';
 
 /// What the person chose in the viewer.
-enum PhotoAction { send, delete }
+enum PhotoAction { send, share, delete, more }
 
 /// This phone's own photos and videos, full screen: swipe left / right,
-/// pinch to zoom; send one on, or delete it (the system asks first).
+/// pinch to zoom; the same buttons below as under a selection.
 /// Returns the action and the photo's id, or null.
 class PhonePhotoViewer extends StatefulWidget {
   const PhonePhotoViewer({super.key, required this.assets, required this.start, required this.sent});
@@ -52,6 +53,7 @@ class _PhonePhotoViewerState extends State<PhonePhotoViewer> {
   Widget _build(BuildContext context) {
     final a = widget.assets[_at];
     final backedUp = widget.sent.contains(a.id);
+    void done(PhotoAction what) => Navigator.of(context).pop((what, a.id));
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -75,27 +77,13 @@ class _PhonePhotoViewerState extends State<PhonePhotoViewer> {
           return it.type == AssetType.video ? _Video(key: ValueKey(it.id), asset: it, active: k == _at) : _Photo(key: ValueKey(it.id), asset: it);
         },
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () => Navigator.of(context).pop((PhotoAction.send, a.id)),
-                icon: const Icon(Icons.send_rounded),
-                label: Text(tr('photos.send')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).pop((PhotoAction.delete, a.id)),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: Text(tr('photos.delete')),
-              ),
-            ),
-          ]),
-        ),
+      bottomNavigationBar: SelectionBar(
+        dark: true,
+        sendLabel: tr('send.to_dots'),
+        onSend: () => done(PhotoAction.send),
+        onShare: () => done(PhotoAction.share),
+        onDelete: () => done(PhotoAction.delete),
+        onMore: () => done(PhotoAction.more),
       ),
     );
   }

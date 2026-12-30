@@ -3003,5 +3003,6 @@
   "libf.clear": "全部清除",
   "libf.copies": "選中轉換副本",
   "libf.no_copies": "沒有轉換副本",
-  "libf.looks_off": "還沒開啟畫面識別，現在只按名字和文字找"
+  "libf.looks_off": "還沒開啟畫面識別，現在只按名字和文字找",
+  "remote.unselect": "取消選取"
 }

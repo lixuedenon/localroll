@@ -406,6 +406,42 @@ void main() {
     expect(f.rotation, closeTo(math.pi / 2 - math.atan2(32, 42), 0.1));
   });
 
+  testWidgets('the whole file is deleted from the menu; one that is not kept here has no such item (beta.248)', (t) async {
+    final s = await ready(t);
+    final path = await t.runAsync(() async {
+      final f = File('${(await MediaSaver.filesFolder()).path}/del.pdf');
+      await f.create(recursive: true);
+      await f.writeAsBytes(const [1, 2, 3]);
+      await MyLibrary.instance.addFile(f.path, MyKind.document, fromId: 'pc', fromName: 'PC');
+      return f.path;
+    });
+    await open(t, s, path!);
+    await until(t, () => find.byIcon(Icons.more_vert).evaluate().isNotEmpty);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byIcon(Icons.more_vert));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(seen('ptool.delete_page'), isTrue);
+    await t.tap(find.text(tr('pdfw.del_file')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text(tr('mylib.delete')).last);
+    await until(t, () => find.byType(PdfWorkPage).evaluate().isEmpty);
+    expect(File(path).existsSync(), isFalse);
+    expect(MyLibrary.instance.trash.any((i) => i.name == 'del.pdf'), isTrue);
+
+    final other = File('${dir.path}/pc.pdf')..writeAsBytesSync(const [1]);
+    await open(t, s, other.path);
+    await until(t, () => find.byIcon(Icons.more_vert).evaluate().isNotEmpty);
+    await t.tap(find.byIcon(Icons.more_vert));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(seen('ptool.delete_page'), isTrue);
+    expect(seen('pdfw.del_file'), isFalse);
+    await t.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('what is on a page turns with it (beta.244)', (t) async {
     await t.runAsync(() async {
       const w = 300, h = 420;

@@ -3003,5 +3003,6 @@
   "libf.clear": "모두 지우기",
   "libf.copies": "변환 복사본 선택",
   "libf.no_copies": "변환 복사본이 없습니다",
-  "libf.looks_off": "사진 내용 검색이 꺼져 있어 이름과 글자로만 찾습니다"
+  "libf.looks_off": "사진 내용 검색이 꺼져 있어 이름과 글자로만 찾습니다",
+  "remote.unselect": "선택 해제"
 }

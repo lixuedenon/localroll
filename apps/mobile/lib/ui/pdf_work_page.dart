@@ -24,6 +24,7 @@ import '../services/pdf_writer.dart';
 import '../services/scan_pdf.dart';
 import 'arrange_pages.dart';
 import 'ink_editor_page.dart';
+import 'my_item_actions.dart';
 import 'pick_frame.dart';
 import 'send_flow.dart' show sendFilesChoosing;
 import 'theme.dart';
@@ -150,8 +151,19 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
     await _readForm();
   }
 
+  /// The file shown, as one of "Received files" (null: it is not, e.g. one
+  /// of the PC's, or joined pages not saved yet).
+  MyItem? _mine;
+
+  Future<void> _deleteFile(MyItem mine) async {
+    final nav = Navigator.of(context);
+    if (await deleteMine(context, [mine]) && mounted) nav.pop();
+  }
+
   Future<void> _readForm() async {
     if (_joined) return;
+    final mine = await MyLibrary.instance.at(_file);
+    if (mounted) setState(() => _mine = mine);
     final f = await PdfForms.fields(_file);
     if (mounted) setState(() => _fields = f);
   }
@@ -903,7 +915,7 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
       Row(children: [
         _act(Icons.draw_rounded, tr('ptool.sign'), (_) => unawaited(_sign())),
         _act(Icons.edit_rounded, tr('pdfw.draw'), (_) => unawaited(_draw())),
-        _act(Icons.send_rounded, tr('sel.send'), (_) => unawaited(_send())),
+        _act(Icons.send_rounded, tr('send.to_dots'), (_) => unawaited(_send())),
         _act(Icons.ios_share_rounded, tr('sel.share'), (c) => unawaited(_share(c))),
       ]),
     ]);
@@ -948,6 +960,11 @@ class _PdfWorkPageState extends State<PdfWorkPage> {
                     item(Icons.grid_view_rounded, tr('pdfw.order'), () => unawaited(_order())),
                     if (n > 1) item(Icons.call_split_rounded, tr('ptool.page_alone'), () => unawaited(_alone())),
                     if (n > 1) item(Icons.delete_outline_rounded, tr('ptool.delete_page'), _remove),
+                    // Last and apart: the whole file, not the page.
+                    if (_mine case final mine?) ...[
+                      const PopupMenuDivider(),
+                      item(Icons.delete_forever_rounded, tr('pdfw.del_file'), () => unawaited(_deleteFile(mine))),
+                    ],
                   ],
                 ),
               ],

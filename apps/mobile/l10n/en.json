@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Write a signature",
   "pdfw.forget_sign": "Delete the kept signature",
   "pdfw.hand_font": "Handwriting",
-  "ink.hint_picked": "Picked: drag to move it, drag the dot to resize and turn it"
+  "ink.hint_picked": "Picked: drag to move it, drag the dot to resize and turn it",
+  "pdfw.del_file": "Delete the whole file"
 }

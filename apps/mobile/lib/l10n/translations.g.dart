@@ -898,6 +898,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Delete the kept signature',
     'pdfw.hand_font': 'Handwriting',
     'ink.hint_picked': 'Picked: drag to move it, drag the dot to resize and turn it',
+    'pdfw.del_file': 'Delete the whole file',
   },
   'zh': {
     'common.cancel': '取消',
@@ -1794,6 +1795,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': '删除留着的签名',
     'pdfw.hand_font': '手写字体',
     'ink.hint_picked': '已选中：拖动能移动，拖圆点能放大、缩小、旋转',
+    'pdfw.del_file': '删除整个文件',
   },
   'zh_Hant': {
     'common.cancel': '取消',
@@ -2690,6 +2692,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': '刪除留著的簽名',
     'pdfw.hand_font': '手寫字型',
     'ink.hint_picked': '已選中：拖動能移動，拖圓點能放大、縮小、旋轉',
+    'pdfw.del_file': '刪除整個檔案',
   },
   'ja': {
     'common.cancel': 'キャンセル',
@@ -3586,6 +3589,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': '保存した署名を削除',
     'pdfw.hand_font': '手書き風',
     'ink.hint_picked': '選択中：ドラッグで移動、丸い点をドラッグで大きさと向きを変更',
+    'pdfw.del_file': 'ファイル全体を削除',
   },
   'ko': {
     'common.cancel': '취소',
@@ -4482,6 +4486,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': '저장된 서명 삭제',
     'pdfw.hand_font': '손글씨체',
     'ink.hint_picked': '선택됨: 끌어서 옮기고, 둥근 점을 끌어 크기와 방향을 바꾸세요',
+    'pdfw.del_file': '파일 전체 삭제',
   },
   'es': {
     'common.cancel': 'Cancelar',
@@ -5378,6 +5383,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Borrar la firma guardada',
     'pdfw.hand_font': 'Manuscrita',
     'ink.hint_picked': 'Seleccionado: arrastra para mover; arrastra el punto para cambiar el tamaño y girar',
+    'pdfw.del_file': 'Eliminar todo el archivo',
   },
   'fr': {
     'common.cancel': 'Annuler',
@@ -6274,6 +6280,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Supprimer la signature gardée',
     'pdfw.hand_font': 'Manuscrit',
     'ink.hint_picked': 'Sélectionné : glissez pour déplacer, tirez le point pour redimensionner et tourner',
+    'pdfw.del_file': 'Supprimer tout le fichier',
   },
   'de': {
     'common.cancel': 'Abbrechen',
@@ -7170,6 +7177,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Gespeicherte Unterschrift löschen',
     'pdfw.hand_font': 'Handschrift',
     'ink.hint_picked': 'Ausgewählt: ziehen zum Verschieben, am Punkt ziehen zum Vergrößern und Drehen',
+    'pdfw.del_file': 'Ganze Datei löschen',
   },
   'pt': {
     'common.cancel': 'Cancelar',
@@ -8066,6 +8074,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Excluir a assinatura guardada',
     'pdfw.hand_font': 'Manuscrita',
     'ink.hint_picked': 'Selecionado: arraste para mover; arraste o ponto para redimensionar e girar',
+    'pdfw.del_file': 'Excluir o arquivo inteiro',
   },
   'ru': {
     'common.cancel': 'Отмена',
@@ -8962,6 +8971,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Удалить сохранённую подпись',
     'pdfw.hand_font': 'Рукописный',
     'ink.hint_picked': 'Выбрано: тяните, чтобы передвинуть; тяните точку, чтобы изменить размер и повернуть',
+    'pdfw.del_file': 'Удалить весь файл',
   },
   'it': {
     'common.cancel': 'Annulla',
@@ -9858,6 +9868,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Elimina la firma salvata',
     'pdfw.hand_font': 'Scritto a mano',
     'ink.hint_picked': 'Selezionato: trascina per spostare, trascina il punto per ridimensionare e ruotare',
+    'pdfw.del_file': 'Elimina l’intero file',
   },
   'ar': {
     'common.cancel': 'إلغاء',
@@ -10754,6 +10765,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'حذف التوقيع المحفوظ',
     'pdfw.hand_font': 'خط اليد',
     'ink.hint_picked': 'محدّد: اسحب للنقل، واسحب النقطة لتغيير الحجم والتدوير',
+    'pdfw.del_file': 'حذف الملف بالكامل',
   },
   'hi': {
     'common.cancel': 'रद्द करें',
@@ -11650,6 +11662,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'रखा हुआ हस्ताक्षर हटाएँ',
     'pdfw.hand_font': 'हस्तलिपि',
     'ink.hint_picked': 'चुना गया: हिलाने के लिए खींचें, आकार बदलने और घुमाने के लिए बिंदु खींचें',
+    'pdfw.del_file': 'पूरी फ़ाइल हटाएँ',
   },
   'id': {
     'common.cancel': 'Batal',
@@ -12546,6 +12559,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Hapus tanda tangan tersimpan',
     'pdfw.hand_font': 'Tulisan tangan',
     'ink.hint_picked': 'Terpilih: seret untuk memindah, seret titik untuk mengubah ukuran dan memutar',
+    'pdfw.del_file': 'Hapus seluruh file',
   },
   'vi': {
     'common.cancel': 'Hủy',
@@ -13442,6 +13456,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Xóa chữ ký đã lưu',
     'pdfw.hand_font': 'Chữ viết tay',
     'ink.hint_picked': 'Đã chọn: kéo để di chuyển, kéo chấm tròn để đổi cỡ và xoay',
+    'pdfw.del_file': 'Xóa toàn bộ tệp',
   },
   'th': {
     'common.cancel': 'ยกเลิก',
@@ -14338,6 +14353,7 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'ลบลายเซ็นที่เก็บไว้',
     'pdfw.hand_font': 'ลายมือ',
     'ink.hint_picked': 'เลือกแล้ว: ลากเพื่อย้าย ลากจุดเพื่อย่อขยายและหมุน',
+    'pdfw.del_file': 'ลบทั้งไฟล์',
   },
   'tr': {
     'common.cancel': 'İptal',
@@ -15234,5 +15250,6 @@ const Map<String, Map<String, String>> translations = {
     'pdfw.forget_sign': 'Saklanan imzayı sil',
     'pdfw.hand_font': 'El yazısı',
     'ink.hint_picked': 'Seçildi: taşımak için sürükleyin, boyut ve yön için noktayı sürükleyin',
+    'pdfw.del_file': 'Tüm dosyayı sil',
   },
 };

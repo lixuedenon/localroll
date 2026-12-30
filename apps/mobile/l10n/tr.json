@@ -897,5 +897,6 @@
   "pdfw.first_sign": "İmza yaz",
   "pdfw.forget_sign": "Saklanan imzayı sil",
   "pdfw.hand_font": "El yazısı",
-  "ink.hint_picked": "Seçildi: taşımak için sürükleyin, boyut ve yön için noktayı sürükleyin"
+  "ink.hint_picked": "Seçildi: taşımak için sürükleyin, boyut ve yön için noktayı sürükleyin",
+  "pdfw.del_file": "Tüm dosyayı sil"
 }

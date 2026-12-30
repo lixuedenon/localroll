@@ -242,6 +242,18 @@ class MyLibrary extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The thing whose file is at [path]; null: not one of these (a file of
+  /// the PC looked at from here, a tool's result not kept).
+  Future<MyItem?> at(String path) async {
+    await load();
+    final rel = await _relOf(path);
+    if (rel == null) return null;
+    for (final i in _items) {
+      if (i.rel == rel && i.deletedMs == null) return i;
+    }
+    return null;
+  }
+
   /// The file at [path] was written anew in its place.
   Future<void> fileChanged(String path) async {
     await load();

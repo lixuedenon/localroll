@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Unterschrift schreiben",
   "pdfw.forget_sign": "Gespeicherte Unterschrift löschen",
   "pdfw.hand_font": "Handschrift",
-  "ink.hint_picked": "Ausgewählt: ziehen zum Verschieben, am Punkt ziehen zum Vergrößern und Drehen"
+  "ink.hint_picked": "Ausgewählt: ziehen zum Verschieben, am Punkt ziehen zum Vergrößern und Drehen",
+  "pdfw.del_file": "Ganze Datei löschen"
 }

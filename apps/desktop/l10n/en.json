@@ -3003,5 +3003,6 @@
   "libf.clear": "Clear all",
   "libf.copies": "Select converted copies",
   "libf.no_copies": "There are no converted copies",
-  "libf.looks_off": "Picture search is off: only names and words are used"
+  "libf.looks_off": "Picture search is off: only names and words are used",
+  "remote.unselect": "Clear selection"
 }

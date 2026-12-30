@@ -3003,5 +3003,6 @@
   "libf.clear": "Hapus semua",
   "libf.copies": "Pilih salinan konversi",
   "libf.no_copies": "Tidak ada salinan konversi",
-  "libf.looks_off": "Pencarian gambar mati: hanya nama dan teks yang dipakai"
+  "libf.looks_off": "Pencarian gambar mati: hanya nama dan teks yang dipakai",
+  "remote.unselect": "Hapus pilihan"
 }

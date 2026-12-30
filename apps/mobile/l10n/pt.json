@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Escrever uma assinatura",
   "pdfw.forget_sign": "Excluir a assinatura guardada",
   "pdfw.hand_font": "Manuscrita",
-  "ink.hint_picked": "Selecionado: arraste para mover; arraste o ponto para redimensionar e girar"
+  "ink.hint_picked": "Selecionado: arraste para mover; arraste o ponto para redimensionar e girar",
+  "pdfw.del_file": "Excluir o arquivo inteiro"
 }

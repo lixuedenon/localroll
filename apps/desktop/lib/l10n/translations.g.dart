@@ -3009,6 +3009,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Select converted copies',
     'libf.no_copies': 'There are no converted copies',
     'libf.looks_off': 'Picture search is off: only names and words are used',
+    'remote.unselect': 'Clear selection',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -6016,6 +6017,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': '选中转换副本',
     'libf.no_copies': '没有转换副本',
     'libf.looks_off': '还没开启画面识别，现在只按名字和文字找',
+    'remote.unselect': '取消选择',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -9023,6 +9025,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': '選中轉換副本',
     'libf.no_copies': '沒有轉換副本',
     'libf.looks_off': '還沒開啟畫面識別，現在只按名字和文字找',
+    'remote.unselect': '取消選取',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -12030,6 +12033,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': '変換したコピーを選択',
     'libf.no_copies': '変換したコピーはありません',
     'libf.looks_off': '画像の内容検索はオフです。名前と文字だけで探します',
+    'remote.unselect': '選択を解除',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -15037,6 +15041,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': '변환 복사본 선택',
     'libf.no_copies': '변환 복사본이 없습니다',
     'libf.looks_off': '사진 내용 검색이 꺼져 있어 이름과 글자로만 찾습니다',
+    'remote.unselect': '선택 해제',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -18044,6 +18049,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Seleccionar copias convertidas',
     'libf.no_copies': 'No hay copias convertidas',
     'libf.looks_off': 'La búsqueda por imagen está desactivada: solo cuentan nombres y texto',
+    'remote.unselect': 'Quitar selección',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -21051,6 +21057,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Sélectionner les copies converties',
     'libf.no_copies': 'Aucune copie convertie',
     'libf.looks_off': 'La recherche par image est désactivée : seuls les noms et le texte comptent',
+    'remote.unselect': 'Désélectionner',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -24058,6 +24065,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Konvertierte Kopien wählen',
     'libf.no_copies': 'Keine konvertierten Kopien vorhanden',
     'libf.looks_off': 'Bildsuche ist aus: Es zählen nur Namen und Text',
+    'remote.unselect': 'Auswahl aufheben',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -27065,6 +27073,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Selecionar cópias convertidas',
     'libf.no_copies': 'Não há cópias convertidas',
     'libf.looks_off': 'A busca por imagem está desligada: só contam nomes e texto',
+    'remote.unselect': 'Limpar seleção',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -30072,6 +30081,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Выбрать преобразованные копии',
     'libf.no_copies': 'Преобразованных копий нет',
     'libf.looks_off': 'Поиск по изображению выключен: учитываются только имена и текст',
+    'remote.unselect': 'Снять выбор',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -33079,6 +33089,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Seleziona le copie convertite',
     'libf.no_copies': 'Non ci sono copie convertite',
     'libf.looks_off': 'La ricerca per immagine è disattivata: contano solo nomi e testo',
+    'remote.unselect': 'Deseleziona',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -36086,6 +36097,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'تحديد النسخ المحوّلة',
     'libf.no_copies': 'لا توجد نسخ محوّلة',
     'libf.looks_off': 'البحث بالصورة متوقف: تُستخدم الأسماء والنصوص فقط',
+    'remote.unselect': 'إلغاء التحديد',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -39093,6 +39105,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'बदली हुई प्रतियाँ चुनें',
     'libf.no_copies': 'कोई बदली हुई प्रति नहीं है',
     'libf.looks_off': 'तस्वीर खोज बंद है: केवल नाम और शब्द देखे जाते हैं',
+    'remote.unselect': 'चयन हटाएँ',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -42100,6 +42113,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Pilih salinan konversi',
     'libf.no_copies': 'Tidak ada salinan konversi',
     'libf.looks_off': 'Pencarian gambar mati: hanya nama dan teks yang dipakai',
+    'remote.unselect': 'Hapus pilihan',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -45107,6 +45121,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Chọn bản đã chuyển đổi',
     'libf.no_copies': 'Không có bản đã chuyển đổi',
     'libf.looks_off': 'Tìm theo hình đang tắt: chỉ dùng tên và chữ',
+    'remote.unselect': 'Bỏ chọn',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -48114,6 +48129,7 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'เลือกสำเนาที่แปลงแล้ว',
     'libf.no_copies': 'ไม่มีสำเนาที่แปลงแล้ว',
     'libf.looks_off': 'การค้นหาด้วยภาพปิดอยู่ ใช้เฉพาะชื่อและข้อความ',
+    'remote.unselect': 'ล้างการเลือก',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -51121,5 +51137,6 @@ const Map<String, Map<String, String>> translations = {
     'libf.copies': 'Dönüştürülen kopyaları seç',
     'libf.no_copies': 'Dönüştürülmüş kopya yok',
     'libf.looks_off': 'Resim araması kapalı: yalnızca adlar ve yazılar kullanılır',
+    'remote.unselect': 'Seçimi temizle',
   },
 };

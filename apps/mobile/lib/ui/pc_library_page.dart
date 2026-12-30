@@ -232,7 +232,7 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
     lib.hold = true;
     try {
       await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => _Viewer(lib: lib, start: index, onSave: _save, onDelete: _delete, onVisibility: _visibility, onOpenFile: _openFile),
+        builder: (_) => _Viewer(lib: lib, start: index, onSave: _save, bar: (i) => _bar([i], dark: true), onOpenFile: _openFile),
       ));
     } finally {
       lib.hold = false;
@@ -363,6 +363,31 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
     if (ok && mounted) setState(_selected.clear);
   }
 
+  /// The bar for [items], chosen or open ([dark]).
+  Widget _bar(List<RemoteItem> items, {String? header, String? note, bool dark = false}) {
+    final paths = [for (final i in items) i.path];
+    final allMine = items.isNotEmpty && items.every((i) => i.mine);
+    return SelectionBar(
+      dark: dark,
+      busy: _busy,
+      header: header,
+      onClear: header == null ? null : () => setState(_selected.clear),
+      note: note,
+      sendLabel: tr('sel.fetch'),
+      onSend: () => _save(paths),
+      onShare: () => _shareFromPc(items),
+      deleteLabel: tr('sel.delete_pc'),
+      onDelete: lib.canDelete ? () => _delete(paths) : null,
+      onMore: () => showMoreSheet(context, tr('sel.chosen', {'count': items.length}), [
+        (tr('sel.on_pc', {'pc': widget.desktop.name}), _pcTools(items)),
+        (tr('pclib.visibility'), [
+          if (allMine) MoreItem(Icons.lock_rounded, tr('pclib.make_private'), () => _visibility(paths, true)),
+          if (allMine) MoreItem(Icons.groups_rounded, tr('pclib.make_shared'), () => _visibility(paths, false)),
+        ]),
+      ]),
+    );
+  }
+
   List<RemoteItem> get _chosen => [for (final i in lib.items) if (_selected.contains(i.path)) i];
 
   @override
@@ -372,7 +397,6 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
       builder: (context, _) {
         final selecting = _selected.isNotEmpty;
         final chosen = _chosen;
-        final allMine = chosen.isNotEmpty && chosen.every((i) => i.mine);
         return Scaffold(
           appBar: AppBar(
             leading: selecting ? IconButton(onPressed: () => setState(_selected.clear), icon: const Icon(Icons.close_rounded)) : null,
@@ -466,22 +490,7 @@ class _PcLibraryPageState extends State<PcLibraryPage> {
           // (these files are on the PC).
           bottomNavigationBar: !selecting
               ? null
-              : SelectionBar(
-                  busy: _busy,
-                  note: tr('sel.pc_note', {'pc': widget.desktop.name}),
-                  sendLabel: tr('sel.fetch'),
-                  onSend: () => _save(_selected.toList()),
-                  onShare: () => _shareFromPc(chosen),
-                  deleteLabel: tr('sel.delete_pc'),
-                  onDelete: lib.canDelete ? () => _delete(_selected.toList()) : null,
-                  onMore: () => showMoreSheet(context, tr('sel.chosen', {'count': chosen.length}), [
-                    (tr('sel.on_pc', {'pc': widget.desktop.name}), _pcTools(chosen)),
-                    (tr('pclib.visibility'), [
-                      if (allMine) MoreItem(Icons.lock_rounded, tr('pclib.make_private'), () => _visibility(_selected.toList(), true)),
-                      if (allMine) MoreItem(Icons.groups_rounded, tr('pclib.make_shared'), () => _visibility(_selected.toList(), false)),
-                    ]),
-                  ]),
-                ),
+              : _bar(chosen, header: tr('sel.chosen', {'count': _selected.length}), note: tr('sel.pc_note', {'pc': widget.desktop.name})),
         );
       },
     );
@@ -697,16 +706,16 @@ class _Viewer extends StatefulWidget {
     required this.lib,
     required this.start,
     required this.onSave,
-    required this.onDelete,
-    required this.onVisibility,
+    required this.bar,
     required this.onOpenFile,
   });
 
   final PcLibrary lib;
   final int start;
   final Future<void> Function(List<String>) onSave;
-  final Future<void> Function(List<String>) onDelete;
-  final Future<void> Function(List<String>, bool) onVisibility;
+
+  /// The buttons for the one shown.
+  final Widget Function(RemoteItem) bar;
   final Future<void> Function(RemoteItem) onOpenFile;
 
   @override
@@ -755,26 +764,8 @@ class _ViewerState extends State<_Viewer> {
                   ].join(' · '),
                   style: const TextStyle(fontSize: 12, color: LrColors.muted), overflow: TextOverflow.ellipsis),
             ]),
-            actions: [
-              IconButton(
-                tooltip: tr('pclib.save'),
-                onPressed: () => widget.onSave([item.path]),
-                icon: const Icon(Icons.download_rounded),
-              ),
-              if (item.mine)
-                IconButton(
-                  tooltip: tr(item.private ? 'pclib.make_shared' : 'pclib.make_private'),
-                  onPressed: () => widget.onVisibility([item.path], !item.private),
-                  icon: Icon(item.private ? Icons.lock_rounded : Icons.lock_open_rounded),
-                ),
-              if (widget.lib.canDelete)
-                IconButton(
-                  tooltip: tr('pclib.delete'),
-                  onPressed: () => widget.onDelete([item.path]),
-                  icon: const Icon(Icons.delete_outline_rounded),
-                ),
-            ],
           ),
+          bottomNavigationBar: widget.bar(item),
           body: PageView.builder(
             controller: _pages,
             itemCount: items.length,

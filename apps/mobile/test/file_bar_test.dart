@@ -43,7 +43,7 @@ void main() {
     expect(find.text(tr('open.to_pdf')), findsNothing);
     await show('a.docx');
     expect(find.text(tr('open.to_pdf')), findsOneWidget);
-    expect(find.text(tr('sel.send')), findsOneWidget);
+    expect(find.text(tr('send.to_dots')), findsOneWidget);
     expect(tester.takeException(), isNull);
     expect(PhoneTool.onHome, [PhoneTool.pdf, PhoneTool.compress, PhoneTool.editImage]);
   });

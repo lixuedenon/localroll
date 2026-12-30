@@ -897,5 +897,6 @@
   "pdfw.first_sign": "Tulis tanda tangan",
   "pdfw.forget_sign": "Hapus tanda tangan tersimpan",
   "pdfw.hand_font": "Tulisan tangan",
-  "ink.hint_picked": "Terpilih: seret untuk memindah, seret titik untuk mengubah ukuran dan memutar"
+  "ink.hint_picked": "Terpilih: seret untuk memindah, seret titik untuk mengubah ukuran dan memutar",
+  "pdfw.del_file": "Hapus seluruh file"
 }

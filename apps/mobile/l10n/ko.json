@@ -897,5 +897,6 @@
   "pdfw.first_sign": "서명 쓰기",
   "pdfw.forget_sign": "저장된 서명 삭제",
   "pdfw.hand_font": "손글씨체",
-  "ink.hint_picked": "선택됨: 끌어서 옮기고, 둥근 점을 끌어 크기와 방향을 바꾸세요"
+  "ink.hint_picked": "선택됨: 끌어서 옮기고, 둥근 점을 끌어 크기와 방향을 바꾸세요",
+  "pdfw.del_file": "파일 전체 삭제"
 }

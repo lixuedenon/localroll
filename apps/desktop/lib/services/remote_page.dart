@@ -13,7 +13,7 @@ const List<String> remoteWords = [
   'remote.tab_files', 'remote.tab_pc', 'remote.shot', 'remote.clip_get', 'remote.clip_set', 'remote.clip_send', 'remote.vol_down',
   'remote.mute', 'remote.vol_up', 'remote.lock', 'remote.sleep', 'remote.shutdown', 'remote.restart', 'remote.off_q', 'remote.off_soon',
   'remote.off_cancel', 'remote.copy_phone', 'remote.had', 'remote.taken', 'remote.new_name', 'remote.move_to', 'remote.sleep_q',
-  'remote.clip_empty', 'remote.copied', 'remote.tab_tasks', 'remote.select', 'remote.convert', 'remote.compress', 'remote.merge',
+  'remote.clip_empty', 'remote.copied', 'remote.tab_tasks', 'remote.select', 'remote.unselect', 'remote.convert', 'remote.compress', 'remote.merge',
   'remote.print', 'remote.aipack', 'remote.started', 'remote.no_tasks', 'remote.made', 'remote.pick_printer', 'remote.no_printer',
   'remote.need_two_pdfs', 'remote.rec_start', 'remote.rec_stop', 'remote.selected', 'remote.no_convert', 'remote.small',
   'remote.send', 'remote.send_to', 'remote.no_devices', 'remote.waits', 'remote.split',
@@ -79,7 +79,10 @@ textarea{width:100%;min-height:70px;border:1px solid #D8E0EE;border-radius:10px;
 #bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 10px rgba(29,59,138,.12);padding:8px 6px 22px;display:none;z-index:4}
 #bar .bt{display:flex;gap:6px;overflow-x:auto}
 #bar button{flex:none;border:none;background:#EFF3FA;color:#16213E;border-radius:16px;padding:9px 13px;font-size:13px}
-#bar .n{font-size:12px;color:#6B7A99;margin:0 6px 6px}
+#bar .n{font-size:13px;font-weight:600;margin:0 6px 6px;display:flex;align-items:center;justify-content:space-between}
+#bar .n button{background:none;color:#2F6BFF;padding:4px 6px}
+#bar button.red{color:#C62828}
+#list li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #tasks{display:none;padding:8px 12px 40px}
 .task{background:#fff;border-radius:12px;padding:10px 12px;margin:6px 0}
 .task .bar2{height:5px;background:#EFF3FA;border-radius:3px;margin-top:6px;overflow:hidden}
@@ -130,8 +133,8 @@ textarea{width:100%;min-height:70px;border:1px solid #D8E0EE;border-radius:10px;
 <button class="wide" id="b_send"></button>
 </div>
 <div id="tasks"><div class="sec" id="th1"></div><div id="tl"></div><div class="sec" id="th2"></div><ul id="ml" style="padding:0"></ul></div>
-<div id="bar"><div class="n" id="bn"></div><div class="bt">
-<button id="a_conv"></button><button id="a_send"></button><button id="a_comp"></button><button id="a_merge"></button><button id="a_split"></button><button id="a_print"></button><button id="a_ai"></button></div></div>
+<div id="bar"><div class="n"><span id="bn"></span><button id="a_none"></button></div><div class="bt">
+<button id="a_send"></button><button id="a_del" class="red"></button><button id="a_conv"></button><button id="a_comp"></button><button id="a_merge"></button><button id="a_split"></button><button id="a_print"></button><button id="a_ai"></button></div></div>
 <div id="rs">
 <div class="rt"><button id="r_close"></button><span id="r_mode" style="flex:1;text-align:center"></span><button id="r_scr" style="display:none"></button></div>
 <div id="stage"><img id="fr" alt=""><div id="rmsg"></div></div>
@@ -164,6 +167,13 @@ function row(f){
   m.appendChild(n);m.appendChild(s);
   const b=document.createElement('button');b.className='dots';b.textContent='⋯';b.onclick=e=>{e.stopPropagation();more(f);};
   li.appendChild(th);li.appendChild(m);li.appendChild(b);
+  // Held down: chosen, as everywhere on the phone (beta.248).
+  let hold=0,held=false,x=0,y=0;const stop=()=>{clearTimeout(hold);hold=0;};
+  const pick=()=>{stop();if(held)return;held=true;selecting=true;chosen.add(f.path);ck.classList.add('on');barShow();};
+  li.addEventListener('touchstart',e=>{stop();held=false;if(e.touches.length!==1)return;x=e.touches[0].clientX;y=e.touches[0].clientY;hold=setTimeout(pick,450);},{passive:true});
+  li.addEventListener('touchmove',e=>{const p=e.touches[0];if(Math.hypot(p.clientX-x,p.clientY-y)>10)stop();},{passive:true});
+  li.addEventListener('touchend',e=>{stop();if(held)e.preventDefault();});li.addEventListener('touchcancel',stop);
+  li.addEventListener('contextmenu',e=>{e.preventDefault();if(hold)pick();});
   li.onclick=()=>{if(selecting){chosen.has(f.path)?chosen.delete(f.path):chosen.add(f.path);ck.classList.toggle('on');barShow();}else ask('open',f);};
   return li;
 }
@@ -242,6 +252,11 @@ function ps(){return JSON.stringify([...chosen]);}
 async function tool(params){const r=await act(params);toast(r.ok?t('remote.started'):(r.error==='two_pdfs'?t('remote.need_two_pdfs'):t('remote.failed')));if(r.ok){selecting=false;chosen.clear();barShow();load(false);}}
 function initTools(){
   $('selb').onclick=()=>{selecting=!selecting;chosen.clear();barShow();load(false);};
+  $('a_none').textContent=t('remote.unselect');$('a_none').onclick=()=>$('selb').onclick();
+  $('a_del').textContent=t('remote.delete');$('a_del').onclick=()=>{if(!chosen.size)return;const ps=[...chosen];
+    sheet(t('remote.selected').replace('{count}',ps.length),t('remote.delete_q'),[{label:t('remote.delete'),cls:'red',go:async()=>{
+      let bad=0;for(const p of ps){const r=await act({do:'delete',p});if(r.ok)chosen.delete(p);else bad++;}
+      toast(bad?t('remote.failed')+' ('+bad+')':t('remote.done'));if(!bad)selecting=false;barShow();load(false);}}]);};
   $('a_conv').textContent=t('remote.convert');$('a_comp').textContent=t('remote.compress');$('a_merge').textContent=t('remote.merge');$('a_print').textContent=t('remote.print');$('a_ai').textContent=t('remote.aipack');
   $('a_conv').onclick=async()=>{if(!chosen.size)return;const r=await (await fetch('tools?'+new URLSearchParams({ps:ps()}))).json();
     if(!r.convert.length){toast(t('remote.no_convert'));return;}
