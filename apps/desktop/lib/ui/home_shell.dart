@@ -45,6 +45,11 @@ class _HomeShellState extends State<HomeShell> {
     final hub = widget.services.hub;
     while (_textsSeen < hub.texts.length) {
       final t = hub.texts[_textsSeen++];
+      // From a guest: in the corner, taken only with "Copy" (beta.250).
+      if (t.guest) {
+        _notices.showGuestText(t);
+        continue;
+      }
       final ctx = AppNav.instance.navigatorKey.currentContext;
       if (ctx == null) return;
       _textOpen = true;

@@ -104,14 +104,26 @@ class PeerDirectory extends ChangeNotifier {
   /// This run of LocalRoll (sent with each link).
   final String _session = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
+  /// A friend's PC, paused here (beta.250): neither side reaches the other.
+  bool _paused(String id) {
+    final t = settings.trusted[id];
+    return t != null && t.remote && !t.outsideOn;
+  }
+
+  /// After pausing or going on: the link follows at once.
+  void pausedChanged() {
+    _syncLinks();
+    notifyListeners();
+  }
+
   /// One link per paired PC; links to PCs no longer paired are closed.
   void _syncLinks() {
     if (_users == 0) return;
     for (final id in _links.keys.toList()) {
-      if (!settings.peers.containsKey(id)) unawaited(_links.remove(id)!.stop());
+      if (!settings.peers.containsKey(id) || _paused(id)) unawaited(_links.remove(id)!.stop());
     }
     for (final p in settings.peers.values) {
-      if (_links.containsKey(p.id)) continue;
+      if (_links.containsKey(p.id) || _paused(p.id)) continue;
       final id = p.id;
       final link = LiveLink(
         deviceId: settings.deviceId,
@@ -530,15 +542,19 @@ class PeerDirectory extends ChangeNotifier {
         if (info.fingerprint == null || settings.tlsFingerprint == null) throw const PeerError('upgrade_required');
         final first = LrClient(host: host, port: info.tlsPort ?? pc.port, secure: true);
         c = first;
-        var st = await first.requestApproval(settings.deviceInfo, peer: grant);
+        final nonce = PairingNonce.make();
+        var st = await first.requestApproval(settings.deviceInfo, peer: grant, seal: PairingNonce.seal(nonce));
         final seen = first.secure ? first.seenFingerprint : null;
         if (first.secure && seen == null) throw const PeerError('cannot_reach');
-        onWaiting(pairingEmoji(st.requestId, fingerprint: seen));
+        final theirs = st.nonce;
+        if (!PairingNonce.good(theirs)) throw const PeerError('pair_old');
         // From now on only that certificate.
         if (seen != null) {
           first.close();
           c = LrClient(host: host, port: info.tlsPort ?? pc.port, secure: true, pin: seen);
         }
+        st = await c.approvalStatus(st.requestId, open: nonce);
+        onWaiting(pairingEmoji(st.requestId, fingerprint: seen, asking: nonce, asked: theirs!));
         final until = DateTime.now().add(LrProtocol.pairApprovalTimeout + const Duration(seconds: 5));
         while (st.status == PairApprovalStatus.pending) {
           if (cancelled()) return null;
@@ -641,7 +657,7 @@ class PeerDirectory extends ChangeNotifier {
   /// Linked from afar: our name as it is now, to it (and its, to us).
   Future<void> _sayName(String pcId) async {
     final pc = settings.peers[pcId];
-    if (pc == null) return;
+    if (pc == null || settings.trusted[pcId]?.remote == true) return;
     try {
       final c = await openRemote(settings, pc);
       if (c == null) return;
@@ -695,8 +711,16 @@ class PeerDirectory extends ChangeNotifier {
     }
     final c = LrClient(host: RemoteReach.anyHost, port: 1, secure: true, pin: inv.fingerprint, dial: dial);
     try {
-      var st = await c.requestApproval(settings.deviceInfo, peer: grant);
-      onWaiting(pairingEmoji(st.requestId, fingerprint: inv.fingerprint), inv.name);
+      final nonce = PairingNonce.make();
+      // Paired with it at home: the sign-in it gave this PC proves that
+      // (the certificate from the code is checked, so only it sees this).
+      final had = settings.peers[inv.id];
+      var st = await c.requestApproval(settings.deviceInfo,
+          peer: grant, seal: PairingNonce.seal(nonce), known: had != null && !had.afar && had.token.isNotEmpty ? had.token : null);
+      final theirs = st.nonce;
+      if (!PairingNonce.good(theirs)) throw const PeerError('pair_old');
+      st = await c.approvalStatus(st.requestId, open: nonce);
+      onWaiting(pairingEmoji(st.requestId, fingerprint: inv.fingerprint, asking: nonce, asked: theirs!), inv.name);
       DiagLog.log('pair', 'asked ${inv.name} from afar');
       final until = DateTime.now().add(LrProtocol.pairApprovalTimeout + const Duration(seconds: 5));
       while (st.status == PairApprovalStatus.pending) {
@@ -784,6 +808,20 @@ class PeerDirectory extends ChangeNotifier {
   /// stop listing it under "Nearby".
   Future<void> forget(PeerPc p, {bool hide = false}) async {
     final at = where(p.id);
+    // Here at once (beta.250: only after trying to tell the other side,
+    // which can take a while when it is off).
+    await settings.update((s) {
+      s.peers.remove(p.id);
+      s.trusted.remove(p.id);
+      if (hide) s.hiddenPeers.add(p.id);
+    });
+    _reachable.remove(p.id);
+    _syncLinks();
+    notifyListeners();
+    unawaited(_tellForgotten(p, at));
+  }
+
+  Future<void> _tellForgotten(PeerPc p, FoundPc? at) async {
     // In another home: told through the helper (host / port unused there).
     for (final host in p.afar ? {''} : {...?at?.hosts, ...p.tryHosts}) {
       LrClient? c;
@@ -796,13 +834,6 @@ class PeerDirectory extends ChangeNotifier {
         c?.close();
       }
     }
-    await settings.update((s) {
-      s.peers.remove(p.id);
-      s.trusted.remove(p.id);
-      if (hide) s.hiddenPeers.add(p.id);
-    });
-    _reachable.remove(p.id);
-    notifyListeners();
   }
 
   @override
@@ -872,7 +903,8 @@ Future<LrClient?> openRemote(AppSettings settings, PeerPc p, {Duration timeout =
       return null;
     }
     // Renamed over there (beta.213): shown here too.
-    if (info.name.isNotEmpty && info.name != p.name) {
+    // (A friend's PC is called what this PC's user calls it, beta.250.)
+    if (info.name.isNotEmpty && info.name != p.name && settings.trusted[p.id]?.remote != true) {
       await settings.update((s) {
         p.name = info.name;
         s.trusted[p.id]?.name = info.name;

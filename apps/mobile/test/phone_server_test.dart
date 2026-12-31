@@ -205,6 +205,48 @@ void main() {
     }
   });
 
+  test('the answer lost, sent again within the same transfer: stored once; a new sending is taken (beta.250)', () async {
+    answering(const IncomingReply(accept: true));
+    final c = sender('pc');
+    final data = bytesOf(4000);
+    const offer = FileOffer(id: 'f1', assetId: 'A', name: 'IMG_1.JPG', kind: MediaKind.image, createdMs: 1, modifiedMs: 1, size: 4000);
+    Future<SessionResponse> ask(String t) => c.createSession(SessionRequest(files: [offer], from: who('pc'), batch: 1, transfer: t));
+    final s = await ask('t1');
+    await c.putChunk(s.sessionId, 'f1', 0, 4000, data);
+    final done = CompleteRequest(size: 4000, sha256: await sha(data));
+    expect((await c.complete(s.sessionId, 'f1', done)).saved, isTrue);
+    // Asked once more: still "saved".
+    expect((await c.complete(s.sessionId, 'f1', done)).saved, isTrue);
+    expect((await ask('t1')).results['f1']!.status, OfferStatus.duplicate);
+    // Also after the app was closed.
+    await server.stop();
+    server = PhoneServer(_Me(),
+        saver: saver,
+        dataDir: () async => Directory('${tmp.path}/data'),
+        tempDir: () async => Directory('${tmp.path}/tmp'),
+        advertise: false,
+        ports: const [0],
+        freeSpace: () async => phoneFree);
+    await server.start();
+    answering(const IncomingReply(accept: true));
+    final c2 = sender('pc');
+    final again = await c2.createSession(SessionRequest(files: [offer], from: who('pc'), batch: 1, transfer: 't1'));
+    expect(again.results['f1']!.status, OfferStatus.duplicate);
+    expect(saver.saved.length, 1);
+    final other = await c2.createSession(SessionRequest(files: [offer], from: who('pc'), batch: 1, transfer: 't2'));
+    expect(other.results['f1']!.status, OfferStatus.ready);
+    c.close();
+    c2.close();
+  });
+
+  test('an empty file arrives (beta.250)', () async {
+    answering(const IncomingReply(accept: true));
+    final c = sender('pc');
+    expect((await send(c, 'pc', 'E', const [], name: 'empty.txt', kind: MediaKind.other)).saved, isTrue);
+    expect(saver.saved.single.$2, isEmpty);
+    c.close();
+  });
+
   test('its certificate is what senders pin', () async {
     final info = await LrClient(host: '127.0.0.1', port: server.port, secure: true, pin: server.fingerprint).info();
     expect(info.id, 'phone-under-test');

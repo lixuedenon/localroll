@@ -130,6 +130,59 @@ void main() {
     }
   });
 
+  test('says it is a PC paired at home (beta.250): only with proof', () async {
+    final a = await TestPc.start(), b = await TestPc.start();
+    await PcOutsideCert.load(a.settings.dataDir);
+    final aDoor = (await a.server.openOutside())!;
+    final key = 'ab' * 32;
+    a.server
+      ..invites = RemoteInvites(a.settings.dataDir)
+      ..p2pAddress = '$key@https://one.example/';
+    remoteReach = RemoteReach(
+      way: ({String? p2p, bool patient = false}) async => (_, _) async {
+        final s = await Socket.connect(InternetAddress.loopbackIPv4, aDoor);
+        s.add(ascii.encode('KN p2p:203.0.113.9\n'));
+        return s;
+      },
+      notDirect: (_) => false,
+      cert: () => PcOutsideCert.now,
+      reverse: a.server.reverseSocket,
+      linked: a.server.hasLiveLink,
+    );
+    final dirB = PeerDirectory(settings: b.settings, server: b.server);
+    final idA = a.settings.deviceId, idB = b.settings.deviceId;
+    const signIn = 'home-sign-in-0123456789abcdefghijklmnopq';
+    try {
+      // A knows this id as its laptop, a family member.
+      await a.settings.update((s) => s.trusted[idB] =
+          TrustedDevice(id: idB, name: 'Laptop', platform: 'windows', token: signIn, pairedMs: 1, secure: true));
+      // Someone else under that id: refused, nobody is even asked.
+      await expectLater(dirB.joinRemote(a.server.newInvite()!, onWaiting: (_, _) {}, cancelled: () => false),
+          throwsA(isA<PeerError>().having((e) => e.code, 'code', 'already_paired')));
+      expect(a.server.pairRequests.value, isEmpty);
+      expect(a.settings.trusted[idB]!.signsIn(signIn), isTrue);
+
+      // The laptop itself has the sign-in from pairing at home.
+      await b.settings.update((s) => s.peers[idA] = PeerPc(
+          id: idA, name: 'A', hosts: const ['192.168.1.5'], port: 1, token: signIn, pairedMs: 1, fingerprint: a.tls.fingerprint));
+      List<String>? shown;
+      final joined = dirB.joinRemote(a.server.newInvite()!, onWaiting: (e, _) => shown = e, cancelled: () => false);
+      await eventually(() => a.server.pairRequests.value.isNotEmpty);
+      final p = a.server.pairRequests.value.single;
+      await eventually(() => shown != null);
+      expect(p.known, isTrue);
+      expect(p.emoji, shown);
+      await a.server.answerPair(p, allow: true);
+      expect(await joined, isNotNull);
+      final t = a.settings.trusted[idB]!;
+      expect((t.name, t.familyMember, t.remote), (b.settings.deviceName, true, false));
+    } finally {
+      dirB.dispose();
+      await a.close();
+      await b.close();
+    }
+  });
+
   test('paired with a code from a home without an open port; files go both ways', () async {
     final a = await TestPc.start();
     final b = await TestPc.start();

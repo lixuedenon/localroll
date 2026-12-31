@@ -577,15 +577,19 @@ Future<PairedDesktop?> pairByApproval({
       if (info.fingerprint == null) throw Exception(tr('err.upgrade_required'));
       client.close();
       client = DesktopClient(host: host, port: info.tlsPort ?? port, secure: true);
-      final start = await client.requestApproval(settings.deviceInfo);
+      final nonce = PairingNonce.make();
+      final start = await client.requestApproval(settings.deviceInfo, seal: PairingNonce.seal(nonce));
       final seen = client.secure ? client.seenFingerprint : null;
       if (client.secure && seen == null) throw const SocketException('no certificate');
-      onWaiting(pairingEmoji(start.requestId, fingerprint: seen));
+      // An older PC: its symbols could be made to match. The QR code is safe.
+      if (!PairingNonce.good(start.nonce)) throw Exception(tr('err.pair_old', {'name': info.name}));
       if (seen != null) {
         // From now on only that certificate.
         client.close();
         client = DesktopClient(host: host, port: info.tlsPort ?? port, secure: true, pin: seen);
       }
+      await client.approvalStatus(start.requestId, open: nonce);
+      onWaiting(pairingEmoji(start.requestId, fingerprint: seen, asking: nonce, asked: start.nonce!));
       final deadline = DateTime.now().add(LrProtocol.pairApprovalTimeout + const Duration(seconds: 5));
       while (DateTime.now().isBefore(deadline)) {
         if (cancelled()) return null;

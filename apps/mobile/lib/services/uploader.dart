@@ -18,7 +18,7 @@ import '../ui/cleanup_page.dart' show formatSize;
 enum UploadState { waiting, preparing, uploading, verifying, done, skipped, failed }
 
 /// Why a run ended before everything was sent.
-enum StopReason { none, user, size, time, battery, pcUnavailable, pcFull, phoneFull, declined, noAnswer }
+enum StopReason { none, user, size, time, battery, pcUnavailable, pcFull, phoneFull, declined, noAnswer, noNetwork }
 
 /// "Stop after X MB / Y minutes", "pause on low battery".
 class UploadLimits {
@@ -59,13 +59,33 @@ class Uploader extends ChangeNotifier {
     required List<AssetEntity> assets,
     this.limits = UploadLimits.none,
     this.toPhone = false,
+    this.edited = const {},
+    this.reconnect,
   }) : items = assets.map(UploadItem.new).toList();
 
   /// Sending to another phone (not a backup): it asks its owner first, and
   /// nothing is marked as backed up here.
   final bool toPhone;
 
+  /// Known to be edited since the PC got them: sent beside the old version.
+  final Set<String> edited;
+
   final UploadLimits limits;
+
+  /// The network is gone: waiting for it at this very photo, nothing is
+  /// skipped (beta.250). Null while all is well.
+  DateTime? waitingSince;
+  Completer<void>? _wake;
+
+  /// Not longer than this; what is left stays unsent, not "failed".
+  static Duration waitAtMost = const Duration(minutes: 30);
+  static Duration waitStep = const Duration(seconds: 15);
+
+  /// "Try now".
+  void retryNow() {
+    final w = _wake;
+    if (w != null && !w.isCompleted) w.complete();
+  }
 
   /// Set when the run stopped early (shown on the transfer page).
   StopReason stopReason = StopReason.none;
@@ -73,7 +93,12 @@ class Uploader extends ChangeNotifier {
   /// Declined with a reason: what they wrote (plain text).
   String? declineReason;
 
-  final DesktopClient client;
+  /// Replaced when the other side is found again elsewhere ([reconnect]).
+  DesktopClient client;
+
+  /// Looks for the other side anew (it has another address, or the phone
+  /// changed networks).
+  final Future<DesktopClient?> Function()? reconnect;
   final MobileSettings settings;
   final PairedDesktop desktop;
   final List<UploadItem> items;
@@ -119,7 +144,7 @@ class Uploader extends ChangeNotifier {
   Duration? get timeLeft {
     final t = _startedAt;
     final n = processedCount;
-    if (t == null || n < 3 || finished) return null;
+    if (t == null || n < 3 || finished || waitingSince != null) return null;
     final per = DateTime.now().difference(t).inMilliseconds / n;
     return Duration(milliseconds: (per * (items.length - n)).round());
   }
@@ -127,6 +152,7 @@ class Uploader extends ChangeNotifier {
   void cancel() {
     if (stopReason == StopReason.none) stopReason = StopReason.user;
     _cancelled = true;
+    retryNow();
   }
 
   /// Checked before each item: reached a limit → stop cleanly (the rest
@@ -165,6 +191,7 @@ class Uploader extends ChangeNotifier {
     BackgroundTransfer.onExpired = () {
       _expired = true;
       _cancelled = true;
+      retryNow();
     };
     backgroundMode = await BackgroundTransfer.start(
       channel: tr('bg.channel'),
@@ -222,6 +249,10 @@ class Uploader extends ChangeNotifier {
       it.name = title.isNotEmpty ? title : 'asset_${a.id.hashCode}';
       _reportBackground(it);
 
+      // Edited since it was sent: the PC has another version of it.
+      final before = toPhone ? null : settings.markOf(desktop.id, a.id);
+      final fresh = !toPhone && (edited.contains(a.id) || (before != null && before.modified != modifiedSeconds(a)));
+
       final sentPhoto = await _sendFile(
         it,
         FileOffer(
@@ -234,6 +265,7 @@ class Uploader extends ChangeNotifier {
           // Photo and its Live Photo video together: the room both need.
           sizeHint: _sizeHints[a.id],
           private: !settings.shareWithFamily,
+          fresh: fresh,
         ),
         // Original bytes, no transcoding. Downloads from iCloud if needed.
         () => a.originFile,
@@ -241,9 +273,10 @@ class Uploader extends ChangeNotifier {
 
       // Live Photo: the moving part is a separate MOV. Without it the PC
       // would hold only a still, and cleanup would delete the motion for good.
+      String? sentLive;
       if (a.isLivePhoto) {
         final movName = await a.titleAsyncWithSubtype;
-        await _sendFile(
+        sentLive = await _sendFile(
           it,
           FileOffer(
             id: '$index-live',
@@ -253,19 +286,27 @@ class Uploader extends ChangeNotifier {
             createdMs: a.createDateTime.millisecondsSinceEpoch,
             modifiedMs: a.modifiedDateTime.millisecondsSinceEpoch,
             private: !settings.shareWithFamily,
+            fresh: fresh,
           ),
           () => a.originFileWithSubtype,
         );
       }
-      if (!toPhone) await settings.markSent(desktop.id, a.id);
-      if (!sentPhoto && it.state != UploadState.done) it.state = UploadState.skipped;
+      if (!toPhone) {
+        // Only what really went over now is known to be like this there.
+        final whole = sentPhoto != null && (!a.isLivePhoto || sentLive != null);
+        await settings.markSent(desktop.id, a.id,
+            mark: whole
+                ? SentMark(modifiedSeconds(a), SentMark.short(sentPhoto), sentLive == null ? '' : SentMark.short(sentLive))
+                : null);
+      }
+      if (sentPhoto == null && it.state != UploadState.done) it.state = UploadState.skipped;
     } on _NoSpace catch (e) {
       it
         ..state = UploadState.failed
         ..noSpace = true
         ..error = e.bytes > 0 ? tr('err.phone_space_size', {'size': formatSize(e.bytes)}) : tr('err.phone_space');
     } catch (e) {
-      if (_cancelled && !_expired && e is! LrHttpException) {
+      if (_cancelled && (!_expired || stopReason == StopReason.noNetwork) && e is! LrHttpException) {
         // Stopped by the user: not a failure, it simply waits for next time
         // (the part already on the PC is kept and resumed).
         it
@@ -314,14 +355,15 @@ class Uploader extends ChangeNotifier {
   }
 
   /// Offers one file and uploads it unless the PC already has it.
-  /// Returns false when it was a duplicate (nothing sent).
-  Future<bool> _sendFile(UploadItem it, FileOffer offer, Future<File?> Function() open) async {
+  /// Its SHA-256, or null when it was there already (nothing sent).
+  Future<String?> _sendFile(UploadItem it, FileOffer offer, Future<File?> Function() open) async {
     // Ask first: if the PC already has it we skip without reading the file.
-    final session = await client.createSession(toPhone
+    Future<SessionResponse> ask() => _patiently(() => client.createSession(toPhone
         ? SessionRequest(files: [offer], from: settings.deviceInfo, batch: items.length, transfer: _transfer)
-        : SessionRequest(files: [offer], owner: settings.ownerName));
-    final result = session.results[offer.id] ?? const OfferResult(status: OfferStatus.ready);
-    if (result.status == OfferStatus.duplicate) return false;
+        : SessionRequest(files: [offer], owner: settings.ownerName)));
+    var session = await ask();
+    var result = session.results[offer.id] ?? const OfferResult(status: OfferStatus.ready);
+    if (result.status == OfferStatus.duplicate) return null;
 
     // iOS first exports the original to a temporary copy, which needs free
     // space. On a nearly full phone check before trying, so one big video
@@ -346,13 +388,80 @@ class Uploader extends ChangeNotifier {
     }
     try {
       it.total = await file.length();
-      await _upload(session.sessionId, offer, file, result.offset, it);
+      for (var again = 0;; again++) {
+        try {
+          return await _upload(session.sessionId, offer, file, result.offset, it);
+        } on LrHttpException catch (e) {
+          // It was started anew while we waited: it does not know this
+          // transfer any more, but what had arrived.
+          if (e.body['error'] != 'unknown_session' || again >= 3) rethrow;
+          session = await ask();
+          result = session.results[offer.id] ?? const OfferResult(status: OfferStatus.ready);
+          if (result.status == OfferStatus.duplicate) return null;
+        }
+      }
     } finally {
       // Free the temporary copy right away: a 5 000-photo backup must never
       // need 5 000 copies' worth of space at once.
-      await _discardTemporaryCopy(file);
+      await discardTemporaryCopy(file);
     }
-    return true;
+  }
+
+  static int modifiedSeconds(AssetEntity a) => a.modifiedDateTime.millisecondsSinceEpoch ~/ 1000;
+
+  /// [f] until the network is there again: not one photo is given up
+  /// because of it. After half an hour the whole run stops, and what is
+  /// left stays unsent.
+  Future<T> _patiently<T>(Future<T> Function() f) async {
+    while (true) {
+      try {
+        final r = await f();
+        _online();
+        return r;
+      } on LrHttpException {
+        _online();
+        rethrow;
+      } catch (_) {
+        await _waitForNetwork();
+      }
+    }
+  }
+
+  void _online() {
+    if (waitingSince == null) return;
+    waitingSince = null;
+    notifyListeners();
+  }
+
+  Future<void> _waitForNetwork() async {
+    if (_cancelled) throw Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
+    final since = waitingSince ??= DateTime.now();
+    notifyListeners();
+    if (DateTime.now().difference(since) >= waitAtMost) {
+      stopReason = StopReason.noNetwork;
+      _cancelled = true;
+      throw Exception(tr('err.cancelled'));
+    }
+    final w = _wake = Completer<void>();
+    // Quickly at first: mostly the Wi-Fi is back in a moment.
+    final waited = DateTime.now().difference(since);
+    final step = waited < waitStep * 2 ? waitStep ~/ 5 : waitStep;
+    await w.future.timeout(step, onTimeout: () {});
+    _wake = null;
+    final again = reconnect;
+    if (!_cancelled && again != null && (w.isCompleted || waited >= waitStep)) {
+      try {
+        final c = await again();
+        if (c != null) {
+          final old = client;
+          client = c;
+          old.close();
+        }
+      } catch (_) {
+        // Not there yet.
+      }
+    }
+    if (_cancelled) throw Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
   }
 
   /// Keep this much free beyond the file itself, for iOS and other apps.
@@ -366,7 +475,7 @@ class Uploader extends ChangeNotifier {
   /// Deletes [file] only if it is a temporary export inside this app's own
   /// temp folder (iOS). Android hands us the real file in the gallery — that
   /// is never touched.
-  static Future<void> _discardTemporaryCopy(File file) async {
+  static Future<void> discardTemporaryCopy(File file) async {
     if (!Platform.isIOS) return;
     try {
       final tmp = Directory.systemTemp.resolveSymbolicLinksSync();
@@ -375,7 +484,7 @@ class Uploader extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> _upload(String sessionId, FileOffer offer, File file, int startOffset, UploadItem it) async {
+  Future<String> _upload(String sessionId, FileOffer offer, File file, int startOffset, UploadItem it) async {
     final total = it.total;
     final raf = await file.open();
     try {
@@ -406,6 +515,7 @@ class Uploader extends ChangeNotifier {
               hasher = await _hashPrefix(raf, offset);
             }
             retries = 0;
+            _online();
           } on LrHttpException catch (e) {
             if (e.status != 409) rethrow;
             // Out of sync (e.g. previous response lost): continue from the PC's offset.
@@ -413,12 +523,10 @@ class Uploader extends ChangeNotifier {
             hasher = await _hashPrefix(raf, offset);
           } catch (e) {
             // Network hiccup (Wi-Fi off and on again): back off, ask the PC
-            // where we are, continue. About two minutes before giving up.
+            // where we are, continue.
             if (++retries > _netRetries) rethrow;
-            await _backOff(retries);
-            try {
-              offset = await client.status(sessionId, offer.id);
-            } catch (_) {}
+            await _waitForNetwork();
+            offset = await _patiently(() => client.status(sessionId, offer.id));
             hasher = await _hashPrefix(raf, offset);
           }
           it.sent = offset;
@@ -429,11 +537,12 @@ class Uploader extends ChangeNotifier {
         it.state = UploadState.verifying;
         notifyListeners();
         final CompleteResponse res;
+        final sha = hasher.finish();
         try {
           res = await client.complete(
             sessionId,
             offer.id,
-            CompleteRequest(size: total, sha256: hasher.finish()),
+            CompleteRequest(size: total, sha256: sha),
           );
         } on LrHttpException catch (e) {
           final code = e.body['error'];
@@ -448,6 +557,7 @@ class Uploader extends ChangeNotifier {
           } else {
             rethrow;
           }
+          _online();
           hasher = await _hashPrefix(raf, offset);
           it
             ..state = UploadState.uploading
@@ -458,14 +568,19 @@ class Uploader extends ChangeNotifier {
           // The answer was lost (Wi-Fi): asking again is safe — the PC
           // answers "saved" for a file it already kept.
           // (A short copy there is answered with 409 and resumed above.)
-          if (_cancelled || ++retries > _netRetries) rethrow;
-          await _backOff(retries);
+          if (++retries > _netRetries) rethrow;
+          await _waitForNetwork();
+          // There again? (What it says about the file does not matter.)
+          try {
+            await _patiently(() => client.status(sessionId, offer.id));
+          } on LrHttpException catch (_) {}
           continue;
         }
+        _online();
         if (!res.saved) throw Exception(res.error != null ? serverErrorText(res.error!) : tr('err.save_failed'));
-        break;
+        it.state = UploadState.done;
+        return sha;
       }
-      it.state = UploadState.done;
     } finally {
       await raf.close();
     }
@@ -475,11 +590,8 @@ class Uploader extends ChangeNotifier {
   /// arrived (beta.228).
   final PieceSize _piece = PieceSize(most: LrProtocol.chunkSize);
 
-  /// Network retries per file: 2, 4, … up to 15 s apart — about two minutes.
+  /// The PC says it has another amount: continued from there, this often.
   static const int _netRetries = 12;
-
-  static Future<void> _backOff(int attempt) =>
-      Future<void>.delayed(Duration(seconds: min(15, 2 * attempt)));
 
   void _reportBackground(UploadItem it) {
     final n = items.length;

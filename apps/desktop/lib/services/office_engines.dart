@@ -2,8 +2,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
-import 'package:localroll_core/localroll_core.dart' show DiagLog;
+import 'package:localroll_core/localroll_core.dart' show DiagLog, OfficeMacros, officeMacros;
+
+import '../l10n/l10n.dart';
 
 /// The office programs that can do our Office conversions on this PC.
 enum OfficeApp { office, wps, libre }
@@ -170,13 +173,46 @@ class OfficeEngines {
     return done.future;
   }
 
+  // --------------------------------------------------- macros (beta.250)
+  //
+  // Programs driven from outside run a document's macros by default: a file
+  // from someone else could do anything here just by being shown as a PDF.
+  // Now they are switched off before the file is opened, always.
+
+  /// What [src] could run (null: could not be read — said by the program).
+  static Future<OfficeMacros?> macrosOf(String src) async {
+    try {
+      final f = File(src);
+      if (await f.length() > 512 * 1024 * 1024) return OfficeMacros.macros;
+      final bytes = await f.readAsBytes();
+      return await Isolate.run(() => officeMacros(bytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Old Excel macros cannot be switched off: not opened at all.
+  static bool _refused(String src, OfficeMacros? m) {
+    if (m != OfficeMacros.oldSheets) return false;
+    DiagLog.log('tools', 'not converted: old Excel macros in it');
+    return true;
+  }
+
+  /// PowerShell: macros off in the program `$a` — or an error, before the
+  /// file is opened. [must] false (WPS, a file without macros): if it can.
+  static String noMacros({required bool must}) => must
+      ? r"$a.AutomationSecurity=3;if([int]$a.AutomationSecurity -ne 3){throw 'macros cannot be switched off'};"
+      : r"try{$a.AutomationSecurity=3}catch{};";
+
   /// [kind] with [app] only (no next one). Null when done.
   static Future<String?> runOnly(OfficeApp app, String kind, String src, String out) {
     final done = Completer<String?>();
     _line = _line.then((_) async {
       _stopped = false;
       try {
-        final err = app == OfficeApp.libre ? await _libre(kind, src, out) : await _com(app, kind, src, out);
+        final m = await macrosOf(src);
+        if (_refused(src, m)) return done.complete(tr('tool.old_macros'));
+        final err = app == OfficeApp.libre ? await _libre(kind, src, out) : await _com(app, kind, src, out, m);
         done.complete(_stopped ? 'cancelled' : err);
       } catch (e) {
         done.complete('$e');
@@ -191,13 +227,15 @@ class OfficeEngines {
     _stopped = false;
     final have = {...await installed()};
     String? err = 'no_office';
+    final m = await macrosOf(src);
+    if (_refused(src, m)) return tr('tool.old_macros');
     while (true) {
       final app = pickFrom(have, kind, src);
       if (app == null) return err;
       have.remove(app);
       err = switch (app) {
         OfficeApp.libre => await _libre(kind, src, out),
-        _ => await _com(app, kind, src, out),
+        _ => await _com(app, kind, src, out, m),
       };
       if (_stopped) return 'cancelled';
       if (err == null) {
@@ -219,8 +257,9 @@ class OfficeEngines {
 
   /// Microsoft Office or WPS through their programming interface (WPS's
   /// copies of Word / Excel / PowerPoint answer the same calls).
-  static Future<String?> _com(OfficeApp app, String kind, String src, String out) async {
+  static Future<String?> _com(OfficeApp app, String kind, String src, String out, OfficeMacros? macros) async {
     final wps = app == OfficeApp.wps;
+    final off = noMacros(must: !wps || macros != OfficeMacros.none);
     final e = _ext(src);
     final s = src.replaceAll("'", "''"), o = out.replaceAll("'", "''");
     final text = e == 'txt' || e == 'md' || e == 'log';
@@ -236,12 +275,12 @@ class OfficeEngines {
           ? "\$a.Workbooks.OpenText('$s',65001,1,1,1,\$false,\$false,\$false,\$true);\$d=\$a.ActiveWorkbook;"
           : "\$d=\$a.Workbooks.Open('$s',0,\$true);";
       script = "\$a=New-Object -ComObject $prog;\$a.Visible=\$false;\$a.DisplayAlerts=\$false;"
-          "try{$open$save;\$d.Close(\$false)}finally{\$a.Quit()}";
+          "try{$off$open$save;\$d.Close(\$false)}finally{\$a.Quit()}";
     } else if (kind == 'pdf' && !_word.contains(e)) {
       // PowerPoint.
       final prog = wps ? 'KWPP.Application' : 'PowerPoint.Application';
       script = "\$a=New-Object -ComObject $prog;"
-          "try{\$d=\$a.Presentations.Open('$s',\$true,\$false,\$false);\$d.SaveAs('$o',32);\$d.Close()}finally{\$a.Quit()}";
+          "try{$off\$d=\$a.Presentations.Open('$s',\$true,\$false,\$false);\$d.SaveAs('$o',32);\$d.Close()}finally{\$a.Quit()}";
     } else {
       final prog = wps ? 'KWPS.Application' : 'Word.Application';
       // Word: a PDF opened in Word becomes an editable document (Word's
@@ -257,7 +296,7 @@ class OfficeEngines {
         _ => "try{\$d.ExportAsFixedFormat('$o',17)}catch{\$d.SaveAs('$o',17)}",
       };
       script = "\$a=New-Object -ComObject $prog;\$a.Visible=\$false;try{\$a.DisplayAlerts=0}catch{};$quiet"
-          "try{$open$save;\$d.Close(\$false)}finally{\$a.Quit()}";
+          "try{$off$open$save;\$d.Close(\$false)}finally{\$a.Quit()}";
     }
     final err = await _ps(script);
     if (await _made(out)) return null;
@@ -272,6 +311,7 @@ class OfficeEngines {
     final e = _ext(src);
     final tmp = await Directory.systemTemp.createTemp('lr_lo');
     final profile = Directory('${Directory.systemTemp.path}\\lr_lo_profile');
+    await secureProfile(profile);
     final (String? infilter, String to) = switch (kind) {
       'wordDocx' => (e == 'pdf' ? 'writer_pdf_import' : (e == 'txt' || e == 'md' || e == 'log' ? 'Text (encoded):UTF8' : null), 'docx:MS Word 2007 XML'),
       'wordTxt' => (null, 'txt:Text (encoded):UTF8'),
@@ -313,6 +353,22 @@ class OfficeEngines {
       err ??= '$x';
     }
     return err ?? 'no file';
+  }
+
+  /// LibreOffice in this profile runs no macros and asks nothing.
+  static Future<void> secureProfile(Directory profile) async {
+    final user = Directory([profile.path, 'user'].join(Platform.pathSeparator));
+    await user.create(recursive: true);
+    const at = '/org.openoffice.Office.Common/Security/Scripting';
+    String item(String name, String value) =>
+        '<item oor:path="$at"><prop oor:name="$name" oor:op="fuse"><value>$value</value></prop></item>';
+    await File([user.path, 'registrymodifications.xcu'].join(Platform.pathSeparator)).writeAsString(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+        '${item('DisableMacrosExecution', 'true')}${item('MacroSecurityLevel', '3')}'
+        '</oor:items>',
+        flush: true);
   }
 
   static Future<bool> _made(String out) async {

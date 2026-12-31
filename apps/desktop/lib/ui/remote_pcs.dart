@@ -32,6 +32,46 @@ Future<void> removeRemotePc(BuildContext context, AppServices s, String id) asyn
   await s.server.outsideChanged();
 }
 
+/// Friend's PC [id]: paused, or going on (beta.250). Paused, neither side
+/// reaches the other; the pairing stays.
+Future<void> pauseRemotePc(BuildContext context, AppServices s, String id, bool pause) async {
+  final t = s.settings.trusted[id];
+  if (t == null || !t.remote) return;
+  if (!pause && !await ownerSaysYes(context)) return;
+  if (pause) {
+    for (final j in s.sender.jobs.toList()) {
+      if (!j.over && j.peer.id == id) s.sender.cancel(j);
+    }
+  }
+  await s.net.allowFromOutside(t, !pause);
+  s.peers.pausedChanged();
+}
+
+/// What a friend's PC is called here (its own renaming changes nothing).
+Future<void> renameRemotePc(BuildContext context, AppServices s, String id) async {
+  final name = TextEditingController(text: s.deviceName(id));
+  final v = await showLrDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(tr('rp.name_here')),
+      content: SizedBox(
+        width: 360,
+        child: TextField(controller: name, autofocus: true, maxLength: 40, onSubmitted: (t) => Navigator.pop(c, t)),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, name.text), child: Text(tr('common.ok'))),
+      ],
+    ),
+  );
+  final n = v?.trim() ?? '';
+  if (n.isEmpty) return;
+  await s.settings.update((x) {
+    x.trusted[id]?.name = n;
+    x.peers[id]?.name = n;
+  });
+}
+
 /// PCs in other homes (beta.211), on the page "away".
 ///
 /// One button on both sides (beta.214): this PC is met directly (beta.217)
@@ -190,6 +230,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
         'helper_old' => tr('rp.err_helper_old'),
         'helper_off' || 'upgrade_required' => tr('rp.err_helper'),
         'no_direct' => tr('rp.err_direct'),
+        'pair_old' => tr('rp.err_old'),
         'cannot_reach' || 'peer_offline' => tr('rp.err_reach'),
         _ => peerErrorText(code),
       };

@@ -20,6 +20,7 @@ import 'services/global_keys.dart';
 import 'ui/tools/tools.dart' show Tool, snipFromKey;
 import 'services/ffmpeg.dart';
 import 'services/lan_finder.dart';
+import 'services/local_word.dart';
 import 'services/library_index.dart';
 import 'services/network.dart';
 import 'services/windows_ocr.dart';
@@ -458,7 +459,7 @@ class AppServices {
     unawaited(Future<void>.delayed(const Duration(seconds: 20), () async {
       final paths = [
         for (final f in await server.files.list())
-          if (UpdateInbox.isSetup(f.path.split(Platform.pathSeparator).last) && s.settings.peers.containsKey(f.owner?.deviceId)) f.path,
+          if (UpdateInbox.isSetup(f.path.split(Platform.pathSeparator).last) && ownPc(s.settings, f.owner?.deviceId ?? '')) f.path,
       ];
       if (paths.isEmpty) return;
       await server.trash.putFiles(paths);
@@ -501,6 +502,12 @@ class AppServices {
     };
     // A phone controlling this PC: "Other files on this PC" and their pictures.
     server.remote = s.remote.handle;
+    server.onRemoved = (id) {
+      s.remote.forget(id);
+      for (final j in s.sender.jobs.toList()) {
+        if (!j.over && j.peer.id == id) s.sender.cancel(j);
+      }
+    };
     s.remote.thumb = (path) async {
       final name = path.split(Platform.pathSeparator).last;
       if (name.toLowerCase().endsWith('.pdf')) return PdfThumbs.of(path, library.cacheDir);
@@ -550,6 +557,7 @@ class AppServices {
 
   Future<void> startNetworking() async {
     settlePresence();
+    server.localWord = await LocalWord.make();
     await server.start();
     await refreshAddresses();
     if (server.running) {

@@ -118,7 +118,12 @@ class FileOffer {
     this.private = false,
     this.target,
     this.relPath,
+    this.fresh = false,
   });
+
+  /// Its content is known to differ from what was sent under this id before
+  /// (edited since, beta.250): kept beside the old one, not "already there".
+  final bool fresh;
 
   /// Unique within the session (client generated).
   final String id;
@@ -171,6 +176,7 @@ class FileOffer {
         if (private) 'private': true,
         if (target != null) 'target': target,
         if (relPath != null) 'relPath': relPath,
+        if (fresh) 'fresh': true,
       };
 
   factory FileOffer.fromJson(Map<String, dynamic> j) => FileOffer(
@@ -185,6 +191,7 @@ class FileOffer {
         private: j['private'] == true,
         target: j['target'] as String?,
         relPath: j['relPath'] as String?,
+        fresh: j['fresh'] == true,
       );
 }
 
@@ -376,7 +383,12 @@ class VerifyRequest {
 /// it was received with, and its SHA-256 still matches the hash checked at
 /// upload time.
 class VerifiedAsset {
-  const VerifiedAsset({required this.assetId, required this.ok, this.size = 0, this.reason});
+  const VerifiedAsset({required this.assetId, required this.ok, this.size = 0, this.reason, this.sha256, this.receivedMs});
+
+  /// What the PC holds and since when (PCs since beta.250): the phone sees
+  /// whether its photo was edited after that.
+  final String? sha256;
+  final int? receivedMs;
 
   final String assetId;
   final bool ok;
@@ -390,6 +402,8 @@ class VerifiedAsset {
         'ok': ok,
         'size': size,
         if (reason != null) 'reason': reason,
+        if (sha256 != null) 'sha256': sha256,
+        if (receivedMs != null) 'receivedMs': receivedMs,
       };
 
   factory VerifiedAsset.fromJson(Map<String, dynamic> j) => VerifiedAsset(
@@ -397,6 +411,8 @@ class VerifiedAsset {
         ok: j['ok'] as bool? ?? false,
         size: (j['size'] as num?)?.toInt() ?? 0,
         reason: j['reason'] as String?,
+        sha256: j['sha256'] as String?,
+        receivedMs: (j['receivedMs'] as num?)?.toInt(),
       );
 }
 
@@ -459,7 +475,14 @@ class PeerGrant {
 /// Phone → PC: "may I pair?" — approved by a click on the PC instead of a PIN.
 /// From another PC, [peer] makes the pairing two-way with the same click.
 class PairApprovalRequest {
-  const PairApprovalRequest({required this.device, this.peer});
+  const PairApprovalRequest({required this.device, this.peer, this.seal, this.known});
+
+  /// [PairingNonce.seal] of the asking side's random number (beta.250).
+  final String? seal;
+
+  /// From afar, by a PC paired at home already: the sign-in it has here,
+  /// which proves that it is the one.
+  final String? known;
 
   final DeviceInfo device;
   final PeerGrant? peer;
@@ -467,11 +490,15 @@ class PairApprovalRequest {
   Map<String, dynamic> toJson() => {
         'device': device.toJson(),
         if (peer != null) 'peer': peer!.toJson(),
+        if (seal != null) 'seal': seal,
+        if (known != null) 'known': known,
       };
 
   factory PairApprovalRequest.fromJson(Map<String, dynamic> j) => PairApprovalRequest(
         device: DeviceInfo.fromJson(j['device'] as Map<String, dynamic>),
         peer: j['peer'] is Map<String, dynamic> ? PeerGrant.fromJson(j['peer'] as Map<String, dynamic>) : null,
+        seal: j['seal'] as String?,
+        known: j['known'] as String?,
       );
 }
 
@@ -480,7 +507,10 @@ enum PairApprovalStatus { pending, approved, denied, expired }
 /// PC → phone. [requestId] is secret to the asking phone; both screens show
 /// [pairingEmoji] of it so the user can see they approve the right phone.
 class PairApprovalState {
-  const PairApprovalState({required this.requestId, required this.status, this.token, this.desktop, this.cert});
+  const PairApprovalState({required this.requestId, required this.status, this.token, this.desktop, this.cert, this.nonce});
+
+  /// The asked side's random number (beta.250); null: an older version.
+  final String? nonce;
 
   final String requestId;
   final PairApprovalStatus status;
@@ -497,6 +527,7 @@ class PairApprovalState {
         if (token != null) 'token': token,
         if (desktop != null) 'desktop': desktop!.toJson(),
         if (cert != null) 'cert': cert,
+        if (nonce != null) 'nonce': nonce,
       };
 
   factory PairApprovalState.fromJson(Map<String, dynamic> j) => PairApprovalState(
@@ -507,6 +538,7 @@ class PairApprovalState {
         ),
         token: j['token'] as String?,
         desktop: j['desktop'] == null ? null : DeviceInfo.fromJson(j['desktop'] as Map<String, dynamic>),
+        nonce: j['nonce'] as String?,
         cert: j['cert'] as String?,
       );
 }

@@ -7,6 +7,7 @@ import '../services/background_transfer.dart';
 import '../services/desktop_client.dart';
 import '../services/discovery.dart';
 import '../services/mobile_settings.dart';
+import '../services/outside.dart';
 import '../services/uploader.dart';
 import 'cleanup_page.dart';
 import 'home_look.dart';
@@ -24,7 +25,11 @@ class TransferPage extends StatefulWidget {
     this.limits = UploadLimits.none,
     this.phone,
     this.step,
+    this.edited = const {},
   });
+
+  /// Edited since the PC got them (cleanup page): sent beside the old ones.
+  final Set<String> edited;
 
   /// "2 / 3" when sending to several, one after the other (beta.200).
   final String? step;
@@ -74,12 +79,35 @@ class _TransferPageState extends State<TransferPage> {
         assets: assets,
         limits: widget.limits,
         toPhone: phone != null,
+        edited: widget.edited,
+        reconnect: _again,
       );
       setState(() => _uploader = up);
       await up.run();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     }
+  }
+
+  /// The other side is looked for anew while the transfer waits for it. Not
+  /// over mobile data unless it was going over it already.
+  Future<DesktopClient?> _again() async {
+    final was = _client;
+    if (was == null || !mounted) return null;
+    final phone = widget.phone;
+    final DesktopClient? c;
+    if (phone != null) {
+      c = await connectToPhone(widget.settings, phone);
+    } else {
+      if (!was.outside && await Outside.onCellular()) return null;
+      c = await connectToDesktop(widget.settings, widget.desktop, discovered: widget.discovery.found);
+    }
+    if (!mounted) {
+      c?.close();
+      return null;
+    }
+    if (c != null) _client = c;
+    return c;
   }
 
   @override
@@ -177,6 +205,42 @@ class _TransferPageState extends State<TransferPage> {
         ),
       );
 
+  /// The network is gone: it waits at the photo it was at (beta.250).
+  Widget _waitingBox(Uploader up) {
+    final theme = Theme.of(context);
+    final name = widget.phone?.name ?? widget.desktop.name;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: LrColors.safelight.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: LrColors.safelight.withValues(alpha: 0.5)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.wifi_off_rounded, color: LrColors.safelight, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('transfer.waiting_title', {'name': name}), style: theme.textTheme.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                tr('transfer.waiting_body', {'done': up.doneCount + up.skippedCount, 'left': up.items.length - up.processedCount}),
+                style: theme.textTheme.bodySmall,
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          FilledButton(onPressed: up.retryNow, child: Text(tr('transfer.try_now'))),
+          OutlinedButton(onPressed: up.cancel, child: Text(tr('transfer.stop_now'))),
+        ]),
+      ]),
+    );
+  }
+
   Widget _progressView(Uploader up) {
     final theme = Theme.of(context);
     final summary = up.finished
@@ -240,6 +304,7 @@ class _TransferPageState extends State<TransferPage> {
                       StopReason.phoneFull => 'transfer.stopped_phone_full',
                       StopReason.declined => 'transfer.stopped_declined',
                       StopReason.noAnswer => 'transfer.stopped_no_answer',
+                      StopReason.noNetwork => 'transfer.stopped_network',
                       _ => 'transfer.stopped_user',
                     }) +
                         (up.stopReason == StopReason.declined && up.declineReason != null
@@ -270,6 +335,7 @@ class _TransferPageState extends State<TransferPage> {
             ],
           ),
         ),
+        if (up.waitingSince != null && !up.finished) _waitingBox(up),
         // Big batches take hours: say how to keep it going.
         if (!up.finished && total >= 200)
           Padding(
@@ -327,32 +393,40 @@ class _TransferPageState extends State<TransferPage> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  if (up.failedCount > 0)
+                  // Stopped after waiting for the network: the rest.
+                  if (up.stopReason == StopReason.noNetwork)
+                    OutlinedButton(
+                      onPressed: () => _start([
+                        for (final i in up.items)
+                          if (i.state == UploadState.waiting || i.state == UploadState.failed) i.asset,
+                      ]),
+                      child: Text(tr('transfer.send_rest', {'n': up.items.length - up.doneCount - up.skippedCount})),
+                    )
+                  else if (up.failedCount > 0)
                     OutlinedButton(
                       onPressed: () => _start(
                         up.items.where((i) => i.state == UploadState.failed).map((i) => i.asset).toList(),
                       ),
                       child: Text(tr('transfer.retry_failed')),
                     ),
-                  const Spacer(),
                   // Free up space: only after a backup to a PC, never after
                   // sending to another phone.
                   if (widget.phone == null && up.doneCount + up.skippedCount > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
-                          builder: (_) => CleanupPage(
-                            settings: widget.settings,
-                            discovery: widget.discovery,
-                            desktop: widget.desktop,
-                          ),
-                        )),
-                        icon: const Icon(Icons.cleaning_services_rounded, size: 18),
-                        label: Text(tr('home.cleanup')),
-                      ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
+                        builder: (_) => CleanupPage(
+                          settings: widget.settings,
+                          discovery: widget.discovery,
+                          desktop: widget.desktop,
+                        ),
+                      )),
+                      icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                      label: Text(tr('home.cleanup')),
                     ),
                   FilledButton(
                     onPressed: () => Navigator.of(context).pop(up.failedCount == 0),

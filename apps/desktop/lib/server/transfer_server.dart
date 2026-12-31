@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:localroll_core/localroll_core.dart';
 
+import '../services/local_word.dart';
 import '../services/file_actions.dart';
 import '../services/keep_awake.dart';
 import '../services/network.dart' show inSameHome;
@@ -36,7 +37,16 @@ import '../services/web_mark.dart';
 
 /// A phone waiting for someone to click Allow / Deny on this PC.
 class PendingPair {
-  PendingPair(this.id, this.device, {this.peer, this.fingerprint, this.remoteCert, this.known = false});
+  PendingPair(this.id, this.device, {this.peer, this.fingerprint, this.remoteCert, this.known = false, required this.seal});
+
+  /// Both sides' random numbers (see [PairingNonce]): the asking one's comes
+  /// sealed first; only once it is open there are symbols to show.
+  final String seal;
+  final String nonce = PairingNonce.make();
+  String? opened;
+
+  /// A friend's PC: what this PC's user calls it (beta.250).
+  String? nameHere;
 
   /// From afar, but paired at home already (beta.213, e.g. a laptop taken
   /// out): it keeps everything it had, and may now come from outside too.
@@ -66,7 +76,7 @@ class PendingPair {
   PairApprovalStatus status = PairApprovalStatus.pending;
   String? token;
 
-  List<String> get emoji => pairingEmoji(id, fingerprint: fingerprint);
+  List<String> get emoji => pairingEmoji(id, fingerprint: fingerprint, asking: opened ?? '', asked: nonce);
   bool get expired => DateTime.now().difference(created) > LrProtocol.pairApprovalTimeout;
 }
 
@@ -339,6 +349,12 @@ class TransferServer extends ChangeNotifier {
 
   /// An address that tried wrongly too often: the helper stops it.
   void Function(String address)? onOutsideBlocked;
+
+  /// A device asks to pair with a version from before beta.250.
+  void Function(String name)? onOldPairing;
+
+  /// The word other copies on this PC show (see [LocalWord]).
+  String? localWord;
 
   /// What happened from outside, for Settings ("山岚平原 · connected").
   void Function(String what)? onOutsideEvent;
@@ -730,7 +746,8 @@ class TransferServer extends ChangeNotifier {
     final msg = online ? (d == null ? null : LiveMessage.up(d)) : LiveMessage.down(id);
     if (msg == null) return;
     for (final e in _live.entries) {
-      if (e.key == id) continue;
+      // (Not a friend's PC: this home's devices are none of its business.)
+      if (e.key == id || (settings.trusted[e.key]?.remote ?? true)) continue;
       for (final c in e.value) {
         try {
           c.ws.add(msg);
@@ -781,7 +798,7 @@ class TransferServer extends ChangeNotifier {
       p2p: device.outsideCert != null ? p2pAddress : null,
       online: [
         for (final id in others)
-          if (id != device.id) ?_describe(id),
+          if (id != device.id && !device.remote) ?_describe(id),
       ],
     ));
     final asked = _backupAsked.remove(device.id);
@@ -812,6 +829,86 @@ class TransferServer extends ChangeNotifier {
     notifyListeners();
     onPresence?.call(id, false);
     _broadcast(id, online: false);
+  }
+
+  // --------------------------------------------- devices removed (beta.250)
+  //
+  // Six places take a device off the list. What has to end with it ends
+  // here, whichever it was: until beta.249 its link stayed open, and what
+  // it had been allowed waited for the next device with its id.
+
+  /// Paired devices and since when; the same id paired anew is another one.
+  Map<String, int>? _paired;
+
+  /// Friends' PCs paused here.
+  Set<String> _pausedNow = {};
+
+  /// Set by AppServices: what is not the server's (sending to it, control).
+  void Function(String deviceId)? onRemoved;
+
+  void _watchPaired() {
+    if (_paired != null) return;
+    _paired = {for (final t in settings.trusted.values) t.id: t.pairedMs};
+    settings.addListener(_onPairedChanged);
+  }
+
+  void _onPairedChanged() {
+    final before = _paired;
+    if (before == null) return;
+    final now = _paired = {for (final t in settings.trusted.values) t.id: t.pairedMs};
+    var any = false;
+    for (final MapEntry(key: id, value: since) in before.entries) {
+      if (now[id] == since) continue;
+      any = true;
+      _cutOff(id, 'removed');
+      _owners.forget(id);
+      _quietAccept.remove(id);
+      onRemoved?.call(id);
+    }
+    if (any) unawaited(outsideChanged());
+  }
+
+  /// A friend's PC paused, or going on.
+  void pausedChanged(String id) {
+    final t = settings.trusted[id];
+    if (t == null || !t.remote || t.outsideOn) {
+      _pausedNow.remove(id);
+    } else if (_pausedNow.add(id)) {
+      _cutOff(id, 'paused');
+    }
+  }
+
+  /// Nothing goes on with [id]: its links closed, what it was sending
+  /// stopped, its open questions answered with no.
+  void _cutOff(String id, String why) {
+    DiagLog.log('pair', '$id: $why, everything with it ended');
+    final links = _live.remove(id) ?? const <_LiveConn>[];
+    for (final c in links) {
+      unawaited(c.ws.close(WebSocketStatus.goingAway).catchError((Object _) {}));
+    }
+    _phoneAt.remove(id);
+    _presenceSession.remove(id);
+    _cameFromOutside.remove(id);
+    _backupAsked.remove(id);
+    _acceptedUntil.remove(id);
+    _declinedUntil.remove(id);
+    final ask = _asking[id];
+    if (ask != null && !ask.answer.isCompleted) ask.answer.complete(const AskAnswer(accept: false));
+    for (final m in membershipAsks.value) {
+      if (m.device.id == id && !m.answer.isCompleted) m.answer.complete(false);
+    }
+    for (final s in _sessions.values.where((s) => s.device.id == id && !s.ended).toList()) {
+      _stopSession(s.device, s, StopWhy.cancelled);
+      for (final o in s.offers.values) {
+        final path = _partPath(s.device, o);
+        unawaited(_withPart(path, () => _parts.leave(path, cancelled: true)).catchError((Object _) {}));
+      }
+    }
+    if (lastSeen.remove(id) != null || links.isNotEmpty) {
+      _broadcast(id, online: false);
+      onPresence?.call(id, false);
+    }
+    notifyListeners();
   }
 
   /// A device's family membership changed: tell it.
@@ -861,7 +958,8 @@ class TransferServer extends ChangeNotifier {
     _changedSoon = Timer(const Duration(milliseconds: 800), () {
       final msg = LiveMessage.changed();
       var n = 0;
-      for (final list in _live.values) {
+      for (final MapEntry(key: id, value: list) in _live.entries) {
+        if (settings.trusted[id]?.remote ?? true) continue;
         for (final c in list) {
           try {
             c.ws.add(msg);
@@ -1030,7 +1128,7 @@ class TransferServer extends ChangeNotifier {
       final dot = name.lastIndexOf('.');
       final out = '${tmp.path}${Platform.pathSeparator}${dot > 0 ? name.substring(0, dot) : name}.pdf';
       final err = await OfficePdf.convert(src.path, out);
-      if (err != null) return _json(res, 500, {'error': 'convert_failed'});
+      if (err != null) return _json(res, 500, {'error': 'convert_failed', if (err == tr('tool.old_macros')) 'why': 'old_macros'});
       DiagLog.log('tools', '${device.name}: an Office file made into a PDF');
       res.statusCode = 200;
       res.headers.contentType = ContentType('application', 'pdf');
@@ -1249,6 +1347,7 @@ class TransferServer extends ChangeNotifier {
 
   Future<void> start() async {
     await stop();
+    _watchPaired();
     _presenceTick ??= Timer.periodic(const Duration(seconds: 3), (_) => _tickPresence());
     if (!_watchingDeletions) {
       _watchingDeletions = true;
@@ -1430,14 +1529,14 @@ class TransferServer extends ChangeNotifier {
 
       if (req.method == 'POST' && path == LrProtocol.pathLocalShow) {
         // Only from this computer.
-        final local = req.connectionInfo?.remoteAddress.isLoopback ?? false;
+        final local = _fromHere(req);
         await req.drain<void>();
         if (local) onShowRequested?.call();
         return _json(res, local ? 200 : 403, {'ok': local});
       }
       if (req.method == 'POST' && path == LrProtocol.pathLocalOpen) {
         // Only from this computer; just file paths, opened in the player.
-        final local = req.connectionInfo?.remoteAddress.isLoopback ?? false;
+        final local = _fromHere(req);
         if (!local) {
           await req.drain<void>();
           return _json(res, 403, {'ok': false});
@@ -1526,6 +1625,16 @@ class TransferServer extends ChangeNotifier {
       }
     }
   }
+
+  /// From another copy of Keepnear started by this person on this PC. A web
+  /// page in a browser here also comes from "this PC" (until beta.249 it
+  /// could have files opened): it cannot read the word in [LocalWord], and
+  /// says where it comes from.
+  bool _fromHere(HttpRequest req) =>
+      (req.connectionInfo?.remoteAddress.isLoopback ?? false) &&
+      req.headers.value('origin') == null &&
+      localWord != null &&
+      sameSecret(localWord!, req.headers.value(LocalWord.header) ?? '');
 
   /// Requests from a paired device (already signed in).
   Future<void> _signedIn(
@@ -1617,7 +1726,6 @@ class TransferServer extends ChangeNotifier {
           s.trusted.remove(device.id);
           s.peers.remove(device.id); // another PC: no sending back either
         });
-        if (device.outsideCert != null) unawaited(outsideChanged());
         return _json(res, 200, {'ok': true});
       }
       if (req.method == 'POST' && path == LrProtocol.pathText) {
@@ -1625,14 +1733,16 @@ class TransferServer extends ChangeNotifier {
         final text = body['text'];
         if (text is! String || text.isEmpty) return _json(res, 400, {'error': 'bad_request'});
         if (text.length > LrProtocol.maxText) return _json(res, 413, {'error': 'too_large'});
-        hub.textReceived(device.name, text);
+        hub.textReceived(device.name, text, guest: !device.familyMember);
         log?.inText(device.id, device.name, text);
         // Clipboard sync: what the phone sent is ready to paste here too.
-        unawaited(Clipboard.setData(ClipboardData(text: text)).catchError((Object _) {}));
+        // (Not from a guest: shown, and only "Copy" puts it there.)
+        if (device.familyMember) unawaited(Clipboard.setData(ClipboardData(text: text)).catchError((Object _) {}));
         return _json(res, 200, {'ok': true});
       }
       // Clipboard sync: the phone takes what is copied on this PC.
       if (req.method == 'GET' && path == LrProtocol.pathClipboard) {
+        if (!device.familyMember) return _json(res, 403, {'error': 'clipboard_closed'});
         String? text;
         try {
           text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
@@ -1684,7 +1794,7 @@ class TransferServer extends ChangeNotifier {
         return _json(res, 200, {
           'online': [
             for (final id in ids)
-              if (id != device.id) ?_describe(id)?.toJson(),
+              if (id != device.id && !device.remote) ?_describe(id)?.toJson(),
           ],
         });
       }
@@ -1902,15 +2012,18 @@ class TransferServer extends ChangeNotifier {
   }
 
   /// The phone was renamed (or its person's name changed) on the phone.
-  Future<void> _rename(TrustedDevice device, Object? name, Object? owner) async {
-    String? clean(Object? v) {
-      if (v is! String) return null;
-      final t = v.replaceAll(RegExp(r'[\u0000-\u001f]'), '').trim();
-      return t.length > 40 ? t.substring(0, 40) : t;
-    }
+  static String? _clean(Object? v) {
+    if (v is! String) return null;
+    final t = v.replaceAll(RegExp(r'[\u0000-\u001f]'), '').trim();
+    return t.length > 40 ? t.substring(0, 40) : t;
+  }
 
-    final n = clean(name);
-    final o = clean(owner);
+  Future<void> _rename(TrustedDevice device, Object? name, Object? owner) async {
+    // A friend's PC is called what this PC's user calls it (beta.250: it
+    // could call itself "my laptop").
+    if (device.remote) return;
+    final n = _clean(name);
+    final o = _clean(owner);
     final newName = n != null && n.isNotEmpty && n != device.name ? n : null;
     final newOwner = o != null && o != (device.owner ?? '') ? o : null;
     if (newName == null && newOwner == null) return;
@@ -2102,7 +2215,9 @@ class TransferServer extends ChangeNotifier {
     }
     res.contentLength = len == 0 ? 0 : end - start + 1;
     if (req.method == 'HEAD' || len == 0) return res.close();
-    await res.addStream(f.openRead(start, end + 1));
+    // Removed meanwhile: a long video stops there too.
+    final who = req.headers.value(LrProtocol.headerDeviceId);
+    await res.addStream(f.openRead(start, end + 1).takeWhile((_) => who == null || settings.trusted.containsKey(who)));
     await res.close();
   }
 
@@ -2197,7 +2312,9 @@ class TransferServer extends ChangeNotifier {
     for (final p in _pairs.values) {
       if (p.status == PairApprovalStatus.pending && p.expired) p.status = PairApprovalStatus.expired;
     }
-    pairRequests.value = _pairs.values.where((p) => p.status == PairApprovalStatus.pending).toList();
+    // Asked, but never went on: makes room for others.
+    _pairs.removeWhere((_, p) => p.opened == null && DateTime.now().difference(p.created) > const Duration(seconds: 30));
+    pairRequests.value = _pairs.values.where((p) => p.status == PairApprovalStatus.pending && p.opened != null).toList();
   }
 
   Future<void> _pairRequest(HttpRequest req, {required bool secure, String? fromAfar}) async {
@@ -2207,7 +2324,15 @@ class TransferServer extends ChangeNotifier {
     }
     final body = PairApprovalRequest.fromJson(await _readJson(req));
     _prunePairs();
+    if (!PairingNonce.goodSeal(body.seal)) {
+      // An older version there: its symbols could be made to match by
+      // someone in between (beta.250). Said on this screen too.
+      DiagLog.log('pair', '${body.device.name}: asks as an older version, refused');
+      onOldPairing?.call(body.device.name);
+      return _json(req.response, 426, {'error': 'upgrade_required'});
+    }
     String? remoteCert;
+    var known = false;
     if (fromAfar != null) {
       // From another home: a PC, with an open invitation code (used up
       // now, whatever the answer) and the certificate it will show.
@@ -2225,6 +2350,16 @@ class TransferServer extends ChangeNotifier {
       if (why != null) {
         DiagLog.log('pair', '${body.device.name} from afar: certificate $why');
         return _json(req.response, 400, {'error': 'cert_unusable'});
+      }
+      // Paired here at home already (beta.213): only with the sign-in it got
+      // then — a name or an id alone proves nothing (beta.250).
+      final before = settings.trusted[body.device.id];
+      if (before != null && !before.remote) {
+        known = before.signsIn(body.known ?? '');
+        if (!known) {
+          _outsideFailed(fromAfar, 'says it is ${before.name}, but cannot prove it');
+          return _json(req.response, 409, {'error': 'already_paired'});
+        }
       }
       if (!(invites?.take(g.invite) ?? false)) {
         _outsideFailed(fromAfar, 'invitation code wrong, used or expired');
@@ -2244,14 +2379,14 @@ class TransferServer extends ChangeNotifier {
       fingerprint: secure ? tls?.fingerprint : null,
       remoteCert: remoteCert,
       // Paired at home already: keeps all it had (beta.213).
-      known: remoteCert != null && settings.trusted[body.device.id]?.remote == false,
+      known: known,
+      seal: body.seal!,
     );
     _pairs[p.id] = p;
-    pairRequests.value = [...pairRequests.value, p];
     return _json(
       req.response,
       200,
-      PairApprovalState(requestId: p.id, status: PairApprovalStatus.pending).toJson(),
+      PairApprovalState(requestId: p.id, status: PairApprovalStatus.pending, nonce: p.nonce).toJson(),
     );
   }
 
@@ -2261,6 +2396,16 @@ class TransferServer extends ChangeNotifier {
     if (p == null) {
       await _json(req.response, 404, PairApprovalState(requestId: id, status: PairApprovalStatus.expired).toJson());
       return;
+    }
+    final open = req.uri.queryParameters['open'];
+    if (open != null && p.opened == null) {
+      if (!PairingNonce.good(open) || PairingNonce.seal(open) != p.seal) {
+        _pairs.remove(id);
+        DiagLog.log('pair', '${p.device.name}: the number does not fit its seal, refused');
+        return _json(req.response, 403, {'error': 'bad_request'});
+      }
+      p.opened = open;
+      _prunePairs(); // now it is asked on the screen
     }
     await _json(
       req.response,
@@ -2281,7 +2426,9 @@ class TransferServer extends ChangeNotifier {
   /// [family]: join the family group (its transfers need no "Accept");
   /// otherwise a guest.
   Future<void> answerPair(PendingPair p, {required bool allow, bool family = true}) async {
-    if (p.status != PairApprovalStatus.pending) return;
+    if (p.status != PairApprovalStatus.pending || p.opened == null) return;
+    final named = p.remote && !p.known ? _clean(p.nameHere) : null;
+    final name = named == null || named.isEmpty ? p.device.name : named;
     if (p.expired) {
       p.status = PairApprovalStatus.expired;
     } else if (allow) {
@@ -2309,11 +2456,11 @@ class TransferServer extends ChangeNotifier {
         }
         s.trusted[p.device.id] = TrustedDevice(
           id: p.device.id,
-          name: p.device.name,
+          name: name,
           platform: p.device.platform,
           token: token,
           pairedMs: DateTime.now().millisecondsSinceEpoch,
-          owner: p.device.owner,
+          owner: p.remote ? null : p.device.owner,
           // Paired again (e.g. after "Forget"): keep the member chosen here.
           memberName: s.trusted[p.device.id]?.memberName,
           secure: p.secure,
@@ -2330,7 +2477,7 @@ class TransferServer extends ChangeNotifier {
         if (p.fromPc && g != null) {
           s.peers[p.device.id] = PeerPc(
             id: p.device.id,
-            name: p.device.name,
+            name: name,
             hosts: p.remote ? const [] : g.hosts,
             port: p.remote ? 0 : g.port,
             token: g.token,
@@ -2372,7 +2519,7 @@ class TransferServer extends ChangeNotifier {
     }
     // Family group: the phone tells us whose phone it is (editable there).
     final owner = body.owner?.trim();
-    if (owner != null && owner != (device.owner ?? '')) {
+    if (!device.remote && owner != null && owner != (device.owner ?? '')) {
       await settings.update((s) => s.trusted[device.id]?.owner = owner.isEmpty ? null : owner);
     }
     _sessions.removeWhere(
@@ -2404,7 +2551,8 @@ class TransferServer extends ChangeNotifier {
         hub.alreadyHad(_hubKey(device, f), device.name, f.name, f.size ?? 0, deviceId: device.id);
         continue;
       }
-      final existing = f.isPlainFile ? null : library.findByAsset(device.id, f.assetId);
+      // (Edited on the phone since: taken, the old one stays.)
+      final existing = f.isPlainFile || f.fresh ? null : library.findByAsset(device.id, f.assetId);
       if (existing != null && File(library.absPath(existing)).existsSync()) {
         _sessions[sessionId]!.there[f.id] = library.absPath(existing);
         results[f.id] = const OfferResult(status: OfferStatus.duplicate, check: true);
@@ -2525,11 +2673,11 @@ class TransferServer extends ChangeNotifier {
         continue;
       }
       if (m.sha256 == null) {
-        items.add(VerifiedAsset(assetId: id, ok: false, size: m.size, reason: 'unverified'));
+        items.add(VerifiedAsset(assetId: id, ok: false, size: m.size, reason: 'unverified', receivedMs: m.receivedMs));
         continue;
       }
       final same = await f.length() == m.size && await sha256OfFile(f) == m.sha256;
-      items.add(VerifiedAsset(assetId: id, ok: same, size: m.size, reason: same ? null : 'changed'));
+      items.add(VerifiedAsset(assetId: id, ok: same, size: m.size, reason: same ? null : 'changed', sha256: m.sha256, receivedMs: m.receivedMs));
     }
     return _json(req.response, 200, VerifyResponse(items: items).toJson());
   }
@@ -2567,14 +2715,18 @@ class TransferServer extends ChangeNotifier {
 
   DateTime _slowDiskSaid = DateTime.fromMillisecondsSinceEpoch(0);
 
-  Future<void> _endSession(HttpRequest req, TrustedDevice device, _UploadSession? session) async {
-    final paused = (await _readJson(req))['paused'] == true;
-    if (session == null || session.device.id != device.id) return _json(req.response, 404, {'error': 'unknown_session'});
+  void _stopSession(TrustedDevice device, _UploadSession session, StopWhy why) {
     session.ended = true;
     if (session.job case final job?) hub.endJob(job);
     for (final o in session.offers.values) {
-      hub.stop(_hubKey(device, o), paused ? StopWhy.paused : StopWhy.cancelled);
+      hub.stop(_hubKey(device, o), why);
     }
+  }
+
+  Future<void> _endSession(HttpRequest req, TrustedDevice device, _UploadSession? session) async {
+    final paused = (await _readJson(req))['paused'] == true;
+    if (session == null || session.device.id != device.id) return _json(req.response, 404, {'error': 'unknown_session'});
+    _stopSession(device, session, paused ? StopWhy.paused : StopWhy.cancelled);
     DiagLog.log('receive', '${device.name}: ${paused ? 'paused' : 'cancelled'} there');
     await _json(req.response, 200, {'ok': true});
     for (final o in session.offers.values) {
@@ -2703,9 +2855,13 @@ class TransferServer extends ChangeNotifier {
       if (done != null) return _json(req.response, 200, CompleteResponse(saved: true, path: done).toJson());
       // Retry of a request that already succeeded (response was lost).
       final existing = library.findByAsset(device.id, offer.assetId);
-      if (existing != null) {
+      if (existing != null && (!offer.fresh || existing.sha256 == body.sha256.toLowerCase())) {
         return _json(req.response, 200, CompleteResponse(saved: true, path: existing.relPath).toJson());
       }
+      // An empty file: no piece ever came, there is nothing in it.
+      if (body.size == 0) await part.create(recursive: true);
+    }
+    if (!await part.exists()) {
       return _json(req.response, 404, const CompleteResponse(saved: false, error: 'no_data').toJson());
     }
 
@@ -2792,7 +2948,8 @@ class TransferServer extends ChangeNotifier {
     final same = library.findSame(length, hash);
     if (same != null) {
       await part.delete();
-      library.addAlias(same, device.id, offer.assetId);
+      await library.addAlias(same, device.id, offer.assetId);
+      if (offer.fresh && !identical(library.findByAsset(device.id, offer.assetId), same)) await library.newest(same);
       hub.progress(t, length);
       t.savedPath = library.absPath(same);
       hub.setState(t, TransferState.alreadyHad);
@@ -2809,6 +2966,16 @@ class TransferServer extends ChangeNotifier {
     var fileName = sanitizeFileName(srcName);
     // Live Photo video: next to its photo, same name (IMG_1234.HEIC + IMG_1234.MOV),
     // the way iPhone exports pair them.
+    if (offer.fresh && !isLiveCompanion(offer.assetId)) {
+      // As iPhones name an edited copy: IMG_1234 → IMG_E1234.
+      final m = RegExp(r'^IMG_(\d.*)$').firstMatch(fileName);
+      final dot = fileName.lastIndexOf('.');
+      fileName = m != null
+          ? 'IMG_E${m[1]}'
+          : dot > 0
+              ? '${fileName.substring(0, dot)}_edited${fileName.substring(dot)}'
+              : '${fileName}_edited';
+    }
     if (isLiveCompanion(offer.assetId)) {
       final photo = library.findByAsset(device.id, livePhotoIdOf(offer.assetId));
       if (photo != null) {
@@ -2829,7 +2996,7 @@ class TransferServer extends ChangeNotifier {
     } catch (_) {}
 
     final rel = dest.substring(library.rootPath.length + 1).replaceAll(sep, '/');
-    library.add(MediaItem(
+    await library.add(MediaItem(
       relPath: rel,
       name: rel.substring(rel.lastIndexOf('/') + 1),
       size: length,
@@ -2871,7 +3038,7 @@ class TransferServer extends ChangeNotifier {
     if (segs.isEmpty) segs.add(sanitizeFileName(name));
     // Keepnear's installer from another of this person's PCs: in Keepnear's
     // own folder, not the library (deleted once installed).
-    if (!inFolder && UpdateInbox.isSetup(segs.last) && settings.peers.containsKey(device.id)) {
+    if (!inFolder && UpdateInbox.isSetup(segs.last) && ownPc(settings, device.id)) {
       final dest = await UpdateInbox.place(settings.dataDir, segs.last);
       await _renameRetry(part, dest);
       final len = await File(dest).length();

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:localroll_core/localroll_core.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -50,6 +51,7 @@ class Notices {
     s.net.onArrived = _onOutside;
     s.net.addListener(_onNet);
     Timer(const Duration(seconds: 5), _onNet);
+    s.server.onOldPairing = _onOldPairing;
     for (final j in s.sender.jobs) {
       if (j.over) _announced.add(j.id);
     }
@@ -72,9 +74,97 @@ class Notices {
     s.net.removeListener(_onNet);
     _outTimer?.cancel();
     _outNote?.remove();
+    s.server.onOldPairing = null;
+    _textNote?.remove();
     if (identical(current, this)) current = null;
     _convTimer?.cancel();
     _convNote?.remove();
+  }
+
+  /// Someone asks to pair with a version whose symbols are no proof.
+  DateTime _oldSaid = DateTime.fromMillisecondsSinceEpoch(0);
+  void _onOldPairing(String name) {
+    final c = _ctx;
+    if (c == null || DateTime.now().difference(_oldSaid) < const Duration(seconds: 10)) return;
+    _oldSaid = DateTime.now();
+    ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 12),
+      content: Text(tr('pair.old_version', {'name': name.length > 40 ? name.substring(0, 40) : name})),
+    ));
+  }
+
+  // ------------------------------------------------- texts from guests
+
+  OverlayEntry? _textNote;
+  final ValueNotifier<List<ReceivedText>> _guestTexts = ValueNotifier(const []);
+
+  /// A guest's text (beta.250): shown in the corner until it is copied or
+  /// closed; the clipboard is not touched before.
+  void showGuestText(ReceivedText t) {
+    final overlay = AppNav.instance.navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+    _guestTexts.value = [..._guestTexts.value.skip(_guestTexts.value.length > 2 ? 1 : 0), t];
+    if (_textNote != null) return;
+    void close(ReceivedText x) {
+      _guestTexts.value = [for (final y in _guestTexts.value) if (!identical(x, y)) y];
+      if (_guestTexts.value.isNotEmpty) return;
+      _textNote?.remove();
+      _textNote = null;
+    }
+
+    _textNote = OverlayEntry(
+      builder: (c) => Positioned(
+        right: 20,
+        bottom: 24,
+        width: 400,
+        child: ValueListenableBuilder(
+          valueListenable: _guestTexts,
+          builder: (c, list, _) => Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final x in list)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Material(
+                  color: LrColors.raised,
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 6, 8),
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        const Icon(Icons.chat_bubble_outline_rounded, color: LrColors.safelight, size: 22),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(tr('text.guest', {'name': x.from}), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                        IconButton(visualDensity: VisualDensity.compact, onPressed: () => close(x), icon: const Icon(Icons.close_rounded, size: 18)),
+                      ]),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 32, right: 10),
+                        child: Text(x.text, maxLines: 5, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.4)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 32, top: 4),
+                        child: Text(tr('text.guest_note'), style: const TextStyle(fontSize: 12.5, color: LrColors.muted)),
+                      ),
+                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        FilledButton(
+                          onPressed: () {
+                            unawaited(Clipboard.setData(ClipboardData(text: x.text)).catchError((Object _) {}));
+                            close(x);
+                          },
+                          child: Text(tr('text.guest_copy')),
+                        ),
+                        const SizedBox(width: 8),
+                      ]),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+    overlay.insert(_textNote!);
   }
 
   // ------------------------------------------------------ from outside

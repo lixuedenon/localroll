@@ -101,6 +101,8 @@ class AutoSender extends ChangeNotifier {
       lastSent = up.doneCount + up.skippedCount;
       if (up.failedCount > 0) {
         _set(AutoState.waiting, up.failedCount);
+      } else if (up.stopReason == StopReason.noNetwork) {
+        _set(AutoState.waiting, up.items.length - up.processedCount);
       } else {
         _set(AutoState.done, 0);
       }

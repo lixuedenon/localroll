@@ -66,6 +66,9 @@ class _PairDialog extends StatefulWidget {
 class _PairDialogState extends State<_PairDialog> {
   Timer? _timeout;
 
+  /// A friend's PC: what it is called here (beta.250).
+  late final TextEditingController _name = TextEditingController(text: widget.request.device.name);
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +83,7 @@ class _PairDialogState extends State<_PairDialog> {
   @override
   void dispose() {
     _timeout?.cancel();
+    _name.dispose();
     super.dispose();
   }
 
@@ -87,6 +91,7 @@ class _PairDialogState extends State<_PairDialog> {
   Widget build(BuildContext context) {
     final p = widget.request;
     final theme = Theme.of(context);
+    final friend = p.remote && !p.known;
     return AlertDialog(
       contentPadding: const EdgeInsets.fromLTRB(28, 28, 28, 8),
       content: ConstrainedBox(
@@ -114,7 +119,16 @@ class _PairDialogState extends State<_PairDialog> {
               child: Text(p.emoji.join('  '), style: const TextStyle(fontSize: 40)),
             ),
             const SizedBox(height: 12),
-            Text(tr(p.fromPc ? 'pair.check_pc' : 'pair.check'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+            Text(tr(friend ? 'rp.call_first' : p.fromPc ? 'pair.check_pc' : 'pair.check'),
+                textAlign: TextAlign.center, style: friend ? theme.textTheme.bodyMedium : theme.textTheme.bodySmall),
+            if (friend) ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: _name,
+                maxLength: 40,
+                decoration: InputDecoration(labelText: tr('rp.name_here'), counterText: '', border: const OutlineInputBorder()),
+              ),
+            ],
             const SizedBox(height: 16),
             // Family: what it sends arrives straight away (backups).
             // Guest: each transfer waits for "Accept" here.
@@ -126,9 +140,14 @@ class _PairDialogState extends State<_PairDialog> {
       ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('pair.deny'))),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr(friend ? 'rp.differ' : 'pair.deny'))),
         if (p.remote)
-          FilledButton(onPressed: () => Navigator.of(context).pop('guest'), child: Text(tr('rp.allow')))
+          FilledButton(
+              onPressed: () {
+                p.nameHere = _name.text;
+                Navigator.of(context).pop('guest');
+              },
+              child: Text(tr(friend ? 'rp.same_allow' : 'rp.allow')))
         else ...[
           OutlinedButton(onPressed: () => Navigator.of(context).pop('guest'), child: Text(tr('pair.allow_guest'))),
           FilledButton(onPressed: () => Navigator.of(context).pop('family'), child: Text(tr('pair.allow_family'))),

@@ -12,10 +12,11 @@ import '../services/desktop_client.dart';
 import '../services/discovery.dart';
 import '../services/mobile_settings.dart';
 import '../services/my_library.dart' show removeFromPhone;
+import '../services/uploader.dart';
 import 'theme.dart';
 import 'transfer_page.dart';
 
-enum _Stage { finding, checking, ready, deleting, done, error }
+enum _Stage { finding, checking, comparing, ready, deleting, done, error }
 
 /// Safe cleanup: only items the PC proves it still holds (same size, same
 /// SHA-256 as when received) are offered for deletion. Deleting goes through
@@ -49,6 +50,14 @@ class _CleanupPageState extends State<CleanupPage> {
   /// The phone holds the only copy: offer to back them up again.
   final List<AssetEntity> _lost = [];
   final Map<String, String> _lostReason = {};
+
+  /// Edited here since the PC got them (beta.250): the PC has the old
+  /// version only. Not offered for deletion.
+  final List<AssetEntity> _edited = [];
+
+  /// Perhaps edited; could not be compared (only in iCloud, or the PC is
+  /// too old to say). Shown, never ticked by itself.
+  final Set<String> _unsure = {};
   int _freed = 0;
 
   /// Android 11+: they went to the system's Trash (kept 30 days).
@@ -70,6 +79,8 @@ class _CleanupPageState extends State<CleanupPage> {
       _sizes.clear();
       _lost.clear();
       _lostReason.clear();
+      _edited.clear();
+      _unsure.clear();
     });
     DesktopClient? client;
     try {
@@ -95,6 +106,7 @@ class _CleanupPageState extends State<CleanupPage> {
       final ids = onPhone.keys.toList();
       // Live Photos count as safe only if the PC also holds their video.
       const step = LrProtocol.verifyBatch ~/ 2;
+      final look = <(AssetEntity, VerifiedAsset, VerifiedAsset?)>[];
       for (var i = 0; i < ids.length; i += step) {
         final batch = ids.sublist(i, (i + step).clamp(0, ids.length));
         final res = await client.verify([
@@ -107,9 +119,13 @@ class _CleanupPageState extends State<CleanupPage> {
           final video = a.isLivePhoto ? byId[liveCompanionId(id)] : null;
           final ok = photo != null && photo.ok && (!a.isLivePhoto || (video != null && video.ok));
           if (ok) {
-            _safe.add(a);
             _sizes[a.id] = photo.size + (video?.size ?? 0);
-            _selected.add(a.id);
+            if (_asSent(a, photo, video)) {
+              _safe.add(a);
+              _selected.add(a.id);
+            } else {
+              look.add((a, photo, video));
+            }
           } else {
             _lost.add(a);
             // Photo fine but its Live video never arrived (sent by an older
@@ -120,6 +136,31 @@ class _CleanupPageState extends State<CleanupPage> {
         if (!mounted) return;
         setState(() => _done = (i + batch.length).clamp(0, ids.length));
       }
+      // 3. Changed since (or not known): is it still the same photo? The
+      // time alone does not say — marking a favourite changes it too.
+      if (look.isNotEmpty) {
+        setState(() {
+          _stage = _Stage.comparing;
+          _done = 0;
+          _total = look.length;
+        });
+        for (final (a, photo, video) in look) {
+          final same = await _sameAsPc(a, photo, video);
+          if (!mounted) return;
+          switch (same) {
+            case true:
+              _safe.add(a);
+              _selected.add(a.id);
+            case false:
+              _edited.add(a);
+            case null:
+              _safe.add(a);
+              _unsure.add(a.id);
+          }
+          setState(() => _done++);
+        }
+      }
+      _edited.sort((a, b) => b.createDateTime.compareTo(a.createDateTime));
       // Newest first, like the photo library.
       _safe.sort((a, b) => b.createDateTime.compareTo(a.createDateTime));
       _lost.sort((a, b) => b.createDateTime.compareTo(a.createDateTime));
@@ -135,6 +176,56 @@ class _CleanupPageState extends State<CleanupPage> {
       }
     } finally {
       client?.close();
+    }
+  }
+
+  /// Nothing says that [a] was changed after it went to the PC.
+  bool _asSent(AssetEntity a, VerifiedAsset photo, VerifiedAsset? video) {
+    final m = widget.settings.markOf(widget.desktop.id, a.id);
+    if (m != null) {
+      final sha = photo.sha256, live = video?.sha256;
+      return m.modified == Uploader.modifiedSeconds(a) &&
+          sha != null &&
+          SentMark.short(sha) == m.sha &&
+          (video == null || (live != null && SentMark.short(live) == m.liveSha));
+    }
+    // Sent by an older version: changed after the PC had it? (A minute for
+    // clocks that differ.)
+    final got = photo.receivedMs;
+    return got != null && a.modifiedDateTime.millisecondsSinceEpoch < got - 60000;
+  }
+
+  /// Compares the contents. Null: cannot be told now.
+  Future<bool?> _sameAsPc(AssetEntity a, VerifiedAsset photo, VerifiedAsset? video) async {
+    final theirs = photo.sha256;
+    if (theirs == null || (video != null && video.sha256 == null)) return null;
+    Future<String?> own({required bool live}) async {
+      // Only in iCloud: not downloaded just to look.
+      if (Platform.isIOS && !await a.isLocallyAvailable(isOrigin: true, withSubtype: live)) return null;
+      final f = live ? await a.originFileWithSubtype : await a.originFile;
+      if (f == null) return null;
+      try {
+        return await sha256OfFile(f);
+      } finally {
+        await Uploader.discardTemporaryCopy(f);
+      }
+    }
+
+    try {
+      final sha = await own(live: false);
+      if (sha == null) return null;
+      if (sha != theirs.toLowerCase()) return false;
+      String? liveSha;
+      if (video != null) {
+        liveSha = await own(live: true);
+        if (liveSha == null) return null;
+        if (liveSha != video.sha256!.toLowerCase()) return false;
+      }
+      await widget.settings.setMark(widget.desktop.id, a.id,
+          SentMark(Uploader.modifiedSeconds(a), SentMark.short(sha), liveSha == null ? '' : SentMark.short(liveSha)));
+      return true;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -172,6 +263,7 @@ class _CleanupPageState extends State<CleanupPage> {
             : gone.fold(0, (sum, id) => sum + (_sizes[id] ?? 0));
         _safe.removeWhere((a) => gone.contains(a.id));
         _selected.removeAll(gone);
+        _unsure.removeAll(gone);
         _stage = _Stage.done;
       });
     } catch (e) {
@@ -193,7 +285,7 @@ class _CleanupPageState extends State<CleanupPage> {
       appBar: AppBar(title: Text(tr('cleanup.title'))),
       body: switch (_stage) {
         _Stage.finding || _Stage.deleting => const Center(child: CircularProgressIndicator()),
-        _Stage.checking => _checking(context),
+        _Stage.checking || _Stage.comparing => _checking(context),
         _Stage.error => _errorView(context),
         _Stage.done => _doneView(context),
         _Stage.ready => _readyView(context),
@@ -212,7 +304,7 @@ class _CleanupPageState extends State<CleanupPage> {
                 child: LinearProgressIndicator(value: _total == 0 ? null : _done / _total, minHeight: 6),
               ),
               const SizedBox(height: 16),
-              Text(tr('cleanup.checking', {'done': _done, 'total': _total, 'pc': widget.desktop.name}),
+              Text(tr(_stage == _Stage.comparing ? 'cleanup.comparing' : 'cleanup.checking', {'done': _done, 'total': _total, 'pc': widget.desktop.name}),
                   textAlign: TextAlign.center),
             ],
           ),
@@ -257,13 +349,14 @@ class _CleanupPageState extends State<CleanupPage> {
         ),
       );
 
-  void _rebackup() {
+  void _rebackup(List<AssetEntity> what, {bool edited = false}) {
     Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => TransferPage(
         settings: widget.settings,
         discovery: widget.discovery,
         desktop: widget.desktop,
-        assets: List.of(_lost),
+        assets: List.of(what),
+        edited: edited ? {for (final a in what) a.id} : const {},
       ),
     ));
   }
@@ -289,7 +382,32 @@ class _CleanupPageState extends State<CleanupPage> {
         ),
       );
 
-  Widget _lostCard(BuildContext context) {
+  Widget _lostCard(BuildContext context) => _againCard(
+        context,
+        _lost,
+        title: tr('cleanup.lost_title', {'count': _lost.length, 'pc': widget.desktop.name}),
+        body: tr('cleanup.lost_body'),
+        button: tr('cleanup.rebackup', {'count': _lost.length}),
+        tag: (a) => tr(switch (_lostReason[a.id]) {
+          'changed' => 'cleanup.lost_changed',
+          'no_live' => 'cleanup.lost_no_live',
+          _ => 'cleanup.lost_missing',
+        }),
+        onTap: () => _rebackup(_lost),
+      );
+
+  Widget _editedCard(BuildContext context) => _againCard(
+        context,
+        _edited,
+        title: tr('cleanup.edited_title', {'count': _edited.length}),
+        body: tr('cleanup.edited_body', {'pc': widget.desktop.name}),
+        button: tr('cleanup.edited_send', {'count': _edited.length}),
+        tag: (_) => tr('cleanup.edited_tag'),
+        onTap: () => _rebackup(_edited, edited: true),
+      );
+
+  Widget _againCard(BuildContext context, List<AssetEntity> list,
+      {required String title, required String body, required String button, required String Function(AssetEntity) tag, required VoidCallback onTap}) {
     final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -306,22 +424,21 @@ class _CleanupPageState extends State<CleanupPage> {
             const Icon(Icons.warning_amber_rounded, color: LrColors.safelight),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(tr('cleanup.lost_title', {'count': _lost.length, 'pc': widget.desktop.name}),
+              child: Text(title,
                   style: theme.textTheme.titleSmall),
             ),
           ]),
           const SizedBox(height: 6),
-          Text(tr('cleanup.lost_body'), style: theme.textTheme.bodySmall),
+          Text(body, style: theme.textTheme.bodySmall),
           const SizedBox(height: 10),
           SizedBox(
             height: 64,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: _lost.length,
+              itemCount: list.length,
               separatorBuilder: (_, _) => const SizedBox(width: 6),
               itemBuilder: (context, i) {
-                final a = _lost[i];
-                final reason = _lostReason[a.id];
+                final a = list[i];
                 return Stack(children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
@@ -343,11 +460,7 @@ class _CleanupPageState extends State<CleanupPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(4)),
                       child: Text(
-                        tr(switch (reason) {
-                          'changed' => 'cleanup.lost_changed',
-                          'no_live' => 'cleanup.lost_no_live',
-                          _ => 'cleanup.lost_missing',
-                        }),
+                        tag(a),
                         style: const TextStyle(color: Colors.white, fontSize: 9),
                       ),
                     ),
@@ -358,9 +471,9 @@ class _CleanupPageState extends State<CleanupPage> {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: _rebackup,
+            onPressed: onTap,
             icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-            label: Text(tr('cleanup.rebackup', {'count': _lost.length})),
+            label: Text(button),
           ),
         ],
       ),
@@ -373,6 +486,7 @@ class _CleanupPageState extends State<CleanupPage> {
       return ListView(
         children: [
           if (_lost.isNotEmpty) _lostCard(context),
+          if (_edited.isNotEmpty) _editedCard(context),
           Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
@@ -387,9 +501,12 @@ class _CleanupPageState extends State<CleanupPage> {
         ],
       );
     }
-    return Column(
+    // The cards scroll away with the photos: on a small phone two of them
+    // would leave no room.
+    final top = Column(
       children: [
         if (_lost.isNotEmpty) _lostCard(context),
+        if (_edited.isNotEmpty) _editedCard(context),
         // Summary: what the PC has proven it holds.
         Container(
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -407,7 +524,7 @@ class _CleanupPageState extends State<CleanupPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('cleanup.ready', {'count': _safe.length, 'pc': widget.desktop.name}),
+                    Text(tr('cleanup.ready', {'count': _safe.length - _unsure.length, 'pc': widget.desktop.name}),
                         style: theme.textTheme.titleSmall),
                     const SizedBox(height: 4),
                     Text(tr('cleanup.how'), style: theme.textTheme.bodySmall),
@@ -421,6 +538,11 @@ class _CleanupPageState extends State<CleanupPage> {
         // from iCloud and every device on the same Apple ID. The PC copy is
         // what stays — say so before anyone taps Delete.
         if (Platform.isIOS) _icloudNote(theme),
+        if (_unsure.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Text(tr('cleanup.unsure', {'count': _unsure.length}), style: theme.textTheme.bodySmall),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
@@ -428,16 +550,23 @@ class _CleanupPageState extends State<CleanupPage> {
               TextButton(
                 onPressed: () => setState(() => _selected
                   ..clear()
-                  ..addAll(_safe.map((a) => a.id))),
+                  ..addAll(_safe.map((a) => a.id).where((id) => !_unsure.contains(id)))),
                 child: Text(tr('cleanup.select_all')),
               ),
               TextButton(onPressed: () => setState(_selected.clear), child: Text(tr('cleanup.select_none'))),
             ],
           ),
         ),
+      ],
+    );
+    return Column(
+      children: [
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(2),
+          child: CustomScrollView(slivers: [
+            SliverToBoxAdapter(child: top),
+            SliverPadding(
+              padding: const EdgeInsets.all(2),
+              sliver: SliverGrid.builder(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 4,
               mainAxisSpacing: 2,
@@ -459,6 +588,14 @@ class _CleanupPageState extends State<CleanupPage> {
                           : Image.memory(snap.data!, fit: BoxFit.cover, gaplessPlayback: true),
                     ),
                     if (!sel) Container(color: Colors.black54),
+                    if (_unsure.contains(a.id))
+                      Positioned(
+                        left: 2,
+                        right: 2,
+                        bottom: 2,
+                        child: Text(tr('cleanup.unsure_tag'),
+                            textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
+                      ),
                     Positioned(
                       right: 4,
                       top: 4,
@@ -472,7 +609,9 @@ class _CleanupPageState extends State<CleanupPage> {
                 ),
               );
             },
-          ),
+              ),
+            ),
+          ]),
         ),
         SafeArea(
           child: Padding(

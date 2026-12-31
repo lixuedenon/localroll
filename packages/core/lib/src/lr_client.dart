@@ -187,13 +187,15 @@ class LrClient {
 
   Future<void> unpair() async => _send('DELETE', LrProtocol.pathPair, timeout: const Duration(seconds: 3));
 
-  Future<PairApprovalState> requestApproval(DeviceInfo me, {PeerGrant? peer}) async => PairApprovalState.fromJson(
-      await _send('POST', LrProtocol.pathPairRequest, json: PairApprovalRequest(device: me, peer: peer).toJson()));
+  Future<PairApprovalState> requestApproval(DeviceInfo me, {PeerGrant? peer, String? seal, String? known}) async => PairApprovalState.fromJson(
+      await _send('POST', LrProtocol.pathPairRequest, json: PairApprovalRequest(device: me, peer: peer, seal: seal, known: known).toJson()));
 
-  Future<PairApprovalState> approvalStatus(String requestId) async {
+  /// [open]: this side's random number, the first time (see [PairingNonce]).
+  Future<PairApprovalState> approvalStatus(String requestId, {String? open}) async {
     try {
       return PairApprovalState.fromJson(await _send(
           'GET', '${LrProtocol.pathPairRequest}/${Uri.encodeComponent(requestId)}',
+          query: open == null ? null : {'open': open},
           timeout: const Duration(seconds: 5)));
     } on LrHttpError catch (e) {
       if (e.status == 404) return PairApprovalState(requestId: requestId, status: PairApprovalStatus.expired);

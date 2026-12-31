@@ -309,7 +309,13 @@ class LibraryIndex extends ChangeNotifier {
         await flush();
       }
     }
+    // What arrived after the list was last written (power cut, crash).
+    final late = await _readArrived();
     _sort();
+    if (late > 0) {
+      DiagLog.log('library', '$late arrivals were not in the list yet, taken from the arrivals log');
+      _scheduleSave();
+    }
     // Catch up with what changed while the app was closed.
     await reconcile();
     _startWatching();
@@ -923,13 +929,23 @@ class LibraryIndex extends ChangeNotifier {
   }
 
   MediaItem? findByAsset(String deviceId, String assetId) {
-    final map = _byAssetCache ??= {
-      for (final i in _items) ...{
-        for (final k in i.also) k: i,
-        if (i.deviceId != null && i.assetId != null) '${i.deviceId}|${i.assetId}': i,
-      },
-    };
+    var map = _byAssetCache;
+    if (map == null) {
+      map = _byAssetCache = {};
+      for (final i in _items) {
+        _keyed(map, i);
+      }
+    }
     return map['$deviceId|$assetId'];
+  }
+
+  /// Edited on the phone and sent again: both are kept, the id means the
+  /// newer one.
+  static void _keyed(Map<String, MediaItem> map, MediaItem i) {
+    for (final k in [...i.also, if (i.deviceId != null && i.assetId != null) '${i.deviceId}|${i.assetId}']) {
+      final other = map[k];
+      if (other == null || other.receivedMs <= i.receivedMs) map[k] = i;
+    }
   }
 
   /// An item with exactly these bytes (same size and SHA-256) whose file is
@@ -943,19 +959,29 @@ class LibraryIndex extends ChangeNotifier {
     return i != null && File(absPath(i)).existsSync() ? i : null;
   }
 
+  /// Edited on the phone and then back to what [item] holds: from now on
+  /// the photo's id means this one again.
+  Future<void> newest(MediaItem item) =>
+      add(MediaItem.fromJson({...item.toJson(), 'receivedMs': DateTime.now().millisecondsSinceEpoch}));
+
   /// [deviceId] sent [item]'s photo again as [assetId]: remember it there
   /// (no second file). Phones then see it as backed up, and cleanup checks
   /// the one file.
-  void addAlias(MediaItem item, String deviceId, String assetId) {
+  /// Done when it is written down (see [_note]).
+  Future<void> addAlias(MediaItem item, String deviceId, String assetId) {
     final key = '$deviceId|$assetId';
-    if ((item.deviceId == deviceId && item.assetId == assetId) || item.also.contains(key)) return;
+    if ((item.deviceId == deviceId && item.assetId == assetId) || item.also.contains(key)) return Future.value();
     item.also.add(key);
     _dropCaches();
-    _scheduleSave();
+    final noted = _note({'k': key, 'p': item.relPath});
+    _scheduleSave(noted: true);
     notifyListeners();
+    return noted;
   }
 
-  void add(MediaItem item) {
+  /// Done when it is written down (see [_note]): only then may the sender
+  /// be told "saved".
+  Future<void> add(MediaItem item) {
     // Same path, or the same photo whose old file is gone (sent again after
     // a deletion that is still waiting for confirmation).
     bool replaced(MediaItem i) =>
@@ -964,12 +990,112 @@ class LibraryIndex extends ChangeNotifier {
             i.deviceId == item.deviceId &&
             i.assetId == item.assetId &&
             !File(absPath(i)).existsSync());
+    final before = _items.length;
     _items.removeWhere(replaced);
-    pendingMissing = pendingMissing.where((i) => !replaced(i)).toList();
-    _items.add(item);
-    _sort();
-    _scheduleSave();
+    if (pendingMissing.isNotEmpty) pendingMissing = pendingMissing.where((i) => !replaced(i)).toList();
+    // In its place (newest first), without sorting everything again.
+    var lo = 0, hi = _items.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      _items[mid].captureMs >= item.captureMs ? lo = mid + 1 : hi = mid;
+    }
+    if (_items.length != before) _dropCaches();
+    _items.insert(lo, item);
+    if (_byAssetCache case final map?) _keyed(map, item);
+    if (item.sha256 != null) _byContentCache?['${item.size}|${item.sha256}'] = item;
+    final noted = _note({'a': item.toJson()});
+    _scheduleSave(noted: true);
     notifyListeners();
+    return noted;
+  }
+
+  // ------------------------------------------------- arrivals, written down
+  //
+  // Until beta.249 the list was only written once nothing had arrived for
+  // half a second: a power cut during a long backup lost which phone all of
+  // it came from. Writing the whole list for every photo would be slow (29
+  // MB for 100 000 photos), so each arrival is one line at the end of a
+  // small file; the next whole save makes that file unnecessary.
+
+  int _logNo = 0;
+  int _logged = 0;
+  final List<String> _lines = [];
+  Future<void> _notes = Future.value();
+
+  File _logFile(int n) => File('$metaDir${_sep}arrived-$n.log');
+
+  /// Writes [line] down for good. Several at the same moment share one
+  /// write.
+  Future<void> _note(Map<String, dynamic> line) {
+    if (offline || _disposed) return Future.value();
+    _lines.add('${jsonEncode(line)}\n');
+    return _notes = _notes.then((_) async {
+      if (_lines.isEmpty) return; // written with the one before
+      final text = _lines.join();
+      _logged += _lines.length;
+      _lines.clear();
+      try {
+        await _logFile(_logNo).writeAsString(text, mode: FileMode.append, flush: true);
+      } catch (e) {
+        DiagLog.log('library', 'the arrivals log could not be written: $e');
+        _dirtySince ??= DateTime.fromMillisecondsSinceEpoch(0);
+        _scheduleSave();
+      }
+    });
+  }
+
+  List<(int, File)> _logs() {
+    try {
+      return [
+        for (final f in Directory(metaDir).listSync().whereType<File>())
+          if (RegExp(r'arrived-(\d+)\.log$').firstMatch(f.path) case final m?) (int.parse(m[1]!), f),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Puts what the arrivals log holds into the list; how many were missing.
+  Future<int> _readArrived() async {
+    final logs = _logs();
+    _logNo = logs.isEmpty ? 0 : logs.last.$1 + 1;
+    _logged = 0;
+    if (logs.isEmpty) return 0;
+    final byRel = {for (final i in _items) i.relPath.toLowerCase(): i};
+    var n = 0;
+    for (final (_, f) in logs) {
+      List<String> lines;
+      try {
+        lines = utf8.decode(await f.readAsBytes(), allowMalformed: true).split('\n');
+      } catch (_) {
+        continue;
+      }
+      for (final line in lines) {
+        if (line.isEmpty) continue;
+        try {
+          final j = jsonDecode(line) as Map<String, dynamic>;
+          if (j['a'] case final Map<String, dynamic> a) {
+            final item = MediaItem.fromJson(a);
+            final had = byRel[item.relPath.toLowerCase()];
+            if (had != null && had.receivedMs >= item.receivedMs) continue;
+            if (had != null) _items.remove(had);
+            byRel[item.relPath.toLowerCase()] = item;
+            _items.add(item);
+            n++;
+          } else if (j['k'] case final String key) {
+            final item = byRel[(j['p'] as String).toLowerCase()];
+            if (item == null || item.also.contains(key)) continue;
+            item.also.add(key);
+            n++;
+          }
+        } catch (_) {
+          // The last line of a run that ended suddenly: that photo was
+          // never confirmed, the phone sends it again.
+        }
+      }
+    }
+    _dropCaches();
+    return n;
   }
 
   /// A file moved or renamed by LocalRoll itself (inside the library).
@@ -1072,10 +1198,19 @@ class LibraryIndex extends ChangeNotifier {
     _dropCaches();
   }
 
-  void _scheduleSave() {
+  DateTime? _dirtySince;
+
+  /// [noted]: written down already ([_note]), so the whole list has time
+  /// until it is quiet. Anything else is saved within ten seconds, also
+  /// while photos keep coming.
+  void _scheduleSave({bool noted = false}) {
     if (_disposed) return;
+    if (!noted || _logged > 3000) _dirtySince ??= DateTime.now();
+    final since = _dirtySince;
+    final waited = since != null && DateTime.now().difference(since) > const Duration(seconds: 10);
+    if (waited && _saveTimer != null) return; // about to be saved
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 500), () {
+    _saveTimer = Timer(waited ? Duration.zero : const Duration(milliseconds: 500), () {
       // A save in the background must never take the app down (folder
       // gone a moment ago, disk error): it is logged and tried next time.
       flush().catchError((Object e) => DiagLog.log('library', 'saving the index failed: $e'));
@@ -1088,6 +1223,7 @@ class LibraryIndex extends ChangeNotifier {
   Future<void> flush() {
     _saveTimer?.cancel();
     _saveTimer = null;
+    _dirtySince = null;
     final next = _saving.then((_) => _flushNow());
     _saving = next.catchError((Object _) {});
     return next;
@@ -1098,12 +1234,23 @@ class LibraryIndex extends ChangeNotifier {
     await Directory(metaDir).create(recursive: true);
     await _snapshot();
     final tmp = File('${_indexFile.path}.tmp');
-    await tmp.writeAsString(jsonEncode({
+    await _notes;
+    // The list as it is now; what arrives from here on goes into a new log.
+    final text = jsonEncode({
       'version': 1,
       'items': _items.map((i) => i.toJson()).toList(),
       'deleted': _deleted.map((t) => t.toJson()).toList(),
-    }));
+    });
+    final next = ++_logNo;
+    _logged = 0;
+    await tmp.writeAsString(text, flush: true);
     await tmp.rename(_indexFile.path);
+    for (final (n, f) in _logs()) {
+      if (n >= next) continue;
+      try {
+        await f.delete();
+      } catch (_) {}
+    }
     await _saveKnownCount();
     await _writeBackup();
   }

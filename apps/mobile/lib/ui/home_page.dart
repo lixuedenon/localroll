@@ -1428,7 +1428,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final t = await ClipboardSync.take(widget.settings, widget.discovery, pc);
       m?.showSnackBar(SnackBar(content: Text(t == null ? tr('cb.pc_empty', {'pc': pc.name}) : tr('cb.taken'))));
     } catch (e) {
-      m?.showSnackBar(SnackBar(content: Text(OwnerKey.text(e, pc.name) ?? tr('cb.failed', {'pc': pc.name}))));
+      m?.showSnackBar(SnackBar(content: Text(e is LrHttpError && e.code == 'clipboard_closed' ? tr('cb.closed') : OwnerKey.text(e, pc.name) ?? tr('cb.failed', {'pc': pc.name}))));
     }
   }
 

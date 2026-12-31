@@ -16,6 +16,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app_services.dart';
 import 'l10n/l10n.dart';
+import 'services/local_word.dart';
 import 'services/fast_hash.dart';
 import 'services/firewall_guard.dart';
 import 'services/hotspot.dart';
@@ -249,12 +250,14 @@ Future<bool> _openInRunningCopy(List<String> files, {int rounds = 16, bool send 
   final body = utf8.encode(jsonEncode({'paths': files, if (send) 'send': true, if (edit) 'edit': true, if (copyIn) 'copyIn': true}));
   for (var round = 0; round < rounds; round++) {
     final saved = await AppSettings.savedPort();
+    final word = await LocalWord.read();
     final ports = {?saved, LrProtocol.defaultPort, ...LrProtocol.fallbackPorts};
     final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 600);
     try {
       for (final port in ports) {
         try {
           final req = await client.post(InternetAddress.loopbackIPv4.address, port, LrProtocol.pathLocalOpen);
+          if (word != null) req.headers.set(LocalWord.header, word);
           req.headers.contentType = ContentType.json;
           req.add(body);
           final res = await req.close().timeout(const Duration(seconds: 2));
@@ -274,12 +277,14 @@ Future<bool> _openInRunningCopy(List<String> files, {int rounds = 16, bool send 
 Future<bool> _activateRunningCopy({int rounds = 1}) async {
   for (var round = 0; round < rounds; round++) {
     final saved = await AppSettings.savedPort();
+    final word = await LocalWord.read();
     final ports = {?saved, LrProtocol.defaultPort, ...LrProtocol.fallbackPorts};
     final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 600);
     try {
       for (final port in ports) {
         try {
           final req = await client.post(InternetAddress.loopbackIPv4.address, port, LrProtocol.pathLocalShow);
+          if (word != null) req.headers.set(LocalWord.header, word);
           final res = await req.close().timeout(const Duration(seconds: 1));
           await res.drain<void>();
           if (res.statusCode == 200) return true;

@@ -176,6 +176,7 @@ class NetHelper extends ChangeNotifier {
     await server?.settings.save();
     server?.tellOutside(d.id);
     await server?.outsideChanged();
+    server?.pausedChanged(d.id);
     DiagLog.log('net', 'outside: ${d.name} stopped');
     notifyListeners();
   }
@@ -186,6 +187,7 @@ class NetHelper extends ChangeNotifier {
     await server?.settings.save();
     await server?.outsideChanged();
     server?.tellOutside(d.id);
+    server?.pausedChanged(d.id);
     DiagLog.log('net', 'outside: ${d.name} allowed');
     notifyListeners();
   }

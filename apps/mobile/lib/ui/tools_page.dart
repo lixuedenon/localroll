@@ -438,7 +438,7 @@ Future<void> _officePdf(BuildContext context, MobileSettings settings, DesktopDi
         c.close();
       }
     } on LrHttpException catch (e) {
-      why = e.status == 409 ? tr('ptool.office_no_office', {'name': d.name}) : tr('ptool.office_failed');
+      why = e.status == 409 ? tr('ptool.office_no_office', {'name': d.name}) : tr(e.body['why'] == 'old_macros' ? 'ptool.old_macros' : 'ptool.office_failed');
       return null;
     } catch (e) {
       why = tr('ptool.office_pc_off', {'name': d.name});

@@ -233,13 +233,15 @@ class DesktopClient {
       true;
 
   /// Tap-to-pair: ask; the PC shows Allow / Deny.
-  Future<PairApprovalState> requestApproval(DeviceInfo me) async => PairApprovalState.fromJson(
-      await _send('POST', LrProtocol.pathPairRequest, json: PairApprovalRequest(device: me).toJson()));
+  Future<PairApprovalState> requestApproval(DeviceInfo me, {String? seal}) async => PairApprovalState.fromJson(
+      await _send('POST', LrProtocol.pathPairRequest, json: PairApprovalRequest(device: me, seal: seal).toJson()));
 
-  Future<PairApprovalState> approvalStatus(String requestId) async {
+  /// [open]: this phone's random number, the first time (see [PairingNonce]).
+  Future<PairApprovalState> approvalStatus(String requestId, {String? open}) async {
     try {
       return PairApprovalState.fromJson(
           await _send('GET', '${LrProtocol.pathPairRequest}/${Uri.encodeComponent(requestId)}',
+              query: open == null ? null : {'open': open},
               timeout: const Duration(seconds: 5)));
     } on LrHttpException catch (e) {
       if (e.status == 404) return PairApprovalState(requestId: requestId, status: PairApprovalStatus.expired);

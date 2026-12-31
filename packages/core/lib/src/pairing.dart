@@ -1,5 +1,6 @@
 // packages/core/lib/src/pairing.dart
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
 
@@ -75,10 +76,39 @@ class PairingPayload {
 /// show them, so the user can check they are approving their own phone.
 /// Over HTTPS the PC's certificate [fingerprint] is mixed in: a device in
 /// the middle with its own certificate makes the two screens differ.
-List<String> pairingEmoji(String requestId, {String? fingerprint}) {
-  final input = fingerprint == null ? 'localroll-pair|$requestId' : 'localroll-pair|$requestId|${fingerprint.toLowerCase()}';
+///
+/// [mine] and [theirs] (beta.250): a random number of each side, exchanged
+/// so that neither can choose its own after seeing the other's (see
+/// [PairingNonce]). Before, someone in between could try request ids until
+/// both screens showed the same symbols — a fraction of a second.
+List<String> pairingEmoji(String requestId, {String? fingerprint, String asking = '', String asked = ''}) {
+  final input = [
+    'localroll-pair',
+    requestId,
+    if (fingerprint != null) fingerprint.toLowerCase(),
+    if (asking.isNotEmpty || asked.isNotEmpty) ...[asking, asked],
+  ].join('|');
   final h = crypto.sha256.convert(utf8.encode(input)).bytes;
   return [for (var i = 0; i < 3; i++) _emoji[h[i] % _emoji.length]];
+}
+
+/// The random numbers behind the symbols. The asking side first sends only
+/// [seal] of its number; the asked side answers with its own number; then
+/// the asking side opens its seal. So each has fixed its number before it
+/// knows the other's, and nobody in between can steer the symbols: a guess
+/// is right once in 262 144.
+class PairingNonce {
+  PairingNonce._();
+
+  static String make() {
+    final r = Random.secure();
+    return [for (var i = 0; i < 16; i++) r.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+  }
+
+  static String seal(String nonce) => crypto.sha256.convert(utf8.encode('localroll-seal|$nonce')).toString();
+
+  static bool good(String? nonce) => nonce != null && RegExp(r'^[0-9a-f]{32}$').hasMatch(nonce);
+  static bool goodSeal(String? s) => s != null && RegExp(r'^[0-9a-f]{64}$').hasMatch(s);
 }
 
 // Distinct at a glance, no flags/faces/hands (skin tones, cultural meaning).

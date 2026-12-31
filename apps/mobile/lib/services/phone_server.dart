@@ -88,7 +88,10 @@ class Receiving {
 }
 
 class _InSession {
-  _InSession(this.from, this.offers);
+  _InSession(this.from, this.offers, {this.transfer = ''});
+
+  /// The whole transfer it belongs to.
+  final String transfer;
 
   final DeviceInfo from;
   final Map<String, FileOffer> offers;
@@ -290,6 +293,64 @@ class PhoneServer extends ChangeNotifier {
         fingerprint: _tls?.fingerprint,
       );
 
+  // ------------------------------------------------------ what has arrived
+  //
+  // Kept a week (beta.250): when the line breaks after the last piece, the
+  // sender comes again within the same transfer and must hear "is there" —
+  // it was stored twice before. A new transfer is a new wish: a photo
+  // deleted here can be sent again.
+
+  static const Duration _rememberFor = Duration(days: 7);
+  Map<String, int>? _arrived;
+  Future<void> _arrivedNotes = Future.value();
+
+  Future<File> _arrivedFile() async => File('${(await _dataDir()).path}${Platform.pathSeparator}arrived.txt');
+
+  Future<Map<String, int>> _arrivedMap() async {
+    final have = _arrived;
+    if (have != null) return have;
+    final map = <String, int>{};
+    try {
+      final f = await _arrivedFile();
+      if (await f.exists()) {
+        final old = DateTime.now().subtract(_rememberFor).millisecondsSinceEpoch;
+        var lines = 0;
+        for (final line in utf8.decode(await f.readAsBytes(), allowMalformed: true).split('\n')) {
+          final p = line.split(' ');
+          final ms = p.length == 2 ? int.tryParse(p[1]) : null;
+          if (ms == null) continue;
+          lines++;
+          if (ms > old) map[p[0]] = ms;
+        }
+        if (lines > map.length + 500) {
+          final tmp = File('${f.path}.tmp');
+          await tmp.writeAsString([for (final e in map.entries) '${e.key} ${e.value}\n'].join(), flush: true);
+          await tmp.rename(f.path);
+        }
+      }
+    } catch (e) {
+      debugPrint('arrived list: $e');
+    }
+    return _arrived ??= map;
+  }
+
+  static String _arrivedKey(_InSession s, FileOffer f) =>
+      shortKey('${s.from.id}|${s.transfer}|${f.assetId}|${f.modifiedMs}|${f.name}|${f.relPath ?? ''}');
+
+  Future<bool> _hasArrived(_InSession s, FileOffer f) async => (await _arrivedMap()).containsKey(_arrivedKey(s, f));
+
+  /// Noted before the sender hears "saved".
+  Future<void> _noteArrived(_InSession s, FileOffer f) async {
+    final map = await _arrivedMap();
+    final key = _arrivedKey(s, f), now = DateTime.now().millisecondsSinceEpoch;
+    map[key] = now;
+    await (_arrivedNotes = _arrivedNotes.then((_) async {
+      try {
+        await (await _arrivedFile()).writeAsString('$key $now\n', mode: FileMode.append, flush: true);
+      } catch (_) {}
+    }));
+  }
+
   // ---------------------------------------------------------------- routes
 
   Future<void> _handle(HttpRequest req) async {
@@ -390,8 +451,10 @@ class PhoneServer extends ChangeNotifier {
     // Not enough room on this phone: say so now (before anyone is asked),
     // not half-way through filling it up.
     var need = 0;
+    final whole = _InSession(from, const {}, transfer: t ?? '');
     for (final f in body.files) {
-      final part = await _part(_InSession(from, const {}), f);
+      if (t != null && t.isNotEmpty && await _hasArrived(whole, f)) continue;
+      final part = await _part(whole, f);
       final have = await part.exists() ? await part.length() : 0;
       need += max(0, (f.size ?? f.sizeHint ?? 0) - have);
     }
@@ -415,7 +478,7 @@ class PhoneServer extends ChangeNotifier {
       });
     }
     final sid = _randomId(24);
-    final s = _InSession(from, {for (final f in body.files) f.id: f});
+    final s = _InSession(from, {for (final f in body.files) f.id: f}, transfer: t == null || t.isEmpty ? sid : t);
     _sessions[sid] = s;
     if (_sessions.length > 200) _sessions.remove(_sessions.keys.first);
     final r = receiving;
@@ -427,6 +490,10 @@ class PhoneServer extends ChangeNotifier {
     _touch();
     final results = <String, OfferResult>{};
     for (final f in body.files) {
+      if (await _hasArrived(s, f)) {
+        results[f.id] = const OfferResult(status: OfferStatus.duplicate);
+        continue;
+      }
       final part = await _part(s, f);
       results[f.id] = OfferResult(status: OfferStatus.ready, offset: await part.exists() ? await part.length() : 0);
     }
@@ -602,6 +669,14 @@ class PhoneServer extends ChangeNotifier {
 
   Future<void> _completeNow(HttpRequest req, _InSession s, FileOffer offer, CompleteRequest body, File part) async {
     if (!await part.exists()) {
+      // The answer was lost, asked again.
+      if (await _hasArrived(s, offer)) {
+        return _json(req.response, 200, CompleteResponse(saved: true, path: offer.name).toJson());
+      }
+      // An empty file: no piece ever came, there is nothing in it.
+      if (body.size == 0) await part.create(recursive: true);
+    }
+    if (!await part.exists()) {
       return _json(req.response, 404, const CompleteResponse(saved: false, error: 'no_data').toJson());
     }
     final length = await part.length();
@@ -630,6 +705,7 @@ class PhoneServer extends ChangeNotifier {
       } catch (_) {}
       return _json(req.response, 507, {'saved': false, 'error': 'phone_save'});
     }
+    await _noteArrived(s, offer);
     final r = receiving;
     if (r != null && r.from.id == s.from.id) {
       // A Live Photo's video is part of its photo: count the photo only.

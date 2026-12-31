@@ -277,8 +277,9 @@ class ReceiveHub extends ChangeNotifier {
   /// Texts sent from other devices, newest last (shown in a text window).
   final List<ReceivedText> texts = [];
 
-  void textReceived(String from, String text) {
-    texts.add(ReceivedText(from, text, DateTime.now()));
+  /// [guest]: shown in the corner, not in the clipboard yet (beta.250).
+  void textReceived(String from, String text, {bool guest = false}) {
+    texts.add(ReceivedText(from, text, DateTime.now(), guest: guest));
     if (texts.length > 500) texts.removeAt(0);
     _notify(force: true);
   }
@@ -312,7 +313,9 @@ class ReceiveHub extends ChangeNotifier {
 }
 
 class ReceivedText {
-  ReceivedText(this.from, this.text, this.time);
+  ReceivedText(this.from, this.text, this.time, {this.guest = false});
+
+  final bool guest;
 
   final String from;
   final String text;

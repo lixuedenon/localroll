@@ -99,6 +99,16 @@ class RemoteControl extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// [id] is no longer paired: nothing it was allowed stays.
+  void forget(String id) {
+    final had = _settings.remoteAlways.containsKey(id);
+    if (activeId == id) stop(id);
+    _until.remove(id);
+    _refused.remove(id);
+    _stopped.remove(id);
+    if (had) unawaited(_settings.update((x) => x.remoteAlways.remove(id)));
+  }
+
   void _seen(TrustedDevice d) {
     final now = DateTime.now();
     if (_settings.remoteAlways.containsKey(d.id) && now.difference(_lastAt) > const Duration(minutes: 10)) {

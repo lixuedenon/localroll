@@ -314,7 +314,7 @@ class FormatConverter {
     final filter = ext == 'png' ? 'PNG' : 'JPG';
     final s0 = _q(src), d0 = _q(tmp.path);
     final script = "\$a=New-Object -ComObject PowerPoint.Application;"
-        "try{\$d=\$a.Presentations.Open('$s0',\$true,\$false,\$false);\$w=[int](\$d.PageSetup.SlideWidth*2);\$h=[int](\$d.PageSetup.SlideHeight*2);\$i=1;"
+        "try{${OfficeEngines.noMacros(must: true)}\$d=\$a.Presentations.Open('$s0',\$true,\$false,\$false);\$w=[int](\$d.PageSetup.SlideWidth*2);\$h=[int](\$d.PageSetup.SlideHeight*2);\$i=1;"
         "foreach(\$sl in \$d.Slides){\$sl.Export('$d0\\'+\$i+'.$ext','$filter',\$w,\$h);\$i++};\$d.Close()}finally{\$a.Quit()}";
     final err = await _ps(script);
     final outs = <String>[];

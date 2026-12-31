@@ -150,6 +150,12 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
   /// per line, appended as items arrive — fast even for 50 000 photos
   /// (re-writing a big preferences list after every photo was not).
   final Map<String, Set<String>> _sent = {};
+
+  /// How each of them was when it was sent (beta.250): when the photo was
+  /// last changed on this phone, and the beginning of its SHA-256 (with a
+  /// Live Photo's video behind it). Edited since then → not the same photo
+  /// as the PC has. Missing for what older versions sent.
+  final Map<String, Map<String, SentMark>> _marks = {};
   late Directory _sentDir;
   Timer? _notifyTimer;
 
@@ -261,6 +267,7 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     desktops.removeWhere((x) => x.id == id);
     if (currentDesktopId == id) currentDesktopId = desktops.isEmpty ? null : desktops.first.id;
     _sent.remove(id);
+    _marks.remove(id);
     try {
       await _sentFile(id).delete();
     } catch (_) {}
@@ -483,6 +490,8 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     final set = sentTo(desktopId);
     final before = set.length;
     set.removeAll(assetIds);
+    final marks = _marks[desktopId];
+    if (marks != null) assetIds.forEach(marks.remove);
     if (set.length != before) {
       await _rewriteSent(desktopId);
       notifyListeners();
@@ -492,13 +501,27 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
   /// Asset ids already delivered to [desktopId] (shown with a ✓ badge).
   Set<String> sentTo(String desktopId) => _sent.putIfAbsent(desktopId, () => <String>{});
 
-  Future<void> markSent(String desktopId, String assetId) async {
+  /// How [assetId] was when it went to [desktopId]; null: not known.
+  SentMark? markOf(String desktopId, String assetId) => _marks[desktopId]?[assetId];
+
+  /// Looked at again and still the same as on the PC: remembered.
+  Future<void> setMark(String desktopId, String assetId, SentMark mark) async {
+    if (!sentTo(desktopId).contains(assetId)) return;
+    (_marks[desktopId] ??= {})[assetId] = mark;
+    try {
+      await _sentFile(desktopId).writeAsString('$assetId\t$mark\n', mode: FileMode.append, flush: true);
+    } catch (_) {}
+  }
+
+  Future<void> markSent(String desktopId, String assetId, {SentMark? mark}) async {
     final lost = lostOn(desktopId);
     if (lost.remove(assetId)) await _prefs.setStringList('lost_$desktopId', lost.toList());
     final set = sentTo(desktopId);
-    if (set.add(assetId)) {
+    final fresh = set.add(assetId);
+    if (mark != null) (_marks[desktopId] ??= {})[assetId] = mark;
+    if (fresh || mark != null) {
       try {
-        await _sentFile(desktopId).writeAsString('$assetId\n', mode: FileMode.append, flush: true);
+        await _sentFile(desktopId).writeAsString('$assetId${mark == null ? '' : '\t$mark'}\n', mode: FileMode.append, flush: true);
       } catch (_) {}
       // Many photos per second during a big backup: redraw at most ~3×/s.
       _notifyTimer ??= Timer(const Duration(milliseconds: 300), () {
@@ -517,7 +540,12 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     try {
       if (await f.exists()) {
         for (final line in await f.readAsLines()) {
-          if (line.isNotEmpty) set.add(line);
+          if (line.isEmpty) continue;
+          final tab = line.indexOf('\t');
+          final id = tab < 0 ? line : line.substring(0, tab);
+          set.add(id);
+          final mark = tab < 0 ? null : SentMark.parse(line.substring(tab + 1));
+          if (mark != null) (_marks[desktopId] ??= {})[id] = mark;
         }
       }
     } catch (_) {}
@@ -535,7 +563,10 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     final f = _sentFile(desktopId);
     final tmp = File('${f.path}.tmp');
     try {
-      await tmp.writeAsString(sentTo(desktopId).map((id) => '$id\n').join(), flush: true);
+      await tmp.writeAsString(sentTo(desktopId).map((id) {
+        final m = markOf(desktopId, id);
+        return m == null ? '$id\n' : '$id\t$m\n';
+      }).join(), flush: true);
       await tmp.rename(f.path);
     } catch (_) {}
   }
@@ -616,4 +647,28 @@ class LostNews {
 
   final String desktopId;
   final List<String> ids;
+}
+
+/// How a photo was when it was sent. See [MobileSettings.markOf].
+class SentMark {
+  const SentMark(this.modified, this.sha, [this.liveSha = '']);
+
+  /// Seconds.
+  final int modified;
+
+  /// Beginning of the SHA-256: enough to tell one version from another.
+  final String sha;
+  final String liveSha;
+
+  static String short(String sha256) => sha256.length <= 16 ? sha256.toLowerCase() : sha256.substring(0, 16).toLowerCase();
+
+  static SentMark? parse(String s) {
+    final p = s.split('\t');
+    final m = int.tryParse(p[0]);
+    if (m == null || p.length < 2 || p[1].length != 16) return null;
+    return SentMark(m, p[1], p.length > 2 ? p[2] : '');
+  }
+
+  @override
+  String toString() => liveSha.isEmpty ? '$modified\t$sha' : '$modified\t$sha\t$liveSha';
 }

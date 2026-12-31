@@ -13,7 +13,7 @@ import 'file_drop_zone.dart';
 import 'library_picker.dart';
 import 'lr_dialog.dart';
 import 'net_ui.dart' show turnOutside, ownerSaysYes;
-import 'remote_pcs.dart' show connectRemotePc, removeRemotePc;
+import 'remote_pcs.dart' show connectRemotePc, pauseRemotePc, removeRemotePc, renameRemotePc;
 import 'send_page.dart' show jobStatus;
 import 'send_paths.dart';
 import 'theme.dart';
@@ -74,7 +74,7 @@ class AwayPage extends StatelessWidget {
               const SizedBox(height: 16),
               _card([
                 _title(tr('away.friends')),
-                Padding(padding: const EdgeInsets.only(top: 2, bottom: 6), child: Text(tr('rp.why'), style: const TextStyle(color: _soft, fontSize: 13))),
+                Padding(padding: const EdgeInsets.only(top: 2, bottom: 6), child: Text(tr('rp.can'), style: const TextStyle(color: _soft, fontSize: 13, height: 1.5))),
                 for (final id in friends) _Row(services: s, id: id, friend: true),
                 const SizedBox(height: 10),
                 Align(
@@ -252,11 +252,15 @@ class _Row extends StatelessWidget {
     final pc = isDesktopPlatform(s.settings.trusted[id]?.platform ?? 'windows');
     final online = s.isOnline(id), away = isAway(s, id);
     final job = s.sender.jobs.where((j) => j.peer.id == id && !j.over).firstOrNull;
-    final (String text, Color color) = job != null
+    final (String text, Color color) = friend && s.settings.trusted[id]?.remote == true && s.settings.trusted[id]?.outsideOn == false
+        ? (tr('rp.paused'), LrColors.safelight)
+        : job != null
         ? jobStatus(job)
         : (deviceAtText(deviceAt(s, id)), online ? (away ? LrColors.safelight : _green) : _soft);
     // Here: sent to from "Send and receive".
-    final canSend = friend || away;
+    final t = s.settings.trusted[id];
+    final paused = friend && t != null && t.remote && !t.outsideOn;
+    final canSend = !paused && (friend || away);
     return FileDropZone(
       enable: canSend,
       onDrop: (paths) => unawaited(sendPathsTo(context, s, [id], paths)),
@@ -279,7 +283,16 @@ class _Row extends StatelessWidget {
             ]),
           ),
           if (!friend) ?_allowed(context),
-          if (friend) TextButton(onPressed: () => unawaited(removeRemotePc(context, s, id)), child: Text(tr('rp.remove'))),
+          if (friend) ...[
+            IconButton(
+              tooltip: tr('rp.name_here'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.edit_outlined, size: 18, color: _soft),
+              onPressed: () => unawaited(renameRemotePc(context, s, id)),
+            ),
+            TextButton(onPressed: () => unawaited(pauseRemotePc(context, s, id, !paused)), child: Text(tr(paused ? 'rp.resume' : 'rp.pause'))),
+            TextButton(onPressed: () => unawaited(removeRemotePc(context, s, id)), child: Text(tr('rp.remove'))),
+          ],
           if (canSend)
             PopupMenuButton<String>(
               tooltip: tr('dev.send'),
