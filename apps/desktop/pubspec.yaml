@@ -58,5 +58,11 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: '>=5.0.0 <7.0.0'
 
+dependency_overrides:
+  # Our own copy: the app could end when the next video had another size
+  # (see KEEPNEAR.md there).
+  media_kit_video:
+    path: ../../packages/media_kit_video
+
 flutter:
   uses-material-design: true

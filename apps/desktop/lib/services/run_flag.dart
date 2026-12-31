@@ -1,8 +1,11 @@
 // apps/desktop/lib/services/run_flag.dart
+import 'dart:async';
 import 'dart:io';
 
 import 'package:localroll_core/localroll_core.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'crash_notes.dart';
 
 /// A mark that Keepnear is running, removed when it quits normally. Found
 /// at the next start: the last run ended without quitting (a crash, the
@@ -21,6 +24,9 @@ class RunFlag {
       if (await f.exists()) {
         final since = (await f.readAsString()).trim();
         DiagLog.log('start', 'the last run (started $since) did not quit normally: a crash, power off, or an update closing it');
+        final at = DateTime.tryParse(since);
+        // Later: starting comes first.
+        if (at != null) Timer(const Duration(seconds: 15), () => unawaited(CrashNotes.look(at)));
       }
       await f.writeAsString(DateTime.now().toIso8601String());
     } catch (_) {}
