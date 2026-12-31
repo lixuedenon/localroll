@@ -10,6 +10,7 @@ import '../../app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../services/bg_tasks.dart';
 import '../../services/converter.dart';
+import '../../services/net_helper.dart' show NetError;
 import '../../services/network.dart' show revealInExplorer;
 import '../../services/tool_outputs.dart';
 import '../../services/web_downloads.dart';
@@ -17,6 +18,7 @@ import '../../services/win_dialogs.dart';
 import '../app_nav.dart';
 import '../file_drop_zone.dart';
 import '../files_view.dart' show openReceivedFile;
+import '../format.dart' show formatBytes;
 import '../light_look.dart';
 import '../net_ui.dart' show ensureNetHelper, netFailText;
 import '../send_page.dart' show baseNameOf;
@@ -294,8 +296,34 @@ class _WebMediaPageState extends State<WebMediaPage> {
         child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: LightLook.text)),
       );
 
+  static String? _stepText(WebItem i) {
+    final st = i.step;
+    if (st == null) return null;
+    final name = tr('wd.step', {'n': st.step, 'all': i.steps, 'what': tr(switch (st.step) { 1 => 'wd.step_read', 2 => 'wd.step_get', _ => 'wd.step_make' })});
+    return [
+      name,
+      if (st.done > 0) st.total > 0 ? '${formatBytes(st.done)} / ${formatBytes(st.total)}' : formatBytes(st.done),
+      if (st.speed > 0) '${formatBytes(st.speed)}/s',
+      if (st.eta >= 0 && st.done > 0) tr('xfer.left', {'time': _time(st.eta)}),
+    ].join(' · ');
+  }
+
+  static String _time(int secs) => secs < 60
+      ? tr('xfer.secs', {'n': secs < 1 ? 1 : secs})
+      : secs < 3600
+          ? tr('xfer.mins', {'n': (secs / 60).ceil()})
+          : tr('xfer.hours', {'n': (secs / 3600).toStringAsFixed(1)});
+
+  /// Why a download stopped; how far it was, and that this part is kept.
+  static String _whyStopped(NetError e) {
+    if (!e.kept) return netFailText(e);
+    final why = e.network == true ? tr('wd.net_gone') : netFailText(e);
+    final at = e.at;
+    return '${at == null ? why : tr('wd.stopped_at', {'n': at.floor(), 'why': why})}\n${tr('wd.kept')}';
+  }
+
   /// One line of what is going on. [progress] 0 or less: a moving bar.
-  Widget _going({required IconData icon, required String title, String? note, double? progress, bool failed = false, VoidCallback? retry, VoidCallback? cancel}) => Padding(
+  Widget _going({required IconData icon, required String title, String? note, double? progress, bool failed = false, String? retryText, VoidCallback? retry, VoidCallback? cancel}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
           Icon(failed ? Icons.error_outline_rounded : icon, size: 22, color: failed ? LightLook.red : LightLook.blue),
@@ -313,7 +341,7 @@ class _WebMediaPageState extends State<WebMediaPage> {
           ),
           const SizedBox(width: 12),
           if (progress != null && progress > 0) Text('${(progress * 100).round()}%', style: _muted),
-          if (retry != null) TextButton(onPressed: retry, child: Text(tr('common.retry'))),
+          if (retry != null) TextButton(onPressed: retry, child: Text(retryText ?? tr('common.retry'))),
           if (cancel != null) _x(cancel),
         ]),
       );
@@ -333,9 +361,10 @@ class _WebMediaPageState extends State<WebMediaPage> {
             icon: i.audio! ? Icons.music_note_rounded : Icons.movie_rounded,
             title: i.label,
             failed: i.state == WebState.failed,
-            note: i.state == WebState.failed ? netFailText(i.error!) : (i.state == WebState.queued ? tr('wd.waiting') : i.task?.note),
-            progress: i.state == WebState.running ? (i.task?.progress ?? 0) : null,
+            note: i.state == WebState.failed ? _whyStopped(i.error!) : (i.state == WebState.queued ? tr('wd.waiting') : i.task?.note ?? _stepText(i)),
+            progress: i.state == WebState.running ? (i.step?.step == 3 ? 0 : i.task?.progress ?? 0) : null,
             retry: i.state == WebState.failed ? () => w.retry(i) : null,
+            retryText: i.state == WebState.failed && i.error!.kept ? tr('wd.go_on') : null,
             cancel: () => w.remove(i),
           ),
         for (final j in local)

@@ -32,6 +32,7 @@ import 'device_strip.dart';
 import 'home_look.dart';
 import 'incoming.dart';
 import 'lost_notice.dart';
+import 'meet_phone.dart';
 import 'my_library_page.dart';
 import 'phone_photo_viewer.dart';
 import 'document_scan_page.dart';
@@ -40,6 +41,7 @@ import 'presence_toasts.dart';
 import 'send_flow.dart';
 import '../services/pending_sends.dart';
 import '../services/reminders.dart';
+import '../services/send_turns.dart';
 import '../services/shared_in.dart';
 import '../services/snap_queue.dart';
 import 'scan_kinds.dart';
@@ -48,6 +50,7 @@ import 'settings_page.dart';
 import 'simple_home.dart';
 import 'theme.dart';
 import 'tools_page.dart';
+import 'waiting_box.dart';
 import 'transfer_page.dart';
 import 'select_actions.dart';
 import 'package:share_plus/share_plus.dart';
@@ -155,6 +158,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // The receiver starts first, so the PCs learn where to send right away.
     widget.discovery.selfId = widget.settings.deviceId;
     _server.asks.addListener(_onAsks);
+    _server.meeting.addListener(_onMeeting);
     _receivedSub = _server.finished.listen((r) {
       unawaited(Reminders.instance.arrived(from: r.from.name, count: r.done));
       if (mounted) unawaited(showReceived(context, r, onOpen: () => _lookAt(r)));
@@ -251,11 +255,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _lostSub?.cancel();
     unawaited(_live.stop());
     _server.asks.removeListener(_onAsks);
+    _server.meeting.removeListener(_onMeeting);
     _receivedSub?.cancel();
     _textSub?.cancel();
     unawaited(_server.stop());
     _auto.dispose();
     _waiting.stop();
+    _waiting.dispose();
     super.dispose();
   }
 
@@ -387,6 +393,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _openAsk = null;
     _server.answer(next, reply);
     if (mounted) unawaited(_onAsks());
+  }
+
+  /// Another phone compares symbols with this one (beta.251): shown until it
+  /// has.
+  MeetAsk? _met;
+  Future<void> _onMeeting() async {
+    final m = _server.meeting.value;
+    if (!mounted) return;
+    if (m == null) {
+      if (_met != null) Navigator.of(context, rootNavigator: true).pop(false);
+      return;
+    }
+    if (_met != null) return;
+    _met = m;
+    final differ = await showMeeting(context, m);
+    _met = null;
+    if (differ) _server.meetDiffers(m);
   }
 
   /// Live links to the paired PCs (online state and notes).
@@ -588,7 +611,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Status line for auto-send (waiting / sending / sent).
   Widget _autoBanner(BuildContext context) {
     return ListenableBuilder(
-      listenable: _auto,
+      listenable: Listenable.merge([_auto, SendTurns.instance]),
       builder: (context, _) {
         final d = widget.settings.current;
         if (d == null || _auto.state == AutoState.idle) return const SizedBox.shrink();
@@ -611,7 +634,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               Icons.bolt_rounded,
               LrColors.safelight,
               tr('auto.sending', {'done': up?.doneCount ?? 0, 'total': _auto.pending, 'pc': d.name}),
-              null,
+              SendTurns.instance.taken ? tr('auto.aside') : null,
             ),
           _ => (Icons.verified_rounded, LrColors.verified, tr('auto.done', {'count': _auto.lastSent, 'pc': d.name}), null),
         };
@@ -1296,6 +1319,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     backup,
                     ReceivingBanner(server: _server),
                     _lostBanner(context),
+                    WaitingCard(sends: _waiting),
                     _autoBanner(context),
                     const SizedBox(height: 14),
                     HomeTiles(tiles: [
@@ -1509,6 +1533,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ],
           ),
         _lostBanner(context),
+        WaitingCard(sends: _waiting),
         _autoBanner(context),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),

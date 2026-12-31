@@ -3018,5 +3018,16 @@
   "rp.paused": "रुका हुआ, कोई जुड़ नहीं सकता",
   "text.guest": "“{name}” से टेक्स्ट",
   "text.guest_note": "अभी क्लिपबोर्ड में नहीं है।",
-  "text.guest_copy": "कॉपी करें"
+  "text.guest_copy": "कॉपी करें",
+  "guest.free": "इस PC पर {size} खाली",
+  "guest.no_room": "जगह नहीं है, स्वीकार नहीं किया",
+  "guest.no_room_body": "अतिथि “{name}” {size} भेजना चाहता है; इस PC पर केवल {free} बचा है।",
+  "wd.step": "चरण {n} / {all}: {what}",
+  "wd.step_read": "पढ़ना",
+  "wd.step_get": "डाउनलोड",
+  "wd.step_make": "जोड़ना",
+  "wd.stopped_at": "{n}% पर रुका: {why}",
+  "wd.net_gone": "नेटवर्क चला गया",
+  "wd.kept": "जो डाउनलोड हुआ वह रखा गया है (7 दिन)",
+  "wd.go_on": "जारी रखें"
 }

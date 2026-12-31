@@ -3018,5 +3018,16 @@
   "rp.paused": "已暫停，雙方都連不上",
   "text.guest": "「{name}」發來一段文字",
   "text.guest_note": "還沒有放進剪貼簿。",
-  "text.guest_copy": "複製"
+  "text.guest_copy": "複製",
+  "guest.free": "這臺電腦還剩 {size}",
+  "guest.no_room": "放不下，沒有接收",
+  "guest.no_room_body": "訪客「{name}」要發 {size}，這臺電腦只剩 {free} 可用。",
+  "wd.step": "第 {n} 步，共 {all} 步：{what}",
+  "wd.step_read": "讀取",
+  "wd.step_get": "下載",
+  "wd.step_make": "合成",
+  "wd.stopped_at": "停在 {n}%：{why}",
+  "wd.net_gone": "網路斷了",
+  "wd.kept": "已經下載的部分留著（7 天）",
+  "wd.go_on": "接著下載"
 }

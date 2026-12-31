@@ -8,6 +8,7 @@ import 'desktop_client.dart';
 import 'discovery.dart';
 import 'mobile_settings.dart';
 import 'outside.dart';
+import 'send_turns.dart';
 import 'uploader.dart';
 
 enum AutoState {
@@ -74,7 +75,8 @@ class AutoSender extends ChangeNotifier {
       }
       // Away from home on mobile data (beta.206): as chosen in Settings.
       var assets = fresh;
-      if (Outside.instance.away(d.id) && await Outside.onCellular()) {
+      final cell = Outside.instance.away(d.id) && await Outside.onCellular();
+      if (cell) {
         switch (settings.cellPolicy) {
           case CellPolicy.all:
             break;
@@ -89,13 +91,21 @@ class AutoSender extends ChangeNotifier {
           return;
         }
       }
-      final up = Uploader(client: client, settings: settings, desktop: d, assets: assets);
+      final up = Uploader(
+        client: client,
+        settings: settings,
+        desktop: d,
+        assets: assets,
+        byItself: true,
+        reconnect: () => findAgain(settings, discovery,
+            pc: d, dataOk: false, onlyPhotos: assets.every((a) => a.type == AssetType.image)),
+      );
       uploader = up;
-      _set(AutoState.sending, fresh.length);
+      _set(AutoState.sending, assets.length);
       try {
-        await up.run();
+        await SendTurns.instance.oneByOne(up.run);
       } finally {
-        client.close();
+        up.client.close();
         uploader = null;
       }
       lastSent = up.doneCount + up.skippedCount;

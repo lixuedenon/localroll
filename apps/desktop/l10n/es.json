@@ -3018,5 +3018,16 @@
   "rp.paused": "En pausa, nadie puede conectarse",
   "text.guest": "Texto de «{name}»",
   "text.guest_note": "Aún no está en el portapapeles.",
-  "text.guest_copy": "Copiar"
+  "text.guest_copy": "Copiar",
+  "guest.free": "{size} libres en este PC",
+  "guest.no_room": "No cabe, no se aceptó",
+  "guest.no_room_body": "El invitado «{name}» quiere enviar {size}; a este PC solo le quedan {free}.",
+  "wd.step": "Paso {n} de {all}: {what}",
+  "wd.step_read": "lectura",
+  "wd.step_get": "descarga",
+  "wd.step_make": "montaje",
+  "wd.stopped_at": "Detenido al {n} %: {why}",
+  "wd.net_gone": "se cortó la red",
+  "wd.kept": "Lo descargado se guarda (7 días)",
+  "wd.go_on": "Continuar"
 }

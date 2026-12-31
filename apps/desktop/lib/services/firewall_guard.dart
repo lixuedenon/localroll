@@ -105,7 +105,7 @@ class FirewallGuard extends ChangeNotifier {
         "if(@(\$b | Where-Object {([string]\$_.Profile) -eq 'Any' -or ([string]\$_.Profile) -like \"*\$need*\"}).Count -gt 0){'blocked';exit}};"
         "'ok'";
     try {
-      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(script)])
+      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encode(script)])
           .timeout(const Duration(seconds: 30));
       return '${r.stdout}'.trim().endsWith('blocked');
     } catch (_) {
@@ -135,7 +135,7 @@ class FirewallGuard extends ChangeNotifier {
         "if(@(\$a | Where-Object {([string]\$_.Profile) -eq 'Any' -or ([string]\$_.Profile) -like \"*\$need*\"}).Count -eq 0){'missing';exit}};"
         "if(\$a.Count -eq 0){'missing'}else{'ok'}";
     try {
-      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(script)])
+      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encode(script)])
           .timeout(const Duration(seconds: 30));
       final out = '${r.stdout}'.trim();
       _seen = out.split(RegExp(r'[\r\n]+')).join(' -> ');
@@ -173,11 +173,11 @@ class FirewallGuard extends ChangeNotifier {
         "if(@(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object {[string]\$_.AllowLocalFirewallRules -eq 'False'}).Count -gt 0){\$o+='this PC is managed: its own rules do not count'}"
         "$forDirect;"
         "Set-Content -LiteralPath '$noteName' -Value (\$o -join '; ') -Encoding UTF8";
-    final outer = "try{\$p=Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop -ArgumentList '-NoProfile','-EncodedCommand','${_encode(inner)}';'ended '+\$p.ExitCode}"
+    final outer = "try{\$p=Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop -ArgumentList '-NoProfile','-EncodedCommand','${encode(inner)}';'ended '+\$p.ExitCode}"
         "catch{\$e=\$_.Exception;while(\$e.InnerException){\$e=\$e.InnerException};'not started '+\$e.NativeErrorCode}";
     var asked = '';
     try {
-      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', _encode(outer)]).timeout(const Duration(minutes: 2));
+      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encode(outer)]).timeout(const Duration(minutes: 2));
       asked = '${r.stdout}'.trim();
       // 1223: the person said no.
       if (asked == 'not started 1223') asked = 'declined in the window of Windows';
@@ -198,7 +198,8 @@ class FirewallGuard extends ChangeNotifier {
     return ok;
   }
 
-  static String _encode(String script) {
+  /// For powershell -EncodedCommand.
+  static String encode(String script) {
     final units = <int>[];
     for (final u in script.codeUnits) {
       units

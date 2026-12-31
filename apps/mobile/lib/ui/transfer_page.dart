@@ -11,7 +11,9 @@ import '../services/outside.dart';
 import '../services/uploader.dart';
 import 'cleanup_page.dart';
 import 'home_look.dart';
+import 'send_flow.dart' show assetsWhat, okOnMobileData;
 import 'theme.dart';
+import 'waiting_box.dart';
 
 /// Connects to the PC, sends the selected assets and shows per-file progress.
 /// Pops with `true` when everything finished so the selection can be cleared.
@@ -59,8 +61,17 @@ class _TransferPageState extends State<TransferPage> {
   }
 
   Future<void> _start(List<AssetEntity> assets) async {
+    // The first time it was asked before this page opened; since then the
+    // phone may have left the Wi-Fi.
+    if (_began && widget.phone == null) {
+      final onlyPhotos = assets.every((a) => a.type == AssetType.image);
+      if (!await okOnMobileData(context, widget.settings, widget.desktop, what: assetsWhat(assets), onlyPhotos: onlyPhotos)) return;
+      if (!mounted) return;
+    }
+    _began = true;
     setState(() => _error = null);
     try {
+      _dataOk = await Outside.onCellular();
       final phone = widget.phone;
       if (phone != null) {
         _client ??= await connectToPhone(widget.settings, phone);
@@ -89,19 +100,13 @@ class _TransferPageState extends State<TransferPage> {
     }
   }
 
-  /// The other side is looked for anew while the transfer waits for it. Not
-  /// over mobile data unless it was going over it already.
+  bool _dataOk = false, _began = false;
+
+  /// The other side is looked for anew while the transfer waits for it.
   Future<DesktopClient?> _again() async {
-    final was = _client;
-    if (was == null || !mounted) return null;
-    final phone = widget.phone;
-    final DesktopClient? c;
-    if (phone != null) {
-      c = await connectToPhone(widget.settings, phone);
-    } else {
-      if (!was.outside && await Outside.onCellular()) return null;
-      c = await connectToDesktop(widget.settings, widget.desktop, discovered: widget.discovery.found);
-    }
+    if (_client == null || !mounted) return null;
+    final c = await findAgain(widget.settings, widget.discovery,
+        pc: widget.desktop, phone: widget.phone, dataOk: _dataOk, onlyPhotos: widget.assets.every((a) => a.type == AssetType.image));
     if (!mounted) {
       c?.close();
       return null;
@@ -205,42 +210,6 @@ class _TransferPageState extends State<TransferPage> {
         ),
       );
 
-  /// The network is gone: it waits at the photo it was at (beta.250).
-  Widget _waitingBox(Uploader up) {
-    final theme = Theme.of(context);
-    final name = widget.phone?.name ?? widget.desktop.name;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: LrColors.safelight.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LrColors.safelight.withValues(alpha: 0.5)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.wifi_off_rounded, color: LrColors.safelight, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('transfer.waiting_title', {'name': name}), style: theme.textTheme.titleSmall),
-              const SizedBox(height: 2),
-              Text(
-                tr('transfer.waiting_body', {'done': up.doneCount + up.skippedCount, 'left': up.items.length - up.processedCount}),
-                style: theme.textTheme.bodySmall,
-              ),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          FilledButton(onPressed: up.retryNow, child: Text(tr('transfer.try_now'))),
-          OutlinedButton(onPressed: up.cancel, child: Text(tr('transfer.stop_now'))),
-        ]),
-      ]),
-    );
-  }
-
   Widget _progressView(Uploader up) {
     final theme = Theme.of(context);
     final summary = up.finished
@@ -335,7 +304,13 @@ class _TransferPageState extends State<TransferPage> {
             ],
           ),
         ),
-        if (up.waitingSince != null && !up.finished) _waitingBox(up),
+        if (up.waitingSince != null && !up.finished) WaitingBox(
+            name: widget.phone?.name ?? widget.desktop.name,
+            done: up.doneCount + up.skippedCount,
+            left: up.items.length - up.processedCount,
+            onRetry: up.retryNow,
+            onStop: up.cancel,
+          ),
         // Big batches take hours: say how to keep it going.
         if (!up.finished && total >= 200)
           Padding(

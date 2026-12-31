@@ -3018,5 +3018,16 @@
   "rp.paused": "En pause, aucune connexion possible",
   "text.guest": "Texte de « {name} »",
   "text.guest_note": "Pas encore dans le presse-papiers.",
-  "text.guest_copy": "Copier"
+  "text.guest_copy": "Copier",
+  "guest.free": "{size} libres sur ce PC",
+  "guest.no_room": "Pas assez de place, non accepté",
+  "guest.no_room_body": "L’invité « {name} » veut envoyer {size} ; ce PC n’a que {free} de libre.",
+  "wd.step": "Étape {n} sur {all} : {what}",
+  "wd.step_read": "lecture",
+  "wd.step_get": "téléchargement",
+  "wd.step_make": "assemblage",
+  "wd.stopped_at": "Arrêté à {n} % : {why}",
+  "wd.net_gone": "réseau coupé",
+  "wd.kept": "La partie téléchargée est gardée (7 jours)",
+  "wd.go_on": "Continuer"
 }

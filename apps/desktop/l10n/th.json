@@ -3018,5 +3018,16 @@
   "rp.paused": "หยุดชั่วคราว ทั้งสองฝ่ายเชื่อมต่อไม่ได้",
   "text.guest": "ข้อความจาก “{name}”",
   "text.guest_note": "ยังไม่ได้อยู่ในคลิปบอร์ด",
-  "text.guest_copy": "คัดลอก"
+  "text.guest_copy": "คัดลอก",
+  "guest.free": "พีซีเครื่องนี้เหลือ {size}",
+  "guest.no_room": "ที่ไม่พอ จึงไม่ได้รับ",
+  "guest.no_room_body": "ผู้มาเยือน “{name}” ต้องการส่ง {size} แต่พีซีนี้เหลือเพียง {free}",
+  "wd.step": "ขั้นที่ {n} จาก {all}: {what}",
+  "wd.step_read": "อ่าน",
+  "wd.step_get": "ดาวน์โหลด",
+  "wd.step_make": "รวมไฟล์",
+  "wd.stopped_at": "หยุดที่ {n}%: {why}",
+  "wd.net_gone": "เครือข่ายหลุด",
+  "wd.kept": "ส่วนที่โหลดแล้วยังเก็บไว้ (7 วัน)",
+  "wd.go_on": "โหลดต่อ"
 }

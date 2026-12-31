@@ -3018,5 +3018,16 @@
   "rp.paused": "Pausiert, keine Seite kann sich verbinden",
   "text.guest": "Text von „{name}“",
   "text.guest_note": "Noch nicht in der Zwischenablage.",
-  "text.guest_copy": "Kopieren"
+  "text.guest_copy": "Kopieren",
+  "guest.free": "{size} frei auf diesem PC",
+  "guest.no_room": "Kein Platz, nicht angenommen",
+  "guest.no_room_body": "Gast „{name}“ möchte {size} senden; dieser PC hat nur {free} frei.",
+  "wd.step": "Schritt {n} von {all}: {what}",
+  "wd.step_read": "Lesen",
+  "wd.step_get": "Herunterladen",
+  "wd.step_make": "Zusammenfügen",
+  "wd.stopped_at": "Bei {n} % angehalten: {why}",
+  "wd.net_gone": "Netzwerk weg",
+  "wd.kept": "Das Geladene bleibt erhalten (7 Tage)",
+  "wd.go_on": "Weiter laden"
 }

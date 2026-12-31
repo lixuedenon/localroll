@@ -3018,5 +3018,16 @@
   "rp.paused": "Pausado, nenhum lado consegue conectar",
   "text.guest": "Texto de “{name}”",
   "text.guest_note": "Ainda não está na área de transferência.",
-  "text.guest_copy": "Copiar"
+  "text.guest_copy": "Copiar",
+  "guest.free": "{size} livres neste PC",
+  "guest.no_room": "Sem espaço, não aceite",
+  "guest.no_room_body": "O visitante “{name}” quer enviar {size}; este PC só tem {free} livres.",
+  "wd.step": "Passo {n} de {all}: {what}",
+  "wd.step_read": "leitura",
+  "wd.step_get": "transferência",
+  "wd.step_make": "junção",
+  "wd.stopped_at": "Parou nos {n}%: {why}",
+  "wd.net_gone": "a rede caiu",
+  "wd.kept": "O que já foi transferido fica guardado (7 dias)",
+  "wd.go_on": "Continuar"
 }

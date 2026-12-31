@@ -3018,5 +3018,16 @@
   "rp.paused": "一時停止中（どちらからも接続できません）",
   "text.guest": "「{name}」からのテキスト",
   "text.guest_note": "まだクリップボードには入っていません。",
-  "text.guest_copy": "コピー"
+  "text.guest_copy": "コピー",
+  "guest.free": "このパソコンの空き容量 {size}",
+  "guest.no_room": "空きが足りず、受け取っていません",
+  "guest.no_room_body": "ゲスト「{name}」は {size} を送ろうとしていますが、このパソコンで使えるのは {free} だけです。",
+  "wd.step": "{all} 段階中 {n}：{what}",
+  "wd.step_read": "読み取り",
+  "wd.step_get": "ダウンロード",
+  "wd.step_make": "結合",
+  "wd.stopped_at": "{n}% で停止：{why}",
+  "wd.net_gone": "ネットワークが切れました",
+  "wd.kept": "ダウンロード済みの分は残しています（7 日間）",
+  "wd.go_on": "続ける"
 }

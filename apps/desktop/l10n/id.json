@@ -3018,5 +3018,16 @@
   "rp.paused": "Dijeda, tidak ada yang bisa terhubung",
   "text.guest": "Teks dari “{name}”",
   "text.guest_note": "Belum masuk papan klip.",
-  "text.guest_copy": "Salin"
+  "text.guest_copy": "Salin",
+  "guest.free": "{size} kosong di PC ini",
+  "guest.no_room": "Tidak cukup ruang, tidak diterima",
+  "guest.no_room_body": "Tamu “{name}” ingin mengirim {size}; PC ini hanya punya {free}.",
+  "wd.step": "Langkah {n} dari {all}: {what}",
+  "wd.step_read": "membaca",
+  "wd.step_get": "mengunduh",
+  "wd.step_make": "menggabungkan",
+  "wd.stopped_at": "Berhenti di {n}%: {why}",
+  "wd.net_gone": "jaringan terputus",
+  "wd.kept": "Bagian yang sudah diunduh disimpan (7 hari)",
+  "wd.go_on": "Lanjutkan"
 }

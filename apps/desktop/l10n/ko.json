@@ -3018,5 +3018,16 @@
   "rp.paused": "일시 중지됨, 양쪽 모두 연결할 수 없음",
   "text.guest": "‘{name}’이(가) 보낸 텍스트",
   "text.guest_note": "아직 클립보드에 넣지 않았습니다.",
-  "text.guest_copy": "복사"
+  "text.guest_copy": "복사",
+  "guest.free": "이 PC의 남은 공간 {size}",
+  "guest.no_room": "공간이 부족해 받지 않았습니다",
+  "guest.no_room_body": "손님 ‘{name}’이(가) {size}를 보내려 하지만 이 PC에는 {free}만 남았습니다.",
+  "wd.step": "{all}단계 중 {n}단계: {what}",
+  "wd.step_read": "읽기",
+  "wd.step_get": "다운로드",
+  "wd.step_make": "합치기",
+  "wd.stopped_at": "{n}%에서 멈춤: {why}",
+  "wd.net_gone": "네트워크가 끊겼습니다",
+  "wd.kept": "받은 부분은 보관됩니다(7일)",
+  "wd.go_on": "이어받기"
 }

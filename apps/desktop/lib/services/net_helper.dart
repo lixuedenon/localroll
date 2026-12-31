@@ -773,11 +773,11 @@ class NetHelper extends ChangeNotifier {
 
   /// Sends [op]; the answer (ok) or a [NetError]. [progress]: 0–100 and
   /// what is being fetched; [started]: the call's id (for [cancel]).
-  Future<Map<String, Object?>> call(String op, [Map<String, Object?> args = const {}, void Function(double pct, String text)? progress, void Function(int id)? started]) async {
+  Future<Map<String, Object?>> call(String op, [Map<String, Object?> args = const {}, void Function(double pct, String text)? progress, void Function(int id)? started, void Function(Map<String, Object?> m)? steps]) async {
     if (!enabled) throw const NetError('off');
     final p = await _process();
     final id = _next++;
-    final c = _Call(progress);
+    final c = _Call(progress, steps);
     _calls[id] = c;
     started?.call(id);
     p.stdin.writeln(jsonEncode({'id': id, 'op': op, ...args}));
@@ -788,7 +788,7 @@ class NetHelper extends ChangeNotifier {
       return r;
     }
     if (r['cancelled'] == true) throw const NetError('cancelled');
-    throw NetError('${r['error'] ?? 'failed'}', latest: r['latest'] == true);
+    throw NetError('${r['error'] ?? 'failed'}', latest: r['latest'] == true, at: (r['pct'] as num?)?.toDouble(), network: r['net'] as bool?);
   }
 
   /// Stops call [id]: Keepnear stops waiting at once (whatever the helper
@@ -863,6 +863,7 @@ class NetHelper extends ChangeNotifier {
       if (c == null) return;
       if (m['ev'] == 'progress') {
         c.progress?.call((m['pct'] as num?)?.toDouble() ?? 0, '${m['text'] ?? ''}');
+        c.steps?.call(m);
       } else {
         _calls.remove((m['id'] as num).toInt());
         if (!c.done.isCompleted) c.done.complete(m);
@@ -901,13 +902,25 @@ class NetHelper extends ChangeNotifier {
 }
 
 class _Call {
-  _Call(this.progress);
+  _Call(this.progress, this.steps);
+
+  /// The whole line (what a download is at, helper 1.8.0+).
+  final void Function(Map<String, Object?> m)? steps;
   final void Function(double pct, String text)? progress;
   final Completer<Map<String, Object?>> done = Completer();
 }
 
 class NetError implements Exception {
-  const NetError(this.message, {this.latest = false});
+  const NetError(this.message, {this.latest = false, this.at, this.network});
+
+  /// A download that broke off: how far it was (percent; null: not known).
+  final double? at;
+
+  /// It was the network, not the site (helper 1.8.0+).
+  final bool? network;
+
+  /// What had arrived is kept, asked again it goes on from there.
+  bool get kept => at != null || network == true;
   final String message;
 
   /// Failed although yt-dlp / Deno are the newest.

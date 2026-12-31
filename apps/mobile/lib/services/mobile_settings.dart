@@ -415,6 +415,20 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     notifyListeners();
   }
 
+  /// Phones nearby whose symbols were compared once: their certificates
+  /// (beta.251).
+  Map<String, dynamic> get _phonePins {
+    try {
+      return jsonDecode(_prefs.getString('phonePins') ?? '{}') as Map<String, dynamic>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  String? phonePin(String phoneId) => _phonePins[phoneId] as String?;
+  Future<void> setPhonePin(String phoneId, String fingerprint) =>
+      _prefs.setString('phonePins', jsonEncode({..._phonePins, phoneId: fingerprint}));
+
   /// Where things were sent last (ids of PCs / phones): ticked first in
   /// "Send to…" (beta.200).
   List<String> get lastSendTo => _prefs.getStringList('lastSendTo') ?? const [];

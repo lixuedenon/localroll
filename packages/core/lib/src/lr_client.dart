@@ -203,6 +203,21 @@ class LrClient {
     }
   }
 
+  /// The first time to a phone: "[me] wants to send to you", with the seal
+  /// of this side's random number ([PairingNonce]).
+  Future<({String id, String? nonce})> meet(DeviceInfo me, String seal) async {
+    final j = await _send('POST', LrProtocol.pathMeet, json: {'device': me.toJson(), 'seal': seal});
+    return (id: '${j['id']}', nonce: j['nonce'] as String?);
+  }
+
+  /// Opens the seal: the symbols appear there.
+  Future<void> meetOpen(String id, String nonce) async =>
+      _send('POST', '${LrProtocol.pathMeet}/${Uri.encodeComponent(id)}', json: {'open': nonce});
+
+  /// Compared here ([same]); false when the other side said they differ.
+  Future<bool> meetDone(String id, {required bool same}) async =>
+      (await _send('POST', '${LrProtocol.pathMeet}/${Uri.encodeComponent(id)}', json: {'same': same}))['ok'] == true;
+
   /// Shows [text] in a small text window on the other side.
   /// To a phone (since beta.239): [from] says who we are, and its owner may
   /// be asked first ([timeout]).

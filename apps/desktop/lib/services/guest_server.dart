@@ -10,6 +10,9 @@ import 'package:flutter/foundation.dart';
 import 'package:localroll_core/localroll_core.dart';
 
 import '../app_services.dart';
+import '../server/transfer_server.dart' show TransferServer;
+import 'file_actions.dart' show diskSpace;
+import 'firewall_guard.dart';
 import 'library_index.dart';
 import 'network.dart';
 import 'received_files.dart';
@@ -29,7 +32,8 @@ class GuestFile {
 }
 
 /// What a guest wants to send: asked on this PC first.
-typedef GuestOffer = ({String guest, List<({String name, int size})> files});
+/// [free]: what this PC has room for (null: not known).
+typedef GuestOffer = ({String guest, List<({String name, int size})> files, int? free});
 
 /// Visitors without LocalRoll: their phone or computer opens a page in the
 /// browser (scan the QR code, or type this PC's address and the 6-digit
@@ -38,7 +42,9 @@ typedef GuestOffer = ({String guest, List<({String name, int size})> files});
 /// the guest window is open, at most [life] each time; nothing goes through
 /// the internet.
 class GuestServer extends ChangeNotifier {
-  GuestServer(this.s);
+  GuestServer(this.s, {Future<int?> Function(String path)? freeSpace}) : _free = freeSpace ?? ((p) async => (await diskSpace(p))?.free);
+
+  final Future<int?> Function(String path) _free;
 
   final AppServices s;
 
@@ -77,8 +83,11 @@ class GuestServer extends ChangeNotifier {
   /// Asks the person at this PC; true: accept.
   Future<bool> Function(GuestOffer offer)? ask;
 
+  /// What a guest wanted to send does not fit: said on this PC too.
+  void Function(GuestOffer offer)? noRoom;
+
   final Map<String, String> _tokens = {}; // token -> guest name
-  final Map<String, Set<String>> _allowed = {}; // batch -> file names allowed
+  final Map<String, List<({String name, int size})>> _allowed = {}; // batch -> files accepted, not there yet
   final Map<String, (int, DateTime)> _wrong = {}; // ip -> tries, since
 
   bool get running => _http != null;
@@ -177,6 +186,12 @@ class GuestServer extends ChangeNotifier {
     final r = req.response;
     r.headers.set('Cache-Control', 'no-store');
     r.headers.set('X-Content-Type-Options', 'nosniff');
+    // This network only (beta.251).
+    final from = req.connectionInfo?.remoteAddress;
+    if (from == null || !isLanAddress(from)) {
+      DiagLog.log('guest', 'refused: not from this network');
+      return _json(r, 403, {'ok': false});
+    }
     final path = req.uri.path;
     if (req.method == 'GET' && (path == '/' || path == '/index.html')) {
       final zh = (req.headers.value('accept-language') ?? '').toLowerCase().startsWith('zh');
@@ -217,6 +232,17 @@ class GuestServer extends ChangeNotifier {
     return _json(r, 404, {'ok': false});
   }
 
+  /// A small JSON body; more than [max] bytes, or too slow: refused.
+  static Future<Map<String, dynamic>> _body(HttpRequest req, int max) async {
+    if (req.contentLength > max) throw const FormatException('too large');
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in req.timeout(const Duration(seconds: 20))) {
+      b.add(chunk);
+      if (b.length > max) throw const FormatException('too large');
+    }
+    return jsonDecode(utf8.decode(b.takeBytes())) as Map<String, dynamic>;
+  }
+
   Future<void> _join(HttpRequest req) async {
     final ip = req.connectionInfo?.remoteAddress.address ?? '';
     final w = _wrong[ip];
@@ -225,7 +251,8 @@ class GuestServer extends ChangeNotifier {
     }
     Map<String, dynamic> j;
     try {
-      j = jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>;
+      // Not known yet: a code and a name, no more.
+      j = await _body(req, 4 * 1024);
     } catch (_) {
       return _json(req.response, 400, {'ok': false});
     }
@@ -249,19 +276,32 @@ class GuestServer extends ChangeNotifier {
   Future<void> _offer(HttpRequest req, String guest) async {
     Map<String, dynamic> j;
     try {
-      j = jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>;
+      j = await _body(req, 2 * 1024 * 1024);
     } catch (_) {
       return _json(req.response, 400, {'ok': false});
     }
     final files = [
       for (final f in (j['files'] as List? ?? const []))
-        if (f is Map) (name: sanitizeFileName('${f['name']}'), size: (f['size'] as num?)?.toInt() ?? 0),
+        if (f is Map) (name: sanitizeFileName('${f['name']}'), size: max(0, (f['size'] as num?)?.toInt() ?? 0)),
     ];
     if (files.isEmpty) return _json(req.response, 400, {'ok': false});
-    final ok = await (ask?.call((guest: guest, files: files)) ?? Future.value(false));
+    // Room for it, beside what was accepted and is still to come?
+    var free = await _free(s.library.rootPath);
+    if (free != null) {
+      final coming = _allowed.values.expand((l) => l).fold<int>(0, (n, f) => n + f.size);
+      free = max(0, free - TransferServer.keepFree - coming);
+    }
+    final offer = (guest: guest, files: files, free: free);
+    final need = files.fold<int>(0, (n, f) => n + f.size);
+    if (free != null && need > free) {
+      DiagLog.log('guest', 'no room: needs ${need ~/ 1048576} MB, free ${free ~/ 1048576} MB');
+      noRoom?.call(offer);
+      return _json(req.response, 200, {'ok': false, 'space': true});
+    }
+    final ok = await (ask?.call(offer) ?? Future.value(false));
     if (!ok) return _json(req.response, 200, {'ok': false});
     final batch = base64Url.encode(List.generate(12, (_) => Random.secure().nextInt(256)));
-    _allowed[batch] = {for (final f in files) f.name};
+    _allowed[batch] = files.toList();
     return _json(req.response, 200, {'ok': true, 'batch': batch});
   }
 
@@ -269,7 +309,16 @@ class GuestServer extends ChangeNotifier {
     final q = req.uri.queryParameters;
     final name = sanitizeFileName(q['n'] ?? '');
     final allowed = _allowed[q['b'] ?? ''];
-    if (allowed == null || !allowed.remove(name)) return _json(req.response, 403, {'ok': false});
+    // (Two may have the same name: phones call many of them "image.jpg".)
+    var at = allowed?.indexWhere((f) => f.name == name && f.size == req.contentLength) ?? -1;
+    if (at < 0) at = allowed?.indexWhere((f) => f.name == name) ?? -1;
+    if (allowed == null || at < 0) return _json(req.response, 403, {'ok': false});
+    final accepted = allowed.removeAt(at);
+    // More than was said and accepted: not begun.
+    if (req.contentLength > accepted.size) {
+      DiagLog.log('guest', 'refused: larger than accepted');
+      return _json(req.response, 413, {'ok': false, 'large': true});
+    }
     final sep = Platform.pathSeparator;
     final ext = extensionOf(name);
     final kind = imageExtensions.contains(ext) ? MediaKind.image : (videoExtensions.contains(ext) ? MediaKind.video : MediaKind.other);
@@ -286,22 +335,34 @@ class GuestServer extends ChangeNotifier {
     final sink = part.openWrite();
     final digest = _DigestSink();
     final hasher = sha256.startChunkedConversion(digest);
-    var length = 0;
+    var length = 0, flushed = 0;
     try {
       await for (final chunk in req) {
+        length += chunk.length;
+        if (length > accepted.size) throw const _TooMuch();
         sink.add(chunk);
         hasher.add(chunk);
-        length += chunk.length;
+        // The disk sets the pace: nothing piles up in the memory.
+        if (length - flushed > 8 * 1024 * 1024) {
+          flushed = length;
+          await sink.flush();
+        }
       }
       await sink.close();
       hasher.close();
     } catch (e) {
-      await sink.close();
+      try {
+        await sink.close();
+      } catch (_) {}
       try {
         await part.delete();
       } catch (_) {}
+      if (e is _TooMuch) {
+        DiagLog.log('guest', 'cut off: more came than was accepted');
+        return _json(req.response, 413, {'ok': false, 'large': true});
+      }
       // Cut off (screen locked…): the page may send it again.
-      allowed.add(name);
+      allowed.add(accepted);
       return _json(req.response, 500, {'ok': false});
     }
     await markFromElsewhere(part);
@@ -310,7 +371,7 @@ class GuestServer extends ChangeNotifier {
       await s.server.files.received(dest, FileOwner('guest', guest));
     } else {
       final rel = dest.substring(s.library.rootPath.length + 1).replaceAll(sep, '/');
-      s.library.add(MediaItem(
+      await s.library.add(MediaItem(
         relPath: rel,
         name: rel.substring(rel.lastIndexOf('/') + 1),
         size: length,
@@ -426,6 +487,10 @@ class GuestServer extends ChangeNotifier {
   }
 }
 
+class _TooMuch implements Exception {
+  const _TooMuch();
+}
+
 class _DigestSink implements Sink<Digest> {
   Digest? value;
 
@@ -464,25 +529,38 @@ String mimeOf(String name) => switch (extensionOf(name)) {
       _ => 'application/octet-stream',
     };
 
-/// Adds a firewall rule for the guest page's port (asks for admin once;
-/// skipped when the rule is there).
-Future<bool> allowGuestPort(int port) async {
+/// Lets this network reach the guest page (beta.251: only this program, and
+/// only from the network this PC is on; the older rules opened the port for
+/// every program and everyone, and are taken away). Windows asks once;
+/// nothing is asked when [letIn] (Keepnear as a whole is let in) and no old
+/// rule is there.
+Future<bool> allowGuestPage({required bool letIn}) async {
   if (!Platform.isWindows) return false;
+  final exe = Platform.resolvedExecutable.replaceAll("'", "''");
+  const all = "Get-NetFirewallRule -DisplayName 'Keepnear Guest*','LocalRoll Guest*' -ErrorAction SilentlyContinue";
+  Future<String> run(String script) async {
+    final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', FirewallGuard.encode(script)]).timeout(const Duration(minutes: 2));
+    return '${r.stdout}'.trim();
+  }
+
+  const look = "\$g=@($all);\$old=@(\$g | Where-Object {\$_.DisplayName -ne 'Keepnear Guest page'}).Count;"
+      "\$new=@(\$g | Where-Object {\$_.DisplayName -eq 'Keepnear Guest page'} | Get-NetFirewallApplicationFilter | Where-Object {\$_.Program -eq 'EXE'}).Count;"
+      "'old '+\$old+' new '+\$new";
   try {
-    final has = await Process.run('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=Keepnear Guest $port']);
-    if (has.exitCode == 0 && '${has.stdout}'.contains('$port')) return true;
-    // Every network type: Windows often marks a home Wi-Fi "Public". Safe
-    // enough: the page answers only while it is open, and only to the code.
-    final cmd = 'netsh advfirewall firewall delete rule name=\\"Keepnear Guest $port\\" & '
-        'netsh advfirewall firewall delete rule name=\\"LocalRoll Guest $port\\" & '
-        'netsh advfirewall firewall add rule name=\\"Keepnear Guest $port\\" dir=in action=allow protocol=TCP localport=$port profile=any';
-    final r = await Process.run('powershell', [
-      '-NoProfile',
-      '-Command',
-      "Start-Process -FilePath cmd -ArgumentList '/c $cmd' -Verb RunAs -Wait -WindowStyle Hidden",
-    ]);
-    return r.exitCode == 0;
-  } catch (_) {
+    final now = await run(look.replaceAll('EXE', exe));
+    final m = RegExp(r'old (\d+) new (\d+)').firstMatch(now);
+    if (m == null) return false;
+    final old = m[1] != '0', there = m[2] != '0';
+    if (!old && (there || letIn)) return true;
+    final inner = "$all | Remove-NetFirewallRule;"
+        "New-NetFirewallRule -DisplayName 'Keepnear Guest page' -Direction Inbound -Action Allow -Program '$exe' "
+        "-Protocol TCP -LocalPort 80,8080,8090,8888 -RemoteAddress LocalSubnet -Profile Any | Out-Null";
+    await run("try{Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ErrorAction Stop -ArgumentList '-NoProfile','-EncodedCommand','${FirewallGuard.encode(inner)}'}catch{}");
+    final after = await run(look.replaceAll('EXE', exe));
+    DiagLog.log('guest', 'firewall: before $now, after $after');
+    return after.startsWith('old 0 ') && !after.endsWith(' 0');
+  } catch (e) {
+    DiagLog.log('guest', 'firewall: $e');
     return false;
   }
 }
@@ -502,6 +580,8 @@ String guestPage({required bool zh}) {
           'pick': '选择照片或文件',
           'asking': '等待电脑上确认…',
           'declined': '电脑上没有接受',
+          'space': '电脑放不下，没有接收。可以少选几个再试。',
+          'large': '比刚才说的大，没有接收',
           'done': '已发送',
           'get': '电脑分享给你的文件',
           'none': '暂时没有',
@@ -552,6 +632,8 @@ String guestPage({required bool zh}) {
           'pick': 'Choose photos or files',
           'asking': 'Waiting for the computer to accept…',
           'declined': 'Not accepted on the computer',
+          'space': 'Not enough room on the computer, nothing was sent. Try fewer files.',
+          'large': 'Larger than announced, not accepted',
           'done': 'Sent',
           'get': 'Files shared with you',
           'none': 'Nothing yet',
@@ -686,15 +768,15 @@ if(!IOS)save(url,f.name);st[f.i]={s:'done',url}}catch(e){st[f.i]={s:'err'};if(do
 \$('ball').onclick=async()=>{for(const f of files){const s=st[f.i];if(!s||s.s=='err')await dl(f)}};
 \$('files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const up=\$('up');up.innerHTML='<div class="muted">'+T.asking+'</div>';
 const r=await fetch('/api/offer?t='+encodeURIComponent(tok),{method:'POST',body:JSON.stringify({files:fs.map(f=>({name:f.name,size:f.size}))})});
-const j=await r.json().catch(()=>({}));if(!j.ok){up.innerHTML='<div class="err">'+T.declined+'</div>';return}up.innerHTML='';
+const j=await r.json().catch(()=>({}));if(!j.ok){up.innerHTML='<div class="err">'+(j.space?T.space:T.declined)+'</div>';return}up.innerHTML='';
 await sendFiles(fs.map(f=>({f,b:j.batch,d:null})))};
 async function sendFiles(items){const up=\$('up');busy(1);
 for(const it of items){const f=it.f;let d=it.d;if(!d){d=document.createElement('div');d.style.marginTop='10px';d.innerHTML='<div class="name"></div><div class="bar"><i></i></div>';up.appendChild(d);it.d=d}
 d.querySelector('.name').textContent=f.name;
 const ok=await new Promise(res=>{const x=new XMLHttpRequest();x.open('PUT','/api/up?t='+encodeURIComponent(tok)+'&b='+encodeURIComponent(it.b)+'&n='+encodeURIComponent(f.name));
 x.upload.onprogress=ev=>{if(ev.lengthComputable)d.querySelector('i').style.width=(ev.loaded*100/ev.total)+'%'};
-x.onload=()=>res(x.status==200);x.onerror=x.onabort=()=>res(false);x.send(f)});
-if(ok){d.querySelector('i').style.width='100%';d.querySelector('.name').textContent=f.name+' ✓ '+T.done}else{pend.push(it);d.querySelector('.name').textContent=f.name+' ✕';cut=true}}
+x.onload=()=>res(x.status==200?1:x.status==413?2:0);x.onerror=x.onabort=()=>res(0);x.send(f)});
+if(ok==2){d.querySelector('.name').textContent=f.name+' ✕ '+T.large}else if(ok){d.querySelector('i').style.width='100%';d.querySelector('.name').textContent=f.name+' ✓ '+T.done}else{pend.push(it);d.querySelector('.name').textContent=f.name+' ✕';cut=true}}
 busy(-1)}
 if(q.get('c')&&q.get('c').length==6)join();
 </script></body></html>''';

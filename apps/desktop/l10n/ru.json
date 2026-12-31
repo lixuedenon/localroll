@@ -3018,5 +3018,16 @@
   "rp.paused": "Приостановлено, связи нет",
   "text.guest": "Текст от «{name}»",
   "text.guest_note": "Пока не в буфере обмена.",
-  "text.guest_copy": "Копировать"
+  "text.guest_copy": "Копировать",
+  "guest.free": "Свободно на этом ПК: {size}",
+  "guest.no_room": "Нет места, не принято",
+  "guest.no_room_body": "Гость «{name}» хочет отправить {size}, а на этом ПК свободно только {free}.",
+  "wd.step": "Шаг {n} из {all}: {what}",
+  "wd.step_read": "чтение",
+  "wd.step_get": "загрузка",
+  "wd.step_make": "сборка",
+  "wd.stopped_at": "Остановилось на {n}%: {why}",
+  "wd.net_gone": "сеть пропала",
+  "wd.kept": "Загруженное сохранено (7 дней)",
+  "wd.go_on": "Продолжить"
 }

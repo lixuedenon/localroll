@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../app_services.dart';
 import '../l10n/l10n.dart';
 import '../services/network.dart' show revealInExplorer;
+import '../services/firewall_guard.dart';
 import '../services/guest_server.dart';
 import '../services/win_dialogs.dart';
 import 'app_nav.dart';
@@ -20,7 +21,8 @@ import 'lr_dialog.dart';
 /// browser; what they send (accepted here first), what is shared with them.
 Future<void> showGuestTransfer(BuildContext context, AppServices s) async {
   final g = s.guest;
-  g.ask = (offer) => _askGuest(offer);
+  g.ask = _askGuest;
+  g.noRoom = _noRoom;
   if (!await g.start()) {
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('guest.no_port'))));
@@ -28,7 +30,7 @@ Future<void> showGuestTransfer(BuildContext context, AppServices s) async {
     return;
   }
   // The firewall may block the page's port: allowed once (asks for admin).
-  unawaited(allowGuestPort(g.port));
+  unawaited(allowGuestPage(letIn: !FirewallGuard.instance.blocked));
   if (!context.mounted) return;
   await showLrDialog<void>(context: context, builder: (_) => _GuestDialog(s: s));
   await g.stop();
@@ -46,6 +48,7 @@ Future<bool> _askGuest(GuestOffer offer) async {
         width: 420,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('guest.ask_body', {'count': offer.files.length, 'size': formatBytes(total)})),
+          if (offer.free != null) Text(tr('guest.free', {'size': formatBytes(offer.free!)}), style: const TextStyle(color: LrColors.muted, fontSize: 13)),
           const SizedBox(height: 8),
           for (final f in offer.files.take(6))
             Text('· ${f.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LrColors.muted, fontSize: 13)),
@@ -59,6 +62,28 @@ Future<bool> _askGuest(GuestOffer offer) async {
     ),
   );
   return r ?? false;
+}
+
+bool _saying = false;
+
+/// It does not fit here: refused already, said why.
+void _noRoom(GuestOffer offer) {
+  if (_saying) return;
+  final ctx = AppNav.instance.navigatorKey.currentContext;
+  if (ctx == null) return;
+  final total = offer.files.fold<int>(0, (n, f) => n + f.size);
+  _saying = true;
+  unawaited(showLrDialog<void>(
+    context: ctx,
+    builder: (c) => AlertDialog(
+      title: Text(tr('guest.no_room')),
+      content: SizedBox(
+        width: 420,
+        child: Text(tr('guest.no_room_body', {'name': offer.guest, 'size': formatBytes(total), 'free': formatBytes(offer.free ?? 0)})),
+      ),
+      actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok')))],
+    ),
+  ).whenComplete(() => _saying = false));
 }
 
 class _GuestDialog extends StatefulWidget {

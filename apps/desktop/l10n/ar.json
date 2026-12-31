@@ -3018,5 +3018,16 @@
   "rp.paused": "متوقف مؤقتًا، لا اتصال من أي طرف",
   "text.guest": "نص من «{name}»",
   "text.guest_note": "ليس في الحافظة بعد.",
-  "text.guest_copy": "نسخ"
+  "text.guest_copy": "نسخ",
+  "guest.free": "المتاح على هذا الحاسوب {size}",
+  "guest.no_room": "لا توجد مساحة، لم يُقبل",
+  "guest.no_room_body": "الضيف «{name}» يريد إرسال {size}، ولا يتوفر على هذا الحاسوب سوى {free}.",
+  "wd.step": "الخطوة {n} من {all}: {what}",
+  "wd.step_read": "القراءة",
+  "wd.step_get": "التنزيل",
+  "wd.step_make": "الدمج",
+  "wd.stopped_at": "توقف عند {n}%: {why}",
+  "wd.net_gone": "انقطعت الشبكة",
+  "wd.kept": "يُحتفظ بما نُزّل (7 أيام)",
+  "wd.go_on": "متابعة"
 }

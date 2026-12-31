@@ -12,7 +12,9 @@ import '../l10n/l10n.dart';
 import 'background_transfer.dart';
 import 'desktop_client.dart';
 import 'mobile_settings.dart';
+import 'net_wait.dart';
 import 'reminders.dart';
+import 'send_turns.dart';
 import '../ui/cleanup_page.dart' show formatSize;
 
 enum UploadState { waiting, preparing, uploading, verifying, done, skipped, failed }
@@ -51,7 +53,7 @@ class UploadItem {
 ///
 /// Every chunk is its own HTTP request, the desktop keeps partial files, and
 /// the final SHA-256 is checked on the PC — so Wi-Fi drops just resume.
-class Uploader extends ChangeNotifier {
+class Uploader extends ChangeNotifier with NetWait {
   Uploader({
     required this.client,
     required this.settings,
@@ -61,6 +63,7 @@ class Uploader extends ChangeNotifier {
     this.toPhone = false,
     this.edited = const {},
     this.reconnect,
+    this.byItself = false,
   }) : items = assets.map(UploadItem.new).toList();
 
   /// Sending to another phone (not a backup): it asks its owner first, and
@@ -72,20 +75,11 @@ class Uploader extends ChangeNotifier {
 
   final UploadLimits limits;
 
-  /// The network is gone: waiting for it at this very photo, nothing is
-  /// skipped (beta.250). Null while all is well.
-  DateTime? waitingSince;
-  Completer<void>? _wake;
+  /// Started by Keepnear, not by hand: steps aside for what is ([SendTurns]).
+  final bool byItself;
 
-  /// Not longer than this; what is left stays unsent, not "failed".
-  static Duration waitAtMost = const Duration(minutes: 30);
-  static Duration waitStep = const Duration(seconds: 15);
-
-  /// "Try now".
-  void retryNow() {
-    final w = _wake;
-    if (w != null && !w.isCompleted) w.complete();
-  }
+  /// Stepping aside right now.
+  bool aside = false;
 
   /// Set when the run stopped early (shown on the transfer page).
   StopReason stopReason = StopReason.none;
@@ -94,10 +88,12 @@ class Uploader extends ChangeNotifier {
   String? declineReason;
 
   /// Replaced when the other side is found again elsewhere ([reconnect]).
+  @override
   DesktopClient client;
 
   /// Looks for the other side anew (it has another address, or the phone
   /// changed networks).
+  @override
   final Future<DesktopClient?> Function()? reconnect;
   final MobileSettings settings;
   final PairedDesktop desktop;
@@ -188,12 +184,15 @@ class Uploader extends ChangeNotifier {
       await WakelockPlus.enable();
     } catch (_) {}
     unawaited(Reminders.instance.askOnce());
-    BackgroundTransfer.onExpired = () {
-      _expired = true;
-      _cancelled = true;
-      retryNow();
-    };
+    if (!byItself) SendTurns.instance.begin();
     backgroundMode = await BackgroundTransfer.start(
+      this,
+      byHand: !byItself,
+      onExpired: () {
+        _expired = true;
+        _cancelled = true;
+        retryNow();
+      },
       channel: tr('bg.channel'),
       title: tr('bg.title'),
       text: tr('bg.progress', {'done': 1, 'total': items.length, 'name': ''}),
@@ -204,7 +203,8 @@ class Uploader extends ChangeNotifier {
     } catch (_) {}
     try {
       for (var i = 0; i < items.length && !_cancelled; i++) {
-        if (await _limitReached()) break;
+        await _giveWay();
+        if (_cancelled || await _limitReached()) break;
         _current = i;
         await _sendOne(items[i], i);
       }
@@ -218,15 +218,18 @@ class Uploader extends ChangeNotifier {
           backup: !toPhone && desktop.id == settings.current?.id,
         );
       }
-      await BackgroundTransfer.stop(success: failedCount == 0 && !_cancelled);
-      BackgroundTransfer.onExpired = null;
-      try {
-        await WakelockPlus.disable();
-      } catch (_) {}
-      try {
-        // photo_manager copies originals into a cache on iOS; free that space.
-        await PhotoManager.clearFileCache();
-      } catch (_) {}
+      if (!byItself) SendTurns.instance.end();
+      // Others still sending keep the screen on, the background time and
+      // the exported originals.
+      if (await BackgroundTransfer.stop(this, success: failedCount == 0 && !_cancelled)) {
+        try {
+          await WakelockPlus.disable();
+        } catch (_) {}
+        try {
+          // photo_manager copies originals into a cache on iOS; free that space.
+          await PhotoManager.clearFileCache();
+        } catch (_) {}
+      }
       try {
         if (!toPhone) await settings.recordBackup(desktop.id, doneCount);
       } catch (_) {}
@@ -358,7 +361,7 @@ class Uploader extends ChangeNotifier {
   /// Its SHA-256, or null when it was there already (nothing sent).
   Future<String?> _sendFile(UploadItem it, FileOffer offer, Future<File?> Function() open) async {
     // Ask first: if the PC already has it we skip without reading the file.
-    Future<SessionResponse> ask() => _patiently(() => client.createSession(toPhone
+    Future<SessionResponse> ask() => patiently(() => client.createSession(toPhone
         ? SessionRequest(files: [offer], from: settings.deviceInfo, batch: items.length, transfer: _transfer)
         : SessionRequest(files: [offer], owner: settings.ownerName)));
     var session = await ask();
@@ -409,59 +412,26 @@ class Uploader extends ChangeNotifier {
 
   static int modifiedSeconds(AssetEntity a) => a.modifiedDateTime.millisecondsSinceEpoch ~/ 1000;
 
-  /// [f] until the network is there again: not one photo is given up
-  /// because of it. After half an hour the whole run stops, and what is
-  /// left stays unsent.
-  Future<T> _patiently<T>(Future<T> Function() f) async {
-    while (true) {
-      try {
-        final r = await f();
-        _online();
-        return r;
-      } on LrHttpException {
-        _online();
-        rethrow;
-      } catch (_) {
-        await _waitForNetwork();
-      }
-    }
+  @override
+  bool get stopped => _cancelled;
+
+  @override
+  Exception get stoppedError => Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
+
+  @override
+  void networkGone() {
+    stopReason = StopReason.noNetwork;
+    _cancelled = true;
   }
 
-  void _online() {
-    if (waitingSince == null) return;
-    waitingSince = null;
+  /// Something is sent by hand: that first.
+  Future<void> _giveWay() async {
+    if (!byItself || !SendTurns.instance.taken || _cancelled) return;
+    aside = true;
     notifyListeners();
-  }
-
-  Future<void> _waitForNetwork() async {
-    if (_cancelled) throw Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
-    final since = waitingSince ??= DateTime.now();
+    await SendTurns.instance.free();
+    aside = false;
     notifyListeners();
-    if (DateTime.now().difference(since) >= waitAtMost) {
-      stopReason = StopReason.noNetwork;
-      _cancelled = true;
-      throw Exception(tr('err.cancelled'));
-    }
-    final w = _wake = Completer<void>();
-    // Quickly at first: mostly the Wi-Fi is back in a moment.
-    final waited = DateTime.now().difference(since);
-    final step = waited < waitStep * 2 ? waitStep ~/ 5 : waitStep;
-    await w.future.timeout(step, onTimeout: () {});
-    _wake = null;
-    final again = reconnect;
-    if (!_cancelled && again != null && (w.isCompleted || waited >= waitStep)) {
-      try {
-        final c = await again();
-        if (c != null) {
-          final old = client;
-          client = c;
-          old.close();
-        }
-      } catch (_) {
-        // Not there yet.
-      }
-    }
-    if (_cancelled) throw Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
   }
 
   /// Keep this much free beyond the file itself, for iOS and other apps.
@@ -499,6 +469,7 @@ class Uploader extends ChangeNotifier {
       var restarted = false;
       while (true) {
         while (offset < total) {
+          await _giveWay();
           if (_cancelled) throw Exception(tr(_expired ? 'err.background_expired' : 'err.cancelled'));
           await raf.setPosition(offset);
           final chunk = await raf.read(min(_piece.size, total - offset));
@@ -515,7 +486,7 @@ class Uploader extends ChangeNotifier {
               hasher = await _hashPrefix(raf, offset);
             }
             retries = 0;
-            _online();
+            online();
           } on LrHttpException catch (e) {
             if (e.status != 409) rethrow;
             // Out of sync (e.g. previous response lost): continue from the PC's offset.
@@ -525,8 +496,8 @@ class Uploader extends ChangeNotifier {
             // Network hiccup (Wi-Fi off and on again): back off, ask the PC
             // where we are, continue.
             if (++retries > _netRetries) rethrow;
-            await _waitForNetwork();
-            offset = await _patiently(() => client.status(sessionId, offer.id));
+            await waitForNetwork();
+            offset = await patiently(() => client.status(sessionId, offer.id));
             hasher = await _hashPrefix(raf, offset);
           }
           it.sent = offset;
@@ -557,7 +528,7 @@ class Uploader extends ChangeNotifier {
           } else {
             rethrow;
           }
-          _online();
+          online();
           hasher = await _hashPrefix(raf, offset);
           it
             ..state = UploadState.uploading
@@ -569,14 +540,14 @@ class Uploader extends ChangeNotifier {
           // answers "saved" for a file it already kept.
           // (A short copy there is answered with 409 and resumed above.)
           if (++retries > _netRetries) rethrow;
-          await _waitForNetwork();
+          await waitForNetwork();
           // There again? (What it says about the file does not matter.)
           try {
-            await _patiently(() => client.status(sessionId, offer.id));
+            await patiently(() => client.status(sessionId, offer.id));
           } on LrHttpException catch (_) {}
           continue;
         }
-        _online();
+        online();
         if (!res.saved) throw Exception(res.error != null ? serverErrorText(res.error!) : tr('err.save_failed'));
         it.state = UploadState.done;
         return sha;
@@ -597,6 +568,7 @@ class Uploader extends ChangeNotifier {
     final n = items.length;
     final overall = n == 0 ? 0.0 : (_current + (it.fraction ?? 0)) / n;
     BackgroundTransfer.update(
+      this,
       title: tr('bg.title'),
       text: tr('bg.progress', {'done': _current + 1, 'total': n, 'name': it.name}),
       progress: overall,

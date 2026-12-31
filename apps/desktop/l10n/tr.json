@@ -3018,5 +3018,16 @@
   "rp.paused": "Duraklatıldı, iki taraf da bağlanamaz",
   "text.guest": "“{name}” gönderdiği metin",
   "text.guest_note": "Henüz panoda değil.",
-  "text.guest_copy": "Kopyala"
+  "text.guest_copy": "Kopyala",
+  "guest.free": "Bu PC’de {size} boş",
+  "guest.no_room": "Yer yok, kabul edilmedi",
+  "guest.no_room_body": "Konuk “{name}” {size} göndermek istiyor; bu PC’de yalnızca {free} var.",
+  "wd.step": "Adım {n} / {all}: {what}",
+  "wd.step_read": "okuma",
+  "wd.step_get": "indirme",
+  "wd.step_make": "birleştirme",
+  "wd.stopped_at": "%{n} konumunda durdu: {why}",
+  "wd.net_gone": "ağ kesildi",
+  "wd.kept": "İndirilen kısım saklanıyor (7 gün)",
+  "wd.go_on": "Devam et"
 }

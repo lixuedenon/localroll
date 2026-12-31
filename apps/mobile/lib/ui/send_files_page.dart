@@ -5,12 +5,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../services/background_transfer.dart';
 import '../services/discovery.dart';
 import '../services/file_sender.dart';
 import '../services/mobile_settings.dart';
 import 'cleanup_page.dart' show formatSize;
+import 'meet_phone.dart';
+import 'send_flow.dart' show okOnMobileData;
 import 'send_target.dart';
 import 'theme.dart';
+import 'waiting_box.dart';
 
 /// Where to send [files]: the chooser when phones are nearby (or no PC is
 /// set), else the current PC. Null when cancelled.
@@ -35,6 +39,11 @@ Future<FileSender?> pickFileTarget(
       return null;
     }
   }
+  if (phone != null) {
+    if (!context.mounted || !await meetPhone(context, settings, phone)) return null;
+  } else if (context.mounted && !await okOnMobileData(context, settings, desktop!, what: tr('send.n_files', {'n': files.length}), onlyPhotos: false)) {
+    return null;
+  }
   return FileSender(settings: settings, discovery: discovery, files: files, desktop: desktop, phone: phone);
 }
 
@@ -57,6 +66,13 @@ class _SendFilesPageState extends State<SendFilesPage> {
     unawaited(s.run());
   }
 
+  /// Once more; the phone may be on mobile data by now.
+  Future<void> _again() async {
+    final pc = s.desktop;
+    if (pc != null && !await okOnMobileData(context, s.settings, pc, what: tr('send.n_files', {'n': s.files.length}), onlyPhotos: false)) return;
+    await s.run();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -65,6 +81,8 @@ class _SendFilesPageState extends State<SendFilesPage> {
         final theme = Theme.of(context);
         final busy = s.state == FileSendState.connecting || s.state == FileSendState.sending;
         final ok = s.state == FileSendState.done;
+        final halted = s.state == FileSendState.stopped;
+        final n = s.done + s.skipped;
         return PopScope(
           canPop: !busy,
           child: Scaffold(
@@ -74,9 +92,9 @@ class _SendFilesPageState extends State<SendFilesPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Icon(
-                    busy ? Icons.upload_rounded : (ok ? Icons.check_circle_rounded : Icons.error_outline_rounded),
+                    busy ? Icons.upload_rounded : (ok ? Icons.check_circle_rounded : halted ? Icons.pause_circle_outline_rounded : Icons.error_outline_rounded),
                     size: 40,
-                    color: busy ? LrColors.safelight : (ok ? LrColors.verified : LrColors.danger),
+                    color: busy || halted ? LrColors.safelight : (ok ? LrColors.verified : LrColors.danger),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -85,7 +103,7 @@ class _SendFilesPageState extends State<SendFilesPage> {
                           ? tr(s.state == FileSendState.connecting ? 'files.connecting' : 'files.sending')
                           : ok
                               ? tr('files.done', {'count': s.done, 'name': s.targetName})
-                              : tr('files.failed'),
+                              : tr(halted ? 'files.stopped' : 'files.failed'),
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
@@ -97,14 +115,21 @@ class _SendFilesPageState extends State<SendFilesPage> {
                 ),
                 const SizedBox(height: 8),
                 Text('${formatSize(s.sentBytes)} / ${formatSize(s.totalBytes)}', style: const TextStyle(color: LrColors.muted)),
-                if (s.current != null) Text(s.current!, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LrColors.muted)),
+                if (s.current != null) Text(s.files.length > 1 ? '${n + 1} / ${s.files.length} · ${s.current!}' : s.current!, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LrColors.muted)),
                 if (s.skipped > 0) Text(tr('files.already', {'count': s.skipped}), style: const TextStyle(color: LrColors.muted)),
                 if (s.error != null) ...[
                   const SizedBox(height: 16),
-                  Text(s.error!, style: const TextStyle(color: LrColors.danger)),
+                  Text(s.error!, style: TextStyle(color: halted ? null : LrColors.danger)),
                   if (s.reason != null) Text(tr('transfer.their_reason', {'reason': s.reason!})),
                 ],
                 const SizedBox(height: 12),
+                if (busy && s.waitingSince != null)
+                  WaitingBox(name: s.targetName, done: n, left: s.files.length - n, onRetry: s.retryNow, onStop: s.cancel)
+                else if (busy && (s.backgroundMode == BackgroundMode.service || s.backgroundMode == BackgroundMode.continued))
+                  Text(tr('transfer.background_ok'), style: theme.textTheme.bodySmall)
+                else if (busy && s.backgroundMode == BackgroundMode.short)
+                  Text(tr('transfer.keep_open'), style: theme.textTheme.bodySmall),
+                Expanded(child: ListView(children: [
                 for (final f in s.files)
                   ListTile(
                     dense: true,
@@ -112,13 +137,19 @@ class _SendFilesPageState extends State<SendFilesPage> {
                     leading: const Icon(Icons.description_outlined),
                     title: Text(FileSender.nameOf(f), overflow: TextOverflow.ellipsis),
                   ),
-                const Spacer(),
+                ])),
+                if (!busy && !ok) ...[
+                  SizedBox(width: double.infinity, height: 52, child: FilledButton(onPressed: () => unawaited(_again()), child: Text(tr('files.again')))),
+                  const SizedBox(height: 8),
+                ],
                 SizedBox(
                   width: double.infinity,
                   height: 52,
                   child: busy
                       ? OutlinedButton(onPressed: s.cancel, child: Text(tr('common.cancel')))
-                      : FilledButton(onPressed: () => Navigator.of(context).pop(ok), child: Text(tr('common.ok'))),
+                      : ok
+                          ? FilledButton(onPressed: () => Navigator.of(context).pop(ok), child: Text(tr('common.ok')))
+                          : OutlinedButton(onPressed: () => Navigator.of(context).pop(ok), child: Text(tr('files.close'))),
                 ),
               ]),
             ),

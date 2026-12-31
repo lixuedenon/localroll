@@ -33,6 +33,10 @@ class LrProtocol {
   /// clicks Allow / Deny on the PC.
   static const String pathPairRequest = '/api/v1/pair-request';
 
+  /// Between two phones, the first time: both show the same symbols
+  /// (beta.251).
+  static const String pathMeet = '/api/v1/meet';
+
   /// What changed on the PC since `?since=<ms>` for the asking phone (files
   /// deleted there), so the phone can warn that they are no longer backed up.
   static const String pathChanges = '/api/v1/changes';

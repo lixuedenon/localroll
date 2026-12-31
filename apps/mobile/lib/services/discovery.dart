@@ -26,7 +26,7 @@ class NearbyPhone {
   });
 
   /// Its certificate as a paired PC vouched for it (null: found by the
-  /// Wi-Fi search; the certificate seen first is used).
+  /// Wi-Fi search; then the one from comparing symbols, beta.251).
   final String? fingerprint;
 
   final String id;
@@ -36,6 +36,9 @@ class NearbyPhone {
   final String platform;
   final List<String> hosts;
   final int port;
+
+  NearbyPhone vouched(String? by) =>
+      by == null ? this : NearbyPhone(id: id, name: name, platform: platform, hosts: hosts, port: port, fingerprint: by);
 }
 
 class FoundDesktop {
@@ -177,11 +180,12 @@ class DesktopDiscovery extends ChangeNotifier {
       for (final f in _scanned.values)
         if (!_mdns.any((m) => m.id == f.id)) f,
     ];
+    final vouch = {for (final o in _liveOthers) if (!o.isDesktop && o.fingerprint != null) o.id: o.fingerprint!};
     phones = [
       for (final p in _mdnsPhones)
-        if (p.id != selfId && p.id.isNotEmpty) p,
+        if (p.id != selfId && p.id.isNotEmpty) p.vouched(vouch[p.id]),
       for (final p in _scannedPhones.values)
-        if (p.id != selfId && !_mdnsPhones.any((m) => m.id == p.id)) p,
+        if (p.id != selfId && !_mdnsPhones.any((m) => m.id == p.id)) p.vouched(vouch[p.id]),
       // Phones a paired PC sees with LocalRoll open (when the Wi-Fi search
       // can't find them; certificate as the PC knows it).
       for (final o in _liveOthers)
@@ -897,35 +901,60 @@ Future<bool> requestMembership(MobileSettings settings, DesktopDiscovery discove
 }
 
 /// Connect to a nearby phone (no pairing between phones: every transfer is
-/// accepted on it). Its certificate is taken on first contact and then
-/// pinned for this transfer; returns null if it does not answer.
+/// accepted on it). Only the certificate a paired PC vouches for, or the
+/// one its symbols were compared for (`meetPhone`), is accepted; null if it
+/// does not answer.
 Future<DesktopClient?> connectToPhone(MobileSettings settings, NearbyPhone p) async {
-  // Vouched for by a paired PC: only that certificate is accepted.
-  final known = p.fingerprint;
-  if (known != null) {
-    for (final host in p.hosts) {
-      final c = DesktopClient(host: host, port: p.port, secure: true, pin: known, deviceId: settings.deviceId);
-      try {
-        final info = await c.info(timeout: const Duration(seconds: 3));
-        if (info.id == p.id) return c;
-      } catch (_) {}
-      c.close();
-    }
-    return null;
+  final known = p.fingerprint ?? settings.phonePin(p.id);
+  if (known == null) throw Exception(tr('meet.first', {'name': p.name}));
+  for (final host in p.hosts) {
+    final c = DesktopClient(host: host, port: p.port, secure: true, pin: known, deviceId: settings.deviceId);
+    try {
+      final info = await c.info(timeout: const Duration(seconds: 3));
+      if (info.id == p.id) return c;
+    } catch (_) {}
+    c.close();
   }
+  return null;
+}
+
+/// Where [p] answers, and the certificate it shows; null: it does not.
+Future<({String host, String fingerprint})?> phoneShows(NearbyPhone p) async {
   for (final host in p.hosts) {
     final probe = DesktopClient(host: host, port: p.port, secure: true);
     try {
       final info = await probe.info(timeout: const Duration(seconds: 3));
       final fp = probe.seenFingerprint;
-      if (info.id != p.id || fp == null) continue;
-      return DesktopClient(host: host, port: p.port, secure: true, pin: fp, deviceId: settings.deviceId);
+      if (info.id == p.id && fp != null) return (host: host, fingerprint: fp);
     } catch (_) {
     } finally {
       probe.close();
     }
   }
   return null;
+}
+
+/// May things for [pc] go now? On mobile data and away from home only as
+/// chosen in Settings.
+Future<bool> dataFine(MobileSettings settings, String pcId, {required bool onlyPhotos}) async {
+  if (Outside.instance.home(pcId) || !await Outside.onCellular()) return true;
+  final p = settings.cellPolicy;
+  return p == CellPolicy.all || (p == CellPolicy.photos && onlyPhotos);
+}
+
+/// The other side looked for anew while a transfer waits for it. Null: not
+/// now — mobile data only when [dataOk] (said yes to), else as in Settings.
+Future<DesktopClient?> findAgain(
+  MobileSettings settings,
+  DesktopDiscovery discovery, {
+  PairedDesktop? pc,
+  NearbyPhone? phone,
+  required bool dataOk,
+  required bool onlyPhotos,
+}) async {
+  if (phone != null) return connectToPhone(settings, phone);
+  if (!dataOk && !await dataFine(settings, pc!.id, onlyPhotos: onlyPhotos)) return null;
+  return connectToDesktop(settings, pc!, discovered: discovery.found);
 }
 
 /// Is [p] still there? (quick look, used while choosing where to send)

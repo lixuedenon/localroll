@@ -15,6 +15,25 @@ import 'tool_outputs.dart';
 /// the tools' record then).
 enum WebState { reading, ready, queued, running, failed }
 
+/// What a download is at, as the helper (1.8.0+) tells.
+class WebStep {
+  WebStep(Map<String, Object?> m)
+      : step = (m['step'] as num?)?.toInt() ?? 0,
+        done = (m['done'] as num?)?.toInt() ?? 0,
+        total = (m['total'] as num?)?.toInt() ?? 0,
+        speed = (m['speed'] as num?)?.toInt() ?? 0,
+        eta = (m['eta'] as num?)?.toInt() ?? -1;
+
+  /// 1 reading, 2 downloading, 3 putting together; 0: an older helper.
+  final int step;
+
+  /// Bytes; [total] 0: the site does not say.
+  final int done, total, speed;
+
+  /// Seconds left, -1: not known.
+  final int eta;
+}
+
 /// One web address on the page "Download video and audio".
 class WebItem {
   WebItem(this.url);
@@ -39,6 +58,12 @@ class WebItem {
   int height = 1080;
 
   BgTask? task;
+
+  /// Where the download is.
+  WebStep? step;
+
+  /// As it is on the site, nothing is made of it: two steps.
+  int get steps => audio == true && fmt == 'orig' ? 2 : 3;
   int? _probeId;
   bool _probing = false;
 
@@ -62,6 +87,7 @@ Future<String?> webFetch(
   bool aside = false,
   VoidCallback? open,
   void Function(BgTask t)? started,
+  void Function(WebStep s)? step,
 }) async {
   Directory(dir).createSync(recursive: true);
   int? callId;
@@ -97,6 +123,10 @@ Future<String?> webFetch(
             t.setProgress(pct / 100);
           },
           (id) => callId = id,
+          (m) {
+            final st = WebStep(m);
+            if (st.step > 0) step?.call(st);
+          },
         );
         return '${r['path']}';
       } finally {
@@ -124,6 +154,7 @@ class WebDownloads extends ChangeNotifier {
   VoidCallback? openPage;
 
   bool _reading = false, _fetching = false;
+  DateTime _told = DateTime(2000);
 
   static final _address = RegExp(r'''https?://[^\s<>"'，。、；！）】》」]+''', caseSensitive: false);
 
@@ -189,8 +220,15 @@ class WebDownloads extends ChangeNotifier {
     i.task?.cancel();
     final p = i._probeId;
     if (i._probing && p != null) unawaited(s.net.cancel(p));
+    // Broken off: the part that was kept goes too.
+    if (i.state == WebState.failed && (i.error?.kept ?? false)) {
+      unawaited(s.net.call('forget', _asked(i)).then((_) {}, onError: (Object e) => DiagLog.log('net', 'forget: $e')));
+    }
     notifyListeners();
   }
+
+  static Map<String, Object?> _asked(WebItem i) =>
+      {'url': i.url, 'what': i.audio! ? 'audio' : 'video', 'fmt': i.fmt, 'height': i.height};
 
   Future<void> _read() async {
     if (_reading) return;
@@ -256,6 +294,15 @@ class WebDownloads extends ChangeNotifier {
               i.task = t;
               notifyListeners();
             },
+            step: (st) {
+              // Twice a second is enough to look at.
+              final now = DateTime.now();
+              final next = i.step?.step != st.step;
+              if (!next && now.difference(_told) < const Duration(milliseconds: 500)) return;
+              _told = now;
+              i.step = st;
+              notifyListeners();
+            },
           );
           if (path != null) {
             await s.tools.saved([path], tool: 'web');
@@ -274,7 +321,9 @@ class WebDownloads extends ChangeNotifier {
         }
         // On its page the result is seen there: no line in the corner.
         final t = i.task;
-        i.task = null;
+        i
+          ..task = null
+          ..step = null;
         if (shown && t != null) BgTasks.instance.dismiss(t);
         notifyListeners();
       }

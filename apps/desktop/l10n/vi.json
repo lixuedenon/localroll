@@ -3018,5 +3018,16 @@
   "rp.paused": "Đã tạm dừng, hai bên không kết nối được",
   "text.guest": "Văn bản từ “{name}”",
   "text.guest_note": "Chưa có trong bảng nhớ tạm.",
-  "text.guest_copy": "Sao chép"
+  "text.guest_copy": "Sao chép",
+  "guest.free": "PC này còn {size}",
+  "guest.no_room": "Không đủ chỗ, chưa nhận",
+  "guest.no_room_body": "Khách “{name}” muốn gửi {size}; PC này chỉ còn {free}.",
+  "wd.step": "Bước {n}/{all}: {what}",
+  "wd.step_read": "đọc",
+  "wd.step_get": "tải xuống",
+  "wd.step_make": "ghép",
+  "wd.stopped_at": "Dừng ở {n}%: {why}",
+  "wd.net_gone": "mất mạng",
+  "wd.kept": "Phần đã tải được giữ lại (7 ngày)",
+  "wd.go_on": "Tải tiếp"
 }

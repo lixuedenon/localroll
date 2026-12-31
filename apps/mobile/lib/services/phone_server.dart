@@ -57,6 +57,24 @@ class IncomingAsk {
   final Completer<IncomingReply> answer = Completer<IncomingReply>();
 }
 
+/// Another phone sends to this one for the first time (beta.251): both show
+/// the same three symbols, so its owner knows that this is the right phone.
+class MeetAsk {
+  MeetAsk(this.id, this.from, this.seal);
+
+  final String id;
+  final DeviceInfo from;
+  final String seal;
+  final String nonce = PairingNonce.make();
+  final DateTime since = DateTime.now();
+
+  /// Empty until the other side has opened its seal.
+  List<String> emoji = const [];
+
+  /// "They differ", said here.
+  bool differ = false;
+}
+
 /// A piece of text that arrived (beta.239): shown, never put into the
 /// clipboard by itself.
 class IncomingText {
@@ -152,6 +170,58 @@ class PhoneServer extends ChangeNotifier {
 
   /// Open "Accept / Decline" questions (the UI shows a dialog for each).
   final ValueNotifier<List<IncomingAsk>> asks = ValueNotifier(const []);
+
+  /// A phone comparing symbols with this one now (null: none).
+  final ValueNotifier<MeetAsk?> meeting = ValueNotifier(null);
+  MeetAsk? _meet;
+  Timer? _meetEnd;
+
+  void _endMeet() {
+    _meetEnd?.cancel();
+    _meet = null;
+    meeting.value = null;
+  }
+
+  /// "They differ" pressed here: the other side hears it.
+  void meetDiffers(MeetAsk m) {
+    m.differ = true;
+    if (meeting.value == m) meeting.value = null;
+  }
+
+  Future<void> _meetRoute(HttpRequest req, String sender, String? id) async {
+    final body = await _readJson(req);
+    if (id == null) {
+      final d = body['device'];
+      final seal = body['seal'];
+      if (d is! Map<String, dynamic> || seal is! String || !PairingNonce.goodSeal(seal)) {
+        return _json(req.response, 400, {'error': 'bad_request'});
+      }
+      final from = DeviceInfo.fromJson(d);
+      if (from.id != sender) return _json(req.response, 400, {'error': 'bad_request'});
+      final now = _meet;
+      if (now != null && now.from.id != sender) return _json(req.response, 429, {'error': 'too_many_attempts'});
+      _endMeet();
+      final m = _meet = MeetAsk(_randomId(24), from, seal);
+      _meetEnd = Timer(const Duration(minutes: 2), _endMeet);
+      return _json(req.response, 200, {'id': m.id, 'nonce': m.nonce});
+    }
+    final m = _meet;
+    if (m == null || m.id != id || m.from.id != sender) return _json(req.response, 404, {'error': 'expired'});
+    final open = body['open'];
+    if (open is String) {
+      if (m.emoji.isNotEmpty) return _json(req.response, 200, {'ok': true});
+      if (!PairingNonce.good(open) || PairingNonce.seal(open) != m.seal) {
+        _endMeet();
+        return _json(req.response, 403, {'error': 'bad_request'});
+      }
+      m.emoji = pairingEmoji(m.id, fingerprint: _tls?.fingerprint, asking: open, asked: m.nonce);
+      meeting.value = m;
+      return _json(req.response, 200, {'ok': true});
+    }
+    final ok = body['same'] == true && !m.differ && m.emoji.isNotEmpty;
+    _endMeet();
+    return _json(req.response, 200, {'ok': ok});
+  }
 
   /// Arriving now (null when idle).
   Receiving? receiving;
@@ -263,6 +333,7 @@ class PhoneServer extends ChangeNotifier {
         await nsd.unregister(r);
       } catch (_) {}
     }
+    _endMeet();
     final s = _http;
     _http = null;
     await s?.close(force: true);
@@ -373,6 +444,9 @@ class PhoneServer extends ChangeNotifier {
       }
       if (req.method == 'POST' && path == LrProtocol.pathSessions) {
         return await _createSession(req, sender, verified: _verified(req, sender), ip: remote.address);
+      }
+      if (req.method == 'POST' && (path == LrProtocol.pathMeet || path.startsWith('${LrProtocol.pathMeet}/'))) {
+        return await _meetRoute(req, sender, segs.length == 4 ? segs[3] : null);
       }
       if (req.method == 'POST' && path == LrProtocol.pathText) {
         return await _text(req, sender, verified: _verified(req, sender), ip: remote.address);

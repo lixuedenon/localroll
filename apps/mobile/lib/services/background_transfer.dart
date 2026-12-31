@@ -25,25 +25,47 @@ class BackgroundTransfer {
   static bool _listening = false;
   static DateTime _lastUpdate = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// Called when iOS takes the background time back (the user can resume later).
-  static void Function()? onExpired;
+  /// Sending right now, each protected until it is done itself (beta.251:
+  /// the first one done took the protection from the others).
+  static final Map<Object, void Function()?> _runs = {};
+  static Future<BackgroundMode>? _started;
+
+  /// Sent by hand: that one is shown in the notification.
+  static Object? _shown;
 
   static void _listen() {
     if (_listening) return;
     _listening = true;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'expired') onExpired?.call();
+      if (call.method != 'expired') return;
+      _started = null; // it is over: whoever begins next asks anew
+      for (final f in [..._runs.values]) {
+        f?.call();
+      }
     });
   }
 
-  /// [channel] is the Android notification-category name shown in system
-  /// settings (translated, like everything the user sees).
   /// A transfer is running (it keeps talking to the PC in the background,
   /// so leaving the app is not "going offline").
-  static bool active = false;
+  static bool get active => _runs.isNotEmpty;
 
-  static Future<BackgroundMode> start({required String channel, required String title, required String text}) async {
-    active = true;
+  /// [run] begins. [channel] is the Android notification-category name shown
+  /// in system settings (translated, like everything the user sees).
+  /// [onExpired]: iOS took the background time back (can be resumed later).
+  static Future<BackgroundMode> start(
+    Object run, {
+    required String channel,
+    required String title,
+    required String text,
+    void Function()? onExpired,
+    bool byHand = false,
+  }) {
+    _runs[run] = onExpired;
+    if (byHand || _shown == null) _shown = run;
+    return _started ??= _begin(channel, title, text);
+  }
+
+  static Future<BackgroundMode> _begin(String channel, String title, String text) async {
     _listen();
     try {
       final mode = await _channel.invokeMethod<String>('start', {'channel': channel, 'title': title, 'text': text});
@@ -60,12 +82,14 @@ class BackgroundTransfer {
 
   /// [progress] 0..1 for the whole batch, or negative when unknown.
   /// Throttled to about once a second unless [force] is set.
-  static Future<void> update({
+  static Future<void> update(
+    Object run, {
     required String title,
     required String text,
     double progress = -1,
     bool force = false,
   }) async {
+    if (_shown != run) return;
     final now = DateTime.now();
     if (!force && now.difference(_lastUpdate) < const Duration(seconds: 1)) return;
     _lastUpdate = now;
@@ -128,10 +152,16 @@ class BackgroundTransfer {
     } catch (_) {}
   }
 
-  static Future<void> stop({bool success = true}) async {
-    active = false;
+  /// [run] is done. True when it was the last one: only then the
+  /// protection is given back.
+  static Future<bool> stop(Object run, {bool success = true}) async {
+    _runs.remove(run);
+    if (_shown == run) _shown = _runs.keys.firstOrNull;
+    if (_runs.isNotEmpty) return false;
+    _started = null;
     try {
       await _channel.invokeMethod<void>('stop', {'success': success});
     } catch (_) {}
+    return _runs.isEmpty;
   }
 }

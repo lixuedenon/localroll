@@ -17,6 +17,7 @@ import '../services/outside.dart';
 import '../services/owner_key.dart';
 import 'breathing.dart' show onlineGlow;
 import 'device_badge.dart';
+import 'meet_phone.dart';
 import 'send_files_page.dart';
 import 'theme.dart';
 import 'transfer_page.dart';
@@ -344,6 +345,11 @@ Future<bool> sendAssets(BuildContext context, MobileSettings settings, DesktopDi
     if (!await okOnMobileData(context, settings, t, what: assetsWhat(assets), onlyPhotos: onlyPhotos)) continue;
     if (!context.mounted) return false;
     final phone = t is NearbyPhone ? t : null;
+    if (phone != null && !await meetPhone(context, settings, phone)) {
+      all = false;
+      continue;
+    }
+    if (!context.mounted) return false;
     final desktop = t is PairedDesktop ? t : PairedDesktop(id: phone!.id, name: phone.name, hosts: phone.hosts, port: phone.port, token: '');
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => TransferPage(
@@ -375,6 +381,8 @@ Future<List<String>> sendFilesTo(BuildContext context, MobileSettings settings, 
       continue;
     }
     if (!await okOnMobileData(context, settings, t, what: tr('send.n_files', {'n': files.length}), onlyPhotos: false)) continue;
+    if (!context.mounted) break;
+    if (t is NearbyPhone && !await meetPhone(context, settings, t)) continue;
     if (!context.mounted) break;
     final sender = FileSender(
       settings: settings,
@@ -450,6 +458,14 @@ Future<void> sendClipboard(BuildContext context, MobileSettings settings, Deskto
 Future<void> sendText(BuildContext context, MobileSettings settings, DesktopDiscovery discovery, List<Object> targets, String text) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   await settings.setLastSendTo([for (final t in targets) targetId(t)]);
+  final strangers = <Object>[];
+  for (final t in targets) {
+    if (t is! NearbyPhone) continue;
+    if (!context.mounted) return;
+    if (!await meetPhone(context, settings, t)) strangers.add(t);
+  }
+  targets = [for (final t in targets) if (!strangers.contains(t)) t];
+  if (targets.isEmpty) return;
   // A phone asks its owner first: say that it is waiting for that.
   final asked = [for (final t in targets) if (t is NearbyPhone) t.name];
   if (asked.isNotEmpty) {

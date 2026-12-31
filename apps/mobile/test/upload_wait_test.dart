@@ -12,6 +12,7 @@ import 'package:localroll_core/localroll_core.dart';
 import 'package:localroll_mobile/services/desktop_client.dart';
 import 'package:localroll_mobile/services/media_saver.dart';
 import 'package:localroll_mobile/services/mobile_settings.dart';
+import 'package:localroll_mobile/services/net_wait.dart';
 import 'package:localroll_mobile/services/phone_server.dart';
 import 'package:localroll_mobile/services/uploader.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -122,7 +123,7 @@ void main() {
     photos = [
       for (var i = 0; i < 6; i++) _Asset('P$i', File('${tmp.path}/p$i')..writeAsBytesSync(Uint8List.fromList(List.generate(3000 + i, (k) => (k + i) & 255)))),
     ];
-    Uploader.waitStep = const Duration(milliseconds: 300);
+    NetWait.waitStep = const Duration(milliseconds: 300);
   });
   tearDown(() async {
     await server.stop();
@@ -161,14 +162,14 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('not back in time: stops, the rest is "not sent", not "failed"', () async {
-    final keep = Uploader.waitAtMost;
-    Uploader.waitAtMost = const Duration(seconds: 1);
+    final keep = NetWait.waitAtMost;
+    NetWait.waitAtMost = const Duration(seconds: 1);
     final up = make();
     up.addListener(() {
       if (up.doneCount == 1 && line._open.isNotEmpty) unawaited(line.down());
     });
     await up.run();
-    Uploader.waitAtMost = keep;
+    NetWait.waitAtMost = keep;
     expect((up.stopReason, up.failedCount), (StopReason.noNetwork, 0));
     expect(up.items.where((i) => i.state == UploadState.waiting).length, greaterThanOrEqualTo(4));
   }, timeout: const Timeout(Duration(minutes: 2)));

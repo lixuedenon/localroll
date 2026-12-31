@@ -3018,5 +3018,16 @@
   "rp.paused": "Paused, neither side can connect",
   "text.guest": "Text from “{name}”",
   "text.guest_note": "Not in the clipboard yet.",
-  "text.guest_copy": "Copy"
+  "text.guest_copy": "Copy",
+  "guest.free": "{size} free on this PC",
+  "guest.no_room": "No room, not accepted",
+  "guest.no_room_body": "Guest “{name}” wants to send {size}; this PC has only {free} to spare.",
+  "wd.step": "Step {n} of {all}: {what}",
+  "wd.step_read": "reading",
+  "wd.step_get": "downloading",
+  "wd.step_make": "putting together",
+  "wd.stopped_at": "Stopped at {n}%: {why}",
+  "wd.net_gone": "the network is gone",
+  "wd.kept": "What was downloaded is kept (7 days)",
+  "wd.go_on": "Go on"
 }
