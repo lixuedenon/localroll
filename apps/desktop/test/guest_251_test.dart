@@ -45,7 +45,7 @@ void main() {
   });
   tearDown(() async {
     await g.stop(expired: true);
-    await tmp.delete(recursive: true);
+    await tmp.delete(recursive: true).then((_) {}, onError: (Object _) {});
   });
 
   Future<(int, Map<String, dynamic>)> send(String method, String path, List<int> body, {bool chunked = false}) async {

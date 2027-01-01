@@ -138,7 +138,8 @@ void main() {
   tearDown(() async {
     await server.stop();
     await line.down();
-    await tmp.delete(recursive: true);
+    // (The log may still be writing its last lines there.)
+    await tmp.delete(recursive: true).then((_) {}, onError: (Object _) {});
   });
 
   NearbyPhone phone({String? vouched}) =>
