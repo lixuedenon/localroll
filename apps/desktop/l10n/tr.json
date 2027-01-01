@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "%{n} konumunda durdu: {why}",
   "wd.net_gone": "ağ kesildi",
   "wd.kept": "İndirilen kısım saklanıyor (7 gün)",
-  "wd.go_on": "Devam et"
+  "wd.go_on": "Devam et",
+  "np.ask_title": "“{phone}”, “{old}” yedeğini istiyor",
+  "np.ask_body": "Tüm fotoğrafları (“yalnızca ben” dahil), kişileri, takvimi ve dosyaları içerir. Yalnızca kendi yeni telefonunuzsa izin verin. 3 gün geçerli.",
+  "np.ask_allow": "İzin ver"
 }

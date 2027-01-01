@@ -56,6 +56,8 @@ class MediaSaver {
   /// the same transfer; without one a photo is stored at once, so "done" on
   /// the sender means done (beta.226).
   Future<SavedTo> save(File file, FileOffer offer, {Sender from = const Sender('', ''), bool liveComing = false}) async {
+    // A file of a whole phone moving here stays a file, in its folder.
+    if (offer.albums != null && offer.isPlainFile) return _toFiles(file, offer, from);
     var kind = offer.kind;
     if (kind == MediaKind.other) kind = MediaKind.fromName(offer.name);
     if (kind != MediaKind.image && kind != MediaKind.video) return _toFiles(file, offer, from);
@@ -70,8 +72,7 @@ class MediaSaver {
         try {
           final a = await PhotoManager.editor.darwin
               .saveLivePhoto(imageFile: held.file, videoFile: file, title: held.offer.name);
-          await _intoAlbum(a, from);
-          await _list(a, held.offer.name, MyKind.photo, from);
+          await _sort(a, held.offer, MyKind.photo, from);
           paired = true;
         } catch (e) {
           DiagLog.log('album', 'Live Photo not joined, kept as two: $e');
@@ -109,11 +110,10 @@ class MediaSaver {
         final a = await PhotoManager.editor.saveVideo(
           file,
           title: offer.name,
-          relativePath: Platform.isAndroid ? 'Pictures/${albumFor(from)}' : null,
+          relativePath: _folderOf(offer, from),
           creationDate: DateTime.fromMillisecondsSinceEpoch(offer.createdMs),
         );
-        await _intoAlbum(a, from);
-        await _list(a, offer.name, MyKind.video, from);
+        await _sort(a, offer, MyKind.video, from);
       }
       await _delete(file);
       return SavedTo.album;
@@ -180,11 +180,44 @@ class MediaSaver {
     final a = await PhotoManager.editor.saveImageWithPath(
       file.path,
       title: offer.name,
-      relativePath: Platform.isAndroid ? 'Pictures/${albumFor(from)}' : null,
+      relativePath: _folderOf(offer, from),
       creationDate: DateTime.fromMillisecondsSinceEpoch(offer.createdMs),
     );
-    await _intoAlbum(a, from);
-    await _list(a, offer.name, MyKind.photo, from);
+    await _sort(a, offer, MyKind.photo, from);
+  }
+
+  /// Told of every photo / video stored in the library (restoring a phone).
+  void Function(FileOffer offer, AssetEntity asset)? onStored;
+
+  /// Android: the folder is the album. Moved from another phone: its own
+  /// (the first, there can be only one), else with the camera's.
+  static String? _folderOf(FileOffer offer, Sender from) {
+    if (!Platform.isAndroid) return null;
+    final own = offer.albums;
+    if (own == null) return 'Pictures/${albumFor(from)}';
+    return own.isEmpty ? 'DCIM/Camera' : 'Pictures/${MyFolders.safe(own.first)}';
+  }
+
+  /// Into its albums. A whole phone moving here keeps its own, and is not
+  /// listed as "received".
+  Future<void> _sort(AssetEntity a, FileOffer offer, MyKind kind, Sender from) async {
+    final own = offer.albums;
+    if (own == null) {
+      await _intoAlbum(a, albumFor(from));
+      await _list(a, offer.name, kind, from);
+    } else {
+      for (final n in own) {
+        if (n.trim().isNotEmpty) await _intoAlbum(a, n);
+      }
+      if (offer.favorite && Platform.isIOS) {
+        try {
+          await PhotoManager.editor.darwin.favoriteAsset(entity: a, favorite: true);
+        } catch (e) {
+          DiagLog.log('album', 'not marked as favourite: $e');
+        }
+      }
+    }
+    onStored?.call(offer, a);
   }
 
   Future<void> _list(AssetEntity a, String name, MyKind kind, Sender from) async {
@@ -195,11 +228,10 @@ class MediaSaver {
     }
   }
 
-  /// iPhone: also file it in the sender's album (Android: the folder given
+  /// iPhone: also file it in the album [name] (Android: the folder given
   /// above already is the album).
-  Future<void> _intoAlbum(AssetEntity asset, Sender from) async {
+  Future<void> _intoAlbum(AssetEntity asset, String name) async {
     if (!Platform.isIOS) return;
-    final name = albumFor(from);
     for (var attempt = 1; attempt <= 2; attempt++) {
       try {
         final album = _albums[name] ?? await _findAlbum(name) ?? await PhotoManager.editor.darwin.createAlbum(name);

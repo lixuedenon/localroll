@@ -130,7 +130,7 @@ void main() {
     try {
       await line.down();
     } catch (_) {}
-    await tmp.delete(recursive: true);
+    await tmp.delete(recursive: true).then((_) {}, onError: (Object _) {});
   });
 
   Uploader make() => Uploader(

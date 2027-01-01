@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Fermo al {n}%: {why}",
   "wd.net_gone": "rete interrotta",
   "wd.kept": "La parte scaricata resta (7 giorni)",
-  "wd.go_on": "Continua"
+  "wd.go_on": "Continua",
+  "np.ask_title": "“{phone}” vuole il backup di “{old}”",
+  "np.ask_body": "Contiene tutte le foto (anche “solo io”), contatti, calendario e file. Consenti solo se è il tuo nuovo telefono. Vale 3 giorni.",
+  "np.ask_allow": "Consenti"
 }

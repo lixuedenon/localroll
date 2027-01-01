@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Memindai kode QR pemasangan, kertas dan kartu, serta mengambil foto untuk komputer.";
 "NSLocalNetworkUsageDescription" = "Menemukan dan menghubungkan komputer dan ponsel yang menjalankan Keepnear di jaringan lokal. File tidak pernah melewati cloud.";
 "NSFaceIDUsageDescription" = "Keepnear memastikan itu Anda sebelum ponsel ini mengendalikan PC.";
+"NSContactsUsageDescription" = "Keepnear menyalin kontak Anda ke ponsel lain atau komputer Anda hanya saat pindah ponsel atau mencadangkan penuh. Tidak ada yang dikirim ke server.";
+"NSCalendarsUsageDescription" = "Keepnear menyalin kalender Anda ke ponsel lain atau komputer Anda hanya saat pindah ponsel atau mencadangkan penuh. Tidak ada yang dikirim ke server.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear menyalin kalender Anda ke ponsel lain atau komputer Anda hanya saat pindah ponsel atau mencadangkan penuh. Tidak ada yang dikirim ke server.";
+"NSRemindersUsageDescription" = "Keepnear menyalin pengingat Anda ke ponsel lain atau komputer Anda hanya saat pindah ponsel atau mencadangkan penuh. Tidak ada yang dikirim ke server.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear menyalin pengingat Anda ke ponsel lain atau komputer Anda hanya saat pindah ponsel atau mencadangkan penuh. Tidak ada yang dikirim ke server.";

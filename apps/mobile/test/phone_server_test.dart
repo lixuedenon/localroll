@@ -49,7 +49,7 @@ Future<String> sha(List<int> data) async {
     await f.writeAsBytes(data);
     return await sha256OfFile(f);
   } finally {
-    await dir.delete(recursive: true);
+    await dir.delete(recursive: true).then((_) {}, onError: (Object _) {});
   }
 }
 
@@ -79,7 +79,7 @@ void main() {
   tearDown(() async {
     await server.stop();
     try {
-      await tmp.delete(recursive: true);
+      await tmp.delete(recursive: true).then((_) {}, onError: (Object _) {});
     } catch (_) {}
   });
 

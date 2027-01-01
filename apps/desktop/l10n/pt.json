@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Parou nos {n}%: {why}",
   "wd.net_gone": "a rede caiu",
   "wd.kept": "O que já foi transferido fica guardado (7 dias)",
-  "wd.go_on": "Continuar"
+  "wd.go_on": "Continuar",
+  "np.ask_title": "“{phone}” quer a cópia de “{old}”",
+  "np.ask_body": "Contém todas as fotos (também as “só eu”), contactos, calendário e ficheiros. Permita só se for o seu telemóvel novo. Válido 3 dias.",
+  "np.ask_allow": "Permitir"
 }

@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "페어링 QR 코드, 문서와 신분증을 스캔하고 컴퓨터로 보낼 사진을 찍습니다.";
 "NSLocalNetworkUsageDescription" = "로컬 네트워크에서 Keepnear을 실행 중인 컴퓨터와 휴대폰을 찾아 연결합니다. 파일은 클라우드를 거치지 않습니다.";
 "NSFaceIDUsageDescription" = "PC를 제어하기 전에 Keepnear가 본인인지 확인합니다.";
+"NSContactsUsageDescription" = "휴대폰을 옮기거나 전체 백업할 때만 Keepnear이(가) 연락처을(를) 내 다른 휴대폰이나 PC로 복사합니다. 서버로 보내지 않습니다.";
+"NSCalendarsUsageDescription" = "휴대폰을 옮기거나 전체 백업할 때만 Keepnear이(가) 캘린더을(를) 내 다른 휴대폰이나 PC로 복사합니다. 서버로 보내지 않습니다.";
+"NSCalendarsFullAccessUsageDescription" = "휴대폰을 옮기거나 전체 백업할 때만 Keepnear이(가) 캘린더을(를) 내 다른 휴대폰이나 PC로 복사합니다. 서버로 보내지 않습니다.";
+"NSRemindersUsageDescription" = "휴대폰을 옮기거나 전체 백업할 때만 Keepnear이(가) 미리 알림을(를) 내 다른 휴대폰이나 PC로 복사합니다. 서버로 보내지 않습니다.";
+"NSRemindersFullAccessUsageDescription" = "휴대폰을 옮기거나 전체 백업할 때만 Keepnear이(가) 미리 알림을(를) 내 다른 휴대폰이나 PC로 복사합니다. 서버로 보내지 않습니다.";

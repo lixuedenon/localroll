@@ -6,6 +6,7 @@ import 'package:localroll_core/localroll_core.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../l10n/l10n.dart';
+import '../server/phone_backups.dart';
 import '../server/transfer_server.dart';
 import 'app_nav.dart';
 import 'device_badge.dart';
@@ -17,12 +18,45 @@ import 'lr_dialog.dart';
 class PairPrompter {
   PairPrompter(this.server) {
     server.pairRequests.addListener(_onChange);
+    server.phones.asks.addListener(_onRestore);
   }
 
   final TransferServer server;
   final Set<String> _shown = {};
 
-  void dispose() => server.pairRequests.removeListener(_onChange);
+  void dispose() {
+    server.pairRequests.removeListener(_onChange);
+    server.phones.asks.removeListener(_onRestore);
+  }
+
+  final Set<RestoreAsk> _restores = {};
+  void _onRestore() {
+    for (final a in server.phones.asks.value) {
+      if (_restores.add(a)) unawaited(_showRestore(a));
+    }
+  }
+
+  /// A new phone wants the backup of another one (beta.252).
+  Future<void> _showRestore(RestoreAsk a) async {
+    await _toFront();
+    final ctx = AppNav.instance.navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    final ok = await showLrDialog<bool>(
+      context: ctx,
+      barrierDismissible: false,
+      closeWhen: a.answer.future,
+      builder: (c) => AlertDialog(
+        title: Text(tr('np.ask_title', {'phone': a.phoneName, 'old': a.info.name})),
+        content: SizedBox(width: 420, child: Text(tr('np.ask_body'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('pair.deny'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('np.ask_allow'))),
+        ],
+      ),
+    );
+    _restores.remove(a);
+    if (!a.answer.isCompleted) a.answer.complete(ok ?? false);
+  }
 
   void _onChange() {
     for (final p in server.pairRequests.value) {
@@ -30,7 +64,7 @@ class PairPrompter {
     }
   }
 
-  Future<void> _show(PendingPair p) async {
+  Future<void> _toFront() async {
     // The window may be minimised (started with Windows) or behind others:
     // bring it to the front so the Allow / Deny question is actually seen.
     try {
@@ -40,8 +74,12 @@ class PairPrompter {
       await windowManager.focus();
       Future<void>.delayed(const Duration(seconds: 2), () => windowManager.setAlwaysOnTop(false));
     } catch (_) {}
+  }
+
+  Future<void> _show(PendingPair p) async {
+    await _toFront();
     final ctx = AppNav.instance.navigatorKey.currentContext;
-    if (ctx == null) return;
+    if (ctx == null || !ctx.mounted) return;
     // 'family' / 'guest' / null (deny).
     final choice = await showLrDialog<String>(
       context: ctx,

@@ -37,6 +37,17 @@ class LrProtocol {
   /// (beta.251).
   static const String pathMeet = '/api/v1/meet';
 
+  /// A phone: can what another phone holds move here, and how much room is
+  /// there (beta.252; 404: an older version).
+  static const String pathMove = '/api/v1/move';
+
+  /// A PC: what phones backed up as a whole — contacts, calendar, albums,
+  /// and which photos and files are theirs (beta.252).
+  static const String pathPhones = '/api/v1/phones';
+
+  /// [FileOffer.target] of a [PhonePack].
+  static const String targetPack = 'pack';
+
   /// What changed on the PC since `?since=<ms>` for the asking phone (files
   /// deleted there), so the phone can warn that they are no longer backed up.
   static const String pathChanges = '/api/v1/changes';

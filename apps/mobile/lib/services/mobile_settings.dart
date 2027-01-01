@@ -425,6 +425,24 @@ class MobileSettings extends ChangeNotifier implements PhoneIdentity {
     }
   }
 
+  /// This whole phone is backed up on that PC (beta.252): when last.
+  int wholeBackup(String pcId) => _prefs.getInt('whole_$pcId') ?? 0;
+  Future<void> setWholeBackup(String pcId) async {
+    await _prefs.setInt('whole_$pcId', DateTime.now().millisecondsSinceEpoch);
+    notifyListeners();
+  }
+
+  /// Something of this phone went to that one already.
+  bool movedBefore(String phoneId) => _prefs.getBool('moved_$phoneId') ?? false;
+  Future<void> setMovedBefore(String phoneId) => _prefs.setBool('moved_$phoneId', true);
+
+  /// "Is this a new phone?" was answered for that PC.
+  bool newPhoneAsked(String pcId) => _prefs.getBool('newphone_$pcId') ?? false;
+  Future<void> setNewPhoneAsked(String pcId) async {
+    await _prefs.setBool('newphone_$pcId', true);
+    notifyListeners();
+  }
+
   String? phonePin(String phoneId) => _phonePins[phoneId] as String?;
   Future<void> setPhonePin(String phoneId, String fingerprint) =>
       _prefs.setString('phonePins', jsonEncode({..._phonePins, phoneId: fingerprint}));

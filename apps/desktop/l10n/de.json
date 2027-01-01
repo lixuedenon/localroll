@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Bei {n} % angehalten: {why}",
   "wd.net_gone": "Netzwerk weg",
   "wd.kept": "Das Geladene bleibt erhalten (7 Tage)",
-  "wd.go_on": "Weiter laden"
+  "wd.go_on": "Weiter laden",
+  "np.ask_title": "„{phone}“ möchte die Sicherung von „{old}“",
+  "np.ask_body": "Sie enthält alle Fotos (auch „nur ich“), Kontakte, Kalender und Dateien. Nur erlauben, wenn es dein eigenes neues Handy ist. Gilt 3 Tage.",
+  "np.ask_allow": "Erlauben"
 }

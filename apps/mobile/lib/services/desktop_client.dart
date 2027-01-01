@@ -1,6 +1,8 @@
 // apps/mobile/lib/services/desktop_client.dart
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:localroll_core/localroll_core.dart';
 
@@ -130,6 +132,97 @@ class DesktopClient {
   Future<PairResponse> pair(DeviceInfo me, String pin) async =>
       PairResponse.fromJson(await _send('POST', LrProtocol.pathPair,
           json: PairRequest(device: me, pin: pin).toJson()));
+
+  // -------------------------------------------------- whole phones (beta.252)
+
+  /// A phone: room there for what moves (-1: it does not say). Throws
+  /// [LrHttpException] 404 from an older version.
+  Future<int> moveRoom() async => ((await _send('GET', LrProtocol.pathMove))['free'] as num?)?.toInt() ?? -1;
+
+  /// The phones backed up on this PC; [PhoneBackupInfo] and whether this
+  /// phone may take it without asking.
+  Future<List<(PhoneBackupInfo, bool)>> phoneBackups() async => [
+        for (final j in (await _send('GET', LrProtocol.pathPhones, timeout: const Duration(seconds: 60)))['phones'] as List? ?? const [])
+          if (j is Map<String, dynamic>) (PhoneBackupInfo.fromJson(j), j['mine'] == true),
+      ];
+
+  /// Keeps [pack] (a packed [PhonePack]) there; the folder for its files.
+  Future<String> putPhone(List<int> pack) async => '${(await _send('PUT', LrProtocol.pathPhones, bytes: pack, timeout: const Duration(minutes: 3)))['folder']}';
+
+  static String _phone(String id, String what) => '${LrProtocol.pathPhones}/${Uri.encodeComponent(id)}/$what';
+
+  /// The person at the PC allows it (up to 2 minutes).
+  Future<bool> askPhone(String id) async => (await _send('POST', _phone(id, 'ask'), timeout: const Duration(seconds: 140)))['ok'] == true;
+
+  Future<(List<PhoneBackupItem>, List<(String, int, int)>)> phoneItems(String id) async {
+    final j = await _send('GET', _phone(id, 'items'), timeout: const Duration(minutes: 2));
+    return (
+      [for (final x in j['media'] as List) PhoneBackupItem.fromJson(x as List)],
+      [for (final x in j['files'] as List) ((x as List)[0] as String, (x[1] as num).toInt(), (x[2] as num).toInt())],
+    );
+  }
+
+  Future<PhonePack?> phonePack(String id) async {
+    final b = BytesBuilder(copy: false);
+    final ok = await _get(_phone(id, 'pack'), const {}, 0, (c) => b.add(c));
+    return ok ? PhonePack.unpack(b.takeBytes()) : null;
+  }
+
+  Future<void> phoneTaken(String id, List<(String, String)> pairs) async => _send('POST', _phone(id, 'taken'), json: {
+        'pairs': [for (final (a, b) in pairs) [a, b]],
+      }, timeout: const Duration(minutes: 1));
+
+  /// A photo ([asset], [live]: its moving part) or file ([rel]) of that
+  /// backup into [to], going on from what is there. False: not there.
+  Future<bool> phoneFile(String id, File to, {String? asset, bool live = false, String? rel, void Function(int bytes)? onBytes, bool Function()? stop}) async {
+    final from = await to.exists() ? await to.length() : 0;
+    final sink = to.openWrite(mode: FileMode.append);
+    try {
+      var n = from, flushed = from;
+      return await _get(_phone(id, 'file'), {'a': ?asset, if (live) 'live': '1', 'f': ?rel}, from, (c) async {
+        if (stop?.call() ?? false) throw const SocketException('stopped');
+        sink.add(c);
+        n += c.length;
+        if (n - flushed > 4 * 1024 * 1024) {
+          flushed = n;
+          await sink.flush();
+        }
+        onBytes?.call(n);
+      });
+    } finally {
+      await sink.close();
+    }
+  }
+
+  Future<bool> _get(String path, Map<String, String> query, int from, FutureOr<void> Function(List<int> chunk) onData) async {
+    final uri = Uri(scheme: secure ? 'https' : 'http', host: host, port: port, path: path, queryParameters: query.isEmpty ? null : query);
+    final req = await _http.openUrl('GET', uri).timeout(const Duration(seconds: 20));
+    if (deviceId != null) req.headers.set(LrProtocol.headerDeviceId, deviceId!);
+    if (token != null) req.headers.set(LrProtocol.headerToken, token!);
+    if (from > 0) req.headers.set(HttpHeaders.rangeHeader, 'bytes=$from-');
+    final res = await req.close().timeout(const Duration(seconds: 30));
+    if (res.statusCode == 416) {
+      // All of it is here already.
+      await res.drain<void>();
+      return true;
+    }
+    if (res.statusCode == 404) {
+      await res.drain<void>();
+      return false;
+    }
+    if (res.statusCode != 200 && res.statusCode != 206 || (from > 0 && res.statusCode == 200)) {
+      final text = await utf8.decoder.bind(res.timeout(const Duration(seconds: 20))).join();
+      Map<String, dynamic> body = const {};
+      try {
+        body = jsonDecode(text) as Map<String, dynamic>;
+      } catch (_) {}
+      throw LrHttpException(res.statusCode, body);
+    }
+    await for (final c in res.timeout(const Duration(seconds: 30))) {
+      await onData(c);
+    }
+    return true;
+  }
 
   /// "Forget this PC": ask the PC to drop its trust in this phone.
   Future<void> unpair() async => _send('DELETE', LrProtocol.pathPair, timeout: const Duration(seconds: 3));

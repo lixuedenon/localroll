@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "لمسح رمز QR للاقتران والأوراق والبطاقات والتقاط صور للحاسوب.";
 "NSLocalNetworkUsageDescription" = "البحث عن أجهزة الكمبيوتر والهواتف التي تشغّل Keepnear على شبكتك المحلية والاتصال بها. لا تمر الملفات عبر السحابة أبدًا.";
 "NSFaceIDUsageDescription" = "يتحقق Keepnear من أنك أنت قبل أن يتحكم هذا الهاتف بحاسوبك.";
+"NSContactsUsageDescription" = "ينسخ Keepnear جهات اتصالك إلى هاتفك الآخر أو حاسوبك فقط عند نقل الهاتف أو نسخه كاملًا. لا يُرسل شيء إلى خادم.";
+"NSCalendarsUsageDescription" = "ينسخ Keepnear تقويمك إلى هاتفك الآخر أو حاسوبك فقط عند نقل الهاتف أو نسخه كاملًا. لا يُرسل شيء إلى خادم.";
+"NSCalendarsFullAccessUsageDescription" = "ينسخ Keepnear تقويمك إلى هاتفك الآخر أو حاسوبك فقط عند نقل الهاتف أو نسخه كاملًا. لا يُرسل شيء إلى خادم.";
+"NSRemindersUsageDescription" = "ينسخ Keepnear تذكيراتك إلى هاتفك الآخر أو حاسوبك فقط عند نقل الهاتف أو نسخه كاملًا. لا يُرسل شيء إلى خادم.";
+"NSRemindersFullAccessUsageDescription" = "ينسخ Keepnear تذكيراتك إلى هاتفك الآخر أو حاسوبك فقط عند نقل الهاتف أو نسخه كاملًا. لا يُرسل شيء إلى خادم.";

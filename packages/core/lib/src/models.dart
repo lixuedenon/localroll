@@ -119,7 +119,14 @@ class FileOffer {
     this.target,
     this.relPath,
     this.fresh = false,
+    this.albums,
+    this.favorite = false,
   });
+
+  /// Moving to this phone (beta.252): the albums it was in. Null:
+  /// an ordinary transfer.
+  final List<String>? albums;
+  final bool favorite;
 
   /// Its content is known to differ from what was sent under this id before
   /// (edited since, beta.250): kept beside the old one, not "already there".
@@ -177,6 +184,8 @@ class FileOffer {
         if (target != null) 'target': target,
         if (relPath != null) 'relPath': relPath,
         if (fresh) 'fresh': true,
+        if (albums != null) 'albums': albums,
+        if (favorite) 'favorite': true,
       };
 
   factory FileOffer.fromJson(Map<String, dynamic> j) => FileOffer(
@@ -192,6 +201,8 @@ class FileOffer {
         target: j['target'] as String?,
         relPath: j['relPath'] as String?,
         fresh: j['fresh'] == true,
+        albums: j['albums'] is List ? [for (final a in (j['albums'] as List).take(50)) '$a'] : null,
+        favorite: j['favorite'] == true,
       );
 }
 

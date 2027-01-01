@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Scan the pairing QR code on your computer, scan papers and cards, and take photos for your computer.";
 "NSLocalNetworkUsageDescription" = "Find and connect to computers and phones running Keepnear on your local network. Files never go through the cloud.";
 "NSFaceIDUsageDescription" = "Keepnear checks it is you before this phone controls your PC.";
+"NSContactsUsageDescription" = "Keepnear copies your contacts to your other phone or your own computer, only when you move or back up this phone. Nothing goes to a server.";
+"NSCalendarsUsageDescription" = "Keepnear copies your calendar to your other phone or your own computer, only when you move or back up this phone. Nothing goes to a server.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear copies your calendar to your other phone or your own computer, only when you move or back up this phone. Nothing goes to a server.";
+"NSRemindersUsageDescription" = "Keepnear copies your reminders to your other phone or your own computer, only when you move or back up this phone. Nothing goes to a server.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear copies your reminders to your other phone or your own computer, only when you move or back up this phone. Nothing goes to a server.";

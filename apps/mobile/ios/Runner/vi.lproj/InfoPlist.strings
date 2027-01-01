@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Quét mã QR ghép nối, quét giấy tờ và thẻ, và chụp ảnh gửi vào máy tính.";
 "NSLocalNetworkUsageDescription" = "Tìm và kết nối máy tính, điện thoại chạy Keepnear trong mạng nội bộ. Tệp không bao giờ đi qua đám mây.";
 "NSFaceIDUsageDescription" = "Keepnear kiểm tra đúng là bạn trước khi điện thoại này điều khiển máy tính.";
+"NSContactsUsageDescription" = "Keepnear chỉ sao chép danh bạ của bạn sang điện thoại khác hoặc máy tính của bạn khi chuyển máy hoặc sao lưu toàn bộ. Không gửi lên máy chủ nào.";
+"NSCalendarsUsageDescription" = "Keepnear chỉ sao chép lịch của bạn sang điện thoại khác hoặc máy tính của bạn khi chuyển máy hoặc sao lưu toàn bộ. Không gửi lên máy chủ nào.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear chỉ sao chép lịch của bạn sang điện thoại khác hoặc máy tính của bạn khi chuyển máy hoặc sao lưu toàn bộ. Không gửi lên máy chủ nào.";
+"NSRemindersUsageDescription" = "Keepnear chỉ sao chép lời nhắc của bạn sang điện thoại khác hoặc máy tính của bạn khi chuyển máy hoặc sao lưu toàn bộ. Không gửi lên máy chủ nào.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear chỉ sao chép lời nhắc của bạn sang điện thoại khác hoặc máy tính của bạn khi chuyển máy hoặc sao lưu toàn bộ. Không gửi lên máy chủ nào.";

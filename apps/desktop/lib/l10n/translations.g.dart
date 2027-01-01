@@ -3035,6 +3035,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'the network is gone',
     'wd.kept': 'What was downloaded is kept (7 days)',
     'wd.go_on': 'Go on',
+    'np.ask_title': '“{phone}” wants the backup of “{old}”',
+    'np.ask_body': 'It holds all its photos (“only me” ones too), contacts, calendar and files. Allow it only when this is your own new phone. Valid for 3 days.',
+    'np.ask_allow': 'Allow',
   },
   'zh': {
     'nav.library': '媒体库',
@@ -6068,6 +6071,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': '网络断了',
     'wd.kept': '已经下载的部分留着（7 天）',
     'wd.go_on': '接着下载',
+    'np.ask_title': '「{phone}」想恢复「{old}」的备份',
+    'np.ask_body': '里面有它的全部照片（包括「仅自己可见」的）、通讯录、日历和文件。只有这是你自己的新手机时才允许。允许后 3 天内有效。',
+    'np.ask_allow': '允许',
   },
   'zh_Hant': {
     'nav.library': '媒體庫',
@@ -9101,6 +9107,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': '網路斷了',
     'wd.kept': '已經下載的部分留著（7 天）',
     'wd.go_on': '接著下載',
+    'np.ask_title': '「{phone}」想恢復「{old}」的備份',
+    'np.ask_body': '裡面有它的全部照片（包括「僅自己可見」的）、通訊錄、日曆和檔案。只有這是你自己的新手機時才允許。允許後 3 天內有效。',
+    'np.ask_allow': '允許',
   },
   'ja': {
     'nav.library': 'ライブラリ',
@@ -12134,6 +12143,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'ネットワークが切れました',
     'wd.kept': 'ダウンロード済みの分は残しています（7 日間）',
     'wd.go_on': '続ける',
+    'np.ask_title': '「{phone}」が「{old}」のバックアップを求めています',
+    'np.ask_body': 'すべての写真（「自分だけ」も含む）、連絡先、カレンダー、ファイルが入っています。自分の新しいスマホの場合だけ許可してください。3 日間有効です。',
+    'np.ask_allow': '許可',
   },
   'ko': {
     'nav.library': '라이브러리',
@@ -15167,6 +15179,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': '네트워크가 끊겼습니다',
     'wd.kept': '받은 부분은 보관됩니다(7일)',
     'wd.go_on': '이어받기',
+    'np.ask_title': '‘{phone}’이(가) ‘{old}’의 백업을 원합니다',
+    'np.ask_body': '모든 사진(‘나만 보기’ 포함), 연락처, 캘린더, 파일이 들어 있습니다. 본인의 새 휴대폰일 때만 허용하세요. 3일간 유효합니다.',
+    'np.ask_allow': '허용',
   },
   'es': {
     'nav.library': 'Biblioteca',
@@ -18200,6 +18215,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'se cortó la red',
     'wd.kept': 'Lo descargado se guarda (7 días)',
     'wd.go_on': 'Continuar',
+    'np.ask_title': '«{phone}» quiere la copia de «{old}»',
+    'np.ask_body': 'Contiene todas sus fotos (también las de «solo yo»), contactos, calendario y archivos. Permítelo solo si es tu móvil nuevo. Vale 3 días.',
+    'np.ask_allow': 'Permitir',
   },
   'fr': {
     'nav.library': 'Bibliothèque',
@@ -21233,6 +21251,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'réseau coupé',
     'wd.kept': 'La partie téléchargée est gardée (7 jours)',
     'wd.go_on': 'Continuer',
+    'np.ask_title': '« {phone} » veut la sauvegarde de « {old} »',
+    'np.ask_body': 'Elle contient toutes ses photos (même « moi seul »), contacts, agenda et fichiers. N’autorisez que si c’est votre nouveau téléphone. Valable 3 jours.',
+    'np.ask_allow': 'Autoriser',
   },
   'de': {
     'nav.library': 'Mediathek',
@@ -24266,6 +24287,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'Netzwerk weg',
     'wd.kept': 'Das Geladene bleibt erhalten (7 Tage)',
     'wd.go_on': 'Weiter laden',
+    'np.ask_title': '„{phone}“ möchte die Sicherung von „{old}“',
+    'np.ask_body': 'Sie enthält alle Fotos (auch „nur ich“), Kontakte, Kalender und Dateien. Nur erlauben, wenn es dein eigenes neues Handy ist. Gilt 3 Tage.',
+    'np.ask_allow': 'Erlauben',
   },
   'pt': {
     'nav.library': 'Biblioteca',
@@ -27299,6 +27323,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'a rede caiu',
     'wd.kept': 'O que já foi transferido fica guardado (7 dias)',
     'wd.go_on': 'Continuar',
+    'np.ask_title': '“{phone}” quer a cópia de “{old}”',
+    'np.ask_body': 'Contém todas as fotos (também as “só eu”), contactos, calendário e ficheiros. Permita só se for o seu telemóvel novo. Válido 3 dias.',
+    'np.ask_allow': 'Permitir',
   },
   'ru': {
     'nav.library': 'Медиатека',
@@ -30332,6 +30359,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'сеть пропала',
     'wd.kept': 'Загруженное сохранено (7 дней)',
     'wd.go_on': 'Продолжить',
+    'np.ask_title': '«{phone}» запрашивает копию «{old}»',
+    'np.ask_body': 'В ней все фото (и «только я»), контакты, календарь и файлы. Разрешайте, только если это ваш новый телефон. Действует 3 дня.',
+    'np.ask_allow': 'Разрешить',
   },
   'it': {
     'nav.library': 'Libreria',
@@ -33365,6 +33395,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'rete interrotta',
     'wd.kept': 'La parte scaricata resta (7 giorni)',
     'wd.go_on': 'Continua',
+    'np.ask_title': '“{phone}” vuole il backup di “{old}”',
+    'np.ask_body': 'Contiene tutte le foto (anche “solo io”), contatti, calendario e file. Consenti solo se è il tuo nuovo telefono. Vale 3 giorni.',
+    'np.ask_allow': 'Consenti',
   },
   'ar': {
     'nav.library': 'المكتبة',
@@ -36398,6 +36431,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'انقطعت الشبكة',
     'wd.kept': 'يُحتفظ بما نُزّل (7 أيام)',
     'wd.go_on': 'متابعة',
+    'np.ask_title': '«{phone}» يطلب نسخة «{old}»',
+    'np.ask_body': 'تضم كل صوره (حتى «أنا فقط») وجهات الاتصال والتقويم والملفات. اسمح فقط إن كان هاتفك الجديد. صالح 3 أيام.',
+    'np.ask_allow': 'السماح',
   },
   'hi': {
     'nav.library': 'लाइब्रेरी',
@@ -39431,6 +39467,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'नेटवर्क चला गया',
     'wd.kept': 'जो डाउनलोड हुआ वह रखा गया है (7 दिन)',
     'wd.go_on': 'जारी रखें',
+    'np.ask_title': '“{phone}” को “{old}” का बैकअप चाहिए',
+    'np.ask_body': 'इसमें सभी फ़ोटो (“सिर्फ़ मैं” वाली भी), संपर्क, कैलेंडर और फ़ाइलें हैं। तभी अनुमति दें जब यह आपका अपना नया फ़ोन हो। 3 दिन तक मान्य।',
+    'np.ask_allow': 'अनुमति दें',
   },
   'id': {
     'nav.library': 'Pustaka',
@@ -42464,6 +42503,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'jaringan terputus',
     'wd.kept': 'Bagian yang sudah diunduh disimpan (7 hari)',
     'wd.go_on': 'Lanjutkan',
+    'np.ask_title': '“{phone}” meminta cadangan “{old}”',
+    'np.ask_body': 'Berisi semua foto (juga “hanya saya”), kontak, kalender, dan file. Izinkan hanya jika ini ponsel baru Anda. Berlaku 3 hari.',
+    'np.ask_allow': 'Izinkan',
   },
   'vi': {
     'nav.library': 'Thư viện',
@@ -45497,6 +45539,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'mất mạng',
     'wd.kept': 'Phần đã tải được giữ lại (7 ngày)',
     'wd.go_on': 'Tải tiếp',
+    'np.ask_title': '“{phone}” muốn lấy bản sao lưu của “{old}”',
+    'np.ask_body': 'Gồm mọi ảnh (cả “chỉ mình tôi”), danh bạ, lịch và tệp. Chỉ cho phép nếu đây là máy mới của bạn. Hiệu lực 3 ngày.',
+    'np.ask_allow': 'Cho phép',
   },
   'th': {
     'nav.library': 'คลังสื่อ',
@@ -48530,6 +48575,9 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'เครือข่ายหลุด',
     'wd.kept': 'ส่วนที่โหลดแล้วยังเก็บไว้ (7 วัน)',
     'wd.go_on': 'โหลดต่อ',
+    'np.ask_title': '“{phone}” ขอสำรองของ “{old}”',
+    'np.ask_body': 'มีรูปทั้งหมด (รวม “เฉพาะฉัน”) รายชื่อ ปฏิทิน และไฟล์ อนุญาตเฉพาะเมื่อเป็นเครื่องใหม่ของคุณ ใช้ได้ 3 วัน',
+    'np.ask_allow': 'อนุญาต',
   },
   'tr': {
     'nav.library': 'Kitaplık',
@@ -51563,5 +51611,8 @@ const Map<String, Map<String, String>> translations = {
     'wd.net_gone': 'ağ kesildi',
     'wd.kept': 'İndirilen kısım saklanıyor (7 gün)',
     'wd.go_on': 'Devam et',
+    'np.ask_title': '“{phone}”, “{old}” yedeğini istiyor',
+    'np.ask_body': 'Tüm fotoğrafları (“yalnızca ben” dahil), kişileri, takvimi ve dosyaları içerir. Yalnızca kendi yeni telefonunuzsa izin verin. 3 gün geçerli.',
+    'np.ask_allow': 'İzin ver',
   },
 };

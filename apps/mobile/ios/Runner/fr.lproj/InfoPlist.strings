@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Scanner le QR code d’appairage, des papiers et des cartes, et prendre des photos pour votre ordinateur.";
 "NSLocalNetworkUsageDescription" = "Trouve les ordinateurs et téléphones qui utilisent Keepnear sur ton réseau local et s'y connecte. Les fichiers ne passent jamais par le cloud.";
 "NSFaceIDUsageDescription" = "Keepnear vérifie que c’est bien vous avant que ce téléphone pilote votre PC.";
+"NSContactsUsageDescription" = "Keepnear copie vos contacts vers votre autre téléphone ou votre ordinateur, seulement lors d’un transfert ou d’une sauvegarde complète. Rien ne va sur un serveur.";
+"NSCalendarsUsageDescription" = "Keepnear copie votre agenda vers votre autre téléphone ou votre ordinateur, seulement lors d’un transfert ou d’une sauvegarde complète. Rien ne va sur un serveur.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear copie votre agenda vers votre autre téléphone ou votre ordinateur, seulement lors d’un transfert ou d’une sauvegarde complète. Rien ne va sur un serveur.";
+"NSRemindersUsageDescription" = "Keepnear copie vos rappels vers votre autre téléphone ou votre ordinateur, seulement lors d’un transfert ou d’une sauvegarde complète. Rien ne va sur un serveur.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear copie vos rappels vers votre autre téléphone ou votre ordinateur, seulement lors d’un transfert ou d’une sauvegarde complète. Rien ne va sur un serveur.";

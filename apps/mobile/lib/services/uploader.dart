@@ -64,7 +64,12 @@ class Uploader extends ChangeNotifier with NetWait {
     this.edited = const {},
     this.reconnect,
     this.byItself = false,
-  }) : items = assets.map(UploadItem.new).toList();
+    this.part = false,
+    this.sorted,
+    this.batch,
+    String? transfer,
+  }) : _transfer = transfer ?? randomTransferId(),
+        items = assets.map(UploadItem.new).toList();
 
   /// Sending to another phone (not a backup): it asks its owner first, and
   /// nothing is marked as backed up here.
@@ -77,6 +82,15 @@ class Uploader extends ChangeNotifier with NetWait {
 
   /// Started by Keepnear, not by hand: steps aside for what is ([SendTurns]).
   final bool byItself;
+
+  /// One part of a whole phone: no "done" of its own.
+  final bool part;
+
+  /// Items of the whole it is a part of.
+  final int? batch;
+
+  /// Moving to another phone: how each photo was sorted here.
+  final PhonePack? sorted;
 
   /// Stepping aside right now.
   bool aside = false;
@@ -104,7 +118,7 @@ class Uploader extends ChangeNotifier with NetWait {
   bool _cancelled = false;
 
   /// One id for this whole transfer (the other phone asks once for it).
-  final String _transfer = randomTransferId();
+  final String _transfer;
 
   /// iOS took the background time back; the rest can be resumed later.
   bool _expired = false;
@@ -210,7 +224,7 @@ class Uploader extends ChangeNotifier with NetWait {
       }
     } finally {
       // Before the background time is given back (iPhone sleeps at once).
-      if (stopReason != StopReason.user) {
+      if (stopReason != StopReason.user && !part) {
         await Reminders.instance.ended(
           to: desktop.name,
           done: doneCount,
@@ -269,6 +283,8 @@ class Uploader extends ChangeNotifier with NetWait {
           sizeHint: _sizeHints[a.id],
           private: !settings.shareWithFamily,
           fresh: fresh,
+          albums: sorted?.sorted(a.id).albums,
+          favorite: sorted?.sorted(a.id).favorite ?? false,
         ),
         // Original bytes, no transcoding. Downloads from iCloud if needed.
         () => a.originFile,
@@ -290,6 +306,7 @@ class Uploader extends ChangeNotifier with NetWait {
             modifiedMs: a.modifiedDateTime.millisecondsSinceEpoch,
             private: !settings.shareWithFamily,
             fresh: fresh,
+            albums: sorted?.sorted(a.id).albums,
           ),
           () => a.originFileWithSubtype,
         );
@@ -362,7 +379,7 @@ class Uploader extends ChangeNotifier with NetWait {
   Future<String?> _sendFile(UploadItem it, FileOffer offer, Future<File?> Function() open) async {
     // Ask first: if the PC already has it we skip without reading the file.
     Future<SessionResponse> ask() => patiently(() => client.createSession(toPhone
-        ? SessionRequest(files: [offer], from: settings.deviceInfo, batch: items.length, transfer: _transfer)
+        ? SessionRequest(files: [offer], from: settings.deviceInfo, batch: batch ?? items.length, transfer: _transfer)
         : SessionRequest(files: [offer], owner: settings.ownerName)));
     var session = await ask();
     var result = session.results[offer.id] ?? const OfferResult(status: OfferStatus.ready);
@@ -423,6 +440,9 @@ class Uploader extends ChangeNotifier with NetWait {
     stopReason = StopReason.noNetwork;
     _cancelled = true;
   }
+
+  /// The one going now.
+  UploadItem? get current => running && _current < items.length ? items[_current] : null;
 
   /// Something is sent by hand: that first.
   Future<void> _giveWay() async {

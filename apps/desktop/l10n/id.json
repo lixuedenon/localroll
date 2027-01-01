@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Berhenti di {n}%: {why}",
   "wd.net_gone": "jaringan terputus",
   "wd.kept": "Bagian yang sudah diunduh disimpan (7 hari)",
-  "wd.go_on": "Lanjutkan"
+  "wd.go_on": "Lanjutkan",
+  "np.ask_title": "“{phone}” meminta cadangan “{old}”",
+  "np.ask_body": "Berisi semua foto (juga “hanya saya”), kontak, kalender, dan file. Izinkan hanya jika ini ponsel baru Anda. Berlaku 3 hari.",
+  "np.ask_allow": "Izinkan"
 }

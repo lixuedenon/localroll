@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Kopplungs-QR-Code, Papiere und Ausweise scannen und Fotos für den Computer aufnehmen.";
 "NSLocalNetworkUsageDescription" = "Findet Computer und Telefone mit Keepnear im lokalen Netzwerk und verbindet sich. Dateien gehen nie über die Cloud.";
 "NSFaceIDUsageDescription" = "Keepnear prüft, dass Sie es sind, bevor dieses Handy Ihren PC steuert.";
+"NSContactsUsageDescription" = "Keepnear kopiert deine Kontakte nur beim Umzug oder bei der Gesamtsicherung auf dein anderes Handy oder deinen eigenen Computer. Nichts geht an einen Server.";
+"NSCalendarsUsageDescription" = "Keepnear kopiert deinen Kalender nur beim Umzug oder bei der Gesamtsicherung auf dein anderes Handy oder deinen eigenen Computer. Nichts geht an einen Server.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear kopiert deinen Kalender nur beim Umzug oder bei der Gesamtsicherung auf dein anderes Handy oder deinen eigenen Computer. Nichts geht an einen Server.";
+"NSRemindersUsageDescription" = "Keepnear kopiert deine Erinnerungen nur beim Umzug oder bei der Gesamtsicherung auf dein anderes Handy oder deinen eigenen Computer. Nichts geht an einen Server.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear kopiert deine Erinnerungen nur beim Umzug oder bei der Gesamtsicherung auf dein anderes Handy oder deinen eigenen Computer. Nichts geht an einen Server.";

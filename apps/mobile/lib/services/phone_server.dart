@@ -36,7 +36,10 @@ class IncomingReply {
 
 /// Someone nearby wants to send: the UI asks "Accept / Decline".
 class IncomingAsk {
-  IncomingAsk(this.from, this.count, {this.verified = false, this.dataBytes, this.text = false});
+  IncomingAsk(this.from, this.count, {this.verified = false, this.dataBytes, this.text = false, this.pack = false});
+
+  /// A whole phone moves here (beta.252): contacts and calendar too.
+  final bool pack;
 
   /// A piece of text, not files (beta.239).
   final bool text;
@@ -92,6 +95,9 @@ class Receiving {
   int total;
   int done = 0;
   int toAlbum = 0;
+
+  /// Of a whole phone moving here: photos sorted as they were there.
+  bool moved = false;
   int toFiles = 0;
 
   /// When the last photo / video was taken (the photo library sorts by it).
@@ -171,6 +177,17 @@ class PhoneServer extends ChangeNotifier {
   /// Open "Accept / Decline" questions (the UI shows a dialog for each).
   final ValueNotifier<List<IncomingAsk>> asks = ValueNotifier(const []);
 
+  /// A [PhonePack] has arrived: see [waitingPacks].
+  Stream<void> get packs => _packs.stream;
+  final StreamController<void> _packs = StreamController.broadcast();
+
+  /// Packs not put in yet (also from before the app was ended).
+  Future<List<File>> waitingPacks() async {
+    final d = Directory('${(await _dataDir()).path}/packs');
+    if (!await d.exists()) return const [];
+    return [await for (final f in d.list()) if (f is File && f.path.endsWith('.gz')) f];
+  }
+
   /// A phone comparing symbols with this one now (null: none).
   final ValueNotifier<MeetAsk?> meeting = ValueNotifier(null);
   MeetAsk? _meet;
@@ -241,6 +258,10 @@ class PhoneServer extends ChangeNotifier {
   /// Accepted knowing that it goes over mobile data. What was accepted on
   /// Wi-Fi is asked once more when it would go on over mobile data.
   final Set<String> _dataOk = {};
+
+  /// Transfers accepted as "this phone moves here": only their photos go
+  /// into albums of their own naming.
+  final Set<String> _moving = {};
 
   /// On mobile data now, and to be asked before it is used (beta.223)?
   Future<bool> Function(bool onlyPhotos)? asksForData;
@@ -448,6 +469,10 @@ class PhoneServer extends ChangeNotifier {
       if (req.method == 'POST' && (path == LrProtocol.pathMeet || path.startsWith('${LrProtocol.pathMeet}/'))) {
         return await _meetRoute(req, sender, segs.length == 4 ? segs[3] : null);
       }
+      if (req.method == 'GET' && path == LrProtocol.pathMove) {
+        final free = await _freeSpace();
+        return _json(res, 200, {'v': 1, if (free >= 0) 'free': max(0, free - keepFree)});
+      }
       if (req.method == 'POST' && path == LrProtocol.pathText) {
         return await _text(req, sender, verified: _verified(req, sender), ip: remote.address);
       }
@@ -521,7 +546,11 @@ class PhoneServer extends ChangeNotifier {
     if (from.id != sender) return _json(req.response, 400, {'error': 'bad_request'});
     // Asked once per transfer: a new transfer from the same PC asks again.
     final t = body.transfer;
-    final key = (verified ? 'pc|$sender' : '$sender|$ip') + (t == null || t.isEmpty ? '' : '|${t.length > 40 ? t.substring(0, 40) : t}');
+    // A pack (contacts, calendar) is asked for as what it is: a "yes" to
+    // photos does not let one in, a "yes" to it lets the photos follow.
+    final pack = body.files.any((f) => f.target == LrProtocol.targetPack);
+    final plain = (verified ? 'pc|$sender' : '$sender|$ip') + (t == null || t.isEmpty ? '' : '|${t.length > 40 ? t.substring(0, 40) : t}');
+    final key = pack ? '$plain|pack' : plain;
     // Not enough room on this phone: say so now (before anyone is asked),
     // not half-way through filling it up.
     var need = 0;
@@ -532,6 +561,7 @@ class PhoneServer extends ChangeNotifier {
       final have = await part.exists() ? await part.length() : 0;
       need += max(0, (f.size ?? f.sizeHint ?? 0) - have);
     }
+    if (pack) need = max(need, body.bytes ?? 0);
     if (need > 0) {
       final free = await _freeSpace();
       if (free >= 0 && need > free - keepFree) {
@@ -543,7 +573,12 @@ class PhoneServer extends ChangeNotifier {
     if (!_asking.containsKey(key) && _asking.length >= maxOpenAsks && !_mayGoAhead(key, sender, verified, data)) {
       return _json(req.response, 429, {'error': 'too_many_attempts'});
     }
-    final refused = await _mayReceive(from, body.batch ?? body.files.length, key: key, verified: verified, dataBytes: data ? need : null);
+    final refused = await _mayReceive(from, body.batch ?? body.files.length, key: key, verified: verified && !pack, dataBytes: data ? need : null, pack: pack);
+    if (pack && refused == null) {
+      _acceptedUntil[plain] = DateTime.now().add(const Duration(minutes: 2));
+      if (data) _dataOk.add(plain);
+      _moving.add(plain);
+    }
     if (refused != null) {
       final reason = refused.reason?.trim();
       return _json(req.response, 403, {
@@ -552,12 +587,13 @@ class PhoneServer extends ChangeNotifier {
       });
     }
     final sid = _randomId(24);
-    final s = _InSession(from, {for (final f in body.files) f.id: f}, transfer: t == null || t.isEmpty ? sid : t);
+    final own = _moving.contains(plain);
+    final s = _InSession(from, {for (final f in body.files) f.id: own || f.albums == null ? f : FileOffer.fromJson(f.toJson()..remove('albums'))}, transfer: t == null || t.isEmpty ? sid : t);
     _sessions[sid] = s;
     if (_sessions.length > 200) _sessions.remove(_sessions.keys.first);
     final r = receiving;
     if (r == null || r.from.id != from.id) {
-      receiving = Receiving(from, body.batch ?? body.files.length)..key = key;
+      receiving = Receiving(from, body.batch ?? body.files.length)..key = plain;
     } else if (body.batch != null && body.batch! > r.total) {
       r.total = body.batch!;
     }
@@ -585,7 +621,7 @@ class PhoneServer extends ChangeNotifier {
     return verified && asked != null && asked.isAfter(now);
   }
 
-  Future<IncomingReply?> _mayReceive(DeviceInfo from, int count, {required String key, required bool verified, int? dataBytes, bool text = false}) async {
+  Future<IncomingReply?> _mayReceive(DeviceInfo from, int count, {required String key, required bool verified, int? dataBytes, bool text = false, bool pack = false}) async {
     final now = DateTime.now();
     if (_mayGoAhead(key, from.id, verified, dataBytes != null)) {
       // The rest of an accepted transfer (each file is its own request).
@@ -595,7 +631,7 @@ class PhoneServer extends ChangeNotifier {
     final no = _declinedUntil[key];
     if (no != null && no.isAfter(now)) return _lastDecline[key] ?? const IncomingReply(accept: false);
     final ask = _asking[key] ??= () {
-      final a = IncomingAsk(from, count, verified: verified, dataBytes: dataBytes, text: text);
+      final a = IncomingAsk(from, count, verified: verified, dataBytes: dataBytes, text: text, pack: pack);
       asks.value = [...asks.value, a];
       return a;
     }();
@@ -760,6 +796,18 @@ class PhoneServer extends ChangeNotifier {
       DiagLog.log('receiver', '${s.from.name}: checksum mismatch, file dropped');
       return _json(req.response, 422, const CompleteResponse(saved: false, error: 'sha256_mismatch').toJson());
     }
+    if (offer.target == LrProtocol.targetPack) {
+      // Kept until it is put in (the person is asked for permission there).
+      final dir = Directory('${(await _dataDir()).path}/packs');
+      await dir.create(recursive: true);
+      final to = '${dir.path}/${shortKey('${s.from.id}|${s.transfer}')}';
+      await (await part.copy('$to.part')).rename('$to.gz');
+      await part.delete();
+      await _noteArrived(s, offer);
+      _touch();
+      _packs.add(null);
+      return _json(req.response, 200, CompleteResponse(saved: true, path: offer.name).toJson());
+    }
     // Named like the original (the photo library looks at the extension).
     final named = File('${part.parent.path}/${shortKey(part.path)}_${offer.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}');
     await part.rename(named.path);
@@ -787,6 +835,7 @@ class PhoneServer extends ChangeNotifier {
         r.done++;
         if (where == SavedTo.album) {
           r.toAlbum++;
+          if (offer.albums != null) r.moved = true;
           r.takenMs = offer.createdMs;
         } else {
           r.toFiles++;

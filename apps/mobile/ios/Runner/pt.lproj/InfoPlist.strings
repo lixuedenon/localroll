@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Ler o código QR de emparelhamento, digitalizar papéis e documentos e tirar fotos para o computador.";
 "NSLocalNetworkUsageDescription" = "Encontra e conecta a computadores e celulares com Keepnear na sua rede local. Os arquivos nunca passam pela nuvem.";
 "NSFaceIDUsageDescription" = "O Keepnear confirma que é você antes de este celular controlar o seu PC.";
+"NSContactsUsageDescription" = "Keepnear copia os seus contactos para o seu outro telemóvel ou computador só ao mudar de telemóvel ou fazer uma cópia completa. Nada vai para um servidor.";
+"NSCalendarsUsageDescription" = "Keepnear copia o seu calendário para o seu outro telemóvel ou computador só ao mudar de telemóvel ou fazer uma cópia completa. Nada vai para um servidor.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear copia o seu calendário para o seu outro telemóvel ou computador só ao mudar de telemóvel ou fazer uma cópia completa. Nada vai para um servidor.";
+"NSRemindersUsageDescription" = "Keepnear copia os seus lembretes para o seu outro telemóvel ou computador só ao mudar de telemóvel ou fazer uma cópia completa. Nada vai para um servidor.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear copia os seus lembretes para o seu outro telemóvel ou computador só ao mudar de telemóvel ou fazer uma cópia completa. Nada vai para um servidor.";

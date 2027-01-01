@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "扫描电脑上显示的配对二维码，扫描文件和证件，以及拍照传到你的电脑。";
 "NSLocalNetworkUsageDescription" = "在局域网中查找并连接运行 Keepnear 的电脑和手机。文件不经过云端。";
 "NSFaceIDUsageDescription" = "控制电脑之前，Keepnear 会先确认是你本人。";
+"NSContactsUsageDescription" = "只在你换手机或备份整部手机时，Keepnear 才把通讯录复制到你的另一部手机或自己的电脑，不上传到任何服务器。";
+"NSCalendarsUsageDescription" = "只在你换手机或备份整部手机时，Keepnear 才把日历复制到你的另一部手机或自己的电脑，不上传到任何服务器。";
+"NSCalendarsFullAccessUsageDescription" = "只在你换手机或备份整部手机时，Keepnear 才把日历复制到你的另一部手机或自己的电脑，不上传到任何服务器。";
+"NSRemindersUsageDescription" = "只在你换手机或备份整部手机时，Keepnear 才把提醒事项复制到你的另一部手机或自己的电脑，不上传到任何服务器。";
+"NSRemindersFullAccessUsageDescription" = "只在你换手机或备份整部手机时，Keepnear 才把提醒事项复制到你的另一部手机或自己的电脑，不上传到任何服务器。";

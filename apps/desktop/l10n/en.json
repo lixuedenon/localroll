@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Stopped at {n}%: {why}",
   "wd.net_gone": "the network is gone",
   "wd.kept": "What was downloaded is kept (7 days)",
-  "wd.go_on": "Go on"
+  "wd.go_on": "Go on",
+  "np.ask_title": "“{phone}” wants the backup of “{old}”",
+  "np.ask_body": "It holds all its photos (“only me” ones too), contacts, calendar and files. Allow it only when this is your own new phone. Valid for 3 days.",
+  "np.ask_allow": "Allow"
 }

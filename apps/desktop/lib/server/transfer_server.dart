@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:localroll_core/localroll_core.dart';
 
+import 'phone_backups.dart';
 import '../services/local_word.dart';
 import '../services/file_actions.dart';
 import '../services/keep_awake.dart';
@@ -246,6 +247,9 @@ class TransferServer extends ChangeNotifier {
   /// Documents / other files received (Documents and Other folders), and who
   /// sent each.
   late final ReceivedFiles files = ReceivedFiles(library, folderPath);
+
+  /// Whole phones: kept, and handed to a new one (beta.252).
+  late final PhoneBackups phones = PhoneBackups(library, () => folderPath(document: false));
 
   /// LocalRoll's "Recently deleted" (30 days): every deletion goes there,
   /// from this PC or from a phone allowed to manage the library.
@@ -887,6 +891,7 @@ class TransferServer extends ChangeNotifier {
       unawaited(c.ws.close(WebSocketStatus.goingAway).catchError((Object _) {}));
     }
     _phoneAt.remove(id);
+    phones.forget(id);
     _presenceSession.remove(id);
     _cameFromOutside.remove(id);
     _backupAsked.remove(id);
@@ -1505,7 +1510,7 @@ class TransferServer extends ChangeNotifier {
             return _json(res, 401, {'error': 'not_paired'});
           }
           // Controlling this PC: not from outside (for now).
-          if (path.startsWith('${LrProtocol.pathRemote}/')) {
+          if (path.startsWith('${LrProtocol.pathRemote}/') || path == LrProtocol.pathPhones || path.startsWith('${LrProtocol.pathPhones}/')) {
             await req.drain<void>();
             return _json(res, 403, {'error': 'home_only'});
           }
@@ -1829,6 +1834,9 @@ class TransferServer extends ChangeNotifier {
         );
       }
 
+      if (path == LrProtocol.pathPhones || path.startsWith('${LrProtocol.pathPhones}/')) {
+        return await _phones(req, device, segs, secure: secure);
+      }
       if (path == LrProtocol.pathLibrary || path.startsWith('${LrProtocol.pathLibrary}/')) {
         return await _browse(req, device, path, secure: secure);
       }
@@ -1913,6 +1921,82 @@ class TransferServer extends ChangeNotifier {
       await req.drain<void>();
       return _json(res, 404, {'error': 'not_found'});
     }
+  }
+
+  // --------------------------------------------------------- whole phones
+
+  /// /phones: GET the backups here; PUT this phone's own.
+  /// /phones/<id>/ask | pack | items | file | taken: taking one back.
+  Future<void> _phones(HttpRequest req, TrustedDevice device, List<String> segs, {required bool secure}) async {
+    final res = req.response;
+    Future<void> no(int status, String why) async {
+      await req.drain<void>();
+      return _json(res, status, {'error': why});
+    }
+
+    if (!secure) return no(426, 'upgrade_required');
+    if (!device.familyMember || isDesktopPlatform(device.platform)) return no(403, 'not_allowed');
+    if (library.offline) return no(503, 'library_offline');
+    final m = req.method;
+    if (segs.length == 3) {
+      if (m == 'GET') {
+        await req.drain<void>();
+        return _json(res, 200, {
+          'phones': [for (final i in await phones.list()) {...i.toJson(), 'mine': phones.mayRead(device.id, i.id)}],
+        });
+      }
+      if (m == 'PUT') {
+        final b = BytesBuilder(copy: false);
+        await for (final c in req) {
+          b.add(c);
+          if (b.length > PhoneBackups.maxPack) throw const _TooLarge();
+        }
+        final info = DeviceInfo(id: device.id, name: device.name, platform: device.platform);
+        return _json(res, 200, {'folder': await phones.put(info, b.takeBytes())});
+      }
+      return no(404, 'not_found');
+    }
+    final id = segs[3], what = segs.length == 5 ? segs[4] : '';
+    final info = what == 'ask' ? await phones.info(id) : null;
+    if (what == 'ask' && m == 'POST') {
+      await req.drain<void>();
+      if (info == null) return _json(res, 404, {'error': 'not_found'});
+      return _json(res, 200, {'ok': await phones.ask(device.id, device.name, info)});
+    }
+    if (!phones.mayRead(device.id, id)) return no(403, 'not_allowed');
+    final q = req.uri.queryParameters;
+    if (m == 'GET' && what == 'pack') {
+      await req.drain<void>();
+      final b = await phones.pack(id);
+      if (b == null) return _json(res, 404, {'error': 'not_found'});
+      res.headers.contentType = ContentType.binary;
+      res.contentLength = b.length;
+      res.add(b);
+      return res.close();
+    }
+    if (m == 'GET' && what == 'items') {
+      await req.drain<void>();
+      return _json(res, 200, {
+        'media': [for (final i in phones.items(id)) i.toJson()],
+        'files': [for (final (rel, size, at) in await phones.files(id)) [rel, size, at]],
+      });
+    }
+    if (m == 'GET' && what == 'file') {
+      final f = await phones.file(id, asset: q['a'], live: q['live'] == '1', rel: q['f']);
+      if (f == null) return no(404, 'not_found');
+      KeepAwake.instance.ping();
+      return _serveFile(req, f, 'application/octet-stream');
+    }
+    if (m == 'POST' && what == 'taken') {
+      final l = (await _readJson(req))['pairs'];
+      final pairs = [
+        if (l is List)
+          for (final x in l.take(1000))
+            if (x is List && x.length == 2) ('${x[0]}', '${x[1]}'),
+      ];
+      return _json(res, 200, {'noted': await phones.taken(device.id, id, pairs)});
+    }
+    return no(404, 'not_found');
   }
 
   // ------------------------------------------------------------- browsing

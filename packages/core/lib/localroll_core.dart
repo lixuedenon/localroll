@@ -15,6 +15,7 @@ export 'src/exif.dart';
 export 'src/family.dart';
 export 'src/version.dart';
 export 'src/lr_client.dart';
+export 'src/phone_pack.dart';
 export 'src/piece_size.dart';
 export 'src/owner_gate.dart';
 export 'src/tls.dart';

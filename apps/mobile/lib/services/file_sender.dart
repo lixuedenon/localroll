@@ -19,6 +19,22 @@ import 'send_turns.dart';
 
 enum FileSendState { connecting, sending, done, failed, stopped }
 
+/// Something to send that is not (yet) a file of this app's own.
+class SendSource {
+  const SendSource({required this.id, required this.rel, required this.size, required this.modifiedMs, required this.open, this.close});
+
+  /// Stays the same for the same content.
+  final String id;
+
+  /// Where it goes, '/' for folders.
+  final String rel;
+  final int size, modifiedMs;
+  final Future<File?> Function() open;
+  final Future<void> Function(File f)? close;
+
+  String get name => rel.split('/').last;
+}
+
 /// Sends ordinary files (a scan, a PDF, anything picked in Files) to a PC
 /// or a nearby phone: the same protocol as photos — resumable chunks and a
 /// SHA-256 check, and (beta.251) the same waiting for a lost network and
@@ -29,11 +45,20 @@ class FileSender extends ChangeNotifier with NetWait {
   FileSender({
     required this.settings,
     required this.discovery,
-    required this.files,
+    this.files = const [],
+    List<SendSource>? sources,
     this.desktop,
     this.phone,
     this.quiet = false,
-  }) : assert(desktop != null || phone != null);
+    this.part = false,
+    this.target = LrProtocol.targetFiles,
+    this.batch,
+    this.sizeHint,
+    this.private,
+    String? transfer,
+  })  : _transfer = transfer ?? randomTransferId(),
+        _sources = sources,
+        assert(desktop != null || phone != null);
 
   final MobileSettings settings;
   final DesktopDiscovery discovery;
@@ -44,6 +69,35 @@ class FileSender extends ChangeNotifier with NetWait {
   /// One of many small ones that are tried again anyway: no notification of
   /// its own, no waiting.
   final bool quiet;
+
+  /// One part of a whole phone (beta.252): no "done" of its own; [batch]:
+  /// items of the whole; [sizeHint]: bytes of the whole, so that the other
+  /// phone can say at once that it has no room.
+  final bool part;
+  final int? batch, sizeHint;
+
+  /// [LrProtocol.targetFiles], or a [PhonePack].
+  final String target;
+
+  /// Only for this person (null: as in Settings).
+  final bool? private;
+
+  final List<SendSource>? _sources;
+  late final List<SendSource> _all = _sources ??
+      [
+        for (final f in files)
+          if (f.statSync() case final st)
+            SendSource(
+              id: 'file:${shortKey('${f.path}|${st.size}|${st.modified.millisecondsSinceEpoch}')}',
+              rel: nameOf(f),
+              size: st.size,
+              modifiedMs: st.modified.millisecondsSinceEpoch,
+              open: () async => f,
+            ),
+      ];
+
+  /// Could not be read here: not sent, the others were.
+  final List<String> unread = [];
 
   String get targetName => phone?.name ?? desktop!.name;
 
@@ -65,7 +119,7 @@ class FileSender extends ChangeNotifier with NetWait {
 
   /// One id for this whole transfer, also when tried again (a new one after
   /// a "no": that is to be asked anew).
-  String _transfer = randomTransferId();
+  String _transfer;
   bool _dataOk = false;
 
   @override
@@ -118,31 +172,30 @@ class FileSender extends ChangeNotifier with NetWait {
         },
         channel: tr('bg.channel'),
         title: tr('bg.title'),
-        text: tr('bg.progress', {'done': 1, 'total': files.length, 'name': nameOf(files.first)}),
+        text: tr('bg.progress', {'done': 1, 'total': _all.length, 'name': _all.isEmpty ? '' : _all.first.name}),
       );
     }
     DesktopClient? c;
     try {
       _dataOk = await Outside.onCellular();
       final offers = <FileOffer>[];
-      for (var i = 0; i < files.length; i++) {
-        final f = files[i];
-        final st = await f.stat();
-        final name = nameOf(f);
-        totalBytes += st.size;
-        final mtime = st.modified.millisecondsSinceEpoch;
+      unread.clear();
+      for (var i = 0; i < _all.length; i++) {
+        final f = _all[i];
+        totalBytes += f.size;
         offers.add(FileOffer(
           id: 'f$i',
-          assetId: 'file:${shortKey('${f.path}|${st.size}|$mtime')}',
-          name: name,
-          kind: MediaKind.fromName(name),
-          createdMs: mtime,
-          modifiedMs: mtime,
-          size: st.size,
+          assetId: f.id,
+          name: f.name,
+          kind: MediaKind.fromName(f.name),
+          createdMs: f.modifiedMs,
+          modifiedMs: f.modifiedMs,
+          size: f.size,
           // Family group: like photos, "only me" unless shared.
-          private: !settings.shareWithFamily,
-          target: LrProtocol.targetFiles,
-          relPath: name,
+          private: private ?? !settings.shareWithFamily,
+          target: target,
+          relPath: f.rel,
+          albums: part && phone != null ? const [] : null,
         ));
       }
       notifyListeners();
@@ -159,11 +212,12 @@ class FileSender extends ChangeNotifier with NetWait {
         files: offers,
         owner: p == null ? settings.ownerName : null,
         from: p == null ? null : settings.deviceInfo,
-        batch: p == null ? null : offers.length,
+        batch: p == null ? null : batch ?? offers.length,
+        bytes: p == null ? null : sizeHint,
         transfer: p == null ? null : _transfer,
       )));
       var session = await ask();
-      for (var i = 0; i < files.length; i++) {
+      for (var i = 0; i < _all.length; i++) {
         if (stopped) throw stoppedError;
         final offer = offers[i];
         var r = session.results[offer.id];
@@ -176,19 +230,36 @@ class FileSender extends ChangeNotifier with NetWait {
         current = offer.name;
         notifyListeners();
         final before = sentBytes;
-        for (var again = 0;; again++) {
-          sentBytes = before;
-          try {
-            await _sendOne(session.sessionId, offer, files[i], r!.offset);
-            break;
-          } on LrHttpException catch (e) {
-            // Started anew there while we waited: asked once more, what
-            // had arrived stays.
-            if (e.body['error'] != 'unknown_session' || again >= 3) rethrow;
-            session = await ask();
-            r = session.results[offer.id] ?? const OfferResult(status: OfferStatus.ready);
-            if (r.status == OfferStatus.duplicate) break;
+        File? file;
+        try {
+          file = await _all[i].open();
+        } catch (_) {}
+        if (file == null || !await file.exists() || (await file.length() != offer.size)) {
+          // Gone or changed since it was listed (or only in a cloud that
+          // does not answer).
+          if (file != null) await _all[i].close?.call(file);
+          if (_sources == null) throw Exception(tr('err.no_original'));
+          unread.add(offer.relPath ?? offer.name);
+          sentBytes = before + (offer.size ?? 0);
+          continue;
+        }
+        try {
+          for (var again = 0;; again++) {
+            sentBytes = before;
+            try {
+              await _sendOne(session.sessionId, offer, file, r!.offset);
+              break;
+            } on LrHttpException catch (e) {
+              // Started anew there while we waited: asked once more, what
+              // had arrived stays.
+              if (e.body['error'] != 'unknown_session' || again >= 3) rethrow;
+              session = await ask();
+              r = session.results[offer.id] ?? const OfferResult(status: OfferStatus.ready);
+              if (r.status == OfferStatus.duplicate) break;
+            }
           }
+        } finally {
+          await _all[i].close?.call(file);
         }
         sentBytes = before + (offer.size ?? 0);
         done++;
@@ -211,7 +282,7 @@ class FileSender extends ChangeNotifier with NetWait {
     } finally {
       if (c != null) client.close();
       waitingSince = null;
-      if (!_cancel && !quiet) await Reminders.instance.ended(to: targetName, done: done, complete: state == FileSendState.done);
+      if (!_cancel && !quiet && !part) await Reminders.instance.ended(to: targetName, done: done, complete: state == FileSendState.done);
       if (!quiet) {
         SendTurns.instance.end();
         if (await BackgroundTransfer.stop(this, success: state == FileSendState.done)) {
@@ -278,7 +349,7 @@ class FileSender extends ChangeNotifier with NetWait {
     unawaited(BackgroundTransfer.update(
       this,
       title: tr('bg.title'),
-      text: tr('bg.progress', {'done': done + skipped + 1, 'total': files.length, 'name': name}),
+      text: tr('bg.progress', {'done': done + skipped + 1, 'total': _all.length, 'name': name}),
       progress: totalBytes == 0 ? -1 : (sentBytes / totalBytes).clamp(0.0, 1.0),
     ));
   }

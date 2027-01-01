@@ -40,9 +40,9 @@ Future<IncomingReply> askIncoming(BuildContext context, IncomingAsk ask) async {
     barrierDismissible: false,
     builder: (c) => AlertDialog(
       icon: _Flashing(child: Icon(pc ? Icons.computer_rounded : Icons.smartphone_rounded, size: 36, color: onlineGlow)),
-      title: Text(tr(ask.text ? 'incoming.text' : 'incoming.title', {'name': ask.from.name})),
+      title: Text(tr(ask.pack ? 'np.incoming' : ask.text ? 'incoming.text' : 'incoming.title', {'name': ask.from.name})),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (!ask.text) Text(tr('incoming.body', {'count': ask.count})),
+        if (ask.pack) Text(tr('np.incoming_body', {'n': ask.count - 1})) else if (!ask.text) Text(tr('incoming.body', {'count': ask.count})),
         if (ask.dataBytes case final n?) ...[
           const SizedBox(height: 12),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -129,7 +129,7 @@ Future<void> showReceived(BuildContext context, Receiving r, {VoidCallback? onOp
         icon: const Icon(Icons.check_circle_rounded, color: LrColors.verified, size: 44),
         title: Text(tr('received.title', {'count': r.done, 'name': r.from.name})),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (r.toAlbum > 0) Text(tr('received.album', {'count': r.toAlbum, 'album': MediaSaver.albumFor(Sender(r.from.id, r.from.name))})),
+          if (r.moved) Text(tr('np.in_their_albums')) else if (r.toAlbum > 0) Text(tr('received.album', {'count': r.toAlbum, 'album': MediaSaver.albumFor(Sender(r.from.id, r.from.name))})),
           if (r.toAlbum == 1 && r.takenMs > 0) ...[
             const SizedBox(height: 6),
             Text(tr('received.taken_on', {'day': MaterialLocalizations.of(c).formatMediumDate(DateTime.fromMillisecondsSinceEpoch(r.takenMs))}),

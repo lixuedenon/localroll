@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Arrêté à {n} % : {why}",
   "wd.net_gone": "réseau coupé",
   "wd.kept": "La partie téléchargée est gardée (7 jours)",
-  "wd.go_on": "Continuer"
+  "wd.go_on": "Continuer",
+  "np.ask_title": "« {phone} » veut la sauvegarde de « {old} »",
+  "np.ask_body": "Elle contient toutes ses photos (même « moi seul »), contacts, agenda et fichiers. N’autorisez que si c’est votre nouveau téléphone. Valable 3 jours.",
+  "np.ask_allow": "Autoriser"
 }

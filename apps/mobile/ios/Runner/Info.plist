@@ -68,6 +68,16 @@
 	<array>
 		<string>_localroll._tcp</string>
 	</array>
+	<key>NSContactsUsageDescription</key>
+	<string>Keepnear copies your contacts to your other phone or your own computer, only when you ask for it.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Keepnear copies your calendar to your other phone or your own computer, only when you ask for it.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Keepnear copies your calendar to your other phone or your own computer, only when you ask for it.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Keepnear copies your reminders to your other phone or your own computer, only when you ask for it.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Keepnear copies your reminders to your other phone or your own computer, only when you ask for it.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Keepnear checks it is you before this phone controls your PC or opens it from outside.</string>
 	<key>NSAppTransportSecurity</key>

@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Detenido al {n} %: {why}",
   "wd.net_gone": "se cortó la red",
   "wd.kept": "Lo descargado se guarda (7 días)",
-  "wd.go_on": "Continuar"
+  "wd.go_on": "Continuar",
+  "np.ask_title": "«{phone}» quiere la copia de «{old}»",
+  "np.ask_body": "Contiene todas sus fotos (también las de «solo yo»), contactos, calendario y archivos. Permítelo solo si es tu móvil nuevo. Vale 3 días.",
+  "np.ask_allow": "Permitir"
 }

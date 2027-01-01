@@ -16,6 +16,7 @@ import '../services/live_service.dart';
 import '../services/mobile_settings.dart';
 import '../services/outside.dart';
 import '../services/owner_key.dart';
+import '../services/phone_extras.dart';
 import '../services/phone_names.dart';
 import 'phone_name_dialog.dart';
 import '../services/clipboard_sync.dart';
@@ -33,6 +34,7 @@ import 'home_look.dart';
 import 'incoming.dart';
 import 'lost_notice.dart';
 import 'meet_phone.dart';
+import 'new_phone_page.dart';
 import 'my_library_page.dart';
 import 'phone_photo_viewer.dart';
 import 'document_scan_page.dart';
@@ -159,6 +161,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.discovery.selfId = widget.settings.deviceId;
     _server.asks.addListener(_onAsks);
     _server.meeting.addListener(_onMeeting);
+    _packSub = _server.packs.listen((_) => unawaited(_takePacks()));
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_takePacks()));
     _receivedSub = _server.finished.listen((r) {
       unawaited(Reminders.instance.arrived(from: r.from.name, count: r.done));
       if (mounted) unawaited(showReceived(context, r, onOpen: () => _lookAt(r)));
@@ -258,6 +262,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _server.meeting.removeListener(_onMeeting);
     _receivedSub?.cancel();
     _textSub?.cancel();
+    _packSub?.cancel();
     unawaited(_server.stop());
     _auto.dispose();
     _waiting.stop();
@@ -395,6 +400,102 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (mounted) unawaited(_onAsks());
   }
 
+  StreamSubscription<void>? _packSub;
+  bool _takingPacks = false;
+
+  /// Contacts and calendar of a phone that moves here (beta.252), accepted
+  /// when it asked: put in now, this phone asks for its permissions.
+  Future<void> _takePacks() async {
+    if (_takingPacks) return;
+    _takingPacks = true;
+    try {
+      for (final f in await _server.waitingPacks()) {
+        PhonePack p;
+        try {
+          p = PhonePack.unpack(await f.readAsBytes());
+        } catch (e) {
+          DiagLog.log('extras', 'a pack that cannot be read: $e');
+          await f.delete();
+          continue;
+        }
+        if (!p.hasPersonal) {
+          await f.delete();
+          continue;
+        }
+        if (!mounted) return;
+        // Asked for right after "Accept", while the photos still come.
+        final r = await PhoneExtras.instance.putIn(p, title: 'Keepnear · ${p.from.name}', remindersTitle: tr('np.reminders'));
+        await f.delete();
+        if (!mounted || r.nothing) continue;
+        await showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(tr('np.came_from', {'name': p.from.name})),
+            content: PackResultView(result: r),
+            actions: [
+              if (r.refused.isNotEmpty) TextButton(onPressed: () => unawaited(PhoneExtras.instance.openSettings()), child: Text(tr('np.open_settings'))),
+              FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('common.ok'))),
+            ],
+          ),
+        );
+      }
+    } finally {
+      _takingPacks = false;
+    }
+  }
+
+  // ------------------------------------------- is this a new phone?
+
+  (PairedDesktop, PhoneBackupInfo)? _newPhone;
+  final Set<String> _askedForOld = {};
+
+  /// Nothing of this phone is on the PC, but the backup of another one is:
+  /// offered once.
+  Future<void> _lookForOld() async {
+    final pc = widget.settings.current;
+    if (pc == null || widget.settings.newPhoneAsked(pc.id) || !widget.discovery.isOnline(pc.id) || widget.settings.sentTo(pc.id).isNotEmpty || !_askedForOld.add(pc.id)) return;
+    try {
+      final c = await connectToDesktop(widget.settings, pc, discovered: widget.discovery.found);
+      try {
+        final l = [for (final (i, _) in await c.phoneBackups()) if (i.id != widget.settings.deviceId) i];
+        if (mounted && l.isNotEmpty) setState(() => _newPhone = (pc, l.first));
+      } finally {
+        c.close();
+      }
+    } catch (_) {
+      // An older PC, or not reached: not offered.
+    }
+  }
+
+  Widget _newPhoneCard(BuildContext context) {
+    final n = _newPhone;
+    if (n == null || widget.settings.newPhoneAsked(n.$1.id)) return const SizedBox.shrink();
+    final (pc, i) = n;
+    return Card(
+      margin: const EdgeInsets.only(top: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('np.is_new'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: HomeColors.ink)),
+          const SizedBox(height: 4),
+          Text('${tr('np.is_new_body', {'pc': pc.name, 'phone': i.name})}\n${backupText(context, i)}', style: const TextStyle(fontSize: 13, color: HomeColors.muted)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            FilledButton(
+              onPressed: () => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => RestorePage(settings: widget.settings, discovery: widget.discovery, pc: pc, only: i),
+              ))),
+              child: Text(tr('np.restore_here')),
+            ),
+            TextButton(onPressed: () => unawaited(widget.settings.setNewPhoneAsked(pc.id)), child: Text(tr('np.start_fresh'))),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  void _openNewPhone() => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NewPhonePage(settings: widget.settings, discovery: widget.discovery))));
+
   /// Another phone compares symbols with this one (beta.251): shown until it
   /// has.
   MeetAsk? _met;
@@ -419,6 +520,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onDiscovery() {
     _checkPresence();
     _live.kick();
+    unawaited(_lookForOld());
     refreshPairedLooks(widget.settings, widget.discovery);
     final d = widget.settings.current;
     if (_auto.state == AutoState.waiting && d != null && widget.discovery.found.any((f) => f.id == d.id)) {
@@ -1317,6 +1419,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     DeviceStrip(settings: widget.settings, discovery: widget.discovery, onTap: _onDevice, onAdd: _openConnect, light: true),
                     const SizedBox(height: 12),
                     backup,
+                    _newPhoneCard(context),
                     ReceivingBanner(server: _server),
                     _lostBanner(context),
                     WaitingCard(sends: _waiting),
@@ -1336,6 +1439,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         lit: _freeable > 0,
                       ),
                     ]),
+                    const SizedBox(height: 12),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: const Icon(Icons.phonelink_ring_rounded, color: HomeColors.blue, size: 28),
+                        title: Text(tr('np.title'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: HomeColors.ink)),
+                        subtitle: Text(tr('np.home_sub'), style: const TextStyle(fontSize: 12.5, color: HomeColors.muted)),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openNewPhone,
+                      ),
+                    ),
                     _recentStrip(context),
                   ],
                 ),

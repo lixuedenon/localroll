@@ -3029,5 +3029,8 @@
   "wd.stopped_at": "Dừng ở {n}%: {why}",
   "wd.net_gone": "mất mạng",
   "wd.kept": "Phần đã tải được giữ lại (7 ngày)",
-  "wd.go_on": "Tải tiếp"
+  "wd.go_on": "Tải tiếp",
+  "np.ask_title": "“{phone}” muốn lấy bản sao lưu của “{old}”",
+  "np.ask_body": "Gồm mọi ảnh (cả “chỉ mình tôi”), danh bạ, lịch và tệp. Chỉ cho phép nếu đây là máy mới của bạn. Hiệu lực 3 ngày.",
+  "np.ask_allow": "Cho phép"
 }

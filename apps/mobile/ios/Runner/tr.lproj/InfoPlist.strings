@@ -4,3 +4,8 @@
 "NSCameraUsageDescription" = "Eşleştirme QR kodunu, kâğıtları ve kimlikleri taramak ve bilgisayar için fotoğraf çekmek için.";
 "NSLocalNetworkUsageDescription" = "Yerel ağında Keepnear çalıştıran bilgisayar ve telefonları bulur ve bağlanır. Dosyalar asla buluta gitmez.";
 "NSFaceIDUsageDescription" = "Bu telefon bilgisayarınızı kontrol etmeden önce Keepnear sizin olduğunuzu doğrular.";
+"NSContactsUsageDescription" = "Keepnear, kişilerinizi yalnızca telefon taşırken ya da tam yedek alırken diğer telefonunuza veya kendi bilgisayarınıza kopyalar. Hiçbir sunucuya gitmez.";
+"NSCalendarsUsageDescription" = "Keepnear, takviminizi yalnızca telefon taşırken ya da tam yedek alırken diğer telefonunuza veya kendi bilgisayarınıza kopyalar. Hiçbir sunucuya gitmez.";
+"NSCalendarsFullAccessUsageDescription" = "Keepnear, takviminizi yalnızca telefon taşırken ya da tam yedek alırken diğer telefonunuza veya kendi bilgisayarınıza kopyalar. Hiçbir sunucuya gitmez.";
+"NSRemindersUsageDescription" = "Keepnear, anımsatıcılarınızı yalnızca telefon taşırken ya da tam yedek alırken diğer telefonunuza veya kendi bilgisayarınıza kopyalar. Hiçbir sunucuya gitmez.";
+"NSRemindersFullAccessUsageDescription" = "Keepnear, anımsatıcılarınızı yalnızca telefon taşırken ya da tam yedek alırken diğer telefonunuza veya kendi bilgisayarınıza kopyalar. Hiçbir sunucuya gitmez.";
