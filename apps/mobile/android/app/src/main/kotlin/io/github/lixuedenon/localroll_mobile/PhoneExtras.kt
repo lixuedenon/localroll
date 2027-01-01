@@ -35,7 +35,8 @@ import java.util.concurrent.Executors
  * whole backups (beta.252; see lib/services/phone_extras.dart, the entries
  * are described in packages/core phone_pack.dart; the iPhone's part is in
  * AppDelegate.swift). Android has no reminders of its own. What is added
- * stays on this phone: no account, so nothing goes to anybody's servers.
+ * stays on this phone: no account, so nothing goes to anybody's servers
+ * (contacts: unless the phone itself refuses that).
  * Channel: localroll/extras.
  */
 class PhoneExtras(private val activity: FlutterFragmentActivity) {
@@ -263,12 +264,18 @@ class PhoneExtras(private val activity: FlutterFragmentActivity) {
     private fun pairs(a: JSONArray?): List<Pair<String, String>> =
         (0 until (a?.length() ?: 0)).mapNotNull { i -> a!!.optJSONArray(i)?.let { it.optString(0) to it.optString(1) } }.filter { it.second.isNotBlank() }
 
-    private fun contact(m: JSONObject): ArrayList<ContentProviderOperation> {
+    /** [here]: on this phone only, no account. */
+    private fun contact(m: JSONObject, here: Boolean): ArrayList<ContentProviderOperation> {
         val ops = ArrayList<ContentProviderOperation>()
         ops.add(
-            ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
-                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null).build()
+            ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI).apply {
+                if (here) {
+                    withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                    withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                } else {
+                    withValue(ContactsContract.RawContacts.STARRED, 0)
+                }
+            }.build()
         )
         fun row(mime: String, vararg v: Pair<String, Any?>) {
             if (v.all { it.second == null || it.second == "" }) return
@@ -325,11 +332,19 @@ class PhoneExtras(private val activity: FlutterFragmentActivity) {
 
     private fun addContacts(items: JSONArray): Int {
         var n = 0
+        // Newer phones may allow new contacts only where their owner keeps
+        // them (Settings of Contacts): then there.
+        var here = true
         for (i in 0 until items.length()) {
-            try {
-                cr.applyBatch(ContactsContract.AUTHORITY, contact(items.optJSONObject(i) ?: continue))
-                n++
-            } catch (e: Exception) {
+            val m = items.optJSONObject(i) ?: continue
+            for (place in if (here) listOf(true, false) else listOf(false)) {
+                try {
+                    cr.applyBatch(ContactsContract.AUTHORITY, contact(m, place))
+                    n++
+                    if (!place && n == 1) here = false
+                    break
+                } catch (e: Exception) {
+                }
             }
         }
         return n
